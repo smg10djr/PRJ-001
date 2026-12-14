@@ -1,0 +1,30 @@
+---
+status: study
+version: "1.0"
+---
+# PRJ-001 · 물류관리 지식 저장소 V1.0
+
+> [!success] 반입 업무 ERD V1.2 승인 · 2026-12-14
+> [[INBOUND-ERD-v1.2|반입 ERD와 8개 엔터티]] · [[ADR-002|승인 기록]] · [[DOC-IN-012|수정 내역]]
+> 반입 업무는 이 설계를 기준으로 읽는다. 기존 7쪽 ERD의 4쪽과 6쪽 반입 경로는 비교 자료다. 구현과 운영 정책은 [[Decision]]에서 구분한다.
+
+**처음 15분**  [[Trace]] → [[INT-002]] → [[INBOUND-ERD-v1.2]] → [[REQ-002]] → [[RECEIPT_LINE]] → [[INV-001]] → [[TASK-001]]
+
+|목적|진입점|
+|---|---|
+|반입 V1.2 자동 검증|[[INBOUND-ERD-check-v1.2\|생성 검토본]] · [[ERD-IN-013-result\|검증 기록]]|
+|업무 8개와 테스트 찾기|[[Trace]]|
+|설계 공부|[[Study]] · [[Model]] · [7쪽 ERD](90-reference/PRJ-001-Inventory-ERD.pdf)|
+|설계 쟁점 검토|[[Decision]] · [[Scale]] · [[ADR-001]]|
+|개발 이관|[[Engines]] · [[TASK-002]] · [[Result]]|
+|공부 내용 추가|[[Guide]] · [[Template]]|
+
+## 첫 Codex 요청
+
+> AGENTS.md와 docs/00-Start.md를 읽고 docs/40-tasks/TASK-001.md의 분석만 수행해 주세요. REQ-002의 동시 확정과 TASK-002의 재전송 테스트가 서로 다른 책임인지 설명하고, 결과를 docs/50-results/TASK-001-review.md에만 저장해 주세요.
+
+## 자료 범위
+
+V1.0은 문서 묶음의 버전이다. 초기 [편집용 논리 ERD](90-reference/PRJ-001_Logical_ERD_v0.1.drawio)는 60개 엔터티를 다루며 [V1.1 ERD](90-reference/PRJ-001-Inventory.drawio)는 상세 속성 상자 33종을 카드로 정리했다. 두 범위는 다르다. 원본은 90-reference에 보관한다. 초기 자료의 업무 규칙 번호는 001~371까지 범위로만 확인했다. 인터뷰 요약과 신규 테스트 제안은 원문 전체가 아니다. 실제 앱 구현은 별도다. 승인 이력은 [[Decision]]에서 확인한다.
+
+[[00-Start|홈]]

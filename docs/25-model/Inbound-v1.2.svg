@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1710" height="1030" viewBox="0 0 1710 1030" role="img">
+  <title>PRJ-001 반입 업무 논리 ERD V1.2</title>
+  <rect x="0" y="0" width="1710" height="1030" fill="#F4F7FA" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="36" y="39" fill="#006C69">PRJ-001     /     WMS     /     반입 설계                                ADR-002     ·     2026-12-14</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="34" font-weight="700" x="34" y="86" fill="#152E46">반입 업무 논리 ERD   V1.2</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" x="721" y="53" fill="#4A6278">선의 숫자는 자식 한 건이 참조하는 부모 수를 뜻합니다. 화살표는 부모에서 자식으로 향합니다.</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="700" x="721" y="85" fill="#152E46">1  필수 연결                0..1  선택 연결                자식은 0건 이상이며 반영 이벤트는 최대 한 번 연결합니다.</text>
+  <rect x="32" y="133" width="286" height="296" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="32" y="133" width="286" height="66" fill="#295997" rx="9" stroke="none" />
+  <rect x="32" y="183" width="286" height="16" fill="#295997" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="46" y="159" fill="white">반입예정</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="46" y="184" fill="white">INBOUND_ORDER</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="224" fill="#295997">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="89" y="224" fill="#152E46">INBOUND_ID</text>
+  <rect x="33" y="232" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="251" fill="#295997">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="251" fill="#152E46">OWNER_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="278" fill="#295997">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="278" fill="#152E46">WAREHOUSE_ID</text>
+  <rect x="33" y="286" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="305" fill="#152E46">DOC_NO</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="332" fill="#152E46">INBOUND_TYPE</text>
+  <rect x="33" y="340" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="359" fill="#295997">FK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="359" fill="#152E46">SOURCE_PARTY_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="386" fill="#152E46">EXPECTED_DATE</text>
+  <rect x="33" y="394" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="413" fill="#152E46">STATUS</text>
+  <rect x="32" y="487" width="286" height="377" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="32" y="487" width="286" height="66" fill="#295997" rx="9" stroke="none" />
+  <rect x="32" y="537" width="286" height="16" fill="#295997" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="46" y="513" fill="white">반입예정상세</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="46" y="538" fill="white">INBOUND_LINE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="578" fill="#295997">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="89" y="578" fill="#152E46">INBOUND_LINE_ID</text>
+  <rect x="33" y="586" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="605" fill="#295997">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="605" fill="#152E46">INBOUND_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="632" fill="#295997">UK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="632" fill="#152E46">LINE_NO</text>
+  <rect x="33" y="640" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="44" y="659" fill="#295997">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="659" fill="#152E46">PRODUCT_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="686" fill="#152E46">PLAN_QTY</text>
+  <rect x="33" y="694" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="713" fill="#152E46">UOM_CODE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="740" fill="#152E46">PLAN_BASE_QTY</text>
+  <rect x="33" y="748" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="767" fill="#152E46">SOURCE_SYSTEM</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="794" fill="#152E46">SOURCE_DOC_TYPE</text>
+  <rect x="33" y="802" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="821" fill="#152E46">SOURCE_DOC_NO</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="89" y="848" fill="#152E46">SOURCE_LINE_NO</text>
+  <rect x="372" y="133" width="286" height="215" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="372" y="133" width="286" height="66" fill="#006C69" rx="9" stroke="none" />
+  <rect x="372" y="183" width="286" height="16" fill="#006C69" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="386" y="159" fill="white">상품도착</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="386" y="184" fill="white">ARRIVAL</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="224" fill="#006C69">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="429" y="224" fill="#152E46">ARRIVAL_ID</text>
+  <rect x="373" y="232" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="251" fill="#006C69">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="251" fill="#152E46">WAREHOUSE_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="278" fill="#152E46">ARRIVED_AT</text>
+  <rect x="373" y="286" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="305" fill="#006C69">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="305" fill="#152E46">DOCK_LOCATION_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="332" fill="#152E46">STATUS</text>
+  <rect x="372" y="487" width="286" height="431" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="372" y="487" width="286" height="66" fill="#006C69" rx="9" stroke="none" />
+  <rect x="372" y="537" width="286" height="16" fill="#006C69" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="386" y="513" fill="white">상품도착상세</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="386" y="538" fill="white">ARRIVAL_LINE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="578" fill="#006C69">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="429" y="578" fill="#152E46">ARRIVAL_LINE_ID</text>
+  <rect x="373" y="586" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="605" fill="#006C69">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="605" fill="#152E46">ARRIVAL_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="632" fill="#006C69">UK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="632" fill="#152E46">LINE_NO</text>
+  <rect x="373" y="640" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="659" fill="#006C69">FK?</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="659" fill="#152E46">INBOUND_LINE_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="686" fill="#006C69">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="686" fill="#152E46">OWNER_ID</text>
+  <rect x="373" y="694" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="713" fill="#006C69">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="713" fill="#152E46">ACTUAL_PRODUCT_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="384" y="740" fill="#006C69">FK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="740" fill="#152E46">LOT_ID</text>
+  <rect x="373" y="748" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="767" fill="#152E46">ARRIVED_QTY</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="794" fill="#152E46">UOM_CODE</text>
+  <rect x="373" y="802" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="821" fill="#152E46">ARRIVED_BASE_QTY</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="848" fill="#152E46">MATCH_STATUS</text>
+  <rect x="373" y="856" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="875" fill="#152E46">INSPECTION_MODE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="429" y="902" fill="#152E46">STATUS</text>
+  <rect x="712" y="133" width="286" height="296" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="712" y="133" width="286" height="66" fill="#945611" rx="9" stroke="none" />
+  <rect x="712" y="183" width="286" height="16" fill="#945611" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="726" y="159" fill="white">인수 전 실물 이동</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="726" y="184" fill="white">CUSTODY_MOVEMENT</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="224" fill="#945611">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="769" y="224" fill="#152E46">CUSTODY_MOVE_ID</text>
+  <rect x="713" y="232" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="251" fill="#945611">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="251" fill="#152E46">ARRIVAL_LINE_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="278" fill="#945611">FK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="278" fill="#152E46">FROM_LOCATION_ID</text>
+  <rect x="713" y="286" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="305" fill="#945611">FK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="305" fill="#152E46">TO_LOCATION_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="332" fill="#152E46">QTY</text>
+  <rect x="713" y="340" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="359" fill="#152E46">MOVE_TYPE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="386" fill="#152E46">OCCURRED_AT</text>
+  <rect x="713" y="394" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="413" fill="#945611">FK?</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="413" fill="#152E46">RECEIPT_LINE_ID</text>
+  <rect x="712" y="605" width="286" height="323" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="712" y="605" width="286" height="66" fill="#006C69" rx="9" stroke="none" />
+  <rect x="712" y="655" width="286" height="16" fill="#006C69" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="726" y="631" fill="white">반입검수</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="726" y="656" fill="white">INSPECTION</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="696" fill="#006C69">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="769" y="696" fill="#152E46">INSPECTION_ID</text>
+  <rect x="713" y="704" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="723" fill="#006C69">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="723" fill="#152E46">ARRIVAL_LINE_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="750" fill="#006C69">UK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="750" fill="#152E46">PORTION_NO</text>
+  <rect x="713" y="758" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="724" y="777" fill="#006C69">UK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="777" fill="#152E46">REVISION_NO</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="804" fill="#152E46">PASS_QTY</text>
+  <rect x="713" y="812" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="831" fill="#152E46">FAIL_QTY</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="858" fill="#152E46">STATUS</text>
+  <rect x="713" y="866" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="885" fill="#152E46">INSPECTOR_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="769" y="912" fill="#152E46">INSPECTED_AT</text>
+  <rect x="1052" y="133" width="286" height="242" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="1052" y="133" width="286" height="66" fill="#5B478A" rx="9" stroke="none" />
+  <rect x="1052" y="183" width="286" height="16" fill="#5B478A" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="1066" y="159" fill="white">반입확정</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="1066" y="184" fill="white">RECEIPT</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="224" fill="#5B478A">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="1109" y="224" fill="#152E46">RECEIPT_ID</text>
+  <rect x="1053" y="232" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="251" fill="#5B478A">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="251" fill="#152E46">OWNER_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="278" fill="#5B478A">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="278" fill="#152E46">WAREHOUSE_ID</text>
+  <rect x="1053" y="286" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="305" fill="#152E46">APPROVER_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="332" fill="#152E46">CONFIRMED_AT</text>
+  <rect x="1053" y="340" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="359" fill="#152E46">STATUS</text>
+  <rect x="1052" y="487" width="286" height="296" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="1052" y="487" width="286" height="66" fill="#5B478A" rx="9" stroke="none" />
+  <rect x="1052" y="537" width="286" height="16" fill="#5B478A" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="1066" y="513" fill="white">반입확정상세</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="1066" y="538" fill="white">RECEIPT_LINE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="578" fill="#5B478A">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="1109" y="578" fill="#152E46">RECEIPT_LINE_ID</text>
+  <rect x="1053" y="586" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="605" fill="#5B478A">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="605" fill="#152E46">RECEIPT_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="632" fill="#5B478A">UK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="632" fill="#152E46">LINE_NO</text>
+  <rect x="1053" y="640" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="659" fill="#5B478A">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="659" fill="#152E46">ARRIVAL_LINE_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="686" fill="#5B478A">FK?</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="686" fill="#152E46">INSPECTION_ID</text>
+  <rect x="1053" y="694" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="713" fill="#5B478A">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="713" fill="#152E46">SLICE_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="740" fill="#152E46">CONFIRMED_QTY</text>
+  <rect x="1053" y="748" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1064" y="767" fill="#5B478A">F/U</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1109" y="767" fill="#152E46">EVENT_ID</text>
+  <rect x="1392" y="362" width="286" height="269" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="1392" y="362" width="286" height="66" fill="#455D75" rx="9" stroke="none" />
+  <rect x="1392" y="412" width="286" height="16" fill="#455D75" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="1406" y="388" fill="white">재고구획 · 참조</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="1406" y="413" fill="white">STOCK_SLICE</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="453" fill="#455D75">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="1449" y="453" fill="#152E46">SLICE_ID</text>
+  <rect x="1393" y="461" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="480" fill="#455D75">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="480" fill="#152E46">OWNER_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="507" fill="#455D75">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="507" fill="#152E46">WAREHOUSE_ID</text>
+  <rect x="1393" y="515" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="534" fill="#455D75">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="534" fill="#152E46">PRODUCT_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="561" fill="#455D75">FK*</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="561" fill="#152E46">LOT_ID</text>
+  <rect x="1393" y="569" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="588" fill="#455D75">FK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="588" fill="#152E46">LOCATION_ID</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="615" fill="#152E46">STOCK_STATUS</text>
+  <rect x="1392" y="693" width="286" height="215" fill="white" rx="10" stroke="#C6D4E1" />
+  <rect x="1392" y="693" width="286" height="66" fill="#455D75" rx="9" stroke="none" />
+  <rect x="1392" y="743" width="286" height="16" fill="#455D75" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="700" x="1406" y="719" fill="white">재고 이벤트 · 참조</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="700" x="1406" y="744" fill="white">WORK_EVENT</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="784" fill="#455D75">PK</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="700" x="1449" y="784" fill="#152E46">EVENT_ID</text>
+  <rect x="1393" y="792" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="811" fill="#152E46">SOURCE_SYSTEM</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="838" fill="#152E46">SOURCE_KEY</text>
+  <rect x="1393" y="846" width="284" height="27" fill="#F2F6F9" rx="0" stroke="none" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="865" fill="#152E46">PAYLOAD_HASH</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="13" font-weight="700" x="1404" y="892" fill="#455D75">FK?</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="14" font-weight="400" x="1449" y="892" fill="#152E46">REVERSAL_OF_EVENT_ID</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="167,429 167,487" stroke="#455D75" fill="none" />
+  <polygon points="167,487 172,476 162,476" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="177" y="469" fill="#152E46">1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="507,348 507,487" stroke="#455D75" fill="none" />
+  <polygon points="507,487 512,476 502,476" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="517" y="469" fill="#152E46">1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="1187,375 1187,487" stroke="#455D75" fill="none" />
+  <polygon points="1187,487 1192,476 1182,476" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="1197" y="469" fill="#152E46">1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="318,595 372,595" stroke="#455D75" fill="none" />
+  <polygon points="372,595 361,600 361,590" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="327" y="585" fill="#152E46">0..1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="658,557 1052,557" stroke="#455D75" fill="none" />
+  <polygon points="1052,557 1041,562 1041,552" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="780" y="540" fill="#152E46">1    실물 출처 필수</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="591,487 591,459 781,459 781,429" stroke="#455D75" fill="none" />
+  <polygon points="781,429 776,440 786,440" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="605" y="449" fill="#152E46">1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="1119,487 1119,459 929,459 929,429" stroke="#455D75" fill="none" />
+  <polygon points="929,429 924,440 934,440" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="1080" y="449" fill="#152E46">0..1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="658,713 712,713" stroke="#455D75" fill="none" />
+  <polygon points="712,713 701,718 701,708" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="676" y="703" fill="#152E46">1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="998,713 1052,713" stroke="#455D75" fill="none" />
+  <polygon points="1052,713 1041,718 1041,708" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="1007" y="703" fill="#152E46">0..1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="1392,596 1338,596" stroke="#455D75" fill="none" />
+  <polygon points="1338,596 1349,591 1349,601" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="1360" y="586" fill="#152E46">1</text>
+  <polyline stroke-linejoin="round" stroke-width="2.4" points="1392,742 1338,742" stroke="#455D75" fill="none" />
+  <polygon points="1338,742 1349,737 1349,747" fill="#455D75" />
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="15" font-weight="700" x="1350" y="732" fill="#152E46">0..1</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="400" x="32" y="984" fill="#455D75">PK  기본키       FK  참조키       FK?  선택 참조       FK*  업무 조건에 따른 참조       UK*  복합 유일키의 일부       F/U  참조키이자 유일키</text>
+  <text font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="16" font-weight="400" x="32" y="1013" fill="#455D75">검수 면제는 근거가 필요합니다. 확정이 반영되면 EVENT_ID가 필수입니다. 구획과 이벤트는 기존 재고 엔진의 관련 속성만 표시했습니다.</text>
+</svg>

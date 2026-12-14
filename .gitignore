@@ -1,0 +1,5 @@
+/.obsidian/
+docs/.obsidian/
+.env
+.env.*
+!.env.example

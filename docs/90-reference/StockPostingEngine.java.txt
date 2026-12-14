@@ -1,0 +1,61 @@
+package com.erp.inventory.domain;
+import java.math.BigDecimal;
+import static com.erp.inventory.domain.StockException.Code.*;
+
+/** Framework-independent domain engine. Call only through the transactional service. */
+public class StockPostingEngine {
+    private final StockStore store;
+    private final StockRestrictionPolicy policy;
+    public StockPostingEngine(StockStore store, StockRestrictionPolicy policy) {
+        this.store=store; this.policy=policy;
+    }
+    public PostingResult post(PostingCommand c) {
+        long eventId = store.nextEventId();
+        StoredEvent previous = store.claimEvent(eventId,c);
+        if (previous != null) {
+            if (!previous.command().equals(c))
+                throw new StockException(IDEMPOTENCY_CONFLICT,"동일 거래키의 요청 내용 불일치");
+            return new PostingResult(previous.eventId,true);
+        }
+        switch (c.eventType()) {
+            case RECEIPT -> {
+                slice(c.toSliceId());
+                apply(c.toSliceId(),c.quantity());
+                movement(eventId,1,c.toSliceId(),"RECEIPT",c.quantity(),c);
+            }
+            case ISSUE -> {
+                policy.checkIssue(slice(c.fromSliceId()));
+                apply(c.fromSliceId(),c.quantity().negate());
+                movement(eventId,1,c.fromSliceId(),"ISSUE",c.quantity().negate(),c);
+            }
+            case TRANSFER, QC_RELEASE -> {
+                policy.checkPair(c.eventType(),slice(c.fromSliceId()),slice(c.toSliceId()));
+                // Lock in ascending order, independently of business direction.
+                lock(Math.min(c.fromSliceId(),c.toSliceId()));
+                lock(Math.max(c.fromSliceId(),c.toSliceId()));
+                apply(c.fromSliceId(),c.quantity().negate());
+                apply(c.toSliceId(),c.quantity());
+                String prefix=c.eventType()==EventType.TRANSFER?"TRANSFER":"QC_RELEASE";
+                movement(eventId,1,c.fromSliceId(),prefix+"_OUT",c.quantity().negate(),c);
+                movement(eventId,2,c.toSliceId(),prefix+"_IN",c.quantity(),c);
+            }
+        }
+        return new PostingResult(eventId,false);
+    }
+    private StockSlice slice(long id) {
+        StockSlice s=store.findSlice(id);
+        if (s==null) throw new StockException(SLICE_NOT_FOUND,"재고구획 미존재: "+id);
+        return s;
+    }
+    private void lock(long id) {
+        if (store.lockBalance(id)==null) throw new StockException(BALANCE_NOT_FOUND,"현재고 미존재: "+id);
+    }
+    private void apply(long id, BigDecimal delta) {
+        if (store.applyDelta(id,delta)!=1)
+            throw new StockException(delta.signum()<0?INSUFFICIENT_STOCK:BALANCE_NOT_FOUND,"현재고 반영 실패: "+id);
+    }
+    private void movement(long eventId,int line,long id,String type,BigDecimal delta,PostingCommand c) {
+        if (store.insertMovement(eventId,line,id,type,delta,c.businessDate())!=1)
+            throw new StockException(WRITE_FAILED,"수불원장 등록 실패");
+    }
+}
