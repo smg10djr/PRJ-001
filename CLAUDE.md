@@ -4,9 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## 명령
+
+Python 3.9 이상 필요. 프로젝트 루트에서 실행한다.
+
+```powershell
+# 최초 1회: 반입 ERD V1.2 검토본 생성 (docs/50-results/INBOUND-ERD-check-v1.2.md)
+py -3 tools/inbound.py build
+
+# 반입 작업 전후: 11개 소스·8개 엔터티 일치 확인
+py -3 tools/inbound.py check
+
+# 단위 테스트: 차단 조건 3종 검증
+py -3 tools/test_inbound.py -v
+```
+
+`check` 실패 시 변경을 멈추고 오류와 경로를 보고한다. 검사 우회, 기준 해시 변경, 생성본 삭제·직접 편집은 금지한다.
+
 ## 현재 상태
 
-물류 재고관리의 학습·설계 문서 저장소다. `app/`이 아직 없어 빌드·린트·테스트 명령(단일 테스트 실행 포함)이 없다. 기술 스택도 미정이다(Java + Spring + MyBatis 또는 Rails 8, Oracle 19c 또는 PostgreSQL — `docs/30-decisions/ADR-001.md`). `docs/` 문서의 상태는 study 또는 draft이며 approved는 없다. 앱이 생기면 이 절을 실제 명령으로 바꾼다.
+물류 재고관리의 학습·설계 문서 저장소다. `app/`이 아직 없어 애플리케이션 빌드·린트 명령이 없다. 기술 스택도 미정이다(Java + Spring + MyBatis 또는 Rails 8, Oracle 19c 또는 PostgreSQL — `docs/30-decisions/ADR-001.md`). 반입 업무 ERD V1.2(`ADR-002`, 2026-12-14 승인)가 현재 유일한 approved 설계이며 구현은 미승인이다.
 
 `docs/90-reference`의 Java·Rails ZIP에 든 README와 테스트는 참고 예제의 것이며 이 저장소의 명령이 아니다. 예제의 가정(사전 생성된 구획, 단일 소유자 등)과 DB 동작은 여기서 검증된 적이 없다.
 
