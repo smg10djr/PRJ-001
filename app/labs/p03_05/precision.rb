@@ -126,11 +126,11 @@ class PrecisionAudit
       puts "rounded checks flagged: #{r[:rounded].empty? ? 'none' : r[:rounded].join(' | ')}"
       puts "final S1..S3 #{r[:hand].inspect} raw #{r[:raw].inspect} want #{r[:want].inspect} issued #{r[:issued]} exact_final=#{r[:exact_final]}"
     end
-    expect={"integer x1"=>nil,"milli /1000"=>"STEP 10 RIGHTS","x0.037"=>"STEP 10 RIGHTS",
-      "large x1e11 + q/1000"=>"STEP 4 LEGS","R: milli /1000"=>nil,"R: x0.037"=>nil,
-      "R: x1e9 + q/1000 (12 integer digits)"=>nil,"R: large x1e11 + q/1000"=>"STEP 4 LEGS"}
+    # After ADR-DEV-005 (engine applies R). Pre-fix outcomes (STEP 10 RIGHTS, STEP 4 LEGS)
+    # reproduce on commit 0001f50, recorded in docs/50-results/PRJ-001-P03-05-result.md.
+    expect=Hash.new(nil).merge("large x1e11 + q/1000"=>"STEP 1 PRECISION","R: large x1e11 + q/1000"=>"STEP 1 PRECISION")
     results.each do |r|
-      want=expect.fetch(r[:name])
+      want=expect[r[:name]]
       ok=want ? r[:failed]&.start_with?(want) : (r[:failed].nil? && r[:rounded].empty? && r[:exact_final])
       raise "unexpected #{r[:name]}: #{r[:failed].inspect}" unless ok
     end

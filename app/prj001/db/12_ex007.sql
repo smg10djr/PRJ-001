@@ -32,7 +32,7 @@ on i.arrival_line_id=a.arrival_line_id
 left join (select arrival_line_id,sum(case when move_type='RETURN' then qty else 0 end) returned,
  sum(case when move_type='ARRIVAL' then qty else -qty end) pending from custody_movement group by arrival_line_id) m
 on m.arrival_line_id=a.arrival_line_id
-where m.returned>coalesce(i.failed,0) or m.pending<0;
+where round(m.returned-coalesce(i.failed,0),3)>0 or round(m.pending,3)<0;
 
 -- Single dock, no inspection exemptions, no reversals.
 create view v_inbound_errors as
@@ -40,14 +40,14 @@ select 'ARRIVED_QTY' rule_code,a.arrival_line_id entity_id
 from arrival_line a left join (
  select arrival_line_id,sum(qty) q from custody_movement where move_type='ARRIVAL' group by arrival_line_id
 ) m on m.arrival_line_id=a.arrival_line_id
-where coalesce(m.q,0)<>a.arrived_base_qty
+where round(coalesce(m.q,0)-a.arrived_base_qty,3)<>0
 union all
 select 'INSPECT_LIMIT',a.arrival_line_id from arrival_line a join inspection i
  on i.arrival_line_id=a.arrival_line_id and i.status='ACTIVE'
-group by a.arrival_line_id,a.arrived_base_qty having sum(i.pass_qty+i.fail_qty)>a.arrived_base_qty
+group by a.arrival_line_id,a.arrived_base_qty having round(sum(i.pass_qty+i.fail_qty)-a.arrived_base_qty,3)>0
 union all
 select 'ACCEPT_LIMIT',i.inspection_id from inspection i join receipt_line r on r.inspection_id=i.inspection_id
-group by i.inspection_id,i.status,i.pass_qty having i.status<>'ACTIVE' or sum(r.confirmed_qty)>i.pass_qty
+group by i.inspection_id,i.status,i.pass_qty having i.status<>'ACTIVE' or round(sum(r.confirmed_qty)-i.pass_qty,3)>0
 union all
 select 'RECEIPT_BASIS',r.receipt_line_id from receipt_line r
  join receipt h on h.receipt_id=r.receipt_id
@@ -60,6 +60,6 @@ where r.inspection_id is null or e.event_type<>'RECEIPT' or h.owner_id<>a.owner_
  or s.owner_id<>a.owner_id or s.warehouse_id<>d.warehouse_id or s.location_id<>d.dock_location_id
  or a.actual_product_id is null or s.product_id<>a.actual_product_id or s.lot_id<>a.lot_id
  or (s.lot_id is null and a.lot_id is not null) or (s.lot_id is not null and a.lot_id is null)
- or coalesce(x.q,0)<>r.confirmed_qty or l.event_id is null or l.slice_id<>r.slice_id
+ or round(coalesce(x.q,0)-r.confirmed_qty,3)<>0 or l.event_id is null or l.slice_id<>r.slice_id
  or l.on_hand_delta<>r.confirmed_qty or l.commitment_delta<>0
  or exists (select 1 from stock_ledger z where z.event_id=r.event_id and z.leg_no<>1);

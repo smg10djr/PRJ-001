@@ -107,7 +107,7 @@ module BusinessEngine
         row.each do |k,v|
           next if v.nil? && %w[inbound_line_id lot_id].include?(k) && @profile=="arrival"
           if k.end_with?("_qty")
-            guard((v.is_a?(Integer)||v.is_a?(String)) && /\A\d{1,15}(\.\d{1,3})?\z/.match?(v.to_s),"PRECISION")
+            guard((v.is_a?(Integer)||v.is_a?(String)) && /\A\d{1,12}(\.\d{1,3})?\z/.match?(v.to_s),"PRECISION")
             q=BigDecimal(v.to_s)
             guard(q.positive? || %w[inspection outbound_check].include?(@profile),"QTY")
             row[k]=q.to_s("F")

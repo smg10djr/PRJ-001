@@ -55,9 +55,28 @@ PostgreSQL NUMERIC에서는 반올림이 값을 바꾸지 않으므로 이식 �
 - 변경 범위: decimal(18,3) 수량 컬럼 24개(20종), 엔진 코드의 수량 참조 약 146줄, 검사 SQL의 `<>` 비교 31줄(수량 외 비교 일부 포함), EX-007 기대 자료의 단위 변환이 필요하다.
 - PostgreSQL의 NUMERIC(18,3) 설계와 달라진다. 맞추려면 통합 ERD V2.3의 물리 모델을 바꾸거나 SQLite 전용 변환 계층을 따로 두어야 한다.
 
-## 판단 제안
+## 판단 제안 (적용 전)
 
-후보 R을 제안한다. 정상 업무를 막는 원인(가용량 실수 비교)과 오탐 원인(SQL 정확 비교)을 작은 변경으로 해소한다. DDL 컬럼과 PostgreSQL 설계도 그대로 유지된다. 후보 I는 정확하지만 컬럼 24개와 모델을 바꿔야 하며, PostgreSQL에서는 필요 없는 변경이다. 적용 여부는 사용자 결정 사항이다. 이번 작업에서는 엔진·DDL·입력 검사를 바꾸지 않았다.
+후보 R을 제안한다. 정상 업무를 막는 원인(가용량 실수 비교)과 오탐 원인(SQL 정확 비교)을 작은 변경으로 해소한다. DDL 컬럼과 PostgreSQL 설계도 그대로 유지된다. 후보 I는 정확하지만 컬럼 24개와 모델을 바꿔야 하며, PostgreSQL에서는 필요 없는 변경이다. 1~4절은 0001f50(엔진 변경 전)의 결과다.
+
+## 5. 후보 R 적용 결과
+
+사용자가 후보 R을 선택했다([ADR-DEV-005](../30-decisions/ADR-DEV-005-Quantity-Rounding.md)).
+
+|파일|변경|
+|---|---|
+|lib/business_engine.rb · lib/documents.rb|수량 입력 정수 15자리 → 12자리. 가용량을 BigDecimal 소수 3자리로 읽음|
+|db/01_schema.sql|v_availability 반올림. R1~R6 비교를 ROUND 차이로 변경|
+|db/10_shipping.sql|v_check_remaining 반올림. CHECK_USE·ISSUED 비교 변경|
+|db/12_ex007.sql|RETURN_LIMIT·ARRIVED_QTY·INSPECT_LIMIT·ACCEPT_LIMIT·RECEIPT_BASIS 수량 비교 변경|
+|test/precision_test.rb|신규 5건|
+
+신규 시험(5건, 184개 단언)의 내용은 다음과 같다.
+- ÷1000, ×0.037, ×10⁹ + q/1000(정수 12자리) 변환에서 EX-007 20단계가 모두 통과했다. 매 단계 검사 뷰 4개와 사건 검사 SQL의 오류는 0건이었다. 최종 보유, 출고, 가용량은 기대값과 정확히 일치했고 사건 11개, 원장 14행이었다.
+- 0.001 훼손은 R1_LEDGER로 탐지됐다.
+- 정수 13자리 수량은 반입예정 등록과 반입확정에서 PRECISION으로 거절됐다. 전표, 사건, 원장은 생성되지 않았다.
+
+수정을 되돌리면 위 5건이 모두 실패했다(RIGHTS 3건, 실패 2건). 실험 코드는 적용 후 기대값으로 갱신했다. 적용 전 결과는 0001f50에서 재현된다.
 
 ## 재현과 회귀
 
@@ -65,7 +84,8 @@ PostgreSQL NUMERIC에서는 반올림이 값을 바꾸지 않으므로 이식 �
 python3 -I tools/inbound.py check
 cd app/prj001
 LANG=C.UTF-8 ruby ../labs/p03_05/precision.rb   # 기대와 다르면 예외, 마지막 줄 PASS all expectations
+LANG=C.UTF-8 ruby test/precision_test.rb --seed 1234
 ```
 
-- 실험 종료 코드 0. 엔진·DDL·시나리오는 바꾸지 않았다. 재실행: 반입 검사 통과, a7_test 79건 734개 단언 통과, sqlite_check 28테이블 78행 통과.
+- 적용 후 재실행: 반입 검사 통과. a7 79건 734개, 출하 58건 390개, 마감 4건 212개, 소수 5건 184개, 예약 7건 62개 단언 모두 성공. sqlite_check 28테이블 78행 통과. P03-01 인덱스·DDL 시험, P03-04 대사 15건, P03-05 실험 통과.
 - 미시험: PostgreSQL NUMERIC 실측, 음수 입력 거절, 반올림 입력(소수 4자리) 거절의 엔진별 차이, 다중 세션.
