@@ -12,7 +12,9 @@
 
 ## 현행 설계와 검증 상태
 
-목표 스택: Oracle 19c / Rails 8 / Hotwire. A7 설계 7개 엔진 테이블 / 28개 기본 업무 엔터티. Git의 실행 소스는 아직 A8 V2.5 BE-001 예제이며 A7 전환본과 실행 증적 확보가 우선이다. Oracle 실행·동시성·성능은 미검증이다. 자세한 차이는 [독립 검토 보고서](docs/70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 참고한다.
+목표 스택: Oracle 19c / Rails 8 / Hotwire. A7 설계 7개 엔진 테이블 / 28개 기본 업무 엔터티. [A7 실행본](app/prj001/README.md)은 SQLite에서 EX-007과 74건·514개 검증을 통과했다. 기존 BusinessEngine/be는 A8 예제로 보존한다. Oracle 실행·동시성·성능은 미검증이다. 자세한 차이는 [독립 검토 보고서](docs/70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 참고한다.
+
+[P01 검증 결과](docs/50-results/PRJ-001-REVIEW-003.md) · [검토 24건과 개선 순서](docs/70-review/chatgpt/PRJ-001-A7-v2.6-ChatGPT-Review-001.md) · [P03 BE-007 잠금과 검산 개선안](docs/40-tasks/PRJ-001-BE-007.md)
 
 ## 설계 자료
 

@@ -1,0 +1,30 @@
+code: PUTAWAY_EXECUTE
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- task_line_id
+- move_qty
+steps:
+- id: check
+  action: CHECK_TASK
+  bind:
+    task_line_id: input.task_line_id
+    qty: input.move_qty
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: stock
+  action: TRANSFER_STOCK
+  bind:
+    event_id: event.event_id
+    qty: input.move_qty
+- id: task
+  action: ADVANCE_TASK
+  bind:
+    task_line_id: input.task_line_id
+    qty: input.move_qty
+result:
+  event_id: event.event_id

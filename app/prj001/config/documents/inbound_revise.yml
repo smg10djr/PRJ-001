@@ -1,0 +1,9 @@
+code: INBOUND_REVISE
+version: 1
+profile: revise
+each:
+  - action: UPDATE_RECORD
+    target: inbound_line
+    fields: {plan_base_qty: item.plan_base_qty}
+    key: item.inbound_line_id
+    expected_revision: item.revision_no

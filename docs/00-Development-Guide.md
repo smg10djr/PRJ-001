@@ -46,7 +46,7 @@ A7의 7개 테이블: COMMAND_RECEIPT, WORK_EVENT, STOCK_LEDGER, STOCK_SLICE, ST
 
 ### 2.1 저장소의 실제 기준 (2026-12-16)
 
-현재 Git의 `BusinessEngine/be`는 A8 V2.5 기반 BE-001 예제이며, A7 통합 설계와 일치하지 않는다. `PRJ-001-A7-v2.6-Final.md`와 실행 결과서의 로컬 검증 주장은 같은 커밋에서 재현된 것으로 간주하지 않는다. [[PRJ-001-Prototype-Progress]] 및 [독립 검토 보고서](70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 먼저 확인한다. 기술 스택은 목표 기준이며 Oracle 어댑터/물리 설계/운영 성능은 미검증이다. 현행 파일 구조를 우선하며 별도 Rails 앱을 임의로 만들지 않는다.
+[A7 실행본](../app/prj001/README.md)과 [SQLite 검증 기록](50-results/PRJ-001-REVIEW-003.md)을 P01에서 동기화했다. BusinessEngine/be는 A8 예제로 보존한다. [[PRJ-001-Prototype-Progress]] 및 [독립 검토 보고서](70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 먼저 확인한다. 기술 스택은 목표 기준이며 Oracle 어댑터/물리 설계/운영 성능은 미검증이다. 현행 파일 구조를 우선하며 별도 Rails 앱을 임의로 만들지 않는다.
 
 ## 3. 개발 영역과 경계
 
@@ -279,7 +279,7 @@ PRJ-001 개발 작업을 진행한다.
 
 권장 노력 배분(실측 일정이 아닌 가이드): 공통 엔진 40%, 반입·반출 구현 30%, 자동검증·성능시험 20%, 확장 요구사항 연구 10%. 기능 구현이 지연되면 새로운 확장 연구보다 기본 업무의 수직 구현 및 테스트를 우선한다.
 
-**현재 다음 작업(P01):** [[PRJ-001-Prototype-Progress]]의 소스/증적 불일치부터 해소한다. 저장소에 없는 A7 전환본 및 BE-002~006의 실제 소스와 테스트를 확보하거나 기존 BE-001을 기반으로 승인된 범위에서 전환한다. 동일 커밋에서 재현되기 전에는 완료로 표시하지 않는다.
+**현재 다음 작업(P03)** · [BE-007](40-tasks/PRJ-001-BE-007.md)의 Oracle 경합 재현과 거래 검산 설계 검토를 진행한다. P02~P06의 개별 완료 조건은 별도로 확인한다.
 
 관련 문서: [[PRJ-001-DM-005-Minimal-Entity-Review-v1.0]] (추가 축소 검토, 미반영 후보 포함), [[PRJ-001-Extension-Backlog]] (확장 요구사항), [[PRJ-001-A7-v2.6-Check]] (설계 검증 기록).
 

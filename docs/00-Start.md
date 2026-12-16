@@ -15,7 +15,7 @@ version: "1.0"
 | 목표 스택 | Oracle 19c + Rails 8 + Hotwire |
 | 모델 | [[PRJ-001-Inventory-Engine-v2.6]] · [[PRJ-001-Integrated-ERD-v2.3]] |
 | 테스트 기준 | [[PRJ-001-EX-007-Full-Data-Simulation-v2.3]] · [[PRJ-001-A7-v2.6-Check]] |
-| 실제 구현 현황 | [[PRJ-001-Prototype-Progress]] (A7 소스/증적 불일치 해소 우선) |
+| 실제 구현 현황 | [[PRJ-001-Prototype-Progress]] · [A7 실행본](../app/prj001/README.md) · [[PRJ-001-REVIEW-003]] · [[PRJ-001-BE-007]] |
 | 검토 | [[PRJ-001-Design-Review-A7-v2.6]] |
 | 확장 | [[PRJ-001-Extension-Backlog]] |
 

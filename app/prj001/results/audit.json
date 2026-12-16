@@ -1,0 +1,1479 @@
+{
+  "steps": [
+    {
+      "단계": 0,
+      "업무": "초기 데이터",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 0,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 1,
+      "업무": "반입예정 100",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 0,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 2,
+      "업무": "상품도착 100",
+      "미인수": 100,
+      "S1": 0,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 0,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 3,
+      "업무": "반입검수 합격90 / 불합격10",
+      "미인수": 100,
+      "S1": 0,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 0,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 4,
+      "업무": "반입확정 90",
+      "미인수": 10,
+      "S1": 90,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 5,
+      "업무": "미인수 불량 10 반송",
+      "미인수": 0,
+      "S1": 90,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 6,
+      "업무": "적치지시 90",
+      "미인수": 0,
+      "S1": 90,
+      "S2": 0,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 0,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 0,
+      "피킹완료": 0
+    },
+    {
+      "단계": 7,
+      "업무": "1차 적치 60",
+      "미인수": 0,
+      "S1": 30,
+      "S2": 60,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 60,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 60,
+      "피킹완료": 0
+    },
+    {
+      "단계": 8,
+      "업무": "2차 적치 30",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 90,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 90,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 0
+    },
+    {
+      "단계": 9,
+      "업무": "반출지시 80",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 90,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 90,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 0
+    },
+    {
+      "단계": 10,
+      "업무": "재고예약 80",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 90,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 80,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 80,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 0
+    },
+    {
+      "단계": 11,
+      "업무": "재고할당 80",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 90,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 80,
+      "C2": 0,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 80,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 0
+    },
+    {
+      "단계": 12,
+      "업무": "피킹지시 80",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 90,
+      "S3": 0,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 80,
+      "C2": 0,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 80,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 0
+    },
+    {
+      "단계": 13,
+      "업무": "1차 피킹 50",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 40,
+      "S3": 50,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 30,
+      "C2": 50,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 30,
+      "S3할당": 50,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 50
+    },
+    {
+      "단계": 14,
+      "업무": "반출검수 50 합격",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 40,
+      "S3": 50,
+      "총보유": 90,
+      "C0": 0,
+      "C1": 30,
+      "C2": 50,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 30,
+      "S3할당": 50,
+      "미할당": 0,
+      "Q1미사용": 50,
+      "Q2미사용": 0,
+      "출고누계": 0,
+      "적치완료": 90,
+      "피킹완료": 50
+    },
+    {
+      "단계": 15,
+      "업무": "1차 반출확정 30",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 40,
+      "S3": 20,
+      "총보유": 60,
+      "C0": 0,
+      "C1": 30,
+      "C2": 20,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 30,
+      "S3할당": 20,
+      "미할당": 0,
+      "Q1미사용": 20,
+      "Q2미사용": 0,
+      "출고누계": 30,
+      "적치완료": 90,
+      "피킹완료": 50
+    },
+    {
+      "단계": 16,
+      "업무": "자유재고 5 보류",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 40,
+      "S3": 20,
+      "총보유": 60,
+      "C0": 0,
+      "C1": 30,
+      "C2": 20,
+      "보류": 5,
+      "가용": 5,
+      "S1할당": 0,
+      "S2할당": 30,
+      "S3할당": 20,
+      "미할당": 0,
+      "Q1미사용": 20,
+      "Q2미사용": 0,
+      "출고누계": 30,
+      "적치완료": 90,
+      "피킹완료": 50
+    },
+    {
+      "단계": 17,
+      "업무": "2차 피킹 30",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 10,
+      "S3": 50,
+      "총보유": 60,
+      "C0": 0,
+      "C1": 0,
+      "C2": 50,
+      "보류": 5,
+      "가용": 5,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 50,
+      "미할당": 0,
+      "Q1미사용": 20,
+      "Q2미사용": 0,
+      "출고누계": 30,
+      "적치완료": 90,
+      "피킹완료": 80
+    },
+    {
+      "단계": 18,
+      "업무": "추가 반출검수 30 합격",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 10,
+      "S3": 50,
+      "총보유": 60,
+      "C0": 0,
+      "C1": 0,
+      "C2": 50,
+      "보류": 5,
+      "가용": 5,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 50,
+      "미할당": 0,
+      "Q1미사용": 20,
+      "Q2미사용": 30,
+      "출고누계": 30,
+      "적치완료": 90,
+      "피킹완료": 80
+    },
+    {
+      "단계": 19,
+      "업무": "2차 반출확정 50",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 10,
+      "S3": 0,
+      "총보유": 10,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 5,
+      "가용": 5,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 80,
+      "적치완료": 90,
+      "피킹완료": 80
+    },
+    {
+      "단계": 20,
+      "업무": "보류 5 해제",
+      "미인수": 0,
+      "S1": 0,
+      "S2": 10,
+      "S3": 0,
+      "총보유": 10,
+      "C0": 0,
+      "C1": 0,
+      "C2": 0,
+      "보류": 0,
+      "가용": 10,
+      "S1할당": 0,
+      "S2할당": 0,
+      "S3할당": 0,
+      "미할당": 0,
+      "Q1미사용": 0,
+      "Q2미사용": 0,
+      "출고누계": 80,
+      "적치완료": 90,
+      "피킹완료": 80
+    }
+  ],
+  "results": {
+    "1": {
+      "scenario": "INBOUND_REGISTER",
+      "version": 1,
+      "line_ids": [
+        1002
+      ],
+      "inbound_id": 1001
+    },
+    "2": {
+      "scenario": "ARRIVAL_REGISTER",
+      "version": 1,
+      "line_ids": [
+        1005
+      ],
+      "arrival_id": 1004
+    },
+    "3": {
+      "scenario": "INSPECTION_REGISTER",
+      "version": 1,
+      "line_ids": [
+        1008
+      ]
+    },
+    "4": {
+      "event_id": 1010,
+      "receipt_id": 1011,
+      "receipt_line_id": 1012,
+      "scenario": "RECEIPT_CONFIRM",
+      "version": 2
+    },
+    "5": {
+      "scenario": "CUSTODY_RETURN",
+      "version": 1,
+      "line_ids": [
+        1015
+      ]
+    },
+    "6": {
+      "scenario": "PUTAWAY_TASK_CREATE",
+      "version": 1,
+      "line_ids": [
+        1018
+      ],
+      "task_id": 1017
+    },
+    "7": {
+      "event_id": 1020,
+      "scenario": "PUTAWAY_EXECUTE",
+      "version": 2
+    },
+    "8": {
+      "event_id": 1022,
+      "scenario": "PUTAWAY_EXECUTE",
+      "version": 2
+    },
+    "9": {
+      "scenario": "OUTBOUND_REGISTER",
+      "version": 1,
+      "line_ids": [
+        1025
+      ],
+      "outbound_id": 1024
+    },
+    "10": {
+      "event_id": 1027,
+      "commitment_id": 1028,
+      "scenario": "STOCK_RESERVE",
+      "version": 2
+    },
+    "11": {
+      "event_id": 1030,
+      "commitment_id": 1031,
+      "scenario": "STOCK_ALLOCATE",
+      "version": 2
+    },
+    "12": {
+      "scenario": "PICK_TASK_CREATE",
+      "version": 1,
+      "line_ids": [
+        1034
+      ],
+      "task_id": 1033
+    },
+    "13": {
+      "event_id": 1036,
+      "commitment_id": 1037,
+      "scenario": "PICK_EXECUTE",
+      "version": 2
+    },
+    "14": {
+      "scenario": "OUTBOUND_CHECK",
+      "version": 1,
+      "line_ids": [
+        1039
+      ]
+    },
+    "15": {
+      "event_id": 1041,
+      "shipment_id": 1042,
+      "scenario": "SHIP_CONFIRM",
+      "version": 2
+    },
+    "16": {
+      "event_id": 1045,
+      "hold_id": 1044,
+      "scenario": "STOCK_HOLD",
+      "version": 2
+    },
+    "17": {
+      "event_id": 1047,
+      "commitment_id": 1037,
+      "scenario": "PICK_EXECUTE",
+      "version": 2
+    },
+    "18": {
+      "scenario": "OUTBOUND_CHECK",
+      "version": 1,
+      "line_ids": [
+        1049
+      ]
+    },
+    "19": {
+      "event_id": 1051,
+      "shipment_id": 1052,
+      "scenario": "SHIP_CONFIRM",
+      "version": 2
+    },
+    "20": {
+      "event_id": 1054,
+      "hold_id": 1044,
+      "scenario": "RELEASE_HOLD",
+      "version": 2
+    }
+  },
+  "identity_map": {
+    "party_id": {
+      "1": "O1",
+      "2": "B1",
+      "3": "V1"
+    },
+    "warehouse_id": {
+      "1": "W1"
+    },
+    "product_id": {
+      "1": "P1"
+    },
+    "location_id": {
+      "1": "RCV",
+      "2": "A01",
+      "3": "STG"
+    },
+    "lot_id": {
+      "1": "L1"
+    },
+    "slice_id": {
+      "1": "S1",
+      "2": "S2",
+      "3": "S3"
+    },
+    "assigned_user_id": {
+      "1": "U1"
+    },
+    "inbound_id": {
+      "1001": "IB1"
+    },
+    "arrival_id": {
+      "1004": "AR1"
+    },
+    "receipt_id": {
+      "1011": "RC1"
+    },
+    "receipt_line_id": {
+      "1012": "RL1"
+    },
+    "task_id": {
+      "1017": "TP1",
+      "1033": "TK1"
+    },
+    "outbound_id": {
+      "1024": "OB1"
+    },
+    "hold_id": {
+      "1044": "H1"
+    },
+    "commitment_id": {
+      "1028": "C0",
+      "1031": "C1",
+      "1037": "C2"
+    },
+    "shipment_id": {
+      "1042": "SH1",
+      "1052": "SH2"
+    },
+    "inbound_line_id": {
+      "1002": "IL1"
+    },
+    "arrival_line_id": {
+      "1005": "AL1"
+    },
+    "inspection_id": {
+      "1008": "I1"
+    },
+    "task_line_id": {
+      "1018": "TL1",
+      "1034": "TL2"
+    },
+    "outbound_line_id": {
+      "1025": "OL1"
+    },
+    "check_id": {
+      "1039": "Q1",
+      "1049": "Q2"
+    },
+    "event_id": {
+      "1010": "E01",
+      "1020": "E02",
+      "1022": "E03",
+      "1027": "E08",
+      "1030": "E09",
+      "1036": "E04",
+      "1041": "E05",
+      "1045": "E10",
+      "1047": "E06",
+      "1051": "E07",
+      "1054": "E11"
+    },
+    "command_id": {
+      "1009": "CMD04",
+      "1019": "CMD07",
+      "1021": "CMD08",
+      "1026": "CMD10",
+      "1029": "CMD11",
+      "1035": "CMD13",
+      "1040": "CMD15",
+      "1043": "CMD16",
+      "1046": "CMD17",
+      "1050": "CMD19",
+      "1053": "CMD20"
+    },
+    "custody_move_id": {
+      "1006": "M1",
+      "1013": "M2",
+      "1015": "M3"
+    },
+    "owner_id": {
+      "1": "O1",
+      "2": "B1",
+      "3": "V1"
+    },
+    "source_party_id": {
+      "1": "O1",
+      "2": "B1",
+      "3": "V1"
+    },
+    "ship_to_party_id": {
+      "1": "O1",
+      "2": "B1",
+      "3": "V1"
+    },
+    "from_location_id": {
+      "1": "RCV",
+      "2": "A01",
+      "3": "STG"
+    },
+    "to_location_id": {
+      "1": "RCV",
+      "2": "A01",
+      "3": "STG"
+    },
+    "dock_location_id": {
+      "1": "RCV",
+      "2": "A01",
+      "3": "STG"
+    },
+    "actual_product_id": {
+      "1": "P1"
+    },
+    "from_slice_id": {
+      "1": "S1",
+      "2": "S2",
+      "3": "S3"
+    },
+    "original_event_id": {
+      "1010": "E01",
+      "1020": "E02",
+      "1022": "E03",
+      "1027": "E08",
+      "1030": "E09",
+      "1036": "E04",
+      "1041": "E05",
+      "1045": "E10",
+      "1047": "E06",
+      "1051": "E07",
+      "1054": "E11"
+    }
+  },
+  "normalized": {
+    "PARTY": [
+      {
+        "PARTY_ID": "O1",
+        "PARTY_CODE": "O1",
+        "NAME": "A사(화주)"
+      },
+      {
+        "PARTY_ID": "B1",
+        "PARTY_CODE": "B1",
+        "NAME": "고객 B"
+      },
+      {
+        "PARTY_ID": "V1",
+        "PARTY_CODE": "V1",
+        "NAME": "공급업체"
+      }
+    ],
+    "PRODUCT": [
+      {
+        "PRODUCT_ID": "P1",
+        "PRODUCT_CODE": "NB01",
+        "BASE_UOM": "EA",
+        "NAME": "노트북"
+      }
+    ],
+    "WAREHOUSE": [
+      {
+        "WAREHOUSE_ID": "W1",
+        "WAREHOUSE_CODE": "W1"
+      }
+    ],
+    "LOCATION": [
+      {
+        "LOCATION_ID": "RCV",
+        "WAREHOUSE_ID": "W1",
+        "LOCATION_TYPE": "RECEIVING",
+        "ALLOCATABLE": "N"
+      },
+      {
+        "LOCATION_ID": "A01",
+        "WAREHOUSE_ID": "W1",
+        "LOCATION_TYPE": "STORAGE",
+        "ALLOCATABLE": "Y"
+      },
+      {
+        "LOCATION_ID": "STG",
+        "WAREHOUSE_ID": "W1",
+        "LOCATION_TYPE": "STAGING",
+        "ALLOCATABLE": "N"
+      }
+    ],
+    "LOT": [
+      {
+        "LOT_ID": "L1",
+        "PRODUCT_ID": "P1",
+        "LOT_NO": "LOT001"
+      }
+    ],
+    "STOCK_AVAIL_CTRL": [
+      {
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "UNALLOC_RESERVED_QTY": "0"
+      }
+    ],
+    "STOCK_SLICE": [
+      {
+        "SLICE_ID": "S1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "LOCATION_ID": "RCV",
+        "LOT_ID": "L1",
+        "STOCK_STATUS": "AVAILABLE",
+        "ON_HAND_QTY": "0",
+        "ALLOCATED_QTY": "0"
+      },
+      {
+        "SLICE_ID": "S2",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "LOCATION_ID": "A01",
+        "LOT_ID": "L1",
+        "STOCK_STATUS": "AVAILABLE",
+        "ON_HAND_QTY": "10",
+        "ALLOCATED_QTY": "0"
+      },
+      {
+        "SLICE_ID": "S3",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "LOCATION_ID": "STG",
+        "LOT_ID": "L1",
+        "STOCK_STATUS": "AVAILABLE",
+        "ON_HAND_QTY": "0",
+        "ALLOCATED_QTY": "0"
+      }
+    ],
+    "STOCK_COMMITMENT": [
+      {
+        "COMMITMENT_ID": "C0",
+        "OUTBOUND_LINE_ID": "OL1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "SLICE_ID": "NULL",
+        "COMMITMENT_STAGE": "UNALLOCATED",
+        "OPEN_QTY": "0"
+      },
+      {
+        "COMMITMENT_ID": "C1",
+        "OUTBOUND_LINE_ID": "OL1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "SLICE_ID": "S2",
+        "COMMITMENT_STAGE": "ALLOCATED",
+        "OPEN_QTY": "0"
+      },
+      {
+        "COMMITMENT_ID": "C2",
+        "OUTBOUND_LINE_ID": "OL1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "SLICE_ID": "S3",
+        "COMMITMENT_STAGE": "PICKED",
+        "OPEN_QTY": "0"
+      }
+    ],
+    "STOCK_HOLD": [
+      {
+        "HOLD_ID": "H1",
+        "SLICE_ID": "S2",
+        "HOLD_QTY": "5",
+        "HOLD_REASON": "RECALL_REVIEW",
+        "RELEASED_AT": "RELEASED"
+      }
+    ],
+    "SHIPMENT_LINE": [
+      {
+        "SHIPMENT_ID": "SH1",
+        "SEQ_NO": "1",
+        "OUTBOUND_ID": "OB1",
+        "OUTBOUND_LINE_ID": "OL1",
+        "COMMITMENT_ID": "C2",
+        "SLICE_ID": "S3",
+        "SHIP_QTY": "30"
+      },
+      {
+        "SHIPMENT_ID": "SH2",
+        "SEQ_NO": "1",
+        "OUTBOUND_ID": "OB1",
+        "OUTBOUND_LINE_ID": "OL1",
+        "COMMITMENT_ID": "C2",
+        "SLICE_ID": "S3",
+        "SHIP_QTY": "50"
+      }
+    ],
+    "RECEIPT_LINE": [
+      {
+        "RECEIPT_LINE_ID": "RL1",
+        "RECEIPT_ID": "RC1",
+        "LINE_NO": "1",
+        "ARRIVAL_LINE_ID": "AL1",
+        "INSPECTION_ID": "I1",
+        "SLICE_ID": "S1",
+        "EVENT_ID": "E01",
+        "CONFIRMED_QTY": "90"
+      }
+    ],
+    "CUSTODY_MOVEMENT": [
+      {
+        "CUSTODY_MOVE_ID": "M1",
+        "ARRIVAL_LINE_ID": "AL1",
+        "FROM_LOCATION_ID": "NULL",
+        "TO_LOCATION_ID": "RCV",
+        "MOVE_TYPE": "ARRIVAL",
+        "QTY": "100",
+        "RECEIPT_LINE_ID": "NULL"
+      },
+      {
+        "CUSTODY_MOVE_ID": "M2",
+        "ARRIVAL_LINE_ID": "AL1",
+        "FROM_LOCATION_ID": "RCV",
+        "TO_LOCATION_ID": "NULL",
+        "MOVE_TYPE": "ACCEPT",
+        "QTY": "90",
+        "RECEIPT_LINE_ID": "RL1"
+      },
+      {
+        "CUSTODY_MOVE_ID": "M3",
+        "ARRIVAL_LINE_ID": "AL1",
+        "FROM_LOCATION_ID": "RCV",
+        "TO_LOCATION_ID": "NULL",
+        "MOVE_TYPE": "RETURN",
+        "QTY": "10",
+        "RECEIPT_LINE_ID": "NULL"
+      }
+    ],
+    "ARRIVAL_LINE": [
+      {
+        "ARRIVAL_LINE_ID": "AL1",
+        "ARRIVAL_ID": "AR1",
+        "INBOUND_LINE_ID": "IL1",
+        "LINE_NO": "1",
+        "OWNER_ID": "O1",
+        "ACTUAL_PRODUCT_ID": "P1",
+        "LOT_ID": "L1",
+        "ARRIVED_BASE_QTY": "100"
+      }
+    ],
+    "STOCK_LEDGER": [
+      {
+        "EVENT_ID": "E01",
+        "LEG_NO": "1",
+        "SLICE_ID": "S1",
+        "COMMITMENT_ID": "NULL",
+        "ON_HAND_DELTA": "90",
+        "COMMITMENT_DELTA": "0"
+      },
+      {
+        "EVENT_ID": "E02",
+        "LEG_NO": "1",
+        "SLICE_ID": "S1",
+        "COMMITMENT_ID": "NULL",
+        "ON_HAND_DELTA": "-60",
+        "COMMITMENT_DELTA": "0"
+      },
+      {
+        "EVENT_ID": "E02",
+        "LEG_NO": "2",
+        "SLICE_ID": "S2",
+        "COMMITMENT_ID": "NULL",
+        "ON_HAND_DELTA": "60",
+        "COMMITMENT_DELTA": "0"
+      },
+      {
+        "EVENT_ID": "E03",
+        "LEG_NO": "1",
+        "SLICE_ID": "S1",
+        "COMMITMENT_ID": "NULL",
+        "ON_HAND_DELTA": "-30",
+        "COMMITMENT_DELTA": "0"
+      },
+      {
+        "EVENT_ID": "E03",
+        "LEG_NO": "2",
+        "SLICE_ID": "S2",
+        "COMMITMENT_ID": "NULL",
+        "ON_HAND_DELTA": "30",
+        "COMMITMENT_DELTA": "0"
+      },
+      {
+        "EVENT_ID": "E08",
+        "LEG_NO": "1",
+        "SLICE_ID": "NULL",
+        "COMMITMENT_ID": "C0",
+        "ON_HAND_DELTA": "0",
+        "COMMITMENT_DELTA": "80"
+      },
+      {
+        "EVENT_ID": "E09",
+        "LEG_NO": "1",
+        "SLICE_ID": "NULL",
+        "COMMITMENT_ID": "C0",
+        "ON_HAND_DELTA": "0",
+        "COMMITMENT_DELTA": "-80"
+      },
+      {
+        "EVENT_ID": "E09",
+        "LEG_NO": "2",
+        "SLICE_ID": "S2",
+        "COMMITMENT_ID": "C1",
+        "ON_HAND_DELTA": "0",
+        "COMMITMENT_DELTA": "80"
+      },
+      {
+        "EVENT_ID": "E04",
+        "LEG_NO": "1",
+        "SLICE_ID": "S2",
+        "COMMITMENT_ID": "C1",
+        "ON_HAND_DELTA": "-50",
+        "COMMITMENT_DELTA": "-50"
+      },
+      {
+        "EVENT_ID": "E04",
+        "LEG_NO": "2",
+        "SLICE_ID": "S3",
+        "COMMITMENT_ID": "C2",
+        "ON_HAND_DELTA": "50",
+        "COMMITMENT_DELTA": "50"
+      },
+      {
+        "EVENT_ID": "E05",
+        "LEG_NO": "1",
+        "SLICE_ID": "S3",
+        "COMMITMENT_ID": "C2",
+        "ON_HAND_DELTA": "-30",
+        "COMMITMENT_DELTA": "-30"
+      },
+      {
+        "EVENT_ID": "E06",
+        "LEG_NO": "1",
+        "SLICE_ID": "S2",
+        "COMMITMENT_ID": "C1",
+        "ON_HAND_DELTA": "-30",
+        "COMMITMENT_DELTA": "-30"
+      },
+      {
+        "EVENT_ID": "E06",
+        "LEG_NO": "2",
+        "SLICE_ID": "S3",
+        "COMMITMENT_ID": "C2",
+        "ON_HAND_DELTA": "30",
+        "COMMITMENT_DELTA": "30"
+      },
+      {
+        "EVENT_ID": "E07",
+        "LEG_NO": "1",
+        "SLICE_ID": "S3",
+        "COMMITMENT_ID": "C2",
+        "ON_HAND_DELTA": "-50",
+        "COMMITMENT_DELTA": "-50"
+      }
+    ],
+    "OUTBOUND_LINE": [
+      {
+        "OUTBOUND_LINE_ID": "OL1",
+        "OUTBOUND_ID": "OB1",
+        "LINE_NO": "1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "PRODUCT_ID": "P1",
+        "REQUEST_QTY": "80",
+        "CANCELLED_QTY": "0"
+      }
+    ],
+    "OUTBOUND_CHECK": [
+      {
+        "CHECK_ID": "Q1",
+        "COMMITMENT_ID": "C2",
+        "PASS_QTY": "50",
+        "FAIL_QTY": "0",
+        "STATUS": "ACTIVE"
+      },
+      {
+        "CHECK_ID": "Q2",
+        "COMMITMENT_ID": "C2",
+        "PASS_QTY": "30",
+        "FAIL_QTY": "0",
+        "STATUS": "ACTIVE"
+      }
+    ],
+    "SHIP_CHECK_USE": [
+      {
+        "SHIPMENT_ID": "SH1",
+        "SEQ_NO": "1",
+        "CHECK_ID": "Q1",
+        "COMMITMENT_ID": "C2",
+        "USE_QTY": "30"
+      },
+      {
+        "SHIPMENT_ID": "SH2",
+        "SEQ_NO": "1",
+        "CHECK_ID": "Q1",
+        "COMMITMENT_ID": "C2",
+        "USE_QTY": "20"
+      },
+      {
+        "SHIPMENT_ID": "SH2",
+        "SEQ_NO": "1",
+        "CHECK_ID": "Q2",
+        "COMMITMENT_ID": "C2",
+        "USE_QTY": "30"
+      }
+    ],
+    "WORK_EVENT": [
+      {
+        "EVENT_ID": "E01",
+        "COMMAND_ID": "CMD04",
+        "EVENT_TYPE": "RECEIPT",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E01",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E02",
+        "COMMAND_ID": "CMD07",
+        "EVENT_TYPE": "PUTAWAY",
+        "TASK_LINE_ID": "TL1",
+        "SOURCE_KEY": "WMS:E02",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E03",
+        "COMMAND_ID": "CMD08",
+        "EVENT_TYPE": "PUTAWAY",
+        "TASK_LINE_ID": "TL1",
+        "SOURCE_KEY": "WMS:E03",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E08",
+        "COMMAND_ID": "CMD10",
+        "EVENT_TYPE": "RESERVE",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E08",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E09",
+        "COMMAND_ID": "CMD11",
+        "EVENT_TYPE": "ALLOCATE",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E09",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E04",
+        "COMMAND_ID": "CMD13",
+        "EVENT_TYPE": "PICK",
+        "TASK_LINE_ID": "TL2",
+        "SOURCE_KEY": "WMS:E04",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E05",
+        "COMMAND_ID": "CMD15",
+        "EVENT_TYPE": "SHIP",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E05",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E10",
+        "COMMAND_ID": "CMD16",
+        "EVENT_TYPE": "HOLD",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E10",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "H1",
+        "HOLD_QTY_DELTA": "5"
+      },
+      {
+        "EVENT_ID": "E06",
+        "COMMAND_ID": "CMD17",
+        "EVENT_TYPE": "PICK",
+        "TASK_LINE_ID": "TL2",
+        "SOURCE_KEY": "WMS:E06",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E07",
+        "COMMAND_ID": "CMD19",
+        "EVENT_TYPE": "SHIP",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E07",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "NULL",
+        "HOLD_QTY_DELTA": "NULL"
+      },
+      {
+        "EVENT_ID": "E11",
+        "COMMAND_ID": "CMD20",
+        "EVENT_TYPE": "RELEASE_HOLD",
+        "TASK_LINE_ID": "NULL",
+        "SOURCE_KEY": "WMS:E11",
+        "EFFECTIVE_DATE": "2026-12-15",
+        "ORIGINAL_EVENT_ID": "NULL",
+        "HOLD_ID": "H1",
+        "HOLD_QTY_DELTA": "-5"
+      }
+    ],
+    "WAREHOUSE_TASK_LINE": [
+      {
+        "TASK_LINE_ID": "TL1",
+        "TASK_ID": "TP1",
+        "LINE_NO": "1",
+        "FROM_SLICE_ID": "S1",
+        "TO_LOCATION_ID": "A01",
+        "RECEIPT_LINE_ID": "RL1",
+        "COMMITMENT_ID": "NULL",
+        "REQUEST_QTY": "90",
+        "COMPLETED_QTY": "90",
+        "CANCELLED_QTY": "0",
+        "STATUS": "DONE"
+      },
+      {
+        "TASK_LINE_ID": "TL2",
+        "TASK_ID": "TK1",
+        "LINE_NO": "1",
+        "FROM_SLICE_ID": "S2",
+        "TO_LOCATION_ID": "STG",
+        "RECEIPT_LINE_ID": "NULL",
+        "COMMITMENT_ID": "C1",
+        "REQUEST_QTY": "80",
+        "COMPLETED_QTY": "80",
+        "CANCELLED_QTY": "0",
+        "STATUS": "DONE"
+      }
+    ],
+    "INBOUND_ORDER": [
+      {
+        "INBOUND_ID": "IB1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "SOURCE_PARTY_ID": "V1",
+        "DOC_NO": "IB1",
+        "INBOUND_TYPE": "PURCHASE"
+      }
+    ],
+    "INBOUND_LINE": [
+      {
+        "INBOUND_LINE_ID": "IL1",
+        "INBOUND_ID": "IB1",
+        "LINE_NO": "1",
+        "PRODUCT_ID": "P1",
+        "PLAN_BASE_QTY": "100"
+      }
+    ],
+    "ARRIVAL": [
+      {
+        "ARRIVAL_ID": "AR1",
+        "WAREHOUSE_ID": "W1",
+        "DOCK_LOCATION_ID": "RCV"
+      }
+    ],
+    "INSPECTION": [
+      {
+        "INSPECTION_ID": "I1",
+        "ARRIVAL_LINE_ID": "AL1",
+        "PORTION_NO": "1",
+        "REVISION_NO": "1",
+        "PASS_QTY": "90",
+        "FAIL_QTY": "10",
+        "STATUS": "ACTIVE"
+      }
+    ],
+    "COMMAND_RECEIPT": [
+      {
+        "COMMAND_ID": "CMD04",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-04",
+        "RESULT_DATA": "RC1/E01"
+      },
+      {
+        "COMMAND_ID": "CMD07",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-07",
+        "RESULT_DATA": "E02"
+      },
+      {
+        "COMMAND_ID": "CMD08",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-08",
+        "RESULT_DATA": "E03"
+      },
+      {
+        "COMMAND_ID": "CMD10",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-10",
+        "RESULT_DATA": "C0/E08"
+      },
+      {
+        "COMMAND_ID": "CMD11",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-11",
+        "RESULT_DATA": "C1/E09"
+      },
+      {
+        "COMMAND_ID": "CMD13",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-13",
+        "RESULT_DATA": "E04"
+      },
+      {
+        "COMMAND_ID": "CMD15",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-15",
+        "RESULT_DATA": "SH1/E05"
+      },
+      {
+        "COMMAND_ID": "CMD16",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-16",
+        "RESULT_DATA": "H1/E10"
+      },
+      {
+        "COMMAND_ID": "CMD17",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-17",
+        "RESULT_DATA": "E06"
+      },
+      {
+        "COMMAND_ID": "CMD19",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-19",
+        "RESULT_DATA": "SH2/E07"
+      },
+      {
+        "COMMAND_ID": "CMD20",
+        "SOURCE_SYSTEM": "WMS",
+        "REQUEST_KEY": "EX007-20",
+        "RESULT_DATA": "H1 RELEASED/E11"
+      }
+    ],
+    "RECEIPT": [
+      {
+        "RECEIPT_ID": "RC1",
+        "OWNER_ID": "O1",
+        "WAREHOUSE_ID": "W1",
+        "STATUS": "CONFIRMED"
+      }
+    ],
+    "WAREHOUSE_TASK": [
+      {
+        "TASK_ID": "TP1",
+        "TASK_NO": "TP1",
+        "TASK_TYPE": "PUTAWAY",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "ASSIGNED_USER_ID": "U1",
+        "STATUS": "DONE"
+      },
+      {
+        "TASK_ID": "TK1",
+        "TASK_NO": "TK1",
+        "TASK_TYPE": "PICK",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "ASSIGNED_USER_ID": "U1",
+        "STATUS": "DONE"
+      }
+    ],
+    "OUTBOUND_ORDER": [
+      {
+        "OUTBOUND_ID": "OB1",
+        "WAREHOUSE_ID": "W1",
+        "OWNER_ID": "O1",
+        "SHIP_TO_PARTY_ID": "B1",
+        "SOURCE_SYSTEM": "ERP",
+        "EXT_ORDER_NO": "SO1",
+        "SPLIT_NO": "1",
+        "STATUS": "COMPLETED"
+      }
+    ],
+    "SHIPMENT": [
+      {
+        "SHIPMENT_ID": "SH1",
+        "OUTBOUND_ID": "OB1",
+        "EVENT_ID": "E05",
+        "SHIPMENT_NO": "SH1",
+        "STATUS": "CONFIRMED"
+      },
+      {
+        "SHIPMENT_ID": "SH2",
+        "OUTBOUND_ID": "OB1",
+        "EVENT_ID": "E07",
+        "SHIPMENT_NO": "SH2",
+        "STATUS": "CONFIRMED"
+      }
+    ]
+  },
+  "release_at": "2026-12-16T09:52:38.522546Z"
+}

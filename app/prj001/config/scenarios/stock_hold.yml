@@ -1,0 +1,11 @@
+code: STOCK_HOLD
+version: 2
+inputs: [request_key, source_id, effective_date, slice_id, hold_reason, hold_qty]
+steps:
+  - id: hold
+    action: HOLD_STOCK
+    bind: {slice_id: input.slice_id, hold_reason: input.hold_reason, qty: input.hold_qty}
+  - id: event
+    action: RECORD_HOLD_EVENT
+    bind: {command_id: system.command_id, hold_id: hold.hold_id}
+result: {event_id: event.event_id, hold_id: hold.hold_id}

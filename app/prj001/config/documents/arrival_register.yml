@@ -1,0 +1,19 @@
+code: ARRIVAL_REGISTER
+version: 1
+profile: arrival
+header:
+  action: CREATE_RECORD
+  target: arrival
+  fields: {warehouse_id: input.warehouse_id, doc_no: input.doc_no, dock_location_id: input.dock_location_id}
+each:
+  - action: CREATE_RECORD
+    target: arrival_line
+    fields:
+      arrival_id: header.arrival_id
+      owner_id: input.owner_id
+      line_no: system.line_no
+      inbound_line_id: item.inbound_line_id
+      actual_product_id: item.actual_product_id
+      lot_id: item.lot_id
+      arrived_base_qty: item.arrived_base_qty
+  - action: REGISTER_CUSTODY

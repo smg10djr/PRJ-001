@@ -1,0 +1,43 @@
+code: RECEIPT_CONFIRM
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- arrival_line_id
+- inspection_id
+- confirmed_qty
+steps:
+- id: check
+  action: CHECK_RECEIPT
+  bind:
+    arrival_line_id: input.arrival_line_id
+    inspection_id: input.inspection_id
+    qty: input.confirmed_qty
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: header
+  action: CREATE_RECEIPT
+  bind: {}
+- id: line
+  action: CREATE_RECEIPT_LINE
+  bind:
+    receipt_id: header.receipt_id
+    event_id: event.event_id
+    qty: input.confirmed_qty
+- id: custody
+  action: ACCEPT_CUSTODY
+  bind:
+    receipt_line_id: line.receipt_line_id
+    qty: input.confirmed_qty
+- id: stock
+  action: POST_STOCK
+  bind:
+    event_id: event.event_id
+    qty: input.confirmed_qty
+result:
+  event_id: event.event_id
+  receipt_id: header.receipt_id
+  receipt_line_id: line.receipt_line_id
