@@ -87,6 +87,20 @@ class ShippingTest < Minitest::Test
     ship(19)
     assert_equal "PARTIALLY_SHIPPED",OutboundOrder.find(@ob["outbound_id"]).status
   end
+  def test_shipment_still_rejects_prior_ledger_drift
+    prepare
+    inspect_out("ok",50)
+    prior=StockLedger.where(commitment_id:@c2)
+    assert_equal 1,prior.count
+    prior.update_all(on_hand_delta:49)
+    reject("STAGE_DRIFT"){ship(15)}
+    prior.update_all(on_hand_delta:50,commitment_delta:49)
+    reject("CLAIM_HISTORY"){ship(15)}
+    prior.update_all(commitment_delta:50)
+    ship(15)
+    assert_equal 20,StockCommitment.find(@c2).open_qty
+  end
+
   def test_corrupt_issued
     prepare
     inspect_out("ok",50)

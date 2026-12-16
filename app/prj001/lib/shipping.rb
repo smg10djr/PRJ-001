@@ -100,8 +100,9 @@ module BusinessEngine
       actual=ShipCheckUse.where(shipment_id:@ship.id,seq_no:1).pluck(:check_id,:use_qty).to_h
       guard(actual==@uses && actual.values.sum==@detail.reload.ship_qty &&
         !VCheckRemaining.where(commitment_id:@claim.id).where("remaining_qty < 0").exists?,"USE_SUM")
-      guard(StockLedger.where(event_id:@event.id).pluck(:slice_id,:commitment_id,:on_hand_delta)==[[@stage.id,@claim.id,-@qty]] &&
-        VStockCommitmentTxn.where(event_id:@event.id).pluck(:commitment_id,:qty_delta)==[[@claim.id,-@qty]],"SHIP_HISTORY")
+      # SHIP posts both deltas on a single leg. Read that row once.
+      leg=StockLedger.where(event_id:@event.id).pluck(:leg_no,:slice_id,:commitment_id,:on_hand_delta,:commitment_delta)
+      guard(leg==[[1,@stage.id,@claim.id,-@qty,-@qty]],"SHIP_HISTORY")
       guard(@stage.reload.on_hand_qty==@before[@stage.id]-@qty && @stage.allocated_qty==@old_alloc-@qty &&
         @stage.on_hand_qty==StockLedger.where(slice_id:@stage.id).sum(:on_hand_delta) &&
         @stage.allocated_qty==StockCommitment.where(slice_id:@stage.id).sum(:open_qty),"STAGE_DRIFT")
