@@ -4,6 +4,8 @@
 
 ## 시작 문서
 
+- [작업 대화 요약 및 검증 이력](docs/50-results/PRJ-001-Work-Log.md) · [P03-01 실험 결과](docs/50-results/PRJ-001-P03-01-result.md)
+
 - [최상위 개발 가이드](docs/00-Development-Guide.md) — DP-01~15, 로드맵 P01~15, 검증 게이트 G1~4
 - [Obsidian 시작 페이지](docs/00-Start.md)
 - [현재 구현 현황 및 다음 작업](docs/40-tasks/PRJ-001-Prototype-Progress.md)

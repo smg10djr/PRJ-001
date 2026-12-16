@@ -1,0 +1,5 @@
+PASS missing K: failed closed and rolled back
+PASS rollback after ledger insert, retry once with same request key
+PASS existing duplicate reserve pool rejected
+PASS injected DDL conflict, previously created indexes rolled back
+PASS down migration keeps EX-007 data
