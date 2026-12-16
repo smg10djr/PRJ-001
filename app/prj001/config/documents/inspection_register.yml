@@ -1,0 +1,7 @@
+code: INSPECTION_REGISTER
+version: 1
+profile: inspection
+each:
+  - action: CREATE_RECORD
+    target: inspection
+    fields: {arrival_line_id: item.arrival_line_id, portion_no: item.portion_no, pass_qty: item.pass_qty, fail_qty: item.fail_qty, status: system.active}

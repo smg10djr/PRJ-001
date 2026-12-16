@@ -1,0 +1,42 @@
+# expected = custody, receiving, storage, available, events, ledger, completed
+4:
+  code: RECEIPT_CONFIRM
+  input: {request_key: EX007-04, source_id: E01, effective_date: "2026-12-15", arrival_line_id: 1, inspection_id: 1, confirmed_qty: 90}
+  expected: [10,90,0,0,1,1,0]
+7:
+  code: PUTAWAY_EXECUTE
+  input: {request_key: EX007-07, source_id: E02, effective_date: "2026-12-15", task_line_id: 1, move_qty: 60}
+  expected: [0,30,60,60,2,3,60]
+8:
+  code: PUTAWAY_EXECUTE
+  input: {request_key: EX007-08, source_id: E03, effective_date: "2026-12-15", task_line_id: 1, move_qty: 30}
+  expected: [0,0,90,90,3,5,90]
+10:
+  code: STOCK_RESERVE
+  input: {request_key: EX007-10, source_id: E08, effective_date: "2026-12-15", outbound_line_id: 1, reserve_qty: 80}
+  expected_rights: [90,80,0,80,10,4,5,1]
+11:
+  code: STOCK_ALLOCATE
+  input: {request_key: EX007-11, source_id: E09, effective_date: "2026-12-15", outbound_line_id: 1, slice_id: 2, allocate_qty: 80}
+  expected_rights: [90,0,80,0,10,5,5,3]
+# expected_pick = S2, S3, C1, C2, completed, issued, held, available
+12:
+  expected_pick: [90,0,80,0,0,0,0,10]
+13:
+  code: PICK_EXECUTE
+  input: {request_key: EX007-13, source_id: E04, effective_date: "2026-12-15", pick_qty: 50}
+  expected_pick: [40,50,30,50,50,0,0,10]
+15:
+  expected_pick: [40,20,30,20,50,30,0,10]
+16:
+  expected_pick: [40,20,30,20,50,30,5,5]
+17:
+  code: PICK_EXECUTE
+  input: {request_key: EX007-17, source_id: E06, effective_date: "2026-12-15", pick_qty: 30}
+  expected_pick: [10,50,0,50,80,30,5,5]
+15_ship:
+  code: SHIP_CONFIRM
+  input: {request_key: EX007-15, source_id: E05, effective_date: "2026-12-15", ship_qty: 30}
+19:
+  code: SHIP_CONFIRM
+  input: {request_key: EX007-19, source_id: E07, effective_date: "2026-12-15", ship_qty: 50}

@@ -1,0 +1,24 @@
+code: OUTBOUND_REGISTER
+version: 1
+profile: outbound
+header:
+  action: CREATE_RECORD
+  target: outbound_order
+  fields:
+    warehouse_id: input.warehouse_id
+    owner_id: input.owner_id
+    ship_to_party_id: input.ship_to_party_id
+    ext_order_no: input.ext_order_no
+    source_system: system.source_system
+    split_no: input.split_no
+    status: system.requested
+each:
+  - action: CREATE_RECORD
+    target: outbound_line
+    fields:
+      outbound_id: header.outbound_id
+      line_no: system.line_no
+      warehouse_id: input.warehouse_id
+      owner_id: input.owner_id
+      product_id: item.product_id
+      request_qty: item.request_qty

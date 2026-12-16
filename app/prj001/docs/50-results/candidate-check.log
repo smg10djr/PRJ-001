@@ -1,0 +1,4 @@
+Candidate SHIPMENT_LINE: 2 exact projected rows PASS
+Candidate CHECK_ID split: 3 ship legs, same ship quantities and check use PASS
+Candidate task flatten: 2 task pairs in sample PASS (not proof of future batch semantics)
+SQLite ledger constraints: 3 valid / 7 rejected / 1 NULL mismatch detected by diagnostic PASS

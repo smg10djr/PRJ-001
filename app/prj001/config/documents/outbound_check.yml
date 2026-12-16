@@ -1,0 +1,11 @@
+code: OUTBOUND_CHECK
+version: 1
+profile: outbound_check
+each:
+  - action: CREATE_RECORD
+    target: outbound_check
+    fields:
+      commitment_id: item.commitment_id
+      pass_qty: item.pass_qty
+      fail_qty: item.fail_qty
+      status: system.active

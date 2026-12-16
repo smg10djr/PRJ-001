@@ -1,0 +1,12 @@
+code: TRANSFER_PLAN_REGISTER
+version: 1
+profile: plan
+type: TRANSFER
+header:
+  action: CREATE_RECORD
+  target: inbound_order
+  fields: {warehouse_id: input.warehouse_id, owner_id: input.owner_id, doc_no: input.doc_no, inbound_type: system.type}
+each:
+  - action: CREATE_RECORD
+    target: inbound_line
+    fields: {inbound_id: header.inbound_id, line_no: system.line_no, product_id: item.product_id, plan_base_qty: item.plan_base_qty}

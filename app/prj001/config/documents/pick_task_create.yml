@@ -1,0 +1,24 @@
+code: PICK_TASK_CREATE
+version: 1
+profile: pick_task
+header:
+  action: CREATE_RECORD
+  target: warehouse_task
+  fields:
+    task_type: system.task_type
+    task_no: input.task_no
+    warehouse_id: input.warehouse_id
+    owner_id: input.owner_id
+    assigned_user_id: input.assigned_user_id
+    status: system.ready
+each:
+  - action: CREATE_RECORD
+    target: pick_line
+    fields:
+      task_id: header.task_id
+      line_no: system.line_no
+      from_slice_id: item.from_slice_id
+      to_location_id: item.to_location_id
+      commitment_id: item.commitment_id
+      request_qty: item.request_qty
+      status: system.ready

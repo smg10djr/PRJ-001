@@ -1,0 +1,16 @@
+INSERT INTO be_period VALUES (DATE '2026-12-15','OPEN');
+INSERT INTO warehouse VALUES (1);
+INSERT INTO party VALUES (1);
+INSERT INTO product VALUES (1);
+INSERT INTO lot VALUES (1,1);
+INSERT INTO location VALUES (1,1,'RECEIVING');
+INSERT INTO location VALUES (2,1,'STORAGE');
+INSERT INTO location VALUES (3,1,'STAGING');
+INSERT INTO stock_avail_ctrl VALUES (1,1,1,0);
+INSERT INTO stock_slice (slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status) VALUES (1,1,1,1,1,1,'AVAILABLE');
+INSERT INTO stock_slice (slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status) VALUES (2,1,1,1,2,1,'AVAILABLE');
+INSERT INTO stock_slice (slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status) VALUES (3,1,1,1,3,1,'AVAILABLE');
+INSERT INTO arrival(arrival_id,warehouse_id,dock_location_id,doc_no) VALUES (1,1,1,'AR1');
+INSERT INTO arrival_line VALUES (1,1,1,1,1);
+INSERT INTO inspection VALUES (1,1,90,10,'ACTIVE');
+INSERT INTO custody_movement VALUES (1,1,NULL,1,'ARRIVAL',100,NULL);

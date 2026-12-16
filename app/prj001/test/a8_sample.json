@@ -1,0 +1,178 @@
+{
+  "STOCK_LEDGER": [
+    {
+      "EVENT_ID": "E01",
+      "LEG_NO": "1",
+      "SLICE_ID": "S1",
+      "COMMITMENT_ID": "NULL",
+      "QTY_DELTA": "90"
+    },
+    {
+      "EVENT_ID": "E02",
+      "LEG_NO": "1",
+      "SLICE_ID": "S1",
+      "COMMITMENT_ID": "NULL",
+      "QTY_DELTA": "-60"
+    },
+    {
+      "EVENT_ID": "E02",
+      "LEG_NO": "2",
+      "SLICE_ID": "S2",
+      "COMMITMENT_ID": "NULL",
+      "QTY_DELTA": "60"
+    },
+    {
+      "EVENT_ID": "E03",
+      "LEG_NO": "1",
+      "SLICE_ID": "S1",
+      "COMMITMENT_ID": "NULL",
+      "QTY_DELTA": "-30"
+    },
+    {
+      "EVENT_ID": "E03",
+      "LEG_NO": "2",
+      "SLICE_ID": "S2",
+      "COMMITMENT_ID": "NULL",
+      "QTY_DELTA": "30"
+    },
+    {
+      "EVENT_ID": "E04",
+      "LEG_NO": "1",
+      "SLICE_ID": "S2",
+      "COMMITMENT_ID": "C1",
+      "QTY_DELTA": "-50"
+    },
+    {
+      "EVENT_ID": "E04",
+      "LEG_NO": "2",
+      "SLICE_ID": "S3",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "50"
+    },
+    {
+      "EVENT_ID": "E05",
+      "LEG_NO": "1",
+      "SLICE_ID": "S3",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "-30"
+    },
+    {
+      "EVENT_ID": "E06",
+      "LEG_NO": "1",
+      "SLICE_ID": "S2",
+      "COMMITMENT_ID": "C1",
+      "QTY_DELTA": "-30"
+    },
+    {
+      "EVENT_ID": "E06",
+      "LEG_NO": "2",
+      "SLICE_ID": "S3",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "30"
+    },
+    {
+      "EVENT_ID": "E07",
+      "LEG_NO": "1",
+      "SLICE_ID": "S3",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "-50"
+    }
+  ],
+  "STOCK_COMMITMENT_TXN": [
+    {
+      "TXN_ID": "X01",
+      "EVENT_ID": "E08",
+      "SEQ_NO": "1",
+      "COMMITMENT_ID": "C0",
+      "QTY_DELTA": "80"
+    },
+    {
+      "TXN_ID": "X02",
+      "EVENT_ID": "E09",
+      "SEQ_NO": "1",
+      "COMMITMENT_ID": "C0",
+      "QTY_DELTA": "-80"
+    },
+    {
+      "TXN_ID": "X03",
+      "EVENT_ID": "E09",
+      "SEQ_NO": "2",
+      "COMMITMENT_ID": "C1",
+      "QTY_DELTA": "80"
+    },
+    {
+      "TXN_ID": "X04",
+      "EVENT_ID": "E04",
+      "SEQ_NO": "1",
+      "COMMITMENT_ID": "C1",
+      "QTY_DELTA": "-50"
+    },
+    {
+      "TXN_ID": "X05",
+      "EVENT_ID": "E04",
+      "SEQ_NO": "2",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "50"
+    },
+    {
+      "TXN_ID": "X06",
+      "EVENT_ID": "E05",
+      "SEQ_NO": "1",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "-30"
+    },
+    {
+      "TXN_ID": "X07",
+      "EVENT_ID": "E06",
+      "SEQ_NO": "1",
+      "COMMITMENT_ID": "C1",
+      "QTY_DELTA": "-30"
+    },
+    {
+      "TXN_ID": "X08",
+      "EVENT_ID": "E06",
+      "SEQ_NO": "2",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "30"
+    },
+    {
+      "TXN_ID": "X09",
+      "EVENT_ID": "E07",
+      "SEQ_NO": "1",
+      "COMMITMENT_ID": "C2",
+      "QTY_DELTA": "-50"
+    }
+  ],
+  "STOCK_COMMITMENT": [
+    {
+      "COMMITMENT_ID": "C0",
+      "OUTBOUND_LINE_ID": "OL1",
+      "WAREHOUSE_ID": "W1",
+      "OWNER_ID": "O1",
+      "PRODUCT_ID": "P1",
+      "SLICE_ID": "NULL",
+      "COMMITMENT_STAGE": "UNALLOCATED",
+      "OPEN_QTY": "0"
+    },
+    {
+      "COMMITMENT_ID": "C1",
+      "OUTBOUND_LINE_ID": "OL1",
+      "WAREHOUSE_ID": "W1",
+      "OWNER_ID": "O1",
+      "PRODUCT_ID": "P1",
+      "SLICE_ID": "S2",
+      "COMMITMENT_STAGE": "ALLOCATED",
+      "OPEN_QTY": "0"
+    },
+    {
+      "COMMITMENT_ID": "C2",
+      "OUTBOUND_LINE_ID": "OL1",
+      "WAREHOUSE_ID": "W1",
+      "OWNER_ID": "O1",
+      "PRODUCT_ID": "P1",
+      "SLICE_ID": "S3",
+      "COMMITMENT_STAGE": "PICKED",
+      "OPEN_QTY": "0"
+    }
+  ]
+}

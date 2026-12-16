@@ -1,0 +1,5 @@
+code: CUSTODY_RETURN
+version: 1
+profile: custody_return
+each:
+  - action: RETURN_REJECTED

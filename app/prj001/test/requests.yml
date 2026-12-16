@@ -1,0 +1,21 @@
+plan:
+  request_key: EX007-01
+  warehouse_id: 1
+  owner_id: 1
+  doc_no: IB1
+  lines:
+    - {product_id: 1, plan_base_qty: 100}
+arrival:
+  request_key: EX007-02
+  warehouse_id: 1
+  owner_id: 1
+  doc_no: AR1
+  dock_location_id: 1
+  lines:
+    - {inbound_line_id: null, actual_product_id: 1, lot_id: 1, arrived_base_qty: 100}
+inspection:
+  request_key: EX007-03
+  warehouse_id: 1
+  owner_id: 1
+  lines:
+    - {arrival_line_id: null, portion_no: 1, pass_qty: 90, fail_qty: 10}
