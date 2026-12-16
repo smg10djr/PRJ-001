@@ -73,7 +73,7 @@ module BusinessEngine
       @receipt = code == "RECEIPT_CONFIRM"
       @db = ActiveRecord::Base.connection
       guard(!@db.transaction_open?, "OUTER_TRANSACTION")
-      @oracle = @db.adapter_name.downcase.include?("oracle")
+      guard(@db.adapter_name == "SQLite", "UNSUPPORTED_LAB_DATABASE")
       ActiveRecord::Base.uncached do
         @scope = scope
         guard(authorize.call(code, @scope.dup.freeze) == true, "DENIED")
@@ -91,7 +91,6 @@ module BusinessEngine
 
     def digest(value) = Digest::SHA256.hexdigest(JSON.generate(value))
     def uid
-      return @db.select_value("SELECT be_seq.NEXTVAL FROM dual").to_i if @oracle
       @db.execute("INSERT INTO lab_seq DEFAULT VALUES")
       @db.select_value("SELECT last_insert_rowid()").to_i
     end

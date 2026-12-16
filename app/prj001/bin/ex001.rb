@@ -94,7 +94,7 @@ class Ex001
       @journal.each{|r| f.puts "|#{r.join('|')}|"}
       f.puts "", "두 사건 모두 출발과 도착 수량의 합계가 0이다. ID는 이번 실행에서 발급된 값이다.", "", "## 3. 장애 복구와 중복 방지", ""
       @checks.each{|c|f.puts "- PASS · #{c}"}
-      f.puts "", "## 4. 검증 범위", "", "STEP 05와 09는 준비 데이터이며 14는 합격을 가정했다. 15와 16은 반출과 보류의 재고 효과를 실습 데이터로 반영했다. Oracle 19c의 실제 행 잠금과 동시 실행은 검증하지 않았다."
+      f.puts "", "## 4. 검증 범위", "", "STEP 05와 09는 준비 데이터이며 14는 합격을 가정했다. 15와 16은 반출과 보류의 재고 효과를 실습 데이터로 반영했다. PostgreSQL의 실제 행 잠금과 동시 실행은 검증하지 않았다."
     end
     puts "PASS results/trace.json, results/PRJ-001-BE-004-EX-001-result.md"
   end

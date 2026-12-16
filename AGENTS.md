@@ -1,10 +1,12 @@
 # PRJ-001 개발 지침
 
+[DB 결정](docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)에 따라 프로토타입은 SQLite 전용으로 개발하고 기능 확인 후 PostgreSQL로 전환한다. 과거 DDL, 검토서, 실습 기록의 DB 지시보다 이 결정을 우선한다. SQLite 결과로 PostgreSQL 행 잠금과 운영 성능을 판정하지 않는다.
+
 ## 최상위 개발 기준 (2026-12-16)
 
 - 작업 시작 전에 `docs/00-Development-Guide.md`, `docs/00-Start.md`, `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 가이드의 DP-01~15, P01~15, G1~4 및 작업 시작/종료 체크리스트를 적용한다.
-- 목표 스택은 Oracle 19c + Rails 8 + Hotwire, 설계 기준선은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3이다. 기본 WMS Prototype V1.0 우선; HU/WAVE/RFID/자동화/ERP 기능은 별도 확장 백로그에 둔다.
-- `BusinessEngine/be`의 기존 소스와 설계 버전 불일치를 P01에서 해소한다. 문서 재생, SQLite 실행, Oracle 실행을 구분하며 실행 증적이 없는 완료 주장을 금지한다. 독립 검토 C-1~C-3을 우선 확인한다.
+- 목표 스택은 Rails 8 + Hotwire (프로토타입 SQLite → 이후 PostgreSQL), 설계 기준선은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3이다. 기본 WMS Prototype V1.0 우선; HU/WAVE/RFID/자동화/ERP 기능은 별도 확장 백로그에 둔다.
+- `BusinessEngine/be`의 기존 소스와 설계 버전 불일치를 P01에서 해소한다. 문서 재생, SQLite 실행, PostgreSQL 실행을 구분하며 실행 증적이 없는 완료 주장을 금지한다. 독립 검토 C-1~C-3을 우선 확인한다.
 - 현재 구현에 없는 공통 기능을 미리 범용화하지 않는다. 업무 Action만 허용하고 임의 SQL/재고 핵심 테이블 직접 변경은 금지한다. 기존 설계의 안전성 결함은 ADR과 회귀 검증으로 수정한다.
 - 기존 승인 범위와 작업 지침은 유지한다. 가이드 채택은 개별 미결 업무 정책 또는 운영 배포 승인이 아니다. 공개 저장소에 고객 원문/식별 가능한 내부 정책/접속정보를 올리지 않는다.
 

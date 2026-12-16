@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+[DB 결정](docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)에 따라 프로토타입은 SQLite 전용으로 개발하고 기능 확인 후 PostgreSQL로 전환한다. 과거 DDL, 검토서, 실습 기록의 DB 지시보다 이 결정을 우선한다. SQLite 결과로 PostgreSQL 행 잠금과 운영 성능을 판정하지 않는다.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 @AGENTS.md
@@ -25,9 +27,9 @@ py -3 tools/test_inbound.py -v
 
 ## 현재 상태
 
-목표 스택: Oracle 19c + Rails 8 + Hotwire. 기본 WMS Prototype V1.0 개발 우선, 자동화 물류 확장은 이후. 설계 기준은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3. 반입 V1.2 승인 범위는 그대로이며 반출 V1.4 및 공통 물류작업의 미결 정책은 별도 확인한다. 구 ADR-001의 미결 항목은 역사 및 세부 결정 대상으로 보존한다.
+목표 스택: Rails 8 + Hotwire (프로토타입 SQLite → 이후 PostgreSQL). 기본 WMS Prototype V1.0 개발 우선, 자동화 물류 확장은 이후. 설계 기준은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3. 반입 V1.2 승인 범위는 그대로이며 반출 V1.4 및 공통 물류작업의 미결 정책은 별도 확인한다. 구 ADR-001의 미결 항목은 역사 및 세부 결정 대상으로 보존한다.
 
-Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01에서 해소했다. A7은 app/prj001에서 검토하고 docs/50-results/PRJ-001-REVIEW-003.md와 docs/40-tasks/PRJ-001-Prototype-Progress.md에서 SQLite 검증 결과와 남은 업무를 확인한다. A7 설계 검증과 실제 실행을 혼동하지 말 것. 기존 예제 ZIP은 실행 근거가 아니다. Oracle 19c / Rails 어댑터 / 동시성 / 대용량 실측은 미검증이다.
+Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01에서 해소했다. A7은 app/prj001에서 검토하고 docs/50-results/PRJ-001-REVIEW-003.md와 docs/40-tasks/PRJ-001-Prototype-Progress.md에서 SQLite 검증 결과와 남은 업무를 확인한다. A7 설계 검증과 실제 실행을 혼동하지 말 것. 기존 예제 ZIP은 실행 근거가 아니다. PostgreSQL / Rails 어댑터 / 동시성 / 대용량 실측은 미검증이다.
 
 ## 문서 구조
 

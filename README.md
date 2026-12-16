@@ -10,9 +10,22 @@
 - [AI 개발 규칙](AGENTS.md) · [Claude 안내](CLAUDE.md)
 - [확장 백로그](docs/60-extension/PRJ-001-Extension-Backlog.md)
 
+## 데이터베이스
+
+**현재는 SQLite로 프로토타입을 개발하고, 기능 검증 후 PostgreSQL로 전환한다.** Rails 8과 Hotwire는 유지한다. 지금은 별도 DB 서버나 접속 정보 없이 Ruby와 SQLite로 실습할 수 있다.
+
+```sh
+cd app/prj001
+bundle install
+bundle exec ruby test/sqlite_check.rb
+bundle exec ruby test/a7_test.rb --seed 1234
+```
+
+[DB 결정 및 전환 조건](docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md) · [검증 결과](docs/50-results/PRJ-001-DB-SWITCH-001.md) · [SQLite 실행 SQL](app/prj001/db)
+
 ## 현행 설계와 검증 상태
 
-목표 스택: Oracle 19c / Rails 8 / Hotwire. A7 설계 7개 엔진 테이블 / 28개 기본 업무 엔터티. [A7 실행본](app/prj001/README.md)은 SQLite에서 EX-007과 74건·514개 검증을 통과했다. 기존 BusinessEngine/be는 A8 예제로 보존한다. Oracle 실행·동시성·성능은 미검증이다. 자세한 차이는 [독립 검토 보고서](docs/70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 참고한다.
+목표 스택: Rails 8 / Hotwire / SQLite → PostgreSQL. A7 설계 7개 엔진 테이블 / 28개 기본 업무 엔터티. [A7 실행본](app/prj001/README.md)은 SQLite에서 EX-007과 74건·514개 검증을 통과했다. 기존 BusinessEngine/be는 A8 예제로 보존한다. PostgreSQL 실행·동시성·성능은 미검증이다. 자세한 차이는 [독립 검토 보고서](docs/70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 참고한다.
 
 [P01 검증 결과](docs/50-results/PRJ-001-REVIEW-003.md) · [검토 24건과 개선 순서](docs/70-review/chatgpt/PRJ-001-A7-v2.6-ChatGPT-Review-001.md) · [P03 BE-007 잠금과 검산 개선안](docs/40-tasks/PRJ-001-BE-007.md)
 

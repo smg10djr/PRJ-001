@@ -1,6 +1,6 @@
 # PRJ-001 A7 V2.6 통합 실행본
 
-먼저 [[PRJ-001-A7-v2.6-Final]]을 읽는다. 원본을 보존할 수 있도록 별도 폴더에서 실행한다. Obsidian에서는 압축을 해제한 폴더를 열면 설계와 결과를 함께 볼 수 있다.
+**현재 개발 DB는 SQLite이며 프로토타입 이후 PostgreSQL로 전환한다.** [DB 결정](../../docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)이 이전 배포 문서의 DB 지시보다 우선한다. 원본을 보존할 수 있도록 별도 폴더에서 실행한다. Obsidian에서는 압축을 해제한 폴더를 열면 설계와 결과를 함께 볼 수 있다.
 
 ## 독립 실행
 
@@ -12,6 +12,7 @@ bundle lock --add-platform (ruby -e "puts Gem::Platform.local")
 
 ```sh
 bundle install
+bundle exec ruby test/sqlite_check.rb
 bundle exec ruby bin/a7.rb
 bundle exec ruby test/a7_test.rb --seed 1234
 bundle exec ruby test/replay.rb
@@ -25,28 +26,10 @@ bundle exec ruby bin/crosswalk.rb
 
 bin/ex001.rb와 bin/be005.rb는 복합 피킹과 분할 반출을 분리해서 보는 보조 예제다. 일부 단계에 준비 데이터를 사용한다. 전체 업무 검증 기준은 bin/a7.rb다. docs/50-results의 Python 검증은 설계 문서용이다.
 
-## Oracle 19c 및 Rails 8 검증 순서
+## SQLite 실행 기준
 
-**비어 있는 독립 테스트 계정 PRJ001_BE_LAB에서만 사용한다.** 이 배포본은 Rails 애플리케이션에 연결하는 서비스 코드와 실습 실행기다. Rails 프로젝트와 Oracle 접속 정보, 어댑터는 포함하지 않는다. 테스트용 Rails 환경에서 Oracle 연결을 구성하고 압축을 푼 폴더를 프로젝트의 vendor/prj001 아래에 둔다.
+test/sqlite_check.rb는 메모리 DB에서 EX-007, 외래키, 무결성 및 진단 SQL을 검사한다. 파일을 덮어쓰지 않고 실행 환경을 점검할 때 이 명령을 사용한다. Ruby와 Active Record 기반 실습이며 완성된 Rails 웹 앱은 아니다.
 
-SQL*Plus 또는 SQL Developer 스크립트 실행 시 배포본 루트에서 아래 순서로 실행한다. 중간에 실패하면 새 빈 실습 스키마에서 다시 시작한다. 03_seed와 04·06·08은 개별 예제용이라 이 경로에 섞지 않는다.
+통합 실습은 test/full_setup.rb가 db 폴더의 SQLite 전용 SQL을 01_schema → 02_lab → 03_masters → 07_documents → 10_shipping → 12_ex007 순으로 실행한다. 03_seed와 bridge 파일은 별도 단계 시험용이므로 모든 SQL을 일괄 실행하지 않는다. 메모리 DB는 프로세스 종료 시 사라진다.
 
-```sql
-WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
-@db/01_schema.sql
-@db/02_lab.sql
-@db/03_masters.sql
-@db/07_documents.sql
-@db/10_shipping.sql
-@db/12_ex007.sql
-COMMIT;
-SELECT object_name, object_type FROM user_objects WHERE status='INVALID';
-```
-
-INVALID가 0건일 때 Rails 루트에서 다음 명령을 한 번 실행한다. test/oracle_full.rb는 테스트 환경·계정·스키마와 요청 이력 유무를 검사한다.
-
-```sh
-bundle exec rails runner -e test vendor/prj001/test/oracle_full.rb
-```
-
-db/13_full_check.sql에서 오류 뷰 4개가 비어 있고 가용 10, 사건 11, 원장 14, 확보 변동 9, 명령 11, 일반 전표 요청 9인지 확인한다. db/14_event_checks.sql은 모두 0행이어야 한다. SQLite 실습은 Oracle DDL을 test/lab_schema.rb로 변환해 사용하므로 Oracle 문법, 행 잠금, 시간·소수점 정밀도를 별도로 확인한다. test 폴더의 권한 람다는 실습 전용이다. 실제 호출 시 로그인 사용자의 업무, 센터, 화주 권한 검사를 authorize 인자로 연결한다.
+PostgreSQL 이식 시 키 발급, 수량 정밀도, 제약조건, 업무일 및 행 잠금을 재검증한다. 현재 PostgreSQL 연결이나 데이터 이관은 제공하지 않는다. db003, test/oracle_*.rb 및 배포 당시 설계·결과서는 과거 자료다. 현재 실행 절차에서 제외한다. 실습용 권한 검사를 실제 서비스에 재사용하지 않는다.

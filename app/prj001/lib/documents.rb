@@ -72,7 +72,7 @@ module BusinessEngine
       guard(authorize.call(code,@scope)==true,"DENIED")
       @db=ActiveRecord::Base.connection
       guard(!@db.transaction_open?,"OUTER_TRANSACTION")
-      @oracle=@db.adapter_name.downcase.include?("oracle")
+      guard(@db.adapter_name == "SQLite", "UNSUPPORTED_LAB_DATABASE")
       @key={source_system:"WMS",request_key:@i["request_key"]}
       @hash=digest([code,@plan["version"],@i])
       ActiveRecord::Base.uncached { transact(code) }

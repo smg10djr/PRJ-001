@@ -4,6 +4,8 @@ version: "1.0"
 ---
 # PRJ-001 · 물류관리 지식 저장소 V1.0
 
+현재 DB 기준은 [[ADR-DEV-002-SQLite-PostgreSQL]]을 따른다. SQLite로 개발하고 PostgreSQL 전환 시 검증을 반복한다. [[PRJ-001-DB-SWITCH-001]]
+
 ## 현재 개발 기준 (2026-12-16)
 
 > [!important] Prototype V1.0 우선
@@ -12,7 +14,7 @@ version: "1.0"
 
 | 구분 | 현행 기준 |
 |---|---|
-| 목표 스택 | Oracle 19c + Rails 8 + Hotwire |
+| 목표 스택 | Rails 8 + Hotwire (프로토타입 SQLite → 이후 PostgreSQL) |
 | 모델 | [[PRJ-001-Inventory-Engine-v2.6]] · [[PRJ-001-Integrated-ERD-v2.3]] |
 | 테스트 기준 | [[PRJ-001-EX-007-Full-Data-Simulation-v2.3]] · [[PRJ-001-A7-v2.6-Check]] |
 | 실제 구현 현황 | [[PRJ-001-Prototype-Progress]] · [A7 실행본](../app/prj001/README.md) · [[PRJ-001-REVIEW-003]] · [[PRJ-001-BE-007]] |

@@ -1,41 +1,41 @@
 -- BE-005 lab only. Active checks, no reversals. One shipment line per command.
-CREATE TABLE outbound_check (
- check_id NUMBER(19) PRIMARY KEY, commitment_id NUMBER(19) NOT NULL REFERENCES stock_commitment(commitment_id),
- pass_qty NUMBER(18,3) NOT NULL, fail_qty NUMBER(18,3) NOT NULL, status VARCHAR2(20) NOT NULL,
- CHECK(pass_qty>=0 AND fail_qty>=0 AND pass_qty+fail_qty>0), UNIQUE(check_id,commitment_id));
-CREATE INDEX ix_outcheck_claim ON outbound_check(commitment_id,status,check_id);
-CREATE TABLE shipment (
- confirmed_at TIMESTAMP(6) DEFAULT SYSTIMESTAMP NOT NULL,
- shipment_id NUMBER(19) PRIMARY KEY, outbound_id NUMBER(19) NOT NULL REFERENCES outbound_order(outbound_id),
- event_id NUMBER(19) NOT NULL UNIQUE REFERENCES work_event(event_id), shipment_no VARCHAR2(40) NOT NULL UNIQUE,
- status VARCHAR2(20) NOT NULL, UNIQUE(shipment_id,outbound_id));
-CREATE TABLE shipment_line (
- shipment_id NUMBER(19) NOT NULL, seq_no NUMBER(10) NOT NULL, outbound_id NUMBER(19) NOT NULL,
- outbound_line_id NUMBER(19) NOT NULL, commitment_id NUMBER(19) NOT NULL, slice_id NUMBER(19) NOT NULL,
- ship_qty NUMBER(18,3) NOT NULL CHECK(ship_qty>0), PRIMARY KEY(shipment_id,seq_no),
- UNIQUE(shipment_id,seq_no,commitment_id),
- FOREIGN KEY(shipment_id,outbound_id) REFERENCES shipment(shipment_id,outbound_id),
- FOREIGN KEY(outbound_line_id,outbound_id) REFERENCES outbound_line(outbound_line_id,outbound_id),
- FOREIGN KEY(commitment_id,outbound_line_id,slice_id) REFERENCES stock_commitment(commitment_id,outbound_line_id,slice_id));
-CREATE INDEX ix_ship_line_order ON shipment_line(outbound_line_id);
-CREATE TABLE ship_check_use (
- shipment_id NUMBER(19) NOT NULL, seq_no NUMBER(10) NOT NULL, check_id NUMBER(19) NOT NULL,
- commitment_id NUMBER(19) NOT NULL, use_qty NUMBER(18,3) NOT NULL CHECK(use_qty>0),
- PRIMARY KEY(shipment_id,seq_no,check_id),
- FOREIGN KEY(shipment_id,seq_no,commitment_id) REFERENCES shipment_line(shipment_id,seq_no,commitment_id),
- FOREIGN KEY(check_id,commitment_id) REFERENCES outbound_check(check_id,commitment_id));
-CREATE INDEX ix_use_check ON ship_check_use(check_id);
-CREATE VIEW v_check_remaining AS
- SELECT c.check_id,c.commitment_id,c.status,c.pass_qty,c.fail_qty,COALESCE(u.used_qty,0) used_qty,
- c.pass_qty-COALESCE(u.used_qty,0) remaining_qty FROM outbound_check c LEFT JOIN
- (SELECT check_id,SUM(use_qty) used_qty FROM ship_check_use GROUP BY check_id) u ON u.check_id=c.check_id;
-CREATE VIEW v_ship_errors AS
- SELECT 'CHECK_LIMIT' rule_code,check_id entity_id FROM v_check_remaining WHERE remaining_qty<0
- UNION ALL
- SELECT 'CHECK_USE',l.shipment_id FROM shipment_line l LEFT JOIN
- (SELECT shipment_id,seq_no,SUM(use_qty) q FROM ship_check_use GROUP BY shipment_id,seq_no) u
- ON u.shipment_id=l.shipment_id AND u.seq_no=l.seq_no WHERE l.ship_qty<>COALESCE(u.q,0)
- UNION ALL
- SELECT 'ISSUED',o.outbound_line_id FROM outbound_line o LEFT JOIN
- (SELECT outbound_line_id,SUM(ship_qty) q FROM shipment_line GROUP BY outbound_line_id) s
- ON s.outbound_line_id=o.outbound_line_id WHERE o.issued_qty<>COALESCE(s.q,0);
+create table outbound_check (
+ check_id integer primary key, commitment_id integer not null references stock_commitment(commitment_id),
+ pass_qty decimal(18,3) not null, fail_qty decimal(18,3) not null, status text not null,
+ check(pass_qty>=0 and fail_qty>=0 and pass_qty+fail_qty>0), unique(check_id,commitment_id));
+create index ix_outcheck_claim on outbound_check(commitment_id,status,check_id);
+create table shipment (
+ confirmed_at datetime default current_timestamp not null,
+ shipment_id integer primary key, outbound_id integer not null references outbound_order(outbound_id),
+ event_id integer not null unique references work_event(event_id), shipment_no text not null unique,
+ status text not null, unique(shipment_id,outbound_id));
+create table shipment_line (
+ shipment_id integer not null, seq_no integer not null, outbound_id integer not null,
+ outbound_line_id integer not null, commitment_id integer not null, slice_id integer not null,
+ ship_qty decimal(18,3) not null check(ship_qty>0), primary key(shipment_id,seq_no),
+ unique(shipment_id,seq_no,commitment_id),
+ foreign key(shipment_id,outbound_id) references shipment(shipment_id,outbound_id),
+ foreign key(outbound_line_id,outbound_id) references outbound_line(outbound_line_id,outbound_id),
+ foreign key(commitment_id,outbound_line_id,slice_id) references stock_commitment(commitment_id,outbound_line_id,slice_id));
+create index ix_ship_line_order on shipment_line(outbound_line_id);
+create table ship_check_use (
+ shipment_id integer not null, seq_no integer not null, check_id integer not null,
+ commitment_id integer not null, use_qty decimal(18,3) not null check(use_qty>0),
+ primary key(shipment_id,seq_no,check_id),
+ foreign key(shipment_id,seq_no,commitment_id) references shipment_line(shipment_id,seq_no,commitment_id),
+ foreign key(check_id,commitment_id) references outbound_check(check_id,commitment_id));
+create index ix_use_check on ship_check_use(check_id);
+create view v_check_remaining as
+ select c.check_id,c.commitment_id,c.status,c.pass_qty,c.fail_qty,coalesce(u.used_qty,0) used_qty,
+ c.pass_qty-coalesce(u.used_qty,0) remaining_qty from outbound_check c left join
+ (select check_id,sum(use_qty) used_qty from ship_check_use group by check_id) u on u.check_id=c.check_id;
+create view v_ship_errors as
+ select 'CHECK_LIMIT' rule_code,check_id entity_id from v_check_remaining where remaining_qty<0
+ union all
+ select 'CHECK_USE',l.shipment_id from shipment_line l left join
+ (select shipment_id,seq_no,sum(use_qty) q from ship_check_use group by shipment_id,seq_no) u
+ on u.shipment_id=l.shipment_id and u.seq_no=l.seq_no where l.ship_qty<>coalesce(u.q,0)
+ union all
+ select 'ISSUED',o.outbound_line_id from outbound_line o left join
+ (select outbound_line_id,sum(ship_qty) q from shipment_line group by outbound_line_id) s
+ on s.outbound_line_id=o.outbound_line_id where o.issued_qty<>coalesce(s.q,0);

@@ -1,149 +1,149 @@
 -- A7 V2.6 empty lab schema candidate; not a production migration.
-CREATE TABLE WAREHOUSE (WAREHOUSE_ID NUMBER(19) PRIMARY KEY);
-CREATE TABLE PARTY (PARTY_ID NUMBER(19) PRIMARY KEY);
-CREATE TABLE PRODUCT (PRODUCT_ID NUMBER(19) PRIMARY KEY);
-CREATE TABLE LOCATION (
- LOCATION_ID NUMBER(19) PRIMARY KEY, WAREHOUSE_ID NUMBER(19) NOT NULL REFERENCES WAREHOUSE(Warehouse_id),
- LOCATION_TYPE VARCHAR2(20) NOT NULL CHECK (LOCATION_TYPE IN ('RECEIVING','STORAGE','STAGING')),
- UNIQUE (LOCATION_ID,WAREHOUSE_ID));
-CREATE TABLE LOT (LOT_ID NUMBER(19) PRIMARY KEY, PRODUCT_ID NUMBER(19) NOT NULL REFERENCES PRODUCT(PRODUCT_ID), UNIQUE(LOT_ID,PRODUCT_ID));
-CREATE TABLE STOCK_AVAIL_CTRL (
- WAREHOUSE_ID NUMBER(19) NOT NULL REFERENCES WAREHOUSE(WAREHOUSE_ID),
- OWNER_ID NUMBER(19) NOT NULL REFERENCES PARTY(PARTY_ID),
- PRODUCT_ID NUMBER(19) NOT NULL REFERENCES PRODUCT(PRODUCT_ID),
- UNALLOC_RESERVED_QTY NUMBER(18,3) DEFAULT 0 NOT NULL CHECK (UNALLOC_RESERVED_QTY>=0),
- PRIMARY KEY (WAREHOUSE_ID,OWNER_ID,PRODUCT_ID));
+create table warehouse (warehouse_id integer primary key);
+create table party (party_id integer primary key);
+create table product (product_id integer primary key);
+create table location (
+ location_id integer primary key, warehouse_id integer not null references warehouse(warehouse_id),
+ location_type text not null check (location_type in ('RECEIVING','STORAGE','STAGING')),
+ unique (location_id,warehouse_id));
+create table lot (lot_id integer primary key, product_id integer not null references product(product_id), unique(lot_id,product_id));
+create table stock_avail_ctrl (
+ warehouse_id integer not null references warehouse(warehouse_id),
+ owner_id integer not null references party(party_id),
+ product_id integer not null references product(product_id),
+ unalloc_reserved_qty decimal(18,3) default 0 not null check (unalloc_reserved_qty>=0),
+ primary key (warehouse_id,owner_id,product_id));
 -- External test double. ISSUED/CANCELLED are caches, not production evidence.
-CREATE TABLE OUTBOUND_ORDER (
- OUTBOUND_ID NUMBER(19) PRIMARY KEY, WAREHOUSE_ID NUMBER(19) NOT NULL REFERENCES WAREHOUSE(WAREHOUSE_ID),
- OWNER_ID NUMBER(19) NOT NULL REFERENCES PARTY(PARTY_ID), SHIP_TO_PARTY_ID NUMBER(19) NOT NULL REFERENCES PARTY(PARTY_ID),
- EXT_ORDER_NO VARCHAR2(40) NOT NULL, SOURCE_SYSTEM VARCHAR2(30) NOT NULL, SPLIT_NO NUMBER(10) NOT NULL,
- STATUS VARCHAR2(30) NOT NULL, UNIQUE(OUTBOUND_ID,WAREHOUSE_ID,OWNER_ID),
- UNIQUE(WAREHOUSE_ID,OWNER_ID,SOURCE_SYSTEM,EXT_ORDER_NO,SPLIT_NO));
-CREATE TABLE OUTBOUND_LINE (
- OUTBOUND_ID NUMBER(19), LINE_NO NUMBER(10),
- OUTBOUND_LINE_ID NUMBER(19) PRIMARY KEY,
- WAREHOUSE_ID NUMBER(19) NOT NULL, OWNER_ID NUMBER(19) NOT NULL, PRODUCT_ID NUMBER(19) NOT NULL,
- REQUEST_QTY NUMBER(18,3) NOT NULL CHECK (REQUEST_QTY>0),
- ISSUED_QTY NUMBER(18,3) DEFAULT 0 NOT NULL CHECK (ISSUED_QTY>=0),
- CANCELLED_QTY NUMBER(18,3) DEFAULT 0 NOT NULL CHECK (CANCELLED_QTY>=0),
- UNIQUE(OUTBOUND_ID,LINE_NO), UNIQUE(OUTBOUND_LINE_ID,OUTBOUND_ID),
- FOREIGN KEY(OUTBOUND_ID,WAREHOUSE_ID,OWNER_ID) REFERENCES OUTBOUND_ORDER(OUTBOUND_ID,WAREHOUSE_ID,OWNER_ID),
- CHECK (ISSUED_QTY+CANCELLED_QTY<=REQUEST_QTY),
- UNIQUE (OUTBOUND_LINE_ID,WAREHOUSE_ID,OWNER_ID,PRODUCT_ID),
- FOREIGN KEY (WAREHOUSE_ID,OWNER_ID,PRODUCT_ID) REFERENCES STOCK_AVAIL_CTRL(WAREHOUSE_ID,OWNER_ID,PRODUCT_ID));
-CREATE TABLE COMMAND_RECEIPT (
- COMMAND_ID NUMBER(19) PRIMARY KEY, SOURCE_SYSTEM VARCHAR2(30) NOT NULL,
- REQUEST_KEY VARCHAR2(100) NOT NULL, PAYLOAD_HASH VARCHAR2(64) NOT NULL,
- RESULT_DATA VARCHAR2(1000), CREATED_AT TIMESTAMP(6) DEFAULT SYSTIMESTAMP NOT NULL,
- UNIQUE (SOURCE_SYSTEM,REQUEST_KEY));
-CREATE TABLE STOCK_SLICE (
- SLICE_ID NUMBER(19) PRIMARY KEY, WAREHOUSE_ID NUMBER(19) NOT NULL,
- OWNER_ID NUMBER(19) NOT NULL, PRODUCT_ID NUMBER(19) NOT NULL, LOCATION_ID NUMBER(19) NOT NULL,
- LOT_ID NUMBER(19), STOCK_STATUS VARCHAR2(20) NOT NULL CHECK (STOCK_STATUS IN ('AVAILABLE','DAMAGED','QUARANTINE')),
- ON_HAND_QTY NUMBER(18,3) DEFAULT 0 NOT NULL, ALLOCATED_QTY NUMBER(18,3) DEFAULT 0 NOT NULL,
- CREATED_AT TIMESTAMP(6) DEFAULT SYSTIMESTAMP NOT NULL, UPDATED_AT TIMESTAMP(6) DEFAULT SYSTIMESTAMP NOT NULL,
- CHECK (ON_HAND_QTY>=0 AND ALLOCATED_QTY>=0 AND ALLOCATED_QTY<=ON_HAND_QTY),
- UNIQUE (WAREHOUSE_ID,OWNER_ID,PRODUCT_ID,LOCATION_ID,LOT_ID,STOCK_STATUS),
- UNIQUE (SLICE_ID,WAREHOUSE_ID,OWNER_ID,PRODUCT_ID),
- FOREIGN KEY (WAREHOUSE_ID,OWNER_ID,PRODUCT_ID) REFERENCES STOCK_AVAIL_CTRL(WAREHOUSE_ID,OWNER_ID,PRODUCT_ID),
- FOREIGN KEY (LOCATION_ID,WAREHOUSE_ID) REFERENCES LOCATION(LOCATION_ID,WAREHOUSE_ID),
- FOREIGN KEY (LOT_ID,PRODUCT_ID) REFERENCES LOT(LOT_ID,PRODUCT_ID));
-CREATE TABLE STOCK_COMMITMENT (
- COMMITMENT_ID NUMBER(19) PRIMARY KEY, OUTBOUND_LINE_ID NUMBER(19) NOT NULL,
- WAREHOUSE_ID NUMBER(19) NOT NULL, OWNER_ID NUMBER(19) NOT NULL, PRODUCT_ID NUMBER(19) NOT NULL,
- SLICE_ID NUMBER(19), COMMITMENT_STAGE VARCHAR2(20) NOT NULL,
- OPEN_QTY NUMBER(18,3) DEFAULT 0 NOT NULL CHECK (OPEN_QTY>=0),
- CHECK ((COMMITMENT_STAGE='UNALLOCATED' AND SLICE_ID IS NULL) OR (COMMITMENT_STAGE IN ('ALLOCATED','PICKED') AND SLICE_ID IS NOT NULL)),
- UNIQUE(COMMITMENT_ID,OUTBOUND_LINE_ID,SLICE_ID), UNIQUE (OUTBOUND_LINE_ID,SLICE_ID), UNIQUE (COMMITMENT_ID,SLICE_ID),
- FOREIGN KEY (OUTBOUND_LINE_ID,WAREHOUSE_ID,OWNER_ID,PRODUCT_ID) REFERENCES OUTBOUND_LINE(OUTBOUND_LINE_ID,WAREHOUSE_ID,OWNER_ID,PRODUCT_ID),
- FOREIGN KEY (SLICE_ID,WAREHOUSE_ID,OWNER_ID,PRODUCT_ID) REFERENCES STOCK_SLICE(SLICE_ID,WAREHOUSE_ID,OWNER_ID,PRODUCT_ID),
- FOREIGN KEY (WAREHOUSE_ID,OWNER_ID,PRODUCT_ID) REFERENCES STOCK_AVAIL_CTRL(WAREHOUSE_ID,OWNER_ID,PRODUCT_ID));
+create table outbound_order (
+ outbound_id integer primary key, warehouse_id integer not null references warehouse(warehouse_id),
+ owner_id integer not null references party(party_id), ship_to_party_id integer not null references party(party_id),
+ ext_order_no text not null, source_system text not null, split_no integer not null,
+ status text not null, unique(outbound_id,warehouse_id,owner_id),
+ unique(warehouse_id,owner_id,source_system,ext_order_no,split_no));
+create table outbound_line (
+ outbound_id integer, line_no integer,
+ outbound_line_id integer primary key,
+ warehouse_id integer not null, owner_id integer not null, product_id integer not null,
+ request_qty decimal(18,3) not null check (request_qty>0),
+ issued_qty decimal(18,3) default 0 not null check (issued_qty>=0),
+ cancelled_qty decimal(18,3) default 0 not null check (cancelled_qty>=0),
+ unique(outbound_id,line_no), unique(outbound_line_id,outbound_id),
+ foreign key(outbound_id,warehouse_id,owner_id) references outbound_order(outbound_id,warehouse_id,owner_id),
+ check (issued_qty+cancelled_qty<=request_qty),
+ unique (outbound_line_id,warehouse_id,owner_id,product_id),
+ foreign key (warehouse_id,owner_id,product_id) references stock_avail_ctrl(warehouse_id,owner_id,product_id));
+create table command_receipt (
+ command_id integer primary key, source_system text not null,
+ request_key text not null, payload_hash text not null,
+ result_data text, created_at datetime default current_timestamp not null,
+ unique (source_system,request_key));
+create table stock_slice (
+ slice_id integer primary key, warehouse_id integer not null,
+ owner_id integer not null, product_id integer not null, location_id integer not null,
+ lot_id integer, stock_status text not null check (stock_status in ('AVAILABLE','DAMAGED','QUARANTINE')),
+ on_hand_qty decimal(18,3) default 0 not null, allocated_qty decimal(18,3) default 0 not null,
+ created_at datetime default current_timestamp not null, updated_at datetime default current_timestamp not null,
+ check (on_hand_qty>=0 and allocated_qty>=0 and allocated_qty<=on_hand_qty),
+ unique (warehouse_id,owner_id,product_id,location_id,lot_id,stock_status),
+ unique (slice_id,warehouse_id,owner_id,product_id),
+ foreign key (warehouse_id,owner_id,product_id) references stock_avail_ctrl(warehouse_id,owner_id,product_id),
+ foreign key (location_id,warehouse_id) references location(location_id,warehouse_id),
+ foreign key (lot_id,product_id) references lot(lot_id,product_id));
+create table stock_commitment (
+ commitment_id integer primary key, outbound_line_id integer not null,
+ warehouse_id integer not null, owner_id integer not null, product_id integer not null,
+ slice_id integer, commitment_stage text not null,
+ open_qty decimal(18,3) default 0 not null check (open_qty>=0),
+ check ((commitment_stage='UNALLOCATED' and slice_id is null) or (commitment_stage in ('ALLOCATED','PICKED') and slice_id is not null)),
+ unique(commitment_id,outbound_line_id,slice_id), unique (outbound_line_id,slice_id), unique (commitment_id,slice_id),
+ foreign key (outbound_line_id,warehouse_id,owner_id,product_id) references outbound_line(outbound_line_id,warehouse_id,owner_id,product_id),
+ foreign key (slice_id,warehouse_id,owner_id,product_id) references stock_slice(slice_id,warehouse_id,owner_id,product_id),
+ foreign key (warehouse_id,owner_id,product_id) references stock_avail_ctrl(warehouse_id,owner_id,product_id));
 -- For lab use: full release per hold; split release is not implemented.
-CREATE TABLE STOCK_HOLD (
- HOLD_ID NUMBER(19) PRIMARY KEY, SLICE_ID NUMBER(19) NOT NULL REFERENCES STOCK_SLICE(SLICE_ID),
- HOLD_QTY NUMBER(18,3) NOT NULL CHECK(HOLD_QTY>0), HOLD_REASON VARCHAR2(100) NOT NULL,
- RELEASED_AT TIMESTAMP(6));
-CREATE TABLE WORK_EVENT (
- EVENT_ID NUMBER(19) PRIMARY KEY, COMMAND_ID NUMBER(19) NOT NULL REFERENCES COMMAND_RECEIPT(COMMAND_ID),
- SOURCE_KEY VARCHAR2(160 CHAR) NOT NULL, PAYLOAD_HASH VARCHAR2(64) NOT NULL,
- EVENT_TYPE VARCHAR2(20) NOT NULL, EFFECTIVE_DATE DATE NOT NULL,
- POSTED_AT TIMESTAMP(6) DEFAULT SYSTIMESTAMP NOT NULL,
- ORIGINAL_EVENT_ID NUMBER(19) REFERENCES WORK_EVENT(EVENT_ID),
- HOLD_ID NUMBER(19) REFERENCES STOCK_HOLD(HOLD_ID), HOLD_QTY_DELTA NUMBER(18,3),
- CONSTRAINT CK_EVENT_HOLD CHECK ((EVENT_TYPE='HOLD' AND HOLD_ID IS NOT NULL AND HOLD_QTY_DELTA IS NOT NULL AND HOLD_QTY_DELTA>0) OR (EVENT_TYPE='RELEASE_HOLD' AND HOLD_ID IS NOT NULL AND HOLD_QTY_DELTA IS NOT NULL AND HOLD_QTY_DELTA<0) OR (EVENT_TYPE NOT IN ('HOLD','RELEASE_HOLD') AND HOLD_ID IS NULL AND HOLD_QTY_DELTA IS NULL)),
- UNIQUE (SOURCE_KEY),
- CHECK (EFFECTIVE_DATE=TRUNC(EFFECTIVE_DATE)),
- CHECK ((EVENT_TYPE='REVERSE' AND ORIGINAL_EVENT_ID IS NOT NULL) OR (EVENT_TYPE<>'REVERSE' AND ORIGINAL_EVENT_ID IS NULL)));
-CREATE TABLE STOCK_LEDGER (
- EVENT_ID NUMBER(19) NOT NULL REFERENCES WORK_EVENT(EVENT_ID), LEG_NO NUMBER(10) NOT NULL CHECK (LEG_NO>0),
- SLICE_ID NUMBER(19) REFERENCES STOCK_SLICE(SLICE_ID), COMMITMENT_ID NUMBER(19) REFERENCES STOCK_COMMITMENT(COMMITMENT_ID),
- ON_HAND_DELTA NUMBER(18,3) DEFAULT 0 NOT NULL, COMMITMENT_DELTA NUMBER(18,3) DEFAULT 0 NOT NULL,
- REASON_CODE VARCHAR2(40), COMMITMENT_RECORDED_AT TIMESTAMP(6),
- PRIMARY KEY(EVENT_ID,LEG_NO),
- FOREIGN KEY(COMMITMENT_ID,SLICE_ID) REFERENCES STOCK_COMMITMENT(COMMITMENT_ID,SLICE_ID),
- CHECK(ON_HAND_DELTA<>0 OR COMMITMENT_DELTA<>0),
- CHECK(ON_HAND_DELTA=0 OR SLICE_ID IS NOT NULL),
- CHECK(COMMITMENT_DELTA=0 OR COMMITMENT_ID IS NOT NULL),
- CHECK(SLICE_ID IS NOT NULL OR (ON_HAND_DELTA=0 AND COMMITMENT_DELTA<>0 AND COMMITMENT_ID IS NOT NULL)),
- CHECK((COMMITMENT_DELTA=0 AND REASON_CODE IS NULL AND COMMITMENT_RECORDED_AT IS NULL) OR (COMMITMENT_DELTA<>0 AND COMMITMENT_RECORDED_AT IS NOT NULL)));
+create table stock_hold (
+ hold_id integer primary key, slice_id integer not null references stock_slice(slice_id),
+ hold_qty decimal(18,3) not null check(hold_qty>0), hold_reason text not null,
+ released_at datetime);
+create table work_event (
+ event_id integer primary key, command_id integer not null references command_receipt(command_id),
+ source_key text not null, payload_hash text not null,
+ event_type text not null, effective_date date not null,
+ posted_at datetime default current_timestamp not null,
+ original_event_id integer references work_event(event_id),
+ hold_id integer references stock_hold(hold_id), hold_qty_delta decimal(18,3),
+ constraint ck_event_hold check ((event_type='HOLD' and hold_id is not null and hold_qty_delta is not null and hold_qty_delta>0) or (event_type='RELEASE_HOLD' and hold_id is not null and hold_qty_delta is not null and hold_qty_delta<0) or (event_type not in ('HOLD','RELEASE_HOLD') and hold_id is null and hold_qty_delta is null)),
+ unique (source_key),
+ check (effective_date=trunc(effective_date)),
+ check ((event_type='REVERSE' and original_event_id is not null) or (event_type<>'REVERSE' and original_event_id is null)));
+create table stock_ledger (
+ event_id integer not null references work_event(event_id), leg_no integer not null check (leg_no>0),
+ slice_id integer references stock_slice(slice_id), commitment_id integer references stock_commitment(commitment_id),
+ on_hand_delta decimal(18,3) default 0 not null, commitment_delta decimal(18,3) default 0 not null,
+ reason_code text, commitment_recorded_at datetime,
+ primary key(event_id,leg_no),
+ foreign key(commitment_id,slice_id) references stock_commitment(commitment_id,slice_id),
+ check(on_hand_delta<>0 or commitment_delta<>0),
+ check(on_hand_delta=0 or slice_id is not null),
+ check(commitment_delta=0 or commitment_id is not null),
+ check(slice_id is not null or (on_hand_delta=0 and commitment_delta<>0 and commitment_id is not null)),
+ check((commitment_delta=0 and reason_code is null and commitment_recorded_at is null) or (commitment_delta<>0 and commitment_recorded_at is not null)));
 -- Composite FK does not check NULL components; the service must check NULL-safe equality too.
-CREATE INDEX IX_LEDGER_SLICE ON STOCK_LEDGER(SLICE_ID,EVENT_ID);
-CREATE INDEX IX_LEDGER_COMMIT ON STOCK_LEDGER(COMMITMENT_ID,SLICE_ID);
-CREATE INDEX IX_EVENT_DATE ON WORK_EVENT(EFFECTIVE_DATE,EVENT_ID);
-CREATE VIEW V_STOCK_LEDGER AS
- SELECT L.EVENT_ID,L.LEG_NO,L.SLICE_ID,L.COMMITMENT_ID,L.ON_HAND_DELTA AS QTY_DELTA,E.EVENT_TYPE,E.EFFECTIVE_DATE,E.POSTED_AT
- FROM STOCK_LEDGER L JOIN WORK_EVENT E ON E.EVENT_ID=L.EVENT_ID WHERE L.ON_HAND_DELTA<>0;
-CREATE VIEW V_STOCK_COMMITMENT_TXN AS
- SELECT L.EVENT_ID,L.LEG_NO,L.COMMITMENT_ID,L.COMMITMENT_DELTA AS QTY_DELTA,L.REASON_CODE,L.COMMITMENT_RECORDED_AT AS CREATED_AT
- FROM STOCK_LEDGER L WHERE L.COMMITMENT_DELTA<>0;
-CREATE INDEX IX_COMMIT_K ON STOCK_COMMITMENT(WAREHOUSE_ID,OWNER_ID,PRODUCT_ID,COMMITMENT_STAGE);
-CREATE INDEX IX_COMMIT_SLICE ON STOCK_COMMITMENT(SLICE_ID,COMMITMENT_STAGE);
-CREATE INDEX IX_HOLD_SLICE ON STOCK_HOLD(SLICE_ID,RELEASED_AT);
--- Oracle B-tree omits all-NULL keys; only hold events participate in this unique index.
-CREATE UNIQUE INDEX UK_EVENT_HOLD_TYPE ON WORK_EVENT(CASE WHEN HOLD_ID IS NOT NULL THEN HOLD_ID END, CASE WHEN HOLD_ID IS NOT NULL THEN EVENT_TYPE END);
-CREATE INDEX IX_EVENT_HOLD ON WORK_EVENT(HOLD_ID);
-CREATE INDEX IX_EVENT_CMD ON WORK_EVENT(COMMAND_ID);
-CREATE INDEX IX_EVENT_ORIG ON WORK_EVENT(ORIGINAL_EVENT_ID);
-CREATE VIEW V_STOCK_BALANCE AS SELECT SLICE_ID,ON_HAND_QTY,ALLOCATED_QTY,UPDATED_AT FROM STOCK_SLICE;
-CREATE VIEW V_HOLD_SUM AS SELECT SLICE_ID,SUM(HOLD_QTY) HOLD_QTY FROM STOCK_HOLD WHERE RELEASED_AT IS NULL GROUP BY SLICE_ID;
-CREATE VIEW V_AVAILABILITY AS
- SELECT C.WAREHOUSE_ID,C.OWNER_ID,C.PRODUCT_ID,
- COALESCE(SUM(CASE WHEN L.LOCATION_TYPE='STORAGE' AND S.STOCK_STATUS='AVAILABLE'
- THEN S.ON_HAND_QTY-S.ALLOCATED_QTY-COALESCE(H.HOLD_QTY,0) ELSE 0 END),0)-C.UNALLOC_RESERVED_QTY AS RAW_AVAILABLE
- FROM STOCK_AVAIL_CTRL C LEFT JOIN STOCK_SLICE S ON (S.WAREHOUSE_ID=C.WAREHOUSE_ID AND S.OWNER_ID=C.OWNER_ID AND S.PRODUCT_ID=C.PRODUCT_ID)
- LEFT JOIN LOCATION L ON L.LOCATION_ID=S.LOCATION_ID LEFT JOIN V_HOLD_SUM H ON H.SLICE_ID=S.SLICE_ID
- GROUP BY C.WAREHOUSE_ID,C.OWNER_ID,C.PRODUCT_ID,C.UNALLOC_RESERVED_QTY;
+create index ix_ledger_slice on stock_ledger(slice_id,event_id);
+create index ix_ledger_commit on stock_ledger(commitment_id,slice_id);
+create index ix_event_date on work_event(effective_date,event_id);
+create view v_stock_ledger as
+ select l.event_id,l.leg_no,l.slice_id,l.commitment_id,l.on_hand_delta as qty_delta,e.event_type,e.effective_date,e.posted_at
+ from stock_ledger l join work_event e on e.event_id=l.event_id where l.on_hand_delta<>0;
+create view v_stock_commitment_txn as
+ select l.event_id,l.leg_no,l.commitment_id,l.commitment_delta as qty_delta,l.reason_code,l.commitment_recorded_at as created_at
+ from stock_ledger l where l.commitment_delta<>0;
+create index ix_commit_k on stock_commitment(warehouse_id,owner_id,product_id,commitment_stage);
+create index ix_commit_slice on stock_commitment(slice_id,commitment_stage);
+create index ix_hold_slice on stock_hold(slice_id,released_at);
+-- Unique per hold and event type when a hold is present.
+create unique index uk_event_hold_type on work_event(case when hold_id is not null then hold_id end, case when hold_id is not null then event_type end);
+create index ix_event_hold on work_event(hold_id);
+create index ix_event_cmd on work_event(command_id);
+create index ix_event_orig on work_event(original_event_id);
+create view v_stock_balance as select slice_id,on_hand_qty,allocated_qty,updated_at from stock_slice;
+create view v_hold_sum as select slice_id,sum(hold_qty) hold_qty from stock_hold where released_at is null group by slice_id;
+create view v_availability as
+ select c.warehouse_id,c.owner_id,c.product_id,
+ coalesce(sum(case when l.location_type='STORAGE' and s.stock_status='AVAILABLE'
+ then s.on_hand_qty-s.allocated_qty-coalesce(h.hold_qty,0) else 0 end),0)-c.unalloc_reserved_qty as raw_available
+ from stock_avail_ctrl c left join stock_slice s on (s.warehouse_id=c.warehouse_id and s.owner_id=c.owner_id and s.product_id=c.product_id)
+ left join location l on l.location_id=s.location_id left join v_hold_sum h on h.slice_id=s.slice_id
+ group by c.warehouse_id,c.owner_id,c.product_id,c.unalloc_reserved_qty;
 -- From zero or all opening balances recorded as events. For a migration, add opening checkpoint instead.
-CREATE VIEW V_INVARIANT_ERRORS AS
- SELECT 'R1_LEDGER' RULE_CODE,S.SLICE_ID ENTITY_ID FROM STOCK_SLICE S
- LEFT JOIN (SELECT SLICE_ID,SUM(QTY_DELTA) Q FROM V_STOCK_LEDGER GROUP BY SLICE_ID) X ON X.SLICE_ID=S.SLICE_ID
- WHERE S.ON_HAND_QTY<>COALESCE(X.Q,0)
- UNION ALL
- SELECT 'R2_ALLOCATION',S.SLICE_ID FROM STOCK_SLICE S
- LEFT JOIN (SELECT SLICE_ID,SUM(OPEN_QTY) Q FROM STOCK_COMMITMENT WHERE SLICE_ID IS NOT NULL GROUP BY SLICE_ID) X ON X.SLICE_ID=S.SLICE_ID
- WHERE S.ALLOCATED_QTY<>COALESCE(X.Q,0)
- UNION ALL
- SELECT 'R3_HISTORY',C.COMMITMENT_ID FROM STOCK_COMMITMENT C
- LEFT JOIN (SELECT COMMITMENT_ID,SUM(QTY_DELTA) Q FROM V_STOCK_COMMITMENT_TXN GROUP BY COMMITMENT_ID) X ON X.COMMITMENT_ID=C.COMMITMENT_ID
- WHERE C.OPEN_QTY<>COALESCE(X.Q,0)
- UNION ALL
- SELECT 'R4_UNALLOC',C.PRODUCT_ID FROM STOCK_AVAIL_CTRL C
- LEFT JOIN (SELECT WAREHOUSE_ID,OWNER_ID,PRODUCT_ID,SUM(OPEN_QTY) Q FROM STOCK_COMMITMENT WHERE COMMITMENT_STAGE='UNALLOCATED' GROUP BY WAREHOUSE_ID,OWNER_ID,PRODUCT_ID) X
- ON X.WAREHOUSE_ID=C.WAREHOUSE_ID AND X.OWNER_ID=C.OWNER_ID AND X.PRODUCT_ID=C.PRODUCT_ID
- WHERE C.UNALLOC_RESERVED_QTY<>COALESCE(X.Q,0)
- UNION ALL
- SELECT 'R5_ORDER_LIMIT',O.OUTBOUND_LINE_ID FROM OUTBOUND_LINE O
- LEFT JOIN (SELECT OUTBOUND_LINE_ID,SUM(OPEN_QTY) Q FROM STOCK_COMMITMENT GROUP BY OUTBOUND_LINE_ID) X ON X.OUTBOUND_LINE_ID=O.OUTBOUND_LINE_ID
- WHERE COALESCE(X.Q,0)+O.ISSUED_QTY+O.CANCELLED_QTY>O.REQUEST_QTY
- UNION ALL
- SELECT 'R6_HOLD',S.SLICE_ID FROM STOCK_SLICE S JOIN V_HOLD_SUM H ON H.SLICE_ID=S.SLICE_ID
- WHERE S.ALLOCATED_QTY+H.HOLD_QTY>S.ON_HAND_QTY
- UNION ALL
- SELECT 'R7_STAGE',C.COMMITMENT_ID FROM STOCK_COMMITMENT C JOIN STOCK_SLICE S ON S.SLICE_ID=C.SLICE_ID JOIN LOCATION L ON L.LOCATION_ID=S.LOCATION_ID
- WHERE C.OPEN_QTY>0 AND ((C.COMMITMENT_STAGE='ALLOCATED' AND (L.LOCATION_TYPE<>'STORAGE' OR S.STOCK_STATUS<>'AVAILABLE')) OR (C.COMMITMENT_STAGE='PICKED' AND (L.LOCATION_TYPE<>'STAGING' OR S.STOCK_STATUS<>'AVAILABLE')));
+create view v_invariant_errors as
+ select 'R1_LEDGER' rule_code,s.slice_id entity_id from stock_slice s
+ left join (select slice_id,sum(qty_delta) q from v_stock_ledger group by slice_id) x on x.slice_id=s.slice_id
+ where s.on_hand_qty<>coalesce(x.q,0)
+ union all
+ select 'R2_ALLOCATION',s.slice_id from stock_slice s
+ left join (select slice_id,sum(open_qty) q from stock_commitment where slice_id is not null group by slice_id) x on x.slice_id=s.slice_id
+ where s.allocated_qty<>coalesce(x.q,0)
+ union all
+ select 'R3_HISTORY',c.commitment_id from stock_commitment c
+ left join (select commitment_id,sum(qty_delta) q from v_stock_commitment_txn group by commitment_id) x on x.commitment_id=c.commitment_id
+ where c.open_qty<>coalesce(x.q,0)
+ union all
+ select 'R4_UNALLOC',c.product_id from stock_avail_ctrl c
+ left join (select warehouse_id,owner_id,product_id,sum(open_qty) q from stock_commitment where commitment_stage='UNALLOCATED' group by warehouse_id,owner_id,product_id) x
+ on x.warehouse_id=c.warehouse_id and x.owner_id=c.owner_id and x.product_id=c.product_id
+ where c.unalloc_reserved_qty<>coalesce(x.q,0)
+ union all
+ select 'R5_ORDER_LIMIT',o.outbound_line_id from outbound_line o
+ left join (select outbound_line_id,sum(open_qty) q from stock_commitment group by outbound_line_id) x on x.outbound_line_id=o.outbound_line_id
+ where coalesce(x.q,0)+o.issued_qty+o.cancelled_qty>o.request_qty
+ union all
+ select 'R6_HOLD',s.slice_id from stock_slice s join v_hold_sum h on h.slice_id=s.slice_id
+ where s.allocated_qty+h.hold_qty>s.on_hand_qty
+ union all
+ select 'R7_STAGE',c.commitment_id from stock_commitment c join stock_slice s on s.slice_id=c.slice_id join location l on l.location_id=s.location_id
+ where c.open_qty>0 and ((c.commitment_stage='ALLOCATED' and (l.location_type<>'STORAGE' or s.stock_status<>'AVAILABLE')) or (c.commitment_stage='PICKED' and (l.location_type<>'STAGING' or s.stock_status<>'AVAILABLE')));
 
 -- Compatibility/read projections: source and txn type are derived, not duplicated.
-CREATE VIEW V_WORK_EVENT_SOURCE AS SELECT E.*, C.SOURCE_SYSTEM FROM WORK_EVENT E JOIN COMMAND_RECEIPT C ON C.COMMAND_ID=E.COMMAND_ID;
-CREATE VIEW V_COMMITMENT_TXN_DETAIL AS SELECT T.*, E.EVENT_TYPE AS TXN_TYPE, E.COMMAND_ID FROM V_STOCK_COMMITMENT_TXN T JOIN WORK_EVENT E ON E.EVENT_ID=T.EVENT_ID;
-CREATE VIEW V_STOCK_HOLD_COMMAND AS SELECT H.*, A.COMMAND_ID, R.COMMAND_ID AS RELEASE_COMMAND_ID FROM STOCK_HOLD H LEFT JOIN WORK_EVENT A ON A.HOLD_ID=H.HOLD_ID AND A.EVENT_TYPE='HOLD' LEFT JOIN WORK_EVENT R ON R.HOLD_ID=H.HOLD_ID AND R.EVENT_TYPE='RELEASE_HOLD';
+create view v_work_event_source as select e.*, c.source_system from work_event e join command_receipt c on c.command_id=e.command_id;
+create view v_commitment_txn_detail as select t.*, e.event_type as txn_type, e.command_id from v_stock_commitment_txn t join work_event e on e.event_id=t.event_id;
+create view v_stock_hold_command as select h.*, a.command_id, r.command_id as release_command_id from stock_hold h left join work_event a on a.hold_id=h.hold_id and a.event_type='HOLD' left join work_event r on r.hold_id=h.hold_id and r.event_type='RELEASE_HOLD';

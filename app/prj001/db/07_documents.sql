@@ -1,22 +1,22 @@
 -- Empty BE-003 lab only, after 01_schema, 02_lab and 03_masters.
-CREATE TABLE inbound_order (
- inbound_id NUMBER(19) PRIMARY KEY, warehouse_id NUMBER(19) NOT NULL REFERENCES warehouse(warehouse_id),
- owner_id NUMBER(19) NOT NULL REFERENCES party(party_id), doc_no VARCHAR2(40) NOT NULL,
- source_party_id NUMBER(19) REFERENCES party(party_id), inbound_type VARCHAR2(20) NOT NULL, UNIQUE(warehouse_id,owner_id,doc_no));
-CREATE TABLE inbound_line (
- inbound_line_id NUMBER(19) PRIMARY KEY, inbound_id NUMBER(19) NOT NULL REFERENCES inbound_order(inbound_id),
- line_no NUMBER(10) NOT NULL, product_id NUMBER(19) NOT NULL REFERENCES product(product_id),
- plan_base_qty NUMBER(18,3) NOT NULL CHECK(plan_base_qty>0), revision_no NUMBER(10) DEFAULT 1 NOT NULL, UNIQUE(inbound_id,line_no));
-ALTER TABLE arrival_line ADD inbound_line_id NUMBER(19) REFERENCES inbound_line(inbound_line_id);
-ALTER TABLE arrival_line ADD line_no NUMBER(10) NOT NULL;
-ALTER TABLE arrival_line ADD arrived_base_qty NUMBER(18,3) NOT NULL CHECK(arrived_base_qty>0);
-CREATE UNIQUE INDEX uk_arrival_seq ON arrival_line(arrival_id,line_no);
-ALTER TABLE inspection ADD portion_no NUMBER(10) NOT NULL;
-ALTER TABLE inspection ADD revision_no NUMBER(10) DEFAULT 1 NOT NULL CHECK(revision_no>0);
-CREATE UNIQUE INDEX uk_inspection_part ON inspection(arrival_line_id,portion_no,revision_no);
-CREATE UNIQUE INDEX uk_inspection_active ON inspection(
- CASE WHEN status='ACTIVE' THEN arrival_line_id END, CASE WHEN status='ACTIVE' THEN portion_no END);
-CREATE TABLE be_doc_request (
- request_id NUMBER(19) PRIMARY KEY, source_system VARCHAR2(30) NOT NULL, request_key VARCHAR2(100) NOT NULL,
- payload_hash VARCHAR2(64) NOT NULL, result_data CLOB, UNIQUE(source_system,request_key));
-CREATE INDEX ix_al_plan ON arrival_line(inbound_line_id);
+create table inbound_order (
+ inbound_id integer primary key, warehouse_id integer not null references warehouse(warehouse_id),
+ owner_id integer not null references party(party_id), doc_no text not null,
+ source_party_id integer references party(party_id), inbound_type text not null, unique(warehouse_id,owner_id,doc_no));
+create table inbound_line (
+ inbound_line_id integer primary key, inbound_id integer not null references inbound_order(inbound_id),
+ line_no integer not null, product_id integer not null references product(product_id),
+ plan_base_qty decimal(18,3) not null check(plan_base_qty>0), revision_no integer default 1 not null, unique(inbound_id,line_no));
+alter table arrival_line add inbound_line_id integer references inbound_line(inbound_line_id);
+alter table arrival_line add line_no integer not null;
+alter table arrival_line add arrived_base_qty decimal(18,3) not null check(arrived_base_qty>0);
+create unique index uk_arrival_seq on arrival_line(arrival_id,line_no);
+alter table inspection add portion_no integer not null;
+alter table inspection add revision_no integer default 1 not null check(revision_no>0);
+create unique index uk_inspection_part on inspection(arrival_line_id,portion_no,revision_no);
+create unique index uk_inspection_active on inspection(
+ case when status='ACTIVE' then arrival_line_id end, case when status='ACTIVE' then portion_no end);
+create table be_doc_request (
+ request_id integer primary key, source_system text not null, request_key text not null,
+ payload_hash text not null, result_data text, unique(source_system,request_key));
+create index ix_al_plan on arrival_line(inbound_line_id);
