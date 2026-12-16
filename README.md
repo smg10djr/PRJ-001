@@ -1,12 +1,26 @@
-# PRJ-001 A7 V2.6 Obsidian 설계 개정 패키지
+# PRJ-001 — 시나리오 기반 WMS / ERP 업무처리 플랫폼
 
-기존 A8 V2.5의 원장 두 개를 하나로 통합. 전체 29→28, 엔진 8→7. 기존 폴더/파일을 삭제하지 말고 PRJ-001 프로젝트 루트에 압축 해제. 다음 링크를 현재 기준으로 연결한다.
+**현재 목표: 기본 WMS Prototype V1.0 완성.** A7 V2.6 설계를 기준으로 구현 및 검증하고, 자동화 물류 기능은 이후 별도 단계로 확장한다.
 
-- [[PRJ-001-Inventory-Engine-v2.6]]
-- [[PRJ-001-Integrated-ERD-v2.3]]
-- [[PRJ-001-EX-007-Full-Data-Simulation-v2.3]]
-- [[ADR-INV-003-A7-v2.6]]
-- [[PRJ-001-DM-005-Minimal-Entity-Review-v1.0]]
-- [[PRJ-001-A7-v2.6-Check]]
+## 시작 문서
 
-원장 통합 외의 후보는 제안이며 기존 검수/작업/보류 구조를 유지했다. 기존 DB-002 SQL/ERD/PDF는 역사본. db003 DDL은 빈 테스트 스키마 후보, 운영 DB에 실행하지 말 것. Oracle/Rails 실행 미검증. Python 검증은 `python docs/50-results/verify_a7_v26.py`와 `python docs/50-results/verify_candidates.py`.
+- [최상위 개발 가이드](docs/00-Development-Guide.md) — DP-01~15, 로드맵 P01~15, 검증 게이트 G1~4
+- [Obsidian 시작 페이지](docs/00-Start.md)
+- [현재 구현 현황 및 다음 작업](docs/40-tasks/PRJ-001-Prototype-Progress.md)
+- [AI 개발 규칙](AGENTS.md) · [Claude 안내](CLAUDE.md)
+- [확장 백로그](docs/60-extension/PRJ-001-Extension-Backlog.md)
+
+## 현행 설계와 검증 상태
+
+목표 스택: Oracle 19c / Rails 8 / Hotwire. A7 설계 7개 엔진 테이블 / 28개 기본 업무 엔터티. Git의 실행 소스는 아직 A8 V2.5 BE-001 예제이며 A7 전환본과 실행 증적 확보가 우선이다. Oracle 실행·동시성·성능은 미검증이다. 자세한 차이는 [독립 검토 보고서](docs/70-review/claude/PRJ-001-Design-Review-A7-v2.6.md)를 참고한다.
+
+## 설계 자료
+
+- [A7 V2.6 엔진](docs/25-model/PRJ-001-Inventory-Engine-v2.6.md)
+- [통합 ERD V2.3](docs/25-model/PRJ-001-Integrated-ERD-v2.3.md)
+- [EX-007 V2.3](docs/50-results/PRJ-001-EX-007-Full-Data-Simulation-v2.3.md)
+- [통합 결정](docs/30-decisions/ADR-INV-003-A7-v2.6.md)
+- [추가 축소 검토](docs/25-model/PRJ-001-DM-005-Minimal-Entity-Review-v1.0.md)
+- [문서 검증](docs/50-results/PRJ-001-A7-v2.6-Check.md)
+
+기존 A8 → A7 개정은 원장 통합만 적용했다. 추가 축소 후보는 미적용. `db003` DDL은 빈 테스트 스키마 후보로 운영 DB에 실행하지 않는다. 구 ERD/DB/문서는 역사본이다. 기존 문서 재생 명령: `python docs/50-results/verify_a7_v26.py`, `python docs/50-results/verify_candidates.py` (실제 DB 검증 아님).

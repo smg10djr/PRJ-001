@@ -3,3 +3,8 @@ docs/.obsidian/
 .env
 .env.*
 !.env.example
+
+# Restricted customer references (never commit source documents or credentials)
+/docs/60-extension/private/
+/docs/60-extension/NEPA/
+/private-reference/

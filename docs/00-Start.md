@@ -4,6 +4,23 @@ version: "1.0"
 ---
 # PRJ-001 · 물류관리 지식 저장소 V1.0
 
+## 현재 개발 기준 (2026-12-16)
+
+> [!important] Prototype V1.0 우선
+> [[00-Development-Guide|최상위 개발 가이드]] · [[PRJ-001-Prototype-Progress|진행 현황 및 다음 작업]] · [[ADR-DEV-001-Prototype-First|개발 전략 결정]]
+> 기본 WMS 구현/검증을 먼저 완료한다. 자동화 물류 및 ERP 확장은 후속 단계로 분리한다.
+
+| 구분 | 현행 기준 |
+|---|---|
+| 목표 스택 | Oracle 19c + Rails 8 + Hotwire |
+| 모델 | [[PRJ-001-Inventory-Engine-v2.6]] · [[PRJ-001-Integrated-ERD-v2.3]] |
+| 테스트 기준 | [[PRJ-001-EX-007-Full-Data-Simulation-v2.3]] · [[PRJ-001-A7-v2.6-Check]] |
+| 실제 구현 현황 | [[PRJ-001-Prototype-Progress]] (A7 소스/증적 불일치 해소 우선) |
+| 검토 | [[PRJ-001-Design-Review-A7-v2.6]] |
+| 확장 | [[PRJ-001-Extension-Backlog]] |
+
+아래의 반입 승인 및 초기 학습 경로는 기존 추적 자료로 유지한다.
+
 > [!success] 반입 업무 ERD V1.2 승인 · 2026-12-14
 > [[INBOUND-ERD-v1.2|반입 ERD와 8개 엔터티]] · [[ADR-002|승인 기록]] · [[DOC-IN-012|수정 내역]]
 > 반입 업무는 이 설계를 기준으로 읽는다. 기존 7쪽 ERD의 4쪽과 6쪽 반입 경로는 비교 자료다. 구현과 운영 정책은 [[Decision]]에서 구분한다.

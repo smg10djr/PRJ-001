@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+작업 시작 시 `docs/00-Development-Guide.md`와 `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 개발 방향은 해당 가이드, 작업 승인 범위는 개별 ADR/작업서를 따른다.
+
 ## 명령
 
 Python 3.9 이상 필요. 프로젝트 루트에서 실행한다.
@@ -23,9 +25,9 @@ py -3 tools/test_inbound.py -v
 
 ## 현재 상태
 
-물류 재고관리의 학습·설계 문서 저장소다. `app/`이 아직 없어 애플리케이션 빌드·린트 명령이 없다. 기술 스택도 미정이다(Java + Spring + MyBatis 또는 Rails 8, Oracle 19c 또는 PostgreSQL — `docs/30-decisions/ADR-001.md`). 반입 업무 ERD V1.2(`ADR-002`, 2026-12-14 승인)가 현재 유일한 approved 설계이며 구현은 미승인이다.
+목표 스택: Oracle 19c + Rails 8 + Hotwire. 기본 WMS Prototype V1.0 개발 우선, 자동화 물류 확장은 이후. 설계 기준은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3. 반입 V1.2 승인 범위는 그대로이며 반출 V1.4 및 공통 물류작업의 미결 정책은 별도 확인한다. 구 ADR-001의 미결 항목은 역사 및 세부 결정 대상으로 보존한다.
 
-`docs/90-reference`의 Java·Rails ZIP에 든 README와 테스트는 참고 예제의 것이며 이 저장소의 명령이 아니다. 예제의 가정(사전 생성된 구획, 단일 소유자 등)과 DB 동작은 여기서 검증된 적이 없다.
+Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. A7 통합 실행본 및 74건 테스트 근거가 현재 main에 없는 문제는 독립 검토 C-1에 기록되어 있다. `docs/40-tasks/PRJ-001-Prototype-Progress.md`의 P01을 먼저 수행한다. A7 설계 검증과 실제 실행을 혼동하지 말 것. 기존 예제 ZIP은 실행 근거가 아니다. Oracle 19c / Rails 어댑터 / 동시성 / 대용량 실측은 미검증이다.
 
 ## 문서 구조
 
@@ -33,19 +35,15 @@ py -3 tools/test_inbound.py -v
 
 추적 흐름은 `INT-00x`(인터뷰, 10-study) → `REQ-00x`와 `TC-00x`(20-spec) → `JOB-00x`(40-tasks) → 결과(50-results, 양식은 `Result.md`)이며 번호가 서로 대응한다. 색인은 `20-spec/Trace.md`, 미결 쟁점은 `30-decisions/Decision.md`다.
 
-첫 구현 경로는 `TASK-001`(분석) → `TASK-002`(반입 이벤트 엔진, 테스트 T1~T6) → `JOB-002`(검수 연동)이다. `ADR-001`의 승인이 선행 조건이다. `JOB-007`의 엔진 검증은 `TASK-002` 결과를 참조하고 새로 만들지 않는다.
+현재 구현 경로는 개발 가이드 P01~P10을 따른다. 과거 TASK-001/002 및 JOB-002/007은 반입 설계의 추적 자료로 보존하고, 현행 작업에서 필요한 요구사항과 테스트만 연결한다. 이전 구현물을 확인하지 않고 중복 개발하지 않는다.
 
 `PRJ-001-Obsidian-Review/`는 `docs/`의 복습 노트와 점검 결과를 복사한 묶음이다. 원본은 `docs/` 쪽이다.
 
 ## 도메인 모델의 큰 그림
 
-엔터티 카드는 `docs/25-model`, 색인은 `Model.md`다.
-
-- `STOCK_SLICE`(소유자·센터·위치·상품·LOT·재고상태)가 재고의 단위이고, `STOCK_BALANCE`는 구획당 한 행(`ON_HAND_QTY`, `ALLOCATED_QTY`)이다.
-- 업무 사건은 `WORK_EVENT`(`SOURCE_SYSTEM` + `SOURCE_KEY`로 재전송 식별, `PAYLOAD_HASH`로 내용 비교), 수량 증감은 `STOCK_LEDGER`(반입확정은 양수 1행, 적치는 음수·양수 2행)다. 이벤트 등록·현재고 갱신·원장 추가는 한 트랜잭션이다.
-- 수량이 바뀌는 시점: 도착·검수 합격은 보유를 늘리지 않고 반입확정이 늘린다. 적치·피킹은 센터 안 위치 이동이다. 예약은 신규 가용을 줄이고, 할당은 구획을 지정할 뿐 다시 차감하지 않으며, 반출확정이 보유를 줄인다.
-- 확정 상세(`RECEIPT_LINE`) 하나가 이벤트 하나다. 같은 검수의 C1·C2는 서로 다른 키를 갖는다. "확정 합계 ≤ 검수 합격량"은 엔진이 아니라 상위 전표 서비스의 책임이다.
-
-ERD는 두 버전이 있다. 초기 v0.1(60개 엔터티)과 V1.1(33개 카드, `25-model`)은 범위가 다르다. 이름이 같다고 같은 정의로 보거나, 없다고 삭제된 것으로 추정하지 않는다. 특히 기존 `RESERVED_QTY`를 `ALLOCATED_QTY`로 단순 치환하지 않는다.
-
-수량 검산 예시는 `INV-001`(예정 100, 확정 30·25·40·5)을 기준으로 한다. 검토 요청서의 60·30·10 분할은 별개 시나리오이므로 섞지 않는다.
+- 현행 A7 설계는 `COMMAND_RECEIPT`, `WORK_EVENT`, `STOCK_LEDGER`, `STOCK_SLICE`, `STOCK_COMMITMENT`, `STOCK_AVAIL_CTRL`, `STOCK_HOLD`의 7개 엔진 테이블과 전체 28개 기본 업무 엔터티다. 별도 실습 제어 테이블은 업무 엔터티 수에 포함하지 않는다.
+- `STOCK_SLICE`에 보유·할당 현재량을 유지한다. `STOCK_LEDGER`는 `ON_HAND_DELTA`와 `COMMITMENT_DELTA`를 구분하는 통합원장이다. 구 A8 원장 구조와 혼용하지 않는다. `WORK_EVENT.SOURCE_KEY`는 전역 사건키이며 원천시스템은 명령에서 조회한다.
+- 명령당 다중 사건, 사건당 다중 leg를 지원한다. 보류 사건은 원장 0행을 허용한다. 명령·사건·원장·전표·현재량을 같은 로컬 트랜잭션으로 반영한다. 현재 잠금 규약의 성능 문제는 ADR 및 실제 동시성 시험 후 변경한다.
+- 도착·검수는 확정 보유량을 늘리지 않는다. 반입확정, 분할 적치, 예약, 할당, 피킹, 반출, 보류·해제를 EX-007 V2.3에 맞춰 검증한다. 검수 잔량 등 업무 검증 책임은 해당 Action/서비스에 있다.
+- 역사 ERD V0.1/V1.1 및 반입 승인 카드의 범위는 현행 통합 모델과 다르다. 기존 반입 검사기 입력은 임의 수정하지 않는다. 전체 모델에 대해 `docs/25-model/PRJ-001-Integrated-ERD-v2.3.md`와 개별 승인 범위를 함께 읽는다.
+- 확장 사례는 `docs/60-extension/PRJ-001-Extension-Backlog.md`에 관리하고 고객 원본은 공개 Git에서 제외한다.
