@@ -109,8 +109,8 @@ create view v_stock_balance as select slice_id,on_hand_qty,allocated_qty,updated
 create view v_hold_sum as select slice_id,sum(hold_qty) hold_qty from stock_hold where released_at is null group by slice_id;
 create view v_availability as
  select c.warehouse_id,c.owner_id,c.product_id,
- coalesce(sum(case when l.location_type='STORAGE' and s.stock_status='AVAILABLE'
- then s.on_hand_qty-s.allocated_qty-coalesce(h.hold_qty,0) else 0 end),0)-c.unalloc_reserved_qty as raw_available
+ round(coalesce(sum(case when l.location_type='STORAGE' and s.stock_status='AVAILABLE'
+ then s.on_hand_qty-s.allocated_qty-coalesce(h.hold_qty,0) else 0 end),0)-c.unalloc_reserved_qty,3) as raw_available
  from stock_avail_ctrl c left join stock_slice s on (s.warehouse_id=c.warehouse_id and s.owner_id=c.owner_id and s.product_id=c.product_id)
  left join location l on l.location_id=s.location_id left join v_hold_sum h on h.slice_id=s.slice_id
  group by c.warehouse_id,c.owner_id,c.product_id,c.unalloc_reserved_qty;
@@ -118,27 +118,27 @@ create view v_availability as
 create view v_invariant_errors as
  select 'R1_LEDGER' rule_code,s.slice_id entity_id from stock_slice s
  left join (select slice_id,sum(qty_delta) q from v_stock_ledger group by slice_id) x on x.slice_id=s.slice_id
- where s.on_hand_qty<>coalesce(x.q,0)
+ where round(s.on_hand_qty-coalesce(x.q,0),3)<>0
  union all
  select 'R2_ALLOCATION',s.slice_id from stock_slice s
  left join (select slice_id,sum(open_qty) q from stock_commitment where slice_id is not null group by slice_id) x on x.slice_id=s.slice_id
- where s.allocated_qty<>coalesce(x.q,0)
+ where round(s.allocated_qty-coalesce(x.q,0),3)<>0
  union all
  select 'R3_HISTORY',c.commitment_id from stock_commitment c
  left join (select commitment_id,sum(qty_delta) q from v_stock_commitment_txn group by commitment_id) x on x.commitment_id=c.commitment_id
- where c.open_qty<>coalesce(x.q,0)
+ where round(c.open_qty-coalesce(x.q,0),3)<>0
  union all
  select 'R4_UNALLOC',c.product_id from stock_avail_ctrl c
  left join (select warehouse_id,owner_id,product_id,sum(open_qty) q from stock_commitment where commitment_stage='UNALLOCATED' group by warehouse_id,owner_id,product_id) x
  on x.warehouse_id=c.warehouse_id and x.owner_id=c.owner_id and x.product_id=c.product_id
- where c.unalloc_reserved_qty<>coalesce(x.q,0)
+ where round(c.unalloc_reserved_qty-coalesce(x.q,0),3)<>0
  union all
  select 'R5_ORDER_LIMIT',o.outbound_line_id from outbound_line o
  left join (select outbound_line_id,sum(open_qty) q from stock_commitment group by outbound_line_id) x on x.outbound_line_id=o.outbound_line_id
- where coalesce(x.q,0)+o.issued_qty+o.cancelled_qty>o.request_qty
+ where round(coalesce(x.q,0)+o.issued_qty+o.cancelled_qty-o.request_qty,3)>0
  union all
  select 'R6_HOLD',s.slice_id from stock_slice s join v_hold_sum h on h.slice_id=s.slice_id
- where s.allocated_qty+h.hold_qty>s.on_hand_qty
+ where round(s.allocated_qty+h.hold_qty-s.on_hand_qty,3)>0
  union all
  select 'R7_STAGE',c.commitment_id from stock_commitment c join stock_slice s on s.slice_id=c.slice_id join location l on l.location_id=s.location_id
  where c.open_qty>0 and ((c.commitment_stage='ALLOCATED' and (l.location_type<>'STORAGE' or s.stock_status<>'AVAILABLE')) or (c.commitment_stage='PICKED' and (l.location_type<>'STAGING' or s.stock_status<>'AVAILABLE')));

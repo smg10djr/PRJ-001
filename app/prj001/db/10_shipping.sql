@@ -27,15 +27,15 @@ create table ship_check_use (
 create index ix_use_check on ship_check_use(check_id);
 create view v_check_remaining as
  select c.check_id,c.commitment_id,c.status,c.pass_qty,c.fail_qty,coalesce(u.used_qty,0) used_qty,
- c.pass_qty-coalesce(u.used_qty,0) remaining_qty from outbound_check c left join
+ round(c.pass_qty-coalesce(u.used_qty,0),3) remaining_qty from outbound_check c left join
  (select check_id,sum(use_qty) used_qty from ship_check_use group by check_id) u on u.check_id=c.check_id;
 create view v_ship_errors as
  select 'CHECK_LIMIT' rule_code,check_id entity_id from v_check_remaining where remaining_qty<0
  union all
  select 'CHECK_USE',l.shipment_id from shipment_line l left join
  (select shipment_id,seq_no,sum(use_qty) q from ship_check_use group by shipment_id,seq_no) u
- on u.shipment_id=l.shipment_id and u.seq_no=l.seq_no where l.ship_qty<>coalesce(u.q,0)
+ on u.shipment_id=l.shipment_id and u.seq_no=l.seq_no where round(l.ship_qty-coalesce(u.q,0),3)<>0
  union all
  select 'ISSUED',o.outbound_line_id from outbound_line o left join
  (select outbound_line_id,sum(ship_qty) q from shipment_line group by outbound_line_id) s
- on s.outbound_line_id=o.outbound_line_id where o.issued_qty<>coalesce(s.q,0);
+ on s.outbound_line_id=o.outbound_line_id where round(o.issued_qty-coalesce(s.q,0),3)<>0;

@@ -60,7 +60,7 @@ module BusinessEngine
       end
       if fields.last.end_with?("_qty")
         val = @i[fields.last]
-        guard((val.is_a?(String) || val.is_a?(Integer)) && /\A\d{1,15}(\.\d{1,3})?\z/.match?(val.to_s), "PRECISION")
+        guard((val.is_a?(String) || val.is_a?(Integer)) && /\A\d{1,12}(\.\d{1,3})?\z/.match?(val.to_s), "PRECISION")
         @qty = BigDecimal(val.to_s)
         guard(@qty.positive?, "QTY")
         @i[fields.last] = @qty.to_s("F")
@@ -313,7 +313,8 @@ module BusinessEngine
     end
 
     def available
-      VAvailability.find_by!(@scope).raw_available
+      # SQLite returns the view as REAL; read the 3-decimal value exactly (ADR-DEV-005).
+      BigDecimal(VAvailability.find_by!(@scope).raw_available.to_s).round(3)
     end
 
     def lock_rights
