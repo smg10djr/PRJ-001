@@ -122,6 +122,9 @@ class RestrictionsTest < Minitest::Test
   def test_date
     @lab.run(16)
     BePeriod.create!(business_day:Date.new(2026,12,14),status:"OPEN")
-    reject("RELEASE_DATE"){release(StockHold.first.id,effective_date:"2026-12-14")}
+    reject("RELEASE_DATE") do
+      Executor.call("RELEASE_HOLD",{request_key:"R",source_id:"R",hold_id:StockHold.first.id,
+        effective_date:"2026-12-14"},business_day:"2026-12-14",authorize: ->(*){true})
+    end
   end
 end

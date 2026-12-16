@@ -31,18 +31,19 @@ module BusinessEngine
   end
 
   class Executor
-    def self.call(code, input, authorize:)
-      return Documents.new.run(code,input,authorize) if Documents::MANIFEST.key?(code)
-      new.run(code, input, authorize)
+    def self.call(code, input, authorize:, business_day: nil)
+      return Documents.new.run(code,input,authorize,business_day) if Documents::MANIFEST.key?(code)
+      new.run(code, input, authorize, business_day)
     end
 
     # Each item is an independent command. Fail fast, replay by stable keys.
-    def self.batch(code, items, authorize:)
+    def self.batch(code, items, authorize:, business_day: nil)
       raise Error, "BATCH_SIZE" unless items.is_a?(Array) && (1..100).cover?(items.size)
-      items.map { |input| call(code, input, authorize:authorize) }
+      items.map { |input| call(code, input, authorize:authorize, business_day:business_day) }
     end
 
-    def run(code, input, authorize)
+    def run(code, input, authorize, business_day=nil)
+      @business_day = business_day
       @code = code
       plan = Plan.load(code)
       @kind, fields = Plan::FLOWS.fetch(code)
@@ -64,9 +65,7 @@ module BusinessEngine
         guard(@qty.positive?, "QTY")
         @i[fields.last] = @qty.to_s("F")
       end
-      day = @i["effective_date"]
-      guard(day.is_a?(String) && /\A\d{4}-\d\d-\d\d\z/.match?(day), "DATE")
-      @day = Date.iso8601(day)
+      @day = parse_day(@i["effective_date"])
       @source = "WMS:" + @i["source_id"]
       @key = {source_system: "WMS", request_key: @i["request_key"]}
       @hash = digest([code, plan.fetch("version"), @i.except("request_key").sort])
@@ -79,11 +78,35 @@ module BusinessEngine
         guard(authorize.call(code, @scope.dup.freeze) == true, "DENIED")
         execute(plan)
       end
+    end
+
+    private
+
+    def parse_day(value)
+      guard(value.is_a?(String) && /\A\d{4}-\d\d-\d\d\z/.match?(value), "DATE")
+      Date.iso8601(value)
     rescue Date::Error
       raise Error, "DATE"
     end
 
-    private
+    # Only the server supplies business_day. Single-day SQLite fixtures
+    # may omit it. Never infer today's date from the set of OPEN periods.
+    def ensure_open_period!(target=nil, planning: false)
+      today = if @business_day.nil?
+        days = BePeriod.limit(2).pluck(:business_day)
+        guard(days.first, "PERIOD_MISSING")
+        guard(days.one?, "PERIOD_AMBIGUOUS")
+        days.first
+      else
+        parse_day(@business_day.to_s)
+      end
+      day = target || today
+      guard(day == today || (planning && day > today), "PERIOD_MISMATCH")
+      period = BePeriod.lock.find_by(business_day: day)
+      guard(period, "PERIOD_MISSING")
+      guard(period.status == "OPEN", "CLOSED")
+      day
+    end
 
     def guard(ok, reason)
       raise Error, reason unless ok
@@ -121,7 +144,7 @@ module BusinessEngine
         existing = CommandReceipt.find_by(@key)
         next replay(existing) if existing
         @cmd = CommandReceipt.create!(**@key, command_id: uid, payload_hash: @hash)
-        guard(BePeriod.lock.find_by!(business_day: @day).status == "OPEN", "CLOSED")
+        ensure_open_period!(@day)
         @ctrl = StockAvailCtrl.lock.find_by!(@scope)
         lock_resources
         guard(scope == @scope, "STALE_SCOPE")

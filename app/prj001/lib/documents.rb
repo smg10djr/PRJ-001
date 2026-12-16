@@ -60,7 +60,8 @@ module BusinessEngine
       p
     end
 
-    def run(code,input,authorize)
+    def run(code,input,authorize,business_day=nil)
+      @business_day=business_day
       guard(MANIFEST.key?(code) && /\A[A-Z_]+\z/.match?(code),"UNKNOWN_CODE")
       raw=File.binread("#{ROOT}/documents/#{code.downcase}.yml").gsub("\r\n","\n")
       guard(Digest::SHA256.hexdigest(raw)==MANIFEST.fetch(code),"UNAPPROVED")
@@ -84,8 +85,12 @@ module BusinessEngine
       _,_,extra,fields=PROFILES.fetch(@profile)
       keys=%w[warehouse_id owner_id request_key lines]+extra
       keys << "source_party_id" if @profile=="plan" && input.is_a?(Hash) && input.stringify_keys.key?("source_party_id")
+      if %w[plan outbound].include?(@profile) && input.is_a?(Hash) && input.stringify_keys.key?("effective_date")
+        keys << "effective_date"
+      end
       guard(input.is_a?(Hash) && input.size==keys.size && input.stringify_keys.keys.sort==keys.sort,"FIELDS")
       h=input.stringify_keys.slice(*keys)
+      @target_day=h.key?("effective_date") ? parse_day(h["effective_date"]) : nil
       guard(h["request_key"].is_a?(String) && /\A[A-Za-z0-9_-]{1,100}\z/.match?(h["request_key"]),"KEY")
       guard(h["doc_no"].is_a?(String) && /\A[A-Za-z0-9_-]{1,40}\z/.match?(h["doc_no"]),"DOC_NO") if h.key?("doc_no")
       guard(h["task_no"].is_a?(String) && /\A[A-Za-z0-9_-]{1,40}\z/.match?(h["task_no"]),"TASK_NO") if @task_kind
@@ -125,6 +130,7 @@ module BusinessEngine
         existing=BeDocRequest.find_by(@key)
         next replay(existing) if existing
         request=BeDocRequest.create!(**@key,request_id:uid,payload_hash:@hash)
+        day=ensure_open_period!(@target_day, planning: %w[plan outbound].include?(@profile))
         Warehouse.find(@scope[:warehouse_id])
         Party.find(@scope[:owner_id])
         lock_basis
@@ -155,7 +161,7 @@ module BusinessEngine
           end
           record.id.to_i
         end
-        result={"scenario"=>code,"version"=>@plan["version"],"line_ids"=>ids}
+        result={"business_day"=>day.iso8601,"scenario"=>code,"version"=>@plan["version"],"line_ids"=>ids}
         result[header.class.primary_key]=header.id.to_i if header
         request.update!(result_data:JSON.generate(result))
         result
