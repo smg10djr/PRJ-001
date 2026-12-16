@@ -1,0 +1,4 @@
+code: RECEIPT_CONFIRM
+version: 1
+inputs: [request_key, source_id, effective_date, arrival_line_id, inspection_id, confirmed_qty]
+steps: [CHECK_RECEIPT, CREATE_EVENT, ACCEPT_CUSTODY, POST_STOCK]

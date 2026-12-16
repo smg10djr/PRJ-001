@@ -1,0 +1,12 @@
+Run options: --seed 1234
+
+# Running:
+
+...........STEP 04 [10, 90, 0, 0, 1, 1, 0]
+STEP 07 [0, 30, 60, 60, 2, 3, 60]
+STEP 08 [0, 0, 90, 90, 3, 5, 90]
+.....
+
+Finished in 0.698948s, 22.8916 runs/s, 117.3192 assertions/s.
+
+16 runs, 82 assertions, 0 failures, 0 errors, 0 skips

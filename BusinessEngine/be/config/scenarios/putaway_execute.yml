@@ -1,0 +1,4 @@
+code: PUTAWAY_EXECUTE
+version: 1
+inputs: [request_key, source_id, effective_date, task_line_id, move_qty]
+steps: [CHECK_TASK, CREATE_EVENT, TRANSFER_STOCK, ADVANCE_TASK]

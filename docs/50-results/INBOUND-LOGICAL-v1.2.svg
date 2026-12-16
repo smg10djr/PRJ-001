@@ -1,0 +1,442 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1190" viewBox="0 0 1760 1190" font-family="Malgun Gothic, sans-serif"><title>PRJ-001 반입 논리 ERD V1.2</title><metadata>status: generated | ADR-002 | inbound-logical-model</metadata>
+<rect x="0" y="0" width="1760" height="1190" rx="0" fill="#f3f7fa" stroke="none"/>
+<text x="40" y="42" fill="#126c69" font-size="16" font-weight="700" text-anchor="start">PRJ-001    /    WMS      •      ADR-002     /     REQ-002</text>
+<text x="40" y="89" fill="#112e45" font-size="36" font-weight="700" text-anchor="start">반입 업무 논리 ERD   V1.2</text>
+<text x="1720" y="43" fill="#425d72" font-size="17" font-weight="600" text-anchor="end">2026-12-14 승인 기준     ·     논리 모델     /     생성본</text>
+<text x="1720" y="86" fill="#123451" font-size="20" font-weight="700" text-anchor="end">반입 엔터티 8개     /     속성 68개     /     관계 11개     /     외부 참조 2개</text>
+<g id="INBOUND_ORDER"><title>한 화주와 한 센터에 대해 접수한 예정 전표 한 장이다.</title>
+<rect x="40" y="140" width="360" height="272" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="40" y="140" width="360" height="54" rx="8" fill="#244a75" stroke="none"/>
+<rect x="40" y="180" width="360" height="14" rx="0" fill="#244a75" stroke="none"/>
+<text x="54" y="162" fill="white" font-size="17" font-weight="700" text-anchor="start">반입예정</text>
+<text x="54" y="183" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">INBOUND_ORDER</text>
+<text x="384" y="174" fill="white" font-size="18" font-weight="700" text-anchor="end">8</text>
+<g class="field">
+<text x="54" y="217" fill="#143450" font-size="16" font-weight="700" text-anchor="start">INBOUND_ID</text>
+<text x="385" y="217" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="41" y="224" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="243" fill="#143450" font-size="16" font-weight="500" text-anchor="start">OWNER_ID</text>
+<text x="385" y="243" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="54" y="269" fill="#143450" font-size="16" font-weight="500" text-anchor="start">WAREHOUSE_ID</text>
+<text x="385" y="269" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<rect x="41" y="276" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="295" fill="#143450" font-size="16" font-weight="500" text-anchor="start">DOC_NO</text>
+<text x="385" y="295" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">업무키</text>
+</g>
+<g class="field">
+<text x="54" y="321" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INBOUND_TYPE</text>
+<text x="385" y="321" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">구분</text>
+</g>
+<rect x="41" y="328" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="347" fill="#143450" font-size="16" font-weight="500" text-anchor="start">SOURCE_PARTY_ID</text>
+<text x="385" y="347" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">역할별FK</text>
+</g>
+<g class="field">
+<text x="54" y="373" fill="#143450" font-size="16" font-weight="500" text-anchor="start">EXPECTED_DATE</text>
+<text x="385" y="373" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">일자</text>
+</g>
+<rect x="41" y="380" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="399" fill="#143450" font-size="16" font-weight="500" text-anchor="start">STATUS</text>
+<text x="385" y="399" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">상태</text>
+</g>
+</g>
+<g id="INBOUND_LINE"><title>한 예정 전표에서 상품과 예정 수량을 약속한 한 줄이다.</title>
+<rect x="40" y="490" width="360" height="350" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="40" y="490" width="360" height="54" rx="8" fill="#244a75" stroke="none"/>
+<rect x="40" y="530" width="360" height="14" rx="0" fill="#244a75" stroke="none"/>
+<text x="54" y="512" fill="white" font-size="17" font-weight="700" text-anchor="start">반입예정상세</text>
+<text x="54" y="533" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">INBOUND_LINE</text>
+<text x="384" y="524" fill="white" font-size="18" font-weight="700" text-anchor="end">11</text>
+<g class="field">
+<text x="54" y="567" fill="#143450" font-size="16" font-weight="700" text-anchor="start">INBOUND_LINE_ID</text>
+<text x="385" y="567" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="41" y="574" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="593" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INBOUND_ID</text>
+<text x="385" y="593" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="54" y="619" fill="#143450" font-size="16" font-weight="500" text-anchor="start">LINE_NO</text>
+<text x="385" y="619" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">UK구성</text>
+</g>
+<rect x="41" y="626" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="645" fill="#143450" font-size="16" font-weight="500" text-anchor="start">PRODUCT_ID</text>
+<text x="385" y="645" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="54" y="671" fill="#143450" font-size="16" font-weight="500" text-anchor="start">PLAN_QTY</text>
+<text x="385" y="671" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<rect x="41" y="678" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="697" fill="#143450" font-size="16" font-weight="500" text-anchor="start">UOM_CODE</text>
+<text x="385" y="697" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">단위</text>
+</g>
+<g class="field">
+<text x="54" y="723" fill="#143450" font-size="16" font-weight="500" text-anchor="start">PLAN_BASE_QTY</text>
+<text x="385" y="723" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<rect x="41" y="730" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="749" fill="#143450" font-size="16" font-weight="500" text-anchor="start">SOURCE_SYSTEM</text>
+<text x="385" y="749" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">선택</text>
+</g>
+<g class="field">
+<text x="54" y="775" fill="#143450" font-size="16" font-weight="500" text-anchor="start">SOURCE_DOC_TYPE</text>
+<text x="385" y="775" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">선택</text>
+</g>
+<rect x="41" y="782" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="54" y="801" fill="#143450" font-size="16" font-weight="500" text-anchor="start">SOURCE_DOC_NO</text>
+<text x="385" y="801" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">선택</text>
+</g>
+<g class="field">
+<text x="54" y="827" fill="#143450" font-size="16" font-weight="500" text-anchor="start">SOURCE_LINE_NO</text>
+<text x="385" y="827" fill="#244a75" font-size="14" font-weight="700" text-anchor="end">선택</text>
+</g>
+</g>
+<g id="ARRIVAL"><title>한 센터에 실물이 한 번 도착한 사건이다.</title>
+<rect x="480" y="140" width="360" height="194" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="480" y="140" width="360" height="54" rx="8" fill="#006b66" stroke="none"/>
+<rect x="480" y="180" width="360" height="14" rx="0" fill="#006b66" stroke="none"/>
+<text x="494" y="162" fill="white" font-size="17" font-weight="700" text-anchor="start">상품도착</text>
+<text x="494" y="183" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">ARRIVAL</text>
+<text x="824" y="174" fill="white" font-size="18" font-weight="700" text-anchor="end">5</text>
+<g class="field">
+<text x="494" y="217" fill="#143450" font-size="16" font-weight="700" text-anchor="start">ARRIVAL_ID</text>
+<text x="825" y="217" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="481" y="224" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="243" fill="#143450" font-size="16" font-weight="500" text-anchor="start">WAREHOUSE_ID</text>
+<text x="825" y="243" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="494" y="269" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVED_AT</text>
+<text x="825" y="269" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">시각</text>
+</g>
+<rect x="481" y="276" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="295" fill="#143450" font-size="16" font-weight="500" text-anchor="start">DOCK_LOCATION_ID</text>
+<text x="825" y="295" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="494" y="321" fill="#143450" font-size="16" font-weight="500" text-anchor="start">STATUS</text>
+<text x="825" y="321" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">상태</text>
+</g>
+</g>
+<g id="ARRIVAL_LINE"><title>한 도착에서 같은 실상품·화주·LOT·단위·처리 조건을 가진 실물 한 묶음이다.</title>
+<rect x="480" y="490" width="360" height="402" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="480" y="490" width="360" height="54" rx="8" fill="#006b66" stroke="none"/>
+<rect x="480" y="530" width="360" height="14" rx="0" fill="#006b66" stroke="none"/>
+<text x="494" y="512" fill="white" font-size="17" font-weight="700" text-anchor="start">상품도착상세</text>
+<text x="494" y="533" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">ARRIVAL_LINE</text>
+<text x="824" y="524" fill="white" font-size="18" font-weight="700" text-anchor="end">13</text>
+<g class="field">
+<text x="494" y="567" fill="#143450" font-size="16" font-weight="700" text-anchor="start">ARRIVAL_LINE_ID</text>
+<text x="825" y="567" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="481" y="574" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="593" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVAL_ID</text>
+<text x="825" y="593" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="494" y="619" fill="#143450" font-size="16" font-weight="500" text-anchor="start">LINE_NO</text>
+<text x="825" y="619" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">UK구성</text>
+</g>
+<rect x="481" y="626" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="645" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INBOUND_LINE_ID</text>
+<text x="825" y="645" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">선택FK</text>
+</g>
+<g class="field">
+<text x="494" y="671" fill="#143450" font-size="16" font-weight="500" text-anchor="start">OWNER_ID</text>
+<text x="825" y="671" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<rect x="481" y="678" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="697" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ACTUAL_PRODUCT_ID</text>
+<text x="825" y="697" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="494" y="723" fill="#143450" font-size="16" font-weight="500" text-anchor="start">LOT_ID</text>
+<text x="825" y="723" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">조건FK</text>
+</g>
+<rect x="481" y="730" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="749" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVED_QTY</text>
+<text x="825" y="749" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<g class="field">
+<text x="494" y="775" fill="#143450" font-size="16" font-weight="500" text-anchor="start">UOM_CODE</text>
+<text x="825" y="775" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">단위</text>
+</g>
+<rect x="481" y="782" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="801" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVED_BASE_QTY</text>
+<text x="825" y="801" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<g class="field">
+<text x="494" y="827" fill="#143450" font-size="16" font-weight="500" text-anchor="start">MATCH_STATUS</text>
+<text x="825" y="827" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">대조</text>
+</g>
+<rect x="481" y="834" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="853" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INSPECTION_MODE</text>
+<text x="825" y="853" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">구분</text>
+</g>
+<g class="field">
+<text x="494" y="879" fill="#143450" font-size="16" font-weight="500" text-anchor="start">STATUS</text>
+<text x="825" y="879" fill="#006b66" font-size="14" font-weight="700" text-anchor="end">상태</text>
+</g>
+</g>
+<g id="INSPECTION"><title>한 도착상세의 특정 물량을 한 차수에 판정한 기록이다.</title>
+<rect x="920" y="140" width="360" height="298" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="920" y="140" width="360" height="54" rx="8" fill="#624991" stroke="none"/>
+<rect x="920" y="180" width="360" height="14" rx="0" fill="#624991" stroke="none"/>
+<text x="934" y="162" fill="white" font-size="17" font-weight="700" text-anchor="start">반입검수</text>
+<text x="934" y="183" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">INSPECTION</text>
+<text x="1264" y="174" fill="white" font-size="18" font-weight="700" text-anchor="end">9</text>
+<g class="field">
+<text x="934" y="217" fill="#143450" font-size="16" font-weight="700" text-anchor="start">INSPECTION_ID</text>
+<text x="1265" y="217" fill="#624991" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="921" y="224" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="243" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVAL_LINE_ID</text>
+<text x="1265" y="243" fill="#624991" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="934" y="269" fill="#143450" font-size="16" font-weight="500" text-anchor="start">PORTION_NO</text>
+<text x="1265" y="269" fill="#624991" font-size="14" font-weight="700" text-anchor="end">UK구성</text>
+</g>
+<rect x="921" y="276" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="295" fill="#143450" font-size="16" font-weight="500" text-anchor="start">REVISION_NO</text>
+<text x="1265" y="295" fill="#624991" font-size="14" font-weight="700" text-anchor="end">UK구성</text>
+</g>
+<g class="field">
+<text x="934" y="321" fill="#143450" font-size="16" font-weight="500" text-anchor="start">PASS_QTY</text>
+<text x="1265" y="321" fill="#624991" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<rect x="921" y="328" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="347" fill="#143450" font-size="16" font-weight="500" text-anchor="start">FAIL_QTY</text>
+<text x="1265" y="347" fill="#624991" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<g class="field">
+<text x="934" y="373" fill="#143450" font-size="16" font-weight="500" text-anchor="start">STATUS</text>
+<text x="1265" y="373" fill="#624991" font-size="14" font-weight="700" text-anchor="end">상태</text>
+</g>
+<rect x="921" y="380" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="399" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INSPECTOR_ID</text>
+<text x="1265" y="399" fill="#624991" font-size="14" font-weight="700" text-anchor="end">담당</text>
+</g>
+<g class="field">
+<text x="934" y="425" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INSPECTED_AT</text>
+<text x="1265" y="425" fill="#624991" font-size="14" font-weight="700" text-anchor="end">시각</text>
+</g>
+</g>
+<g id="RECEIPT"><title>동일 화주와 센터의 확정상세를 한 번에 승인하는 전표 한 장이다.</title>
+<rect x="1360" y="140" width="360" height="220" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="1360" y="140" width="360" height="54" rx="8" fill="#185783" stroke="none"/>
+<rect x="1360" y="180" width="360" height="14" rx="0" fill="#185783" stroke="none"/>
+<text x="1374" y="162" fill="white" font-size="17" font-weight="700" text-anchor="start">반입확정</text>
+<text x="1374" y="183" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">RECEIPT</text>
+<text x="1704" y="174" fill="white" font-size="18" font-weight="700" text-anchor="end">6</text>
+<g class="field">
+<text x="1374" y="217" fill="#143450" font-size="16" font-weight="700" text-anchor="start">RECEIPT_ID</text>
+<text x="1705" y="217" fill="#185783" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="1361" y="224" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="1374" y="243" fill="#143450" font-size="16" font-weight="500" text-anchor="start">OWNER_ID</text>
+<text x="1705" y="243" fill="#185783" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="1374" y="269" fill="#143450" font-size="16" font-weight="500" text-anchor="start">WAREHOUSE_ID</text>
+<text x="1705" y="269" fill="#185783" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<rect x="1361" y="276" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="1374" y="295" fill="#143450" font-size="16" font-weight="500" text-anchor="start">APPROVER_ID</text>
+<text x="1705" y="295" fill="#185783" font-size="14" font-weight="700" text-anchor="end">담당</text>
+</g>
+<g class="field">
+<text x="1374" y="321" fill="#143450" font-size="16" font-weight="500" text-anchor="start">CONFIRMED_AT</text>
+<text x="1705" y="321" fill="#185783" font-size="14" font-weight="700" text-anchor="end">시각</text>
+</g>
+<rect x="1361" y="328" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="1374" y="347" fill="#143450" font-size="16" font-weight="500" text-anchor="start">STATUS</text>
+<text x="1705" y="347" fill="#185783" font-size="14" font-weight="700" text-anchor="end">상태</text>
+</g>
+</g>
+<g id="RECEIPT_LINE"><title>한 도착상세에서 한 구획으로 인수한 한 번의 확정분이다.</title>
+<rect x="920" y="490" width="360" height="272" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="920" y="490" width="360" height="54" rx="8" fill="#185783" stroke="none"/>
+<rect x="920" y="530" width="360" height="14" rx="0" fill="#185783" stroke="none"/>
+<text x="934" y="512" fill="white" font-size="17" font-weight="700" text-anchor="start">반입확정상세</text>
+<text x="934" y="533" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">RECEIPT_LINE</text>
+<text x="1264" y="524" fill="white" font-size="18" font-weight="700" text-anchor="end">8</text>
+<g class="field">
+<text x="934" y="567" fill="#143450" font-size="16" font-weight="700" text-anchor="start">RECEIPT_LINE_ID</text>
+<text x="1265" y="567" fill="#185783" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="921" y="574" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="593" fill="#143450" font-size="16" font-weight="500" text-anchor="start">RECEIPT_ID</text>
+<text x="1265" y="593" fill="#185783" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="934" y="619" fill="#143450" font-size="16" font-weight="500" text-anchor="start">LINE_NO</text>
+<text x="1265" y="619" fill="#185783" font-size="14" font-weight="700" text-anchor="end">UK구성</text>
+</g>
+<rect x="921" y="626" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="645" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVAL_LINE_ID</text>
+<text x="1265" y="645" fill="#185783" font-size="14" font-weight="700" text-anchor="end">필수FK</text>
+</g>
+<g class="field">
+<text x="934" y="671" fill="#143450" font-size="16" font-weight="500" text-anchor="start">INSPECTION_ID</text>
+<text x="1265" y="671" fill="#185783" font-size="14" font-weight="700" text-anchor="end">선택FK</text>
+</g>
+<rect x="921" y="678" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="697" fill="#143450" font-size="16" font-weight="500" text-anchor="start">SLICE_ID</text>
+<text x="1265" y="697" fill="#185783" font-size="14" font-weight="700" text-anchor="end">FK</text>
+</g>
+<g class="field">
+<text x="934" y="723" fill="#143450" font-size="16" font-weight="500" text-anchor="start">CONFIRMED_QTY</text>
+<text x="1265" y="723" fill="#185783" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<rect x="921" y="730" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="934" y="749" fill="#143450" font-size="16" font-weight="500" text-anchor="start">EVENT_ID</text>
+<text x="1265" y="749" fill="#185783" font-size="14" font-weight="700" text-anchor="end">FK·UK</text>
+</g>
+</g>
+<g transform="translate(0,-24)" id="CUSTODY_MOVEMENT"><title>한 도착상세에서 발생한 도착·이동·인수 전환·공급처 회수 중 한 사건이다.</title>
+<rect x="480" y="958" width="360" height="272" rx="9" fill="white" stroke="#b8cad8"/>
+<rect x="480" y="958" width="360" height="54" rx="8" fill="#97551d" stroke="none"/>
+<rect x="480" y="998" width="360" height="14" rx="0" fill="#97551d" stroke="none"/>
+<text x="494" y="980" fill="white" font-size="17" font-weight="700" text-anchor="start">인수 전 실물 이동</text>
+<text x="494" y="1001" fill="#e5f5ff" font-size="15" font-weight="600" text-anchor="start">CUSTODY_MOVEMENT</text>
+<text x="824" y="992" fill="white" font-size="18" font-weight="700" text-anchor="end">8</text>
+<g class="field">
+<text x="494" y="1035" fill="#143450" font-size="16" font-weight="700" text-anchor="start">CUSTODY_MOVE_ID</text>
+<text x="825" y="1035" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">PK</text>
+</g>
+<rect x="481" y="1042" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="1061" fill="#143450" font-size="16" font-weight="500" text-anchor="start">ARRIVAL_LINE_ID</text>
+<text x="825" y="1061" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">필수FK</text>
+</g>
+<g class="field">
+<text x="494" y="1087" fill="#143450" font-size="16" font-weight="500" text-anchor="start">FROM_LOCATION_ID</text>
+<text x="825" y="1087" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">조건FK</text>
+</g>
+<rect x="481" y="1094" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="1113" fill="#143450" font-size="16" font-weight="500" text-anchor="start">TO_LOCATION_ID</text>
+<text x="825" y="1113" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">조건FK</text>
+</g>
+<g class="field">
+<text x="494" y="1139" fill="#143450" font-size="16" font-weight="500" text-anchor="start">QTY</text>
+<text x="825" y="1139" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">수량</text>
+</g>
+<rect x="481" y="1146" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="1165" fill="#143450" font-size="16" font-weight="500" text-anchor="start">MOVE_TYPE</text>
+<text x="825" y="1165" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">구분</text>
+</g>
+<g class="field">
+<text x="494" y="1191" fill="#143450" font-size="16" font-weight="500" text-anchor="start">OCCURRED_AT</text>
+<text x="825" y="1191" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">시각</text>
+</g>
+<rect x="481" y="1198" width="358" height="26" rx="0" fill="#f0f5f8" stroke="none"/>
+<g class="field">
+<text x="494" y="1217" fill="#143450" font-size="16" font-weight="500" text-anchor="start">RECEIPT_LINE_ID</text>
+<text x="825" y="1217" fill="#97551d" font-size="14" font-weight="700" text-anchor="end">선택FK</text>
+</g>
+</g>
+<rect x="1360" y="510" width="360" height="86" rx="8" fill="#e4edf3" stroke="#a0b6c5"/>
+<text x="1377" y="541" fill="#25455b" font-size="18" font-weight="700" text-anchor="start">재고 구획</text>
+<text x="1377" y="571" fill="#18354c" font-size="17" font-weight="400" text-anchor="start">STOCK_SLICE</text>
+<text x="1700" y="542" fill="#486579" font-size="15" font-weight="600" text-anchor="end">외부 참조</text>
+<rect x="1360" y="670" width="360" height="86" rx="8" fill="#e4edf3" stroke="#a0b6c5"/>
+<text x="1377" y="701" fill="#25455b" font-size="18" font-weight="700" text-anchor="start">재고 이벤트</text>
+<text x="1377" y="731" fill="#18354c" font-size="17" font-weight="400" text-anchor="start">WORK_EVENT</text>
+<text x="1700" y="702" fill="#486579" font-size="15" font-weight="600" text-anchor="end">외부 참조</text>
+<g data-from="INBOUND_ORDER" data-to="INBOUND_LINE" data-rel="||--o{"><title>예정 전표</title><path d="M220 412 V490" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="187.0" y="439" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="220" y="456" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="INBOUND_LINE" data-to="ARRIVAL_LINE" data-rel="o|--o{"><title>선택 연결</title><path d="M400 630 H480" fill="none" stroke="#97551d" stroke-width="2.4" stroke-dasharray="6 4"/>
+<rect x="407.0" y="618" width="66" height="24" rx="5" fill="#fff5e7" stroke="none"/>
+<text x="440" y="635" fill="#97551d" font-size="13" font-weight="700" text-anchor="middle">0..1 : N</text>
+</g>
+<g data-from="ARRIVAL" data-to="ARRIVAL_LINE" data-rel="||--o{"><title>실제 도착</title><path d="M660 334 V490" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="627.0" y="400" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="660" y="417" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="ARRIVAL_LINE" data-to="INSPECTION" data-rel="||--o{"><title>부분 검수 및 재검</title><path d="M770 490 V400 H920" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="817.0" y="388" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="850" y="405" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="ARRIVAL_LINE" data-to="RECEIPT_LINE" data-rel="||--o{"><title>필수 출처</title><path d="M840 605 H920" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="847.0" y="593" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="880" y="610" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="INSPECTION" data-to="RECEIPT_LINE" data-rel="o|--o{"><title>검수 필요 시</title><path d="M1040 438 V490" fill="none" stroke="#97551d" stroke-width="2.4" stroke-dasharray="6 4"/>
+<rect x="1007.0" y="452" width="66" height="24" rx="5" fill="#fff5e7" stroke="none"/>
+<text x="1040" y="469" fill="#97551d" font-size="13" font-weight="700" text-anchor="middle">0..1 : N</text>
+</g>
+<g data-from="RECEIPT" data-to="RECEIPT_LINE" data-rel="||--o{"><title>승인 묶음</title><path d="M1470 360 V420 H1200 V490" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="1302.0" y="408" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="1335" y="425" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="STOCK_SLICE" data-to="RECEIPT_LINE" data-rel="||--o{"><title>입고 대상</title><path d="M1360 553 H1280" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="1287.0" y="541" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="1320" y="558" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="WORK_EVENT" data-to="RECEIPT_LINE" data-rel="o|--o|"><title>반영 시 연결</title><path d="M1360 713 H1280" fill="none" stroke="#97551d" stroke-width="2.4" stroke-dasharray="6 4"/>
+<rect x="1282.0" y="701" width="76" height="24" rx="5" fill="#fff5e7" stroke="none"/>
+<text x="1320" y="718" fill="#97551d" font-size="13" font-weight="700" text-anchor="middle">0..1 : 0..1</text>
+</g>
+<g data-from="ARRIVAL_LINE" data-to="CUSTODY_MOVEMENT" data-rel="||--o{"><title>미인수 실물 이력</title><path d="M660 892 V934" fill="none" stroke="#335d76" stroke-width="2.4"/>
+<rect x="627.0" y="901" width="66" height="24" rx="5" fill="#e2eef5" stroke="none"/>
+<text x="660" y="918" fill="#335d76" font-size="13" font-weight="700" text-anchor="middle">1 : N</text>
+</g>
+<g data-from="RECEIPT_LINE" data-to="CUSTODY_MOVEMENT" data-rel="o|--o{"><title>인수 전환 근거</title><path d="M1100 762 V1034 H840" fill="none" stroke="#97551d" stroke-width="2.4" stroke-dasharray="6 4"/>
+<rect x="1067.0" y="890" width="66" height="24" rx="5" fill="#fff5e7" stroke="none"/>
+<text x="1100" y="907" fill="#97551d" font-size="13" font-weight="700" text-anchor="middle">0..1 : N</text>
+</g>
+<text x="40" y="925" fill="#153852" font-size="20" font-weight="700" text-anchor="start">관계 읽기</text>
+<text x="40" y="963" fill="#3c596c" font-size="15" font-weight="400" text-anchor="start">왼쪽에서 오른쪽, 위에서 아래로 읽습니다.</text>
+<text x="40" y="997" fill="#3c596c" font-size="15" font-weight="400" text-anchor="start">재고 구획과 이벤트는 오른쪽에서 참조합니다.</text>
+<text x="40" y="1031" fill="#3c596c" font-size="15" font-weight="400" text-anchor="start">1은 필수 한 건, 0..1은 선택 한 건입니다.</text>
+<text x="40" y="1065" fill="#3c596c" font-size="15" font-weight="400" text-anchor="start">N은 0건 이상을 뜻합니다.</text>
+<text x="40" y="1099" fill="#3c596c" font-size="15" font-weight="400" text-anchor="start">점선은 부모 참조가 선택인 관계입니다.</text>
+<text x="40" y="1133" fill="#3c596c" font-size="15" font-weight="400" text-anchor="start">UK구성은 복합 유일키의 일부입니다.</text>
+<rect x="1330" y="804" width="390" height="353" rx="12" fill="#e5eff3" stroke="none"/>
+<text x="1350" y="848" fill="#13405a" font-size="20" font-weight="700" text-anchor="start">확정상세 검토 기준</text>
+<text x="1350" y="901" fill="#006b66" font-size="16" font-weight="700" text-anchor="start">IN-05   실물 출처</text>
+<text x="1350" y="930" fill="#18354c" font-size="13" font-weight="400" text-anchor="start">도착상세는 필수이며 검수 면제에는 근거가 필요합니다.</text>
+<text x="1350" y="989" fill="#006b66" font-size="16" font-weight="700" text-anchor="start">IN-06   수량 한도</text>
+<text x="1350" y="1018" fill="#18354c" font-size="13" font-weight="400" text-anchor="start">검수 잔량과 공통 예정 잔량을 함께 확인합니다.</text>
+<text x="1350" y="1077" fill="#006b66" font-size="16" font-weight="700" text-anchor="start">IN-07   인수 전환</text>
+<text x="1350" y="1106" fill="#18354c" font-size="13" font-weight="400" text-anchor="start">미인수 실물과 보유재고를 중복 집계하지 않습니다.</text>
+</svg>
