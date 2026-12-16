@@ -10,6 +10,10 @@
 - [AI 개발 규칙](AGENTS.md) · [Claude 안내](CLAUDE.md)
 - [확장 백로그](docs/60-extension/PRJ-001-Extension-Backlog.md)
 
+## 승인한 업무 정책
+
+[10건의 결정](docs/30-decisions/ADR-DEV-003-WMS-Policies.md) · [A7 설계 영향](docs/25-model/PRJ-001-A7-Policy-ERD.md) · [EX-008 시험안](docs/40-tasks/PRJ-001-EX-008.md) · [사전 검증](docs/50-results/PRJ-001-DEC-010.md)
+
 ## 데이터베이스
 
 **현재는 SQLite로 프로토타입을 개발하고, 기능 검증 후 PostgreSQL로 전환한다.** Rails 8과 Hotwire는 유지한다. 지금은 별도 DB 서버나 접속 정보 없이 Ruby와 SQLite로 실습할 수 있다.

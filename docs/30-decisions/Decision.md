@@ -9,6 +9,7 @@ version: "1.0"
 |일자|결정|적용 범위|
 |---|---|---|
 |2026-12-14|[[ADR-002]] · [[INBOUND-ERD-v1.2]]|반입 논리 모델과 수량 통제 원칙. [[REQ-002]]에 반영|
+|2026-12-16|[[ADR-DEV-003-WMS-Policies]]|POL-01~10 승인. 반입확정 1:N 및 전표 단위 원자성 포함. [[PRJ-001-EX-008]]과 연결|
 
 ## 반입 운영 정책 · 미결
 
@@ -22,7 +23,7 @@ version: "1.0"
 
 ## 구현 및 기타 설계 · 검토 중
 
-[[ADR-001]]에서 첫 구현 범위를 먼저 정한다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
+현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]]를 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
 
 |쟁점|판단 기준|연결|
 |---|---|---|

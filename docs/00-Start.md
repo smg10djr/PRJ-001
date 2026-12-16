@@ -6,6 +6,8 @@ version: "1.0"
 
 현재 DB 기준은 [[ADR-DEV-002-SQLite-PostgreSQL]]을 따른다. SQLite로 개발하고 PostgreSQL 전환 시 검증을 반복한다. [[PRJ-001-DB-SWITCH-001]]
 
+승인 정책 [[ADR-DEV-003-WMS-Policies]] · 설계 영향 [[PRJ-001-A7-Policy-ERD]] · 예외 시험 [[PRJ-001-EX-008]]
+
 ## 현재 개발 기준 (2026-12-16)
 
 > [!important] Prototype V1.0 우선
