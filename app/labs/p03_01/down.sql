@@ -1,32 +1,4 @@
--- Only after a successful install in this sandbox. Run inside a transaction.
-drop trigger p03_numeric_stock_ledger_insert;
-drop trigger p03_numeric_work_event_insert;
-drop trigger p03_numeric_stock_hold_insert;
-drop trigger p03_numeric_stock_commitment_update;
-drop trigger p03_numeric_stock_commitment_insert;
-drop trigger p03_numeric_stock_slice_update;
-drop trigger p03_numeric_stock_slice_insert;
-drop trigger p03_numeric_stock_avail_ctrl_update;
-drop trigger p03_numeric_stock_avail_ctrl_insert;
-drop trigger p03_inspect_update;
-drop trigger p03_inspect_new;
-drop trigger p03_move_update;
-drop trigger p03_move_new;
-drop trigger p03_slice_free;
-drop trigger p03_hold_delete;
-drop trigger p03_hold_update;
-drop trigger p03_hold_insert;
-drop trigger p03_claim_key;
-drop trigger p03_slice_key;
-drop trigger p03_ledger_no_delete;
-drop trigger p03_ledger_no_update;
-drop trigger p03_ledger_new;
-drop trigger p03_event_no_delete;
-drop trigger p03_event_no_update;
-drop trigger p03_event_new;
-drop trigger p03_command_no_delete;
-drop trigger p03_command_finish;
-drop trigger p03_command_new;
+-- Run in a transaction on the migrated test copy only.
 drop index p03_active_hold;
 drop index p03_pool;
 drop index p03_no_lot;

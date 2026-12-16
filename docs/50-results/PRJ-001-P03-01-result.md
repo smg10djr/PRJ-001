@@ -1,6 +1,8 @@
 # P03-01 · SQLite 실험 결과와 재현 방법
 
-기준 커밋 f046dfd · [설계와 오류 해설](../40-tasks/PRJ-001-P03-01.md) · [시험 코드](../../app/labs/p03_01)
+> **과거 실험 기록** · 아래 트리거 포함 실험은 채택되지 않았다. 당시 코드는 [906c341](https://github.com/smg10djr/PRJ-001/tree/906c34176473f78698bf7cb6b4454d6584011593/app/labs/p03_01)에서 볼 수 있다. 현재 기준은 [ADR-DEV-004](../30-decisions/ADR-DEV-004-SQLite-Indexes.md) 및 [인덱스 전용 검증 결과](../50-results/PRJ-001-P03-01-A.md)다.
+
+기준 커밋 f046dfd · [설계와 오류 해설](../40-tasks/PRJ-001-P03-01.md) · [시험 코드](https://github.com/smg10djr/PRJ-001/tree/906c34176473f78698bf7cb6b4454d6584011593/app/labs/p03_01)
 
 기존 실행본은 그대로 두고 app/labs 아래에 무결성 실험과 예약 테스트를 배치했다. 원본 코드 복제 없이 app/prj001을 불러온다. 각 실행은 독립 SQLite DB를 생성한다. 검증 당시 Ruby 3.3, Active Record 8.0.2, SQLite 3.50.3을 사용했다.
 

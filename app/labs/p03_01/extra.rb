@@ -12,27 +12,31 @@ class Extra
     begin
       yield
       raise "failure required"
-    rescue ActiveRecord::RecordNotFound,ActiveRecord::StatementInvalid => error
+    rescue RuntimeError,ActiveRecord::RecordNotFound,ActiveRecord::StatementInvalid => error
       raise unless error.message.match?(reason)
     end
     raise "partial changes" unless snap==before
   end
   def run
     boot_lab
-    Integrity.install(@db)
+    Integrity.check!(@db)
     @lab.run(3)
     @db.execute("delete from stock_slice")
     @db.execute("delete from stock_avail_ctrl")
     unchanged(/StockAvailCtrl/){@lab.execute_step(4)}
     puts 'PASS missing K: failed closed and rolled back'
     @db.execute("insert into stock_avail_ctrl values(1,1,1,0)")
-    @db.execute("create temp trigger inject after insert on stock_ledger begin select raise(abort,'INJECT_AFTER_LEG'); end")
-    unchanged(/INJECT_AFTER_LEG/){@lab.execute_step(4)}
-    @db.execute("drop trigger inject")
+    hook=lambda do |*args|
+      raise "INJECT_AFTER_LEG" if args.last[:sql].match?(/insert into "?stock_ledger"?/i)
+    end
+    unchanged(/INJECT_AFTER_LEG/) do
+      ActiveSupport::Notifications.subscribed(hook,"sql.active_record") { @lab.execute_step(4) }
+    end
     @lab.execute_step(4)
     raise "retry" unless [StockLedger.count,WorkEvent.count,StockSlice.sum(:on_hand_qty)]==[1,1,90]
     puts "PASS rollback after ledger insert, retry once with same request key"
     boot_lab
+    Integrity.baseline!(@db)
     @lab.run(11)
     @db.execute("insert into stock_commitment select 91001,outbound_line_id,warehouse_id,owner_id,product_id,null,'UNALLOCATED',0 from stock_commitment where slice_id is null")
     begin
@@ -43,6 +47,7 @@ class Extra
     end
     puts 'PASS existing duplicate reserve pool rejected'
     boot_lab
+    Integrity.baseline!(@db)
     @db.execute("create index p03_active_hold on stock_hold(hold_id)")
     begin
       Integrity.install(@db)
@@ -53,7 +58,7 @@ class Extra
     raise "partial DDL" unless @db.select_values("select name from sqlite_master where name like 'p03_%'")==['p03_active_hold']
     puts 'PASS injected DDL conflict, previously created indexes rolled back'
     boot_lab
-    Integrity.install(@db)
+    Integrity.check!(@db)
     @lab.run
     prior=snap
     @db.transaction do

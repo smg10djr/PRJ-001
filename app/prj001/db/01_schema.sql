@@ -147,3 +147,9 @@ create view v_invariant_errors as
 create view v_work_event_source as select e.*, c.source_system from work_event e join command_receipt c on c.command_id=e.command_id;
 create view v_commitment_txn_detail as select t.*, e.event_type as txn_type, e.command_id from v_stock_commitment_txn t join work_event e on e.event_id=t.event_id;
 create view v_stock_hold_command as select h.*, a.command_id, r.command_id as release_command_id from stock_hold h left join work_event a on a.hold_id=h.hold_id and a.event_type='HOLD' left join work_event r on r.hold_id=h.hold_id and r.event_type='RELEASE_HOLD';
+
+-- ADR-DEV-004 / P03-01-A. No new tables or triggers.
+create unique index p03_no_lot on stock_slice(warehouse_id,owner_id,product_id,location_id,stock_status)
+ where lot_id is null;
+create unique index p03_pool on stock_commitment(outbound_line_id) where slice_id is null;
+create index p03_active_hold on stock_hold(slice_id) where released_at is null;

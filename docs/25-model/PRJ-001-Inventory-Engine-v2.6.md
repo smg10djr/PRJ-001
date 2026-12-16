@@ -7,6 +7,8 @@ stack: [Oracle 19c, Rails 8]
 ---
 # A7 V2.6 — 통합 재고변경원장
 
+> **2026-12-17 물리 설계 보완** · [ADR-DEV-004](../30-decisions/ADR-DEV-004-SQLite-Indexes.md)에 따라 LOT 없는 재고구획과 미할당 확보에 부분 유일 인덱스, 활성 보류에 조회 인덱스를 적용한다. ERD의 관계와 키 컬럼은 유지한다. 트리거 28개는 기각했다. DB 기준은 [SQLite → PostgreSQL](../30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)이다.
+
 기준: 기존 A8 V2.5 설계서, 통합 ERD V2.2, EX-007 V2.2, Oracle DB-002 신규 스키마 DDL. 사용자가 요청한 STOCK_LEDGER + STOCK_COMMITMENT_TXN 통합을 신규 설계 기준으로 반영한다. 기존 A8의 사건 헤더:원장 상세 구조와 ERP 확장 가능성은 유지한다. 추가 엔터티 통합은 별도 제안이다.
 
 ![[PRJ-001-A7-v2.6-ERD.svg]]

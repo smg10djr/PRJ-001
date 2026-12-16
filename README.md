@@ -18,6 +18,8 @@
 
 ## 데이터베이스
 
+[승인 인덱스 3개](docs/30-decisions/ADR-DEV-004-SQLite-Indexes.md) · [P03-01-A 적용 결과](docs/50-results/PRJ-001-P03-01-A.md)
+
 **현재는 SQLite로 프로토타입을 개발하고, 기능 검증 후 PostgreSQL로 전환한다.** Rails 8과 Hotwire는 유지한다. 지금은 별도 DB 서버나 접속 정보 없이 Ruby와 SQLite로 실습할 수 있다.
 
 ```sh

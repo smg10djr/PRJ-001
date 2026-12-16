@@ -33,3 +33,7 @@ test/sqlite_check.rb는 메모리 DB에서 EX-007, 외래키, 무결성 및 진�
 통합 실습은 test/full_setup.rb가 db 폴더의 SQLite 전용 SQL을 01_schema → 02_lab → 03_masters → 07_documents → 10_shipping → 12_ex007 순으로 실행한다. 03_seed와 bridge 파일은 별도 단계 시험용이므로 모든 SQL을 일괄 실행하지 않는다. 메모리 DB는 프로세스 종료 시 사라진다.
 
 PostgreSQL 이식 시 키 발급, 수량 정밀도, 제약조건, 업무일 및 행 잠금을 재검증한다. 현재 PostgreSQL 연결이나 데이터 이관은 제공하지 않는다. db003, test/oracle_*.rb 및 배포 당시 설계·결과서는 과거 자료다. 현재 실행 절차에서 제외한다. 실습용 권한 검사를 실제 서비스에 재사용하지 않는다.
+
+## SQLite 인덱스
+
+[ADR-DEV-004](../../docs/30-decisions/ADR-DEV-004-SQLite-Indexes.md)의 부분 인덱스 세 개는 db/01_schema.sql에 포함된다. 신규 DB에 별도 설치하지 않는다. [이관·검증 결과](../../docs/50-results/PRJ-001-P03-01-A.md)를 확인한다.

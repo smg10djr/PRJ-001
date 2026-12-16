@@ -86,25 +86,32 @@ class Checks
   def run
     boot_lab
     @lab.run
+    Integrity.baseline!(@db)
     rows=cases
     before=rows.map{|t,name,pattern,*steps|probe(steps)}
     Integrity.install(@db)
     puts "PASS clean existing data preflight"
     attempts=rows.each_with_index.map do |(table,name,pattern,*steps),i|
       result=probe(steps)
-      raise "#{name}: #{result}" if result=="ACCEPT" || !Regexp.new(pattern).match?(result)
+      if ["duplicate NULL lot","duplicate NULL slice"].include?(name)
+        raise "#{name}: #{result}" unless before[i]=="ACCEPT" && result.include?("UNIQUE")
+      else
+        raise "unexpected change: #{name}" unless result==before[i]
+      end
       [i+1,table,name,before[i],result]
     end
     output=Dir.mktmpdir("prj001-p03-")
     report=File.join(output,'checks.csv')
     puts "CSV #{report}"
     CSV.open(report,'w') do |csv|
-      csv<<%w[id table test baseline hardened]
+      csv<<%w[id table test baseline indexes_only]
       attempts.each{|a|csv<<a}
     end
-    puts "PASS #{rows.size} cases, baseline accepted #{before.count('ACCEPT')}, hardened accepted 0. All snapshots restored."
+    accepted=attempts.count{|a|a.last=="ACCEPT"}
+    raise "comparison mismatch" unless rows.size==38 && before.count("ACCEPT")==27 && accepted==25
+    puts "PASS #{rows.size} probes: baseline allowed 27, indexed allowed #{accepted}. All snapshots restored."
     boot_lab
-    Integrity.install(@db)
+    Integrity.check!(@db)
     @lab.run
     raise "integrity" unless @db.select_rows("pragma foreign_key_check").empty? && @db.select_value("pragma integrity_check")=="ok"
     raise "results" unless [@lab.tables.size,@lab.tables.values.sum,StockLedger.count,WorkEvent.count,VAvailability.first.raw_available]==[28,78,14,11,10]
@@ -112,8 +119,9 @@ class Checks
       snapshot_before=snapshot
       raise "replay #{n}" unless @lab.results[n]==@lab.execute_step(n) && snapshot==snapshot_before
     end
-    puts "PASS hardened EX-007 20 steps / 28 tables / 78 rows / 14 legs / 11 events / available 10. Replayed 8 commands."
+    puts "PASS indexed EX-007 20 steps / 28 tables / 78 rows / 14 legs / 11 events / available 10. Replayed 8 commands."
     boot_lab
+    Integrity.baseline!(@db)
     2.times{|i|@db.execute("insert into stock_slice(slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status) values(#{500+i},1,1,1,2,null,'AVAILABLE')")}
     begin
       Integrity.install(@db)

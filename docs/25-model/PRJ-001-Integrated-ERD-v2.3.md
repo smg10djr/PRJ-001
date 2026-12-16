@@ -8,6 +8,8 @@ stack: [Oracle 19c, Rails 8]
 ---
 # WMS 전체 통합 ERD V2.3 — A7 V2.6 기준
 
+> **2026-12-17 물리 설계 보완** · [ADR-DEV-004](../30-decisions/ADR-DEV-004-SQLite-Indexes.md)에 따라 LOT 없는 재고구획과 미할당 확보에 부분 유일 인덱스, 활성 보류에 조회 인덱스를 적용한다. ERD의 관계와 키 컬럼은 유지한다. 트리거 28개는 기각했다. DB 기준은 [SQLite → PostgreSQL](../30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)이다.
+
 > 승인 범위: 반입 V1.2 및 A7 통합원장 설계. 반출 V1.4의 단일 지시별 확정과 공통작업은 제안으로 표시한다. 이 문서는 사용자 승인이나 운영 DDL을 자동으로 대체하지 않는다.
 
 ## 1. 근거 및 범위

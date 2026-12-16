@@ -1,0 +1,39 @@
+id,table,test,baseline,indexes_only
+1,COMMAND_RECEIPT,duplicate key,"UNIQUE constraint failed: command_receipt.source_system, command_receipt.request_key","UNIQUE constraint failed: command_receipt.source_system, command_receipt.request_key"
+2,COMMAND_RECEIPT,empty key,ACCEPT,ACCEPT
+3,COMMAND_RECEIPT,edit result,ACCEPT,ACCEPT
+4,COMMAND_RECEIPT,request replay via replace,ACCEPT,ACCEPT
+5,STOCK_AVAIL_CTRL,duplicate K,"UNIQUE constraint failed: stock_avail_ctrl.warehouse_id, stock_avail_ctrl.owner_id, stock_avail_ctrl.product_id","UNIQUE constraint failed: stock_avail_ctrl.warehouse_id, stock_avail_ctrl.owner_id, stock_avail_ctrl.product_id"
+6,STOCK_AVAIL_CTRL,unknown product,FOREIGN KEY constraint failed,FOREIGN KEY constraint failed
+7,STOCK_AVAIL_CTRL,negative pool,CHECK constraint failed: unalloc_reserved_qty>=0,CHECK constraint failed: unalloc_reserved_qty>=0
+8,STOCK_AVAIL_CTRL,text pool,ACCEPT,ACCEPT
+9,STOCK_SLICE,duplicate NULL lot,ACCEPT,"UNIQUE constraint failed: stock_slice.warehouse_id, stock_slice.owner_id, stock_slice.product_id, stock_slice.location_id, stock_slice.stock_status"
+10,STOCK_SLICE,duplicate lot,"UNIQUE constraint failed: stock_slice.warehouse_id, stock_slice.owner_id, stock_slice.product_id, stock_slice.location_id, stock_slice.lot_id, stock_slice.stock_status","UNIQUE constraint failed: stock_slice.warehouse_id, stock_slice.owner_id, stock_slice.product_id, stock_slice.location_id, stock_slice.lot_id, stock_slice.stock_status"
+11,STOCK_SLICE,NULL lot changed,ACCEPT,ACCEPT
+12,STOCK_SLICE,status changed,ACCEPT,ACCEPT
+13,STOCK_SLICE,allocation exceeds stock,CHECK constraint failed: on_hand_qty>=0 and allocated_qty>=0 and allocated_qty<=on_hand_qty,CHECK constraint failed: on_hand_qty>=0 and allocated_qty>=0 and allocated_qty<=on_hand_qty
+14,STOCK_SLICE,non numeric,ACCEPT,ACCEPT
+15,STOCK_SLICE,missing K,FOREIGN KEY constraint failed,FOREIGN KEY constraint failed
+16,STOCK_COMMITMENT,duplicate NULL slice,ACCEPT,UNIQUE constraint failed: stock_commitment.outbound_line_id
+17,STOCK_COMMITMENT,negative open,CHECK constraint failed: open_qty>=0,CHECK constraint failed: open_qty>=0
+18,STOCK_COMMITMENT,pool assigned without slice,"CHECK constraint failed: (commitment_stage='UNALLOCATED' and slice_id is null) or (commitment_stage in ('ALLOCATED','PICKED') and slice_id is not null)","CHECK constraint failed: (commitment_stage='UNALLOCATED' and slice_id is null) or (commitment_stage in ('ALLOCATED','PICKED') and slice_id is not null)"
+19,STOCK_COMMITMENT,relabel allocation,ACCEPT,ACCEPT
+20,STOCK_HOLD,hold exceeds stock,ACCEPT,ACCEPT
+21,STOCK_HOLD,release twice,ACCEPT,ACCEPT
+22,STOCK_HOLD,hold plus allocation,ACCEPT,ACCEPT
+23,STOCK_HOLD,non-storage,ACCEPT,ACCEPT
+24,WORK_EVENT,unknown type,ACCEPT,ACCEPT
+25,WORK_EVENT,invalid calendar date,ACCEPT,ACCEPT
+26,WORK_EVENT,edit event,ACCEPT,ACCEPT
+27,WORK_EVENT,delete event,FOREIGN KEY constraint failed,FOREIGN KEY constraint failed
+28,WORK_EVENT,event after result,ACCEPT,ACCEPT
+29,STOCK_LEDGER,update,ACCEPT,ACCEPT
+30,STOCK_LEDGER,delete,ACCEPT,ACCEPT
+31,STOCK_LEDGER,append after result,ACCEPT,ACCEPT
+32,STOCK_LEDGER,replace before result,ACCEPT,ACCEPT
+33,STOCK_LEDGER,allocated claim NULL slice,ACCEPT,ACCEPT
+34,STOCK_LEDGER,wrong receipt leg,ACCEPT,ACCEPT
+35,STOCK_LEDGER,mismatched ship,ACCEPT,ACCEPT
+36,STOCK_LEDGER,zero delta,CHECK constraint failed: on_hand_delta<>0 or commitment_delta<>0,CHECK constraint failed: on_hand_delta<>0 or commitment_delta<>0
+37,INSPECTION,unsupported status,ACCEPT,ACCEPT
+38,CUSTODY_MOVEMENT,unsupported movement,ACCEPT,ACCEPT
