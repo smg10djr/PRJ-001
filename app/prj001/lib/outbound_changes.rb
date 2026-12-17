@@ -1,6 +1,6 @@
 module BusinessEngine
   class OutboundChanges < Executor
-    CODES=%w[STOCK_UNRESERVE STOCK_DEALLOCATE PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL].freeze
+    CODES=%w[SHORTAGE_ASSIGN PICK_TASK_CANCEL CHECK_DISPOSE STOCK_UNRESERVE STOCK_DEALLOCATE PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL].freeze
 
     private
 
@@ -16,7 +16,7 @@ module BusinessEngine
       stub=OutboundLine.find(@i["outbound_line_id"])
       @header=OutboundOrder.lock.find(stub.outbound_id)
       @order=OutboundLine.lock.find_by!(**@scope,outbound_id:@header.id,outbound_line_id:stub.id)
-      guard(%w[REQUESTED PARTIALLY_SHIPPED].include?(@header.status),"ORDER_CLOSED")
+      guard(@kind=="SHORTAGE_ASSIGN" || %w[REQUESTED PARTIALLY_SHIPPED].include?(@header.status),"ORDER_CLOSED")
       @claims=StockCommitment.where(outbound_line_id:@order.id)
       ids=@claims.pluck(:slice_id).compact
       ids << @i["slice_id"] if @i["slice_id"]
@@ -42,7 +42,10 @@ module BusinessEngine
           @task.owner_id==@scope[:owner_id] && %w[READY IN_PROGRESS].include?(@task.status) &&
           @missing.slice_id==@line.from_slice_id &&
           %w[READY IN_PROGRESS].include?(@line.status) && outstanding(@line)==@qty,"SHORT_BASIS")
-        @alternative=alternative(@slices.fetch(@missing.slice_id))
+        source=@slices.fetch(@missing.slice_id)
+        require_clear(source.id)
+        @excluded=source.on_hand_qty-source.allocated_qty-StockHold.where(slice_id:source.id,released_at:nil).sum(:hold_qty)
+        @alternative=alternative(source)
         @slices[@alternative.id]=@alternative if @alternative
       end
       @before=@slices.transform_values(&:on_hand_qty)
@@ -63,8 +66,22 @@ module BusinessEngine
       WarehouseTaskLine.where(commitment_id:claim.id).order(:task_line_id).lock.to_a.select{|l| outstanding(l)>0}
     end
 
-    def cancel_task(line)
+    def pick_task_cancel(args)
+      line=WarehouseTaskLine.lock.find(@i["task_line_id"])
+      claim=assigned(line.commitment_id)
+      guard(claim.slice_id==line.from_slice_id && WarehouseTask.find(line.task_id).task_type=="PICK","TASK_BASIS")
+      cancel_task(line,@qty)
+      @event.update!(task_line_id:line.id)
+      @response.merge!("task_line_id"=>line.id,"cancelled_qty"=>@qty.to_s("F"))
+    end
+
+    def cancel_task(line,amount=outstanding(line))
       guard(%w[READY IN_PROGRESS].include?(line.status),"TASK_STATUS")
+      guard(amount.positive? && amount<=outstanding(line),"CANCEL_LIMIT")
+      if amount<outstanding(line)
+        line.update!(cancelled_qty:line.cancelled_qty+amount)
+        return
+      end
       line.update!(status:"CANCELLED",cancelled_qty:line.request_qty-line.completed_qty)
       task=WarehouseTask.lock.find(line.task_id)
       siblings=WarehouseTaskLine.where(task_id:task.id)
@@ -94,23 +111,25 @@ module BusinessEngine
     def deallocate(args)
       row=assigned(@i["commitment_id"])
       guard(pending(row).sum{|l| outstanding(l)}<=row.open_qty-@qty,"TASK_ASSIGNED")
+      @expected_available-=@qty if blocked_ids.where(slice_id:row.slice_id).exists?
       adjust(row,@slices.fetch(row.slice_id),-@qty)
       @response["commitment_id"]=adjust(@pool,nil,@qty).id
     end
 
     # A single different storage location must cover the whole shortage.
     def alternative(source)
-      return nil if @prior<@qty
+      return nil if @prior-@excluded<@qty
       storage=Location.where(warehouse_id:source.warehouse_id,location_type:"STORAGE").select(:location_id)
       StockSlice.where(**@scope,lot_id:source.lot_id,stock_status:"AVAILABLE",location_id:storage)
-        .where.not(location_id:source.location_id).order(:slice_id).lock.detect do |s|
-          held=StockHold.where(slice_id:s.id,released_at:nil).sum(:hold_qty)
-          s.on_hand_qty-s.allocated_qty-held>=@qty
-        end
+        .where.not(location_id:source.location_id).where.not(slice_id:blocked_ids)
+        .joins("LEFT JOIN v_hold_sum h ON h.slice_id=stock_slice.slice_id")
+        .where("round(on_hand_qty-allocated_qty-coalesce(h.hold_qty,0),3)>=?", @qty.to_f)
+        .order(:slice_id).lock.first
     end
 
     def pick_shortage(args)
       source=@slices.fetch(@missing.slice_id)
+      @expected_available-=@excluded
       cancel_task(@line)
       adjust(@missing,source,-@qty)
       # The suspect units never become free stock outside this transaction.
@@ -119,7 +138,9 @@ module BusinessEngine
         payload_hash:@event_hash,effective_date:@day,event_type:"HOLD",hold_id:hold.id,hold_qty_delta:@qty)
       @slice=source
       check_hold_history
+      @response["case_id"]=open_case("PICK_SHORTAGE",@qty,hold:hold.id,slice:source.id,replaced:@alternative ? @qty : 0)
       @response.merge!("hold_id"=>hold.id,"short_qty"=>@qty.to_s("F"))
+      @response["reservation_deficit"]=[-@expected_available,BigDecimal("0")].max.to_s("F")
       if @alternative
         target=@claims.find_by(slice_id:@alternative.id)
         guard(!target || target.commitment_stage=="ALLOCATED","STAGE")
@@ -132,17 +153,32 @@ module BusinessEngine
       end
     end
 
-    # Cancel only the full unissued remainder. Staged stock must return first.
+    # Unreserved demand first, then pooled and allocated rights. Never undo shipment.
     def outbound_cancel(args)
-      guard(@order.request_qty-@issued-@order.cancelled_qty==@qty,"CANCEL_LIMIT")
-      guard(@rows.none?{|c| c.commitment_stage=="PICKED" && c.open_qty>0},"RETURN_REQUIRED")
-      @rows.each do |row|
-        next if row.open_qty.zero?
-        pending(row).each{|l| cancel_task(l)} if row.slice_id
-        adjust(row,@slices[row.slice_id],-row.open_qty)
+      remaining=@order.request_qty-@issued-@order.cancelled_qty
+      guard(@qty<=remaining,"CANCEL_LIMIT")
+      cover_cases("REDUCE",[@qty,remaining-@expected_open].min)
+      release=[@expected_open-(remaining-@qty),0].max
+      @rows.sort_by{|r| [r.slice_id ? 1 : 0,r.id]}.each do |row|
+        break if release.zero?
+        next if row.open_qty.zero? || row.commitment_stage=="PICKED"
+        amount=[release,row.open_qty].min
+        if row.slice_id
+          tasks=pending(row)
+          excess=tasks.sum{|l| outstanding(l)}-(row.open_qty-amount)
+          tasks.reverse_each do |line|
+            break unless excess.positive?
+            take=[excess,outstanding(line)].min
+            cancel_task(line,take)
+            excess-=take
+          end
+        end
+        adjust(row,@slices[row.slice_id],-amount)
+        @expected_available+=amount unless row.slice_id && blocked_ids.where(slice_id:row.slice_id).exists?
+        @expected_open-=amount
+        release-=amount
       end
-      @expected_available+=@expected_open
-      @expected_open=0
+      guard(release.zero?,"RETURN_REQUIRED")
       @order.update!(cancelled_qty:@order.cancelled_qty+@qty)
       lines=OutboundLine.where(outbound_id:@header.id)
       remaining=lines.any?{|l| l.issued_qty+l.cancelled_qty<l.request_qty}
@@ -154,20 +190,33 @@ module BusinessEngine
 
     def pick_return(args)
       picked=@rows.find{|c| c.id==@i["commitment_id"]}
-      guard(picked && picked.commitment_stage=="PICKED" && picked.open_qty==@qty,"RETURN_LIMIT")
+      guard(picked && picked.commitment_stage=="PICKED" && picked.open_qty>=@qty,"RETURN_LIMIT")
       source=@slices.fetch(picked.slice_id)
       dest=@slices[@i["slice_id"]]
       guard(dest && dest.stock_status=="AVAILABLE" && dest.lot_id==source.lot_id &&
         Location.find(dest.location_id).location_type=="STORAGE","RETURN_DESTINATION")
-      checks=OutboundCheck.where(commitment_id:picked.id,status:"ACTIVE").order(:check_id).lock
+      require_clear(dest.id)
+      checks=VCheckRemaining.where(commitment_id:picked.id,status:"ACTIVE").order(:check_id).to_a
+      failed=checks.sum{|r| BigDecimal(r.fail_qty.to_s)}
+      passed=checks.sum{|r| BigDecimal(r.remaining_qty.to_s)}
+      guard(failed+passed<=picked.open_qty,"CHECK_DRIFT")
+      guard(@qty<=picked.open_qty-failed,"FAIL_QUARANTINE")
       cancelled=[]
+      left=@qty
       checks.each do |check|
-        used=ShipCheckUse.where(check_id:check.id).sum(:use_qty)
-        next if used==check.pass_qty && check.fail_qty.zero?
-        guard(used.zero? && check.fail_qty.zero?,"CHECK_REVERSAL_UNSUPPORTED")
-        check.update!(status:"CANCELLED")
-        cancelled << check.id
+        break if left.zero?
+        free=BigDecimal(check.remaining_qty.to_s)
+        guard(free>=0 && check.fail_qty>=0,"CHECK_DRIFT")
+        next if free.zero?
+        amount=[free,left].min
+        CheckAction.create!(event_id:@event.id,check_id:check.check_id,action:"VOID_PASS",qty:amount)
+        if free==amount && check.used_qty.zero? && check.fail_qty.zero?
+          OutboundCheck.find(check.check_id).update!(status:"CANCELLED")
+        end
+        cancelled << check.check_id
+        left-=amount
       end
+      guard(checks.sum{|r| BigDecimal(r.reload.remaining_qty.to_s)}==passed-(@qty-left),"CHECK_DRIFT")
       target=@claims.find_by(slice_id:dest.id)
       guard(!target || target.commitment_stage=="ALLOCATED","STAGE")
       target ||= StockCommitment.create!(**@scope,commitment_id:uid,outbound_line_id:@order.id,
@@ -182,6 +231,58 @@ module BusinessEngine
         @expected << [index+1,slice.id,row.id,delta,delta]
       end
       @response.merge!("commitment_id"=>target.id,"cancelled_checks"=>cancelled)
+    end
+
+    def dispose_check(args)
+      check=OutboundCheck.lock.find(@i["check_id"])
+      picked=@rows.find{|row| row.id==check.commitment_id}
+      guard(check.status=="ACTIVE" && picked&.commitment_stage=="PICKED","CHECK_BASIS")
+      balance=VCheckRemaining.find(check.id)
+      failed=BigDecimal(balance.fail_qty.to_s)
+      guard(@qty<=failed && failed<=picked.open_qty,"FAIL_LIMIT")
+      action=@i["disposition"]
+      CheckAction.create!(event_id:@event.id,check_id:check.id,action:action,qty:@qty,
+        evidence_id:@i["evidence_id"],manager_id:approved_actor)
+      guard(BigDecimal(balance.reload.fail_qty.to_s)==failed-@qty,"FAIL_DRIFT")
+      @response.merge!("check_id"=>check.id,"disposition"=>action)
+      return if action=="PASS"
+
+      stage=@slices.fetch(picked.slice_id)
+      @response["case_id"]=open_case(action,@qty,slice:picked.slice_id)
+      @rights=false
+      disposal_leg(stage,picked,-@qty)
+      @expected_open-=@qty
+      return if action=="MISSING"
+      if action=="DAMAGE"
+        key=@scope.merge(location_id:stage.location_id,lot_id:stage.lot_id,stock_status:"DAMAGED")
+        dest=StockSlice.lock.find_by(key) || StockSlice.create!(**key,slice_id:uid)
+      else
+        # Only a unique original storage slice can be inferred safely.
+        events=WorkEvent.where(event_type:"PICK",event_id:StockLedger.where(
+          commitment_id:picked.id,leg_no:2).select(:event_id)).select(:event_id)
+        origins=StockLedger.where(event_id:events,leg_no:1).distinct.pluck(:slice_id)
+        guard(origins.one?,"AMBIGUOUS_ORIGIN")
+        dest=@slices.fetch(origins.first)
+        require_clear(dest.id)
+        guard(dest.stock_status=="AVAILABLE" && dest.lot_id==stage.lot_id &&
+          Location.find(dest.location_id).location_type=="STORAGE","RETURN_DESTINATION")
+        @expected_available+=@qty
+      end
+      @slices[dest.id]=dest
+      @before[dest.id]=dest.on_hand_qty
+      disposal_leg(dest,nil,@qty)
+      @response["slice_id"]=dest.id
+    end
+
+    def disposal_leg(slice,claim,delta)
+      n=@expected.size+1
+      amount=claim ? delta : 0
+      apply_stock_change(event_id:@event.id,leg_no:n,slice_id:slice.id,commitment_id:claim&.id,
+        on_hand_delta:delta,commitment_delta:amount)
+      change_claim(claim,slice.id,delta,@event.id,n) if claim
+      slice.update!(on_hand_qty:slice.on_hand_qty+delta,allocated_qty:slice.allocated_qty+amount,updated_at:Time.current)
+      @hand_changes[slice.id]=delta
+      @expected << [n,slice.id,claim&.id,delta,amount]
     end
 
     def check_totals
@@ -206,7 +307,7 @@ module BusinessEngine
       guard(@order.reload.issued_qty==@issued && @issued==ShipmentLine.where(outbound_line_id:@order.id).sum(:ship_qty) &&
         @claims.sum(:open_qty)==@expected_open &&
         @issued+@order.cancelled_qty+@expected_open<=@order.request_qty,"ORDER_LIMIT")
-      guard(available==@expected_available && available>=0,"AVAILABILITY_DRIFT")
+      guard(available==@expected_available,"AVAILABILITY_DRIFT")
     end
 
     def verify

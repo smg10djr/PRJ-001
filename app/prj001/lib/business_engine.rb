@@ -10,7 +10,7 @@ require "date"
 module BusinessEngine
   class Error < StandardError; end
   # Fixed table allowlist. No model or method names come from client input.
-  %w[outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
+  %w[shortage_entry:case_id,event_id v_shortage_status:case_id check_action:event_id,check_id outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
      shipment_line:shipment_id,seq_no ship_check_use:shipment_id,seq_no,check_id v_check_remaining:check_id inbound_order:inbound_id inbound_line:inbound_line_id arrival:arrival_id be_doc_request:request_id
      product:product_id lot:lot_id party:party_id warehouse:warehouse_id command_receipt:command_id work_event:event_id stock_slice:slice_id
      stock_ledger:event_id,leg_no stock_avail_ctrl:warehouse_id,owner_id,product_id
@@ -31,13 +31,25 @@ module BusinessEngine
   end
 
   class Executor
-    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil)
+    attr_writer :approval
+
+    # The server verifies actor, evidence, scope and normalized facts.
+    def approved_actor(facts={})
+      actor=@approval&.call(@code,@scope.dup.freeze,@i.deep_dup.merge(facts).freeze)
+      guard(actor.is_a?(Integer) && actor.positive?,"MANAGER_REQUIRED")
+      actor
+    end
+
+    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil, approval: nil)
       if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
         return ReceiptDocument.new.run(code,input,authorize,business_day)
       end
       return Documents.new.run(code,input,authorize,business_day) if Documents::MANIFEST.key?(code)
       engine=OutboundChanges::CODES.include?(code) ? OutboundChanges : Executor
-      engine.new.run(code, input, authorize, business_day, partial_policy)
+      engine=CountResolution if code=="SHORTAGE_COUNT"
+      instance=engine.new
+      instance.approval=approval
+      instance.run(code, input, authorize, business_day, partial_policy)
     end
 
     # Receipt batches report every document. Other scenarios retain fail-fast behavior.
@@ -56,6 +68,9 @@ module BusinessEngine
       names = plan.fetch("inputs")
       guard(input.is_a?(Hash),"FIELDS")
       @i = input.stringify_keys
+      if @kind=="CHECK_DISPOSE"
+        guard(%w[PASS DAMAGE WRONG_PICK MISSING].include?(@i["disposition"]),"DISPOSITION")
+      end
       if @kind=="RESERVE"
         guard((@i.keys & %w[lot_id required_lot_id]).empty?,"LOT_UNSUPPORTED")
       end
@@ -71,7 +86,7 @@ module BusinessEngine
         val = @i[fields.last]
         guard((val.is_a?(String) || val.is_a?(Integer)) && /\A\d{1,12}(\.\d{1,3})?\z/.match?(val.to_s), "PRECISION")
         @qty = BigDecimal(val.to_s)
-        guard(@qty.positive?, "QTY")
+        guard(@qty.positive? || fields.last=="counted_qty", "QTY")
         @i[fields.last] = @qty.to_s("F")
       end
       @day = parse_day(@i["effective_date"])
@@ -181,7 +196,8 @@ module BusinessEngine
         Rules.check!("ORDER_LIMIT",issued:@order.issued_qty,cancelled:@order.cancelled_qty,
           open:@prior_open,qty:requested,requested:@order.request_qty)
         @qty=[requested,@prior].min if @partial && @prior.positive?
-        return run_steps(plan).merge("reserved_qty"=>@qty.to_s("F"),"short_qty"=>(requested-@qty).to_s("F"))
+        result=run_steps(plan)
+        return result.merge(track_reservation(requested)).merge("reserved_qty"=>@qty.to_s("F"),"short_qty"=>(requested-@qty).to_s("F"))
       end
       run_steps(plan)
     end
@@ -303,10 +319,13 @@ module BusinessEngine
       guard(event_id==@event.id && leg_no.positive?, "INVALID_LEG")
       if @rights
         guard(on_hand_delta.zero? && !commitment_delta.zero?, "RIGHTS_ONLY")
+      elsif @kind=="CHECK_DISPOSE"
+        guard((on_hand_delta.negative? && on_hand_delta==commitment_delta && commitment_id) ||
+          (on_hand_delta.positive? && commitment_delta.zero? && !commitment_id),"DISPOSAL_LEG")
       elsif %w[PICK SHIP PICK_RETURN].include?(@kind)
         guard(!on_hand_delta.zero? && on_hand_delta==commitment_delta, "DUAL_DELTA")
       else
-        guard(%w[RECEIPT PUTAWAY].include?(@kind) && !on_hand_delta.zero? &&
+        guard(%w[RECEIPT PUTAWAY SHORTAGE_COUNT].include?(@kind) && !on_hand_delta.zero? &&
           commitment_delta.zero? && commitment_id.nil?, "MOVEMENT_ONLY")
       end
       unless commitment_delta.zero?
@@ -367,10 +386,12 @@ module BusinessEngine
     end
 
     def check_allocate(args)
+      require_clear(@target.id)
       guard(args.values_at("outbound_line_id","slice_id")==[@order.outbound_line_id,@target.slice_id],"ORDER")
       q=args.fetch("qty")
       guard(@pool && @pool.open_qty >= q && @ctrl.unalloc_reserved_qty >= q,"POOL")
-      Rules.check!("AVAILABLE", available:@prior, needed:0)
+      # Allocation converts existing reservations. Enforce physical capacity even in deficit.
+      guard(@prior>=0 || blocked_ids.where(slice_id:StockSlice.where(**@scope).select(:slice_id)).exists?,"AVAILABLE")
       guard(@target.stock_status=="AVAILABLE" && Location.find(@target.location_id).location_type=="STORAGE","NOT_STORAGE")
       guard(!@assigned || @assigned.commitment_stage=="ALLOCATED","STAGE")
       held=StockHold.where(slice_id:@target.slice_id,released_at:nil).sum(:hold_qty)
@@ -448,6 +469,6 @@ require_relative "documents"
 require_relative "task_actions"
 require_relative "shipping"
 require_relative "restrictions"
-require_relative "restrictions"
 require_relative "receipt_document"
 require_relative "outbound_changes"
+require_relative "shortage_history"

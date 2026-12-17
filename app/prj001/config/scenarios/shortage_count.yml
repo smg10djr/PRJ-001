@@ -1,0 +1,21 @@
+code: SHORTAGE_COUNT
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- hold_id
+- evidence_id
+- counted_qty
+steps:
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: apply
+  action: APPLY_SHORTAGE_COUNT
+  bind:
+    event_id: event.event_id
+    qty: input.counted_qty
+result:
+  event_id: event.event_id

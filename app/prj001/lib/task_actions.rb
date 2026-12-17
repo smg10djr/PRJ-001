@@ -22,6 +22,7 @@ module BusinessEngine
       guard(dest.location_type==(picking ? "STAGING" : "STORAGE"),"DESTINATION")
       q = BigDecimal(item["request_qty"])
       if picking
+        require_clear(source.id)
         claim = StockCommitment.find(item["commitment_id"])
         guard(claim.slice_id==source.id && claim.commitment_stage=="ALLOCATED","PICK_BASIS")
         tasks = WarehouseTaskLine.where(commitment_id:claim.id)
@@ -49,6 +50,7 @@ module BusinessEngine
     end
 
     def check_pick(args)
+      require_clear(@from.id)
       guard(args.values_at("task_line_id","qty")==[@line.id,@qty],"BASIS")
       guard(@task.task_type=="PICK" && %w[READY IN_PROGRESS].include?(@task.status) &&
         %w[READY IN_PROGRESS].include?(@line.status),"TASK_STATUS")

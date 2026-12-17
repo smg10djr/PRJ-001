@@ -1,0 +1,20 @@
+code: SHORTAGE_ASSIGN
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- outbound_line_id
+- case_id
+- assignee_id
+steps:
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: apply
+  action: APPLY_SHORTAGE_ASSIGN
+  bind:
+    event_id: event.event_id
+result:
+  event_id: event.event_id

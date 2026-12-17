@@ -92,7 +92,7 @@ class OutboundPolicyTest < Minitest::Test
     pick(70)
     result=shortage
     assert_equal "AWAITING_DECISION",result["state"]
-    assert_equal [70,10,10,0,10],[StockCommitment.sum(:open_qty),StockHold.sum(:hold_qty),free,
+    assert_equal [70,10,0,0,10],[StockCommitment.sum(:open_qty),StockHold.sum(:hold_qty),free,
       OutboundLine.first.cancelled_qty,WarehouseTaskLine.find(task_id).cancelled_qty]
     assert_equal result,shortage
     reject("CLAIM_LIMIT"){command("PICK_SHORTAGE","S2",task_line_id:task_id,short_qty:10)}
@@ -150,9 +150,9 @@ class OutboundPolicyTest < Minitest::Test
   end
   def test_used_check_not_voided
     @lab.run(15)
-    reject("CHECK_REVERSAL_UNSUPPORTED") do
-      command("PICK_RETURN","BACK",commitment_id:@lab.results[13]["commitment_id"],slice_id:2,return_qty:20)
-    end
+    command("PICK_RETURN","BACK",commitment_id:@lab.results[13]["commitment_id"],slice_id:2,return_qty:20)
+    assert_equal [30,0,"ACTIVE"],VCheckRemaining.first.values_at(:used_qty,:remaining_qty,:status)
+    clean
   end
   def test_release_allocation_and_reservation
     @lab.run(11)
@@ -206,6 +206,9 @@ class OutboundPolicyTest < Minitest::Test
     pick("79.875")
     r=command("PICK_SHORTAGE","F",task_line_id:task_id,short_qty:"0.125")
     assert_equal "0.125",r["short_qty"]
+    reject("COUNT_REQUIRED"){command("PICK_RETURN","unsafe",commitment_id:StockCommitment.find_by!(commitment_stage:"PICKED").id,slice_id:2,return_qty:"79.875")}
+    assert_equal 0,free
+    count_stock(r["hold_id"],"10",key:"FCNT")
     command("PICK_RETURN","FR",commitment_id:StockCommitment.find_by!(commitment_stage:"PICKED").id,
       slice_id:2,return_qty:"79.875")
     command("OUTBOUND_CANCEL","FC",cancel_qty:80)
@@ -263,4 +266,214 @@ class OutboundPolicyTest < Minitest::Test
     end
     assert_equal "ACTIVE",OutboundCheck.first.status
   end
+
+  def test_ex8_03a_block_existing_pick_and_general_release
+    @lab.run(11)
+    a,b=@lab.task("PICK",claim_id,[70,10],"split",2,3)["line_ids"]
+    @lab.step(13,task_line_id:a,pick_qty:60)
+    h=command("PICK_SHORTAGE","s",task_line_id:a,short_qty:10)
+    assert_equal 0,free
+    reject("COUNT_REQUIRED"){@lab.step(17,task_line_id:b,pick_qty:10)}
+    reject("COUNT_REQUIRED"){command("STOCK_ALLOCATE","blocked",slice_id:2,allocate_qty:1)}
+    reject("COUNT_REQUIRED"){@lab.issue("RELEASE_HOLD",{request_key:"unsafe",source_id:"unsafe",effective_date:DAY,hold_id:h["hold_id"]})}
+    clean
+  end
+
+
+  MANAGER=->(code,scope,input){7 if scope==K && input["evidence_id"]==19}
+  def count_stock(id,qty,key:"COUNT",approval:MANAGER)
+    Executor.call("SHORTAGE_COUNT",{request_key:key,source_id:key,effective_date:DAY,
+      hold_id:id,evidence_id:19,counted_qty:qty},authorize:ALLOW,approval:approval)
+  end
+
+  def test_ex8_03b_loss
+    @lab.run(12)
+    pick(70)
+    id=shortage["hold_id"]
+    reject("MANAGER_REQUIRED"){count_stock(id,10,approval:nil)}
+    reject("COUNT_VARIANCE"){count_stock(id,9)}
+    hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?('INSERT INTO "stock_ledger"')}
+    reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){count_stock(id,10)}}
+    r=count_stock(id,10)
+    assert_equal r,count_stock(id,10)
+    assert_equal [10,10,1],[free,StockSlice.find(2).on_hand_qty,WorkEvent.where(event_type:"ADJUST_OUT").count]
+    reject("NOT_OPEN_SHORTAGE"){count_stock(id,10,key:"twice")}
+    clean
+  end
+
+  def test_ex8_03b_found
+    @lab.run(12)
+    pick(70)
+    count_stock(shortage["hold_id"],20)
+    assert_equal [20,0],[free,WorkEvent.where(event_type:"ADJUST_OUT").count]
+    clean
+  end
+
+
+  def failed_check(q)
+    @lab.run(13)
+    @picked=@lab.results[13]["commitment_id"]
+    @check=@lab.issue("OUTBOUND_CHECK",{request_key:"qc",warehouse_id:1,owner_id:1,
+      lines:[{commitment_id:@picked,pass_qty:50-q,fail_qty:q}]})["line_ids"].first
+    command("SHIP_CONFIRM","good",commitment_id:@picked,ship_qty:50-q) if q<50
+  end
+
+  def dispose(action,q,approval:MANAGER)
+    Executor.call("CHECK_DISPOSE",{request_key:action,source_id:action,effective_date:DAY,
+      outbound_line_id:order_id,check_id:@check,evidence_id:19,disposition:action,dispose_qty:q},
+      authorize:ALLOW,approval:approval)
+  end
+
+  def test_ex8_04b_mixed
+    failed_check(5)
+    reject("PASS_SHORTAGE"){command("SHIP_CONFIRM","bad",commitment_id:@picked,ship_qty:1)}
+    reject("MANAGER_REQUIRED"){dispose("PASS",5,approval:nil)}
+    reject("FAIL_LIMIT"){dispose("PASS",6)}
+    assert_equal dispose("PASS",5),dispose("PASS",5)
+    command("SHIP_CONFIRM","again",commitment_id:@picked,ship_qty:5)
+    assert_equal [45,5],ShipmentLine.order(:shipment_id).pluck(:ship_qty)
+    clean
+  end
+
+  def test_ex8_04b_all_failed
+    failed_check(50)
+    assert_equal [10,50],[free,VCheckRemaining.find(@check).fail_qty]
+    dispose("DAMAGE",20)
+    dispose("WRONG_PICK",20)
+    dispose("MISSING",10)
+    assert_equal [30,20,80,0,0],[free,StockSlice.find_by!(stock_status:"DAMAGED").on_hand_qty,
+      StockSlice.sum(:on_hand_qty),StockCommitment.find(@picked).open_qty,VCheckRemaining.find(@check).fail_qty]
+    reject("FAIL_LIMIT"){dispose("PASS",1)}
+    clean
+  end
+
+
+  def partial_return(split)
+    @lab.run(13)
+    picked=@lab.results[13]["commitment_id"]
+    @lab.issue("OUTBOUND_CHECK",{warehouse_id:1,owner_id:1,request_key:"checks",
+      lines:split.map{|q| {commitment_id:picked,pass_qty:q,fail_qty:0}}})
+    @lab.execute_step(15)
+    params={commitment_id:picked,slice_id:2,return_qty:5}
+    r=command("PICK_RETURN","back",**params)
+    assert_equal r,command("PICK_RETURN","back",**params)
+    assert_equal [15,30,15,45],[VCheckRemaining.sum(:remaining_qty),ShipCheckUse.sum(:use_qty),
+      StockSlice.find(3).on_hand_qty,StockSlice.find(2).on_hand_qty]
+    reject("RETURN_LIMIT"){command("PICK_RETURN","over",**params.merge(return_qty:16))}
+    command("SHIP_CONFIRM","rest",commitment_id:picked,ship_qty:15)
+    clean
+  end
+  def test_ex8_04a_one = partial_return([50])
+  def test_ex8_04a_two = partial_return([30,20])
+
+  def test_ex8_04c
+    @lab.run(13)
+    r=command("PICK_TASK_CANCEL","tc",task_line_id:task_id,cancel_qty:10)
+    assert_equal r,command("PICK_TASK_CANCEL","tc",task_line_id:task_id,cancel_qty:10)
+    assert_equal [10,0,80,90],[WarehouseTaskLine.find(task_id).cancelled_qty,OutboundLine.first.cancelled_qty,
+      StockCommitment.sum(:open_qty),StockSlice.sum(:on_hand_qty)]
+    reject("CANCEL_LIMIT"){command("PICK_TASK_CANCEL","too",task_line_id:task_id,cancel_qty:21)}
+    command("STOCK_DEALLOCATE","da",commitment_id:claim_id,release_qty:10)
+    command("STOCK_UNRESERVE","ur",release_qty:10)
+    command("OUTBOUND_CANCEL","reduce",cancel_qty:10)
+    assert_equal [10,10,70],[WarehouseTaskLine.find(task_id).cancelled_qty,
+      OutboundLine.first.cancelled_qty,StockCommitment.sum(:open_qty)]
+    @lab.step(17,task_line_id:task_id,pick_qty:20)
+    clean
+  end
+
+  def test_failed_return
+    failed_check(5)
+    reject("FAIL_QUARANTINE"){command("PICK_RETURN","back",commitment_id:@picked,slice_id:2,return_qty:1)}
+    dispose("PASS",5)
+    command("PICK_RETURN","back",commitment_id:@picked,slice_id:2,return_qty:5)
+    clean
+  end
+
+
+  def test_ex8_03c_partial_reservation
+    @lab.run(9)
+    hold=@lab.issue("STOCK_HOLD",{request_key:"h",source_id:"h",effective_date:DAY,slice_id:2,hold_qty:20,hold_reason:"QA"})
+    result=command("STOCK_RESERVE","partial",reserve_qty:80,policy:PARTIAL)
+    row=VShortageStatus.find(result["case_id"])
+    assert_equal [10,"RESERVE_SHORT"],row.values_at(:unresolved_qty,:reason)
+    r=command("SHORTAGE_ASSIGN","owner",case_id:row.case_id,assignee_id:7)
+    assert_equal r,command("SHORTAGE_ASSIGN","owner",case_id:row.case_id,assignee_id:7)
+    @lab.issue("RELEASE_HOLD",{request_key:"rel",source_id:"rel",effective_date:DAY,hold_id:hold["hold_id"]})
+    secure=command("STOCK_RESERVE","more",reserve_qty:10)
+    assert_equal [7,0,secure["event_id"]],row.reload.values_at(:assignee_id,:unresolved_qty,:coverage_event_id)
+    assert_equal result,command("STOCK_RESERVE","partial",reserve_qty:80,policy:PARTIAL)
+    assert_equal "10.0",result["short_qty"]
+    reject("CASE_CLOSED"){command("SHORTAGE_ASSIGN","again",case_id:row.case_id,assignee_id:8)}
+    assert_equal 3,ShortageEntry.count
+    clean
+  end
+
+  def test_count_and_order_shortage_close_independently
+    @lab.run(12)
+    pick(70)
+    r=shortage
+    row=VShortageStatus.find(r["case_id"])
+    assert_equal [10,1,2],row.values_at(:unresolved_qty,:investigation_open,:location_id)
+    command("OUTBOUND_CANCEL","cut",cancel_qty:10)
+    assert_equal [0,1],row.reload.values_at(:unresolved_qty,:investigation_open)
+    count_stock(r["hold_id"],10)
+    assert_equal 0,row.reload.investigation_open
+    refute_nil row.count_event_id
+    clean
+  end
+
+  def test_second_order_deficit_and_count
+    @lab.run(12)
+    pick(70)
+    other=@lab.issue("OUTBOUND_REGISTER",{request_key:"other",warehouse_id:1,owner_id:1,
+      ship_to_party_id:2,ext_order_no:"other",split_no:1,lines:[{product_id:1,request_qty:10}]})["line_ids"].first
+    command("STOCK_RESERVE","otherR",outbound_line_id:other,reserve_qty:10)
+    r=shortage
+    assert_equal [-10,"10.0"],[free,r["reservation_deficit"]]
+    reject("COUNT_REQUIRED"){command("STOCK_ALLOCATE","otherA",outbound_line_id:other,slice_id:2,allocate_qty:10)}
+    count_stock(r["hold_id"],10)
+    command("STOCK_ALLOCATE","otherA",outbound_line_id:other,slice_id:2,allocate_qty:10)
+    assert_equal 0,free
+    clean
+  end
+
+
+  def test_fractional_disposal_and_return
+    @lab.run(13)
+    @picked=@lab.results[13]["commitment_id"]
+    @check=@lab.issue("OUTBOUND_CHECK",{request_key:"decimal",warehouse_id:1,owner_id:1,
+      lines:[{commitment_id:@picked,pass_qty:"49.7",fail_qty:"0.3"}]})["line_ids"].first
+    dispose("PASS","0.1")
+    dispose("DAMAGE","0.2")
+    command("SHIP_CONFIRM","fraction",commitment_id:@picked,ship_qty:"49.7")
+    command("PICK_RETURN","rest",commitment_id:@picked,slice_id:2,return_qty:"0.1")
+    assert_equal [0,0],VCheckRemaining.find(@check).values_at(:remaining_qty,:fail_qty)
+    clean
+  end
+
+  def test_dispose_rolls_back_if_journal_fails
+    failed_check(50)
+    hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?('INSERT INTO "stock_ledger"')}
+    reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){dispose("DAMAGE",50)}}
+    dispose("DAMAGE",50)
+    assert_equal 50,VShortageStatus.first.unresolved_qty
+    clean
+  end
+
+  def test_deficit_reassignment
+    @lab.run(11)
+    a,b=@lab.task("PICK",claim_id,[70,10],"split",2,3)["line_ids"]
+    @lab.step(13,task_line_id:a,pick_qty:60)
+    r=command("PICK_SHORTAGE","s",task_line_id:a,short_qty:10)
+    assert_equal [[claim_id,10]],@db.select_rows("SELECT commitment_id,open_qty FROM v_reassignment")
+    command("PICK_TASK_CANCEL","drop",task_line_id:b,cancel_qty:10)
+    command("STOCK_DEALLOCATE","dealloc",commitment_id:claim_id,release_qty:10)
+    assert_equal(-10,free)
+    count_stock(r["hold_id"],20)
+    assert_equal 10,free
+    assert_empty @db.select_rows("SELECT * FROM v_reassignment")
+    clean
+  end
+
 end

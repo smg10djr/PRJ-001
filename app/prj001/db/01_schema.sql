@@ -107,9 +107,12 @@ create index ix_event_cmd on work_event(command_id);
 create index ix_event_orig on work_event(original_event_id);
 create view v_stock_balance as select slice_id,on_hand_qty,allocated_qty,updated_at from stock_slice;
 create view v_hold_sum as select slice_id,sum(hold_qty) hold_qty from stock_hold where released_at is null group by slice_id;
+create view v_count_block as
+ select slice_id,hold_id from stock_hold where released_at is null and hold_reason='PICK_SHORTAGE';
 create view v_availability as
  select c.warehouse_id,c.owner_id,c.product_id,
  round(coalesce(sum(case when l.location_type='STORAGE' and s.stock_status='AVAILABLE'
+ and not exists (select 1 from v_count_block b where b.slice_id=s.slice_id)
  then s.on_hand_qty-s.allocated_qty-coalesce(h.hold_qty,0) else 0 end),0)-c.unalloc_reserved_qty,3) as raw_available
  from stock_avail_ctrl c left join stock_slice s on (s.warehouse_id=c.warehouse_id and s.owner_id=c.owner_id and s.product_id=c.product_id)
  left join location l on l.location_id=s.location_id left join v_hold_sum h on h.slice_id=s.slice_id
@@ -153,3 +156,42 @@ create unique index p03_no_lot on stock_slice(warehouse_id,owner_id,product_id,l
  where lot_id is null;
 create unique index p03_pool on stock_commitment(outbound_line_id) where slice_id is null;
 create index p03_active_hold on stock_hold(slice_id) where released_at is null;
+
+-- P05-E. One case per originating work event, subsequent actions are appended.
+create table shortage_entry (
+ case_id integer not null references work_event(event_id),
+ event_id integer not null references work_event(event_id),
+ outbound_line_id integer not null references outbound_line(outbound_line_id),
+ hold_id integer references stock_hold(hold_id), slice_id integer references stock_slice(slice_id),
+ action text not null check(action in ('PICK_SHORTAGE','RESERVE_SHORT','DAMAGE','MISSING','WRONG_PICK','ASSIGN','SECURE','REDUCE')),
+ qty decimal(18,3) not null, reallocated_qty decimal(18,3) not null default 0,
+ assignee_id integer, primary key(case_id,event_id),
+ check((action='ASSIGN' and qty=0 and assignee_id is not null and assignee_id>0)
+   or (action<>'ASSIGN' and qty>0 and assignee_id is null)),
+ check(reallocated_qty>=0 and reallocated_qty<=qty),
+ check((case_id=event_id and action not in ('ASSIGN','SECURE','REDUCE')) or
+       (case_id<>event_id and action in ('ASSIGN','SECURE','REDUCE'))));
+create view v_shortage_status as
+ with progress as (
+ select case_id, sum(case when action='SECURE' then qty else 0 end) secured,
+ sum(case when action='REDUCE' then qty else 0 end) reduced,
+ max(case when action='ASSIGN' then event_id end) assigned_event,
+ max(case when action in ('SECURE','REDUCE') then event_id end) last_action
+ from shortage_entry group by case_id)
+ select o.case_id,o.outbound_line_id,o.action reason,e.posted_at opened_at,
+ o.slice_id,s.location_id,o.qty,o.reallocated_qty,a.assignee_id,
+ round(p.secured,3) secured_qty,round(p.reduced,3) reduced_qty,
+ round(o.qty-o.reallocated_qty-p.secured-p.reduced,3) unresolved_qty,
+ coalesce(p.last_action,case when o.reallocated_qty=o.qty then o.event_id end) coverage_event_id,
+ o.hold_id,r.event_id count_event_id,
+ case when o.hold_id is not null and r.event_id is null then 1 else 0 end investigation_open
+ from shortage_entry o join progress p on p.case_id=o.case_id
+ join work_event e on e.event_id=o.event_id
+ left join shortage_entry a on a.case_id=o.case_id and a.event_id=p.assigned_event
+ left join stock_slice s on s.slice_id=o.slice_id
+ left join work_event r on r.hold_id=o.hold_id and r.event_type='RELEASE_HOLD'
+ where o.event_id=o.case_id;
+create view v_reassignment as
+ select c.commitment_id,c.outbound_line_id,c.slice_id,c.open_qty,b.hold_id
+ from stock_commitment c join v_count_block b on b.slice_id=c.slice_id
+ where c.commitment_stage='ALLOCATED' and c.open_qty>0;
