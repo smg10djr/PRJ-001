@@ -18,6 +18,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-009-Count-And-Missing]]|P06-R02 B안 실사 구획 적치 차단, R04 C안 감모 증빙 검증 승인|
 |2026-12-17|[[ADR-DEV-010-Count-Evidence]]|실사 증빙 내부 저장·SQLite 적용·WMS 권한·공통 번호·분할 금지 승인. SQLite 저장·소비 부분 구현|
 |2026-12-17|[[ADR-DEV-011-Count-Required]]|통합 ERD 29개, AUTH-01 설계 착수, SHORTAGE_COUNT·MISSING 저장 증빙 필수화 및 정상 시험 적용 승인|
+|2026-12-17|[[ADR-DEV-014-AUTH-04]]|권한 구현 D6~D15 전부 승인: 권한 3표 SQLite 구현, AUTH_AUDIT.DOC_REQUEST_ID, COUNT_EVIDENCE.APPROVED_GRANT_ID, ExecutionPolicy, 트리거 미채택, 중지 시 전체 회수, 예약 회수 제외, 전환 후 미확인 재전송 차단, 외부 인증 구조, 최초 관리자 단회 등록|
 
 ## 반입 운영 정책 · 미결
 

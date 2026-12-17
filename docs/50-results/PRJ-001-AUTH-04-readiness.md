@@ -7,6 +7,8 @@ baseline: 4ae61ec
 
 [승인된 D1~D5](../30-decisions/ADR-DEV-013-AUTH-Policy.md) · [Claude Code 독립 검토](../70-review/claude/PRJ-001-AUTH-02-Design-Review-001.md) · [AUTH-03 설계](../20-spec/PRJ-001-AUTH-03.md) · [인수 기준](../40-tasks/PRJ-001-AUTH-03-tests.md)
 
+> 2026-12-17 갱신: 책임자가 D6~D15를 모두 승인했다. [ADR-DEV-014](../30-decisions/ADR-DEV-014-AUTH-04.md)와 [구현 작업서](../40-tasks/PRJ-001-AUTH-04.md)가 이 표를 대체한다. 아래는 승인 전 기록이다.
+
 기존 정책의 유효 범위는 D1~D5다. 아래는 A1~A6와 D6~D14를 연결한 미승인 검토안이다. AUTH-03은 처리 위치를 제안했다. AU-01~03을 구현으로 해소했다는 증적은 아직 없다.
 
 |독립 검토|결정 후보|권고 및 확인할 조건|

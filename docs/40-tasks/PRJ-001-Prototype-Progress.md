@@ -12,6 +12,12 @@ updated: 2026-12-17
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
+## AUTH-04 · 권한 구현 착수 준비
+
+[D6~D15 승인](../30-decisions/ADR-DEV-014-AUTH-04.md) · [구현 작업서](PRJ-001-AUTH-04.md) · [Claude Code 전달 문구](PRJ-001-AUTH-04-prompt.md) · [DDL 초안 격리 검사 23건](../../app/labs/auth04/check.py)
+
+책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 실제 소스·DDL 적용은 Claude Code 구현 대기다.
+
 ## AUTH-03 · 인증과 공통 업무 엔진 연결 설계
 
 [설계 초안](../20-spec/PRJ-001-AUTH-03.md) · [인수 시험](PRJ-001-AUTH-03-tests.md) · [격리 16개 검사](../50-results/PRJ-001-AUTH-03-result.md)
