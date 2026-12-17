@@ -12,6 +12,8 @@ module Wms
       "QTY" => 400, "DATE" => 400, "RANGE" => 400,
       # Not allowed for this caller
       "DENIED" => 403,
+      # Document paths (P09-02): the reference belongs to another warehouse/owner pair (proposal: 403)
+      "SCOPE" => 403, "DOC_NO" => 400, "LINE_FIELDS" => 400,
       # Unknown reference
       "NOT_FOUND" => 404,
       # Same key or source seen before, or state changed underneath
@@ -19,7 +21,9 @@ module Wms
       "INCOMPLETE" => 409, "STALE_SCOPE" => 409,
       # Business rule rejections
       "BASIS" => 422, "INACTIVE" => 422, "MIXED_PLAN" => 422, "PASS_LIMIT" => 422,
-      "CUSTODY" => 422, "DOCUMENT_SCOPE" => 422, "CTRL_MISSING" => 422,
+      "CUSTODY" => 422, "DOCUMENT_SCOPE" => 422,
+      "PLAN_REQUIRED" => 422, "DOCK" => 422, "LOT" => 422, "PRODUCT_MISMATCH" => 422, "PLAN_LIMIT" => 422,
+      "INSPECTION_LIMIT" => 422, "FAIL_LIMIT" => 422, "CTRL_MISSING" => 422,
       "UNKNOWN_PRODUCT" => 422, "PERIOD_MISMATCH" => 422, "PERIOD_MISSING" => 422,
       "PERIOD_AMBIGUOUS" => 422, "CLOSED" => 422,
       # Server side faults (setup or programming errors, not the caller's input)
@@ -31,7 +35,8 @@ module Wms
     # caller's mistake and their names are internal, so answer 500 with one fixed code and keep the
     # original in the error log.
     INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE DESTINATION INVALID_LEG LEGS MOVEMENT_ONLY
-                  OUTPUT OUTPUT_ID STALE_BALANCE].freeze
+                  OUTPUT OUTPUT_ID STALE_BALANCE
+                  RETURN_BALANCE PROFILE DOCUMENT TYPE HEADER WRITE_CONTRACT UNKNOWN_CODE UNAPPROVED ACTION].freeze
     INTERNAL_CODE = "ENGINE_INVARIANT".freeze
 
     # D18: engine codes that are faults of the system (database, setup, internal checks), not business answers.
@@ -42,6 +47,20 @@ module Wms
     # request contained. The internal code stays in the log and in the ops business-rejection event. legacy keeps both.
     SOURCE_CONFLICT = %w[DUPLICATE_EVENT EVENT_CONFLICT].freeze
     SOURCE_CONFLICT_CODE = "SOURCE_CONFLICT".freeze
+
+    # P09-02 (proposal): only the uniqueness rules of the document tables are a business duplicate (409). Any other
+    # unique violation stays a database fault. SQLite names the columns (or, for the expression index, the index).
+    DOCUMENT_UNIQUE = [
+      /UNIQUE constraint failed: inbound_order\.warehouse_id, inbound_order\.owner_id, inbound_order\.doc_no/,
+      /UNIQUE constraint failed: arrival\.warehouse_id, arrival\.doc_no/,
+      /UNIQUE constraint failed: index 'uk_inspection_active'/,
+      /UNIQUE constraint failed: inspection\.arrival_line_id, inspection\.portion_no, inspection\.revision_no/
+    ].freeze
+    DOCUMENT_CONFLICT_CODE = "DOCUMENT_CONFLICT".freeze
+
+    def self.document_conflict?(error)
+      error.is_a?(ActiveRecord::RecordNotUnique) && DOCUMENT_UNIQUE.any? { |pattern| pattern.match?(error.message.to_s) }
+    end
 
     def self.call(error, mode: Rails.configuration.x.wms.auth_mode)
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
@@ -64,6 +83,8 @@ module Wms
         Result.new(status, code, error.respond_to?(:line_no) ? error.line_no : nil)
       when ActiveRecord::RecordNotFound
         Result.new(404, "NOT_FOUND", nil)
+      when ActiveRecord::RecordNotUnique
+        document_conflict?(error) ? Result.new(409, DOCUMENT_CONFLICT_CODE, nil) : Result.new(500, "DB_ERROR", nil)
       else # StatementInvalid, RecordInvalid: a database fault that is not BUSY
         Result.new(500, "DB_ERROR", nil)
       end

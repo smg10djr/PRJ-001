@@ -12,6 +12,12 @@ module Wms
 
     def self.receipt_confirm(input, principal: nil) = execute("RECEIPT_CONFIRM", input, principal: principal)
 
+    # P09-02: one fixed entry per document command. The command name is never taken from a request.
+    def self.inbound_register(input, principal: nil) = execute("INBOUND_REGISTER", input, principal: principal)
+    def self.arrival_register(input, principal: nil) = execute("ARRIVAL_REGISTER", input, principal: principal)
+    def self.inspection_register(input, principal: nil) = execute("INSPECTION_REGISTER", input, principal: principal)
+    def self.custody_return(input, principal: nil) = execute("CUSTODY_RETURN", input, principal: principal)
+
     # One engine call. `principal` is the authenticated actor (user mode); legacy mode ignores it. Evidence-backed
     # codes get the stored-evidence source (ADR-DEV-011) and, in user mode, the policy's approver re-check.
     def self.execute(code, input, principal: nil)
@@ -24,6 +30,7 @@ module Wms
           policy = authorize_for(principal, action_for(code, input))
           policy.trace_id = trace if policy.respond_to?(:trace_id=)
           begin
+            plan_required!(code, input, policy)
             BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
                                           **approval_for(policy), **evidence_for(code))
           rescue BusinessEngine::Error => e
@@ -43,11 +50,29 @@ module Wms
           nil
         elsif e.is_a?(ActiveRecord::RecordNotFound)
           Ops.business_rejection(trace: trace, action: code, code: "NOT_FOUND")
+        elsif ErrorMapper.document_conflict?(e)
+          Ops.business_rejection(trace: trace, action: code, code: "DOCUMENT_CONFLICT") # a known business uniqueness rule
         else
           Ops.system_fault(trace: trace, action: code, error: e, attempts: attempts)
         end
         raise
       end
+    end
+
+    # P09-02 (proposal in the API contract): an arrival line must name its inbound plan line. The engine itself
+    # accepts a null link (unplanned arrival); that approval procedure is out of scope, so the API refuses it before
+    # the engine runs. Only for a caller the policy already lets through, so a refused caller still gets the
+    # engine's DENIED. Malformed shapes are left to the engine's own validation.
+    def self.plan_required!(code, input, policy)
+      return unless code == "ARRIVAL_REGISTER" && input.is_a?(Hash)
+
+      data = input.stringify_keys
+      lines = data["lines"]
+      return unless lines.is_a?(Array) && lines.any? { |l| l.is_a?(Hash) && l.stringify_keys.key?("inbound_line_id") && l.stringify_keys["inbound_line_id"].nil? }
+      return unless data["warehouse_id"].is_a?(Integer) && data["owner_id"].is_a?(Integer)
+      return unless policy.call(code, { warehouse_id: data["warehouse_id"], owner_id: data["owner_id"] }) == true
+
+      raise BusinessEngine::Error, "PLAN_REQUIRED"
     end
 
     # The single recording boundary of one attempt, after the engine transaction ended. A permission or duty
