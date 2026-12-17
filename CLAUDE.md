@@ -23,6 +23,13 @@ py -3 tools/inbound.py check
 py -3 tools/test_inbound.py -v
 ```
 
+```powershell
+# A7 실행본 전체 검증 (app/prj001에서): 기존 시험 151건 + EX-007 + 원장·잔액 불변식. 실패 시 종료코드 1
+ruby bin/check.rb            # Windows: check.cmd, 약 20초
+ruby bin/check.rb --fast     # EX-007 + 불변식만, 약 3초
+ruby bin/check.rb --list     # 단계 목록, --only a7,invariants 로 일부만 실행
+```
+
 `check` 실패 시 변경을 멈추고 오류와 경로를 보고한다. 검사 우회, 기준 해시 변경, 생성본 삭제·직접 편집은 금지한다.
 
 ## 현재 상태
@@ -30,6 +37,20 @@ py -3 tools/test_inbound.py -v
 목표 스택: Rails 8 + Hotwire (프로토타입 SQLite → 이후 PostgreSQL). 기본 WMS Prototype V1.0 개발 우선, 자동화 물류 확장은 이후. 설계 기준은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3. 반입 V1.2 승인 범위는 그대로이며 반출 V1.4 및 공통 물류작업의 미결 정책은 별도 확인한다. 구 ADR-001의 미결 항목은 역사 및 세부 결정 대상으로 보존한다.
 
 Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01에서 해소했다. A7은 app/prj001에서 검토하고 docs/50-results/PRJ-001-REVIEW-003.md와 docs/40-tasks/PRJ-001-Prototype-Progress.md에서 SQLite 검증 결과와 남은 업무를 확인한다. A7 설계 검증과 실제 실행을 혼동하지 말 것. 기존 예제 ZIP은 실행 근거가 아니다. PostgreSQL / Rails 어댑터 / 동시성 / 대용량 실측은 미검증이다.
+
+## 개발 하네스 규칙 (2026-12-17)
+
+- 실행 소스는 `app/prj001`이다. `BusinessEngine/be`, `db001~003`, `app/prj001/db003`, `test/oracle_*.rb`는 과거 자료이므로 고치거나 새 구현의 입력으로 쓰지 않는다.
+- 완료 기준은 `app/prj001`의 `ruby bin/check.rb` 통과다. 통과 결과를 결과 문서에 적고, 실행하지 않은 항목은 미검증으로 적는다. SQLite 통과는 PostgreSQL 잠금·동시성 통과가 아니다.
+- `bin/a7.rb`, `bin/crosswalk.rb`는 커밋된 `results/`를 덮어쓴다. 결과 갱신이 작업 범위일 때만 실행한다.
+- 트리거를 추가하지 않는다 (ADR-DEV-004에서 28개 기각). 영구 테이블·컬럼·인덱스·제약 변경과 `app/prj001/db/*.sql` 수정은 ADR과 사용자 승인 후에만 한다.
+- 기존 실시간 검산(엔진 `verify`, `v_invariant_errors` 등)을 줄이거나 끄지 않는다. 테스트를 통과시키려고 기대값·검증 조건·허용 오차를 완화하지 않는다. EX-007 행 수가 바뀌면 원인과 승인 여부를 먼저 보고한다.
+- 수량 비교는 ADR-DEV-005를 따른다: 소수 3자리 `ROUND(a-b,3)` 비교, SQLite 입력은 정수 12자리까지. 엔진은 BigDecimal로 읽는다.
+- 반례·검토·성능 실험은 `app/labs/<작업>/`에 격리하고 `lab_` 테이블이나 메모리 DB만 쓴다. 업무 소스와 설계서는 검토 중 고치지 않는다.
+- 검토 보고서는 `docs/70-review/claude/`에 둔다. ChatGPT 교차 검토는 `docs/70-review/chatgpt/`에 있다.
+- 업무 정책은 승인된 ADR-DEV-003(POL-01~10), ADR-DEV-006, ADR-DEV-007 범위에서만 구현하고, 없는 정책은 질문으로 남긴다.
+
+`.claude/settings.json`의 훅이 이 규칙 일부를 자동 확인한다. DDL 폴더 수정, `CREATE TRIGGER`, 업무 코드의 스키마 변경 구문은 실행 전에 사용자 확인을 묻는다. `app/prj001`의 코드·설정·DDL을 고친 뒤에는 빠른 검사와 관련 시험이 돌고, 실패하면 결과가 Claude에게 돌아온다. 여러 파일을 한꺼번에 고칠 때는 `PRJ001_HOOK_TESTS=0`으로 끄고 마지막에 `bin/check.rb`를 실행한다. 훅은 Ruby만 쓰므로 Windows에서도 `ruby`가 PATH에 있으면 동작한다.
 
 ## 문서 구조
 
