@@ -1,0 +1,28 @@
+# PRJ-001 harness extension point.
+# app/prj001/bin/check.rb runs its built-in engine steps first, then every suite below.
+# .claude/hooks/post_edit_check.rb runs a suite's fast_command (or command) after an edit under one
+# of its watch prefixes. CI (.github/workflows/check.yml) runs bin/check.rb, so a suite added here is
+# also run in CI once that job installs the suite's dependencies.
+#
+# Rule (CLAUDE.md): when the P09 Rails app is created, add its tests here. Do not create a second
+# "done" command. Fields:
+#   id:            short name, usable with `bin/check.rb --only <id>`
+#   label:         one line shown in the summary
+#   dir:           working directory, relative to the repository root
+#   command:       argv array. A Gemfile in dir is used through BUNDLE_GEMFILE automatically
+#   fast_command:  optional argv for the edit hook (defaults to command)
+#   fast:          true to include the suite in `bin/check.rb --fast`
+#   watch:         path prefixes (repository-relative) that trigger the edit hook
+#   env:           optional extra environment variables
+#
+# Example for the future Rails app (directory name not decided yet):
+# suites:
+#   - id: rails
+#     label: P09 Rails API/UI tests (E1~E5)
+#     dir: app/wms
+#     command: ["ruby", "bin/rails", "test"]
+#     fast_command: ["ruby", "bin/rails", "test", "test/requests"]
+#     fast: false
+#     watch: ["app/wms/app/", "app/wms/config/", "app/wms/lib/", "app/wms/test/"]
+#     env: { RAILS_ENV: test }
+suites: []
