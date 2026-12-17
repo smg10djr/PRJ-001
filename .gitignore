@@ -8,3 +8,6 @@ docs/.obsidian/
 /docs/60-extension/private/
 /docs/60-extension/NEPA/
 /private-reference/
+
+# Claude Code personal settings
+.claude/settings.local.json
