@@ -303,7 +303,7 @@ module BusinessEngine
       guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
       CountEvidenceStore.consume!(id,purpose:"MISSING",event_id:@event.id,command_id:@cmd.id,event_type:@event.event_type,
         slice_id:stage.id,approver_id:actor,hold_id:nil,check_id:check.id,
-        loss_milli:(@qty*1000).to_i,counted_milli:ev[:counted_milli])
+        loss_milli:(@qty*1000).to_i,counted_milli:ev[:counted_milli],approved_grant_id:ev[:approved_grant_id])
       actor
     end
 

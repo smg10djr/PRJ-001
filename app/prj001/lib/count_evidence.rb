@@ -55,13 +55,13 @@ module BusinessEngine
 
       # `permission` is a server-supplied callable ->(action, actor_id, scope) { true/false }. Anything but
       # true (including errors, nil or a missing callable) leaves the evidence untouched.
-      def approve(id, approver_id:, permission:, now_ms: (Time.now.to_f * 1000).to_i)
+      def approve(id, approver_id:, permission:, grant_id: nil, now_ms: (Time.now.to_f * 1000).to_i)
         row = fetch(id)
         raise Error, "EVIDENCE_REQUIRED" unless row
         raise Error, "MANAGER_REQUIRED" unless approver_id.is_a?(Integer) && approver_id.positive? &&
           allowed?(permission, :approve, approver_id, row)
-        changed = update(<<~SQL, approver_id, now_ms, id, now_ms)
-          UPDATE count_evidence SET status='APPROVED', approved_by=?, approved_at=?, approved_loss_milli=book_milli-counted_milli
+        changed = update(<<~SQL, approver_id, grant_id, now_ms, id, now_ms)
+          UPDATE count_evidence SET status='APPROVED', approved_by=?, approved_grant_id=?, approved_at=?, approved_loss_milli=book_milli-counted_milli
           WHERE evidence_id=? AND status='PENDING' AND counted_at<=?
         SQL
         raise Error, "EVIDENCE_STATE" unless changed == 1
@@ -95,7 +95,7 @@ module BusinessEngine
          location_id: r[:location_id], slice_id: r[:slice_id], hold_id: r[:hold_id], outbound_line_id: r[:outbound_line_id],
          commitment_id: r[:commitment_id], check_id: r[:check_id], ledger_mark: r[:ledger_mark],
          book_milli: r[:book_milli], counted_milli: r[:counted_milli], approved_loss_milli: r[:approved_loss_milli],
-         qty: (r[:approved_loss_milli] ? (BigDecimal(r[:approved_loss_milli]) / 1000).to_s("F") : nil), approver_id: r[:approved_by]}
+         qty: (r[:approved_loss_milli] ? (BigDecimal(r[:approved_loss_milli]) / 1000).to_s("F") : nil), approver_id: r[:approved_by], approved_grant_id: r[:approved_grant_id]}
       end
 
       # A number already used by a legacy CHECK_ACTION or by a SHORTAGE_COUNT command (other than `except_command`).
@@ -112,11 +112,11 @@ module BusinessEngine
       # The single consumption step. All qualifiers are repeated in the WHERE clause so a concurrent change
       # of state, approver, target or ledger position yields 0 rows. Exactly one row must change.
       def consume!(id, purpose:, event_id:, command_id:, event_type:, slice_id:, approver_id:, hold_id:, check_id:,
-                   loss_milli:, counted_milli:, now_ms: (Time.now.to_f * 1000).to_i)
-        changed = update(<<~SQL, now_ms, event_id, id, purpose, slice_id, approver_id, loss_milli, counted_milli, slice_id, event_id, command_id, event_type, *[hold_id, check_id].compact)
+                   loss_milli:, counted_milli:, approved_grant_id: nil, now_ms: (Time.now.to_f * 1000).to_i)
+        changed = update(<<~SQL, now_ms, event_id, id, purpose, slice_id, approver_id, approved_grant_id, loss_milli, counted_milli, slice_id, event_id, command_id, event_type, *[hold_id, check_id].compact)
           UPDATE count_evidence SET status='CONSUMED', consumed_at=max(?, approved_at), consumed_event_id=?
           WHERE evidence_id=? AND status='APPROVED' AND consumed_event_id IS NULL
-            AND purpose_code=? AND slice_id=? AND approved_by=?
+            AND purpose_code=? AND slice_id=? AND approved_by=? AND approved_grant_id IS ?
             AND approved_loss_milli=? AND counted_milli=?
             AND ledger_mark=(SELECT max(event_id) FROM stock_ledger WHERE slice_id=?)
             AND EXISTS (SELECT 1 FROM work_event e WHERE e.event_id=? AND e.command_id=? AND e.event_type=?)
@@ -139,6 +139,8 @@ module BusinessEngine
       def allowed?(permission, action, actor, row)
         return false unless permission.respond_to?(:call)
         permission.call(action, actor, row.slice(:warehouse_id, :owner_id, :product_id).freeze) == true
+      rescue ActiveRecord::ActiveRecordError
+        raise
       rescue StandardError
         false
       end

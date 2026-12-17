@@ -171,7 +171,7 @@ module BusinessEngine
       guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
       CountEvidenceStore.consume!(id,purpose:"SHORTAGE_COUNT",event_id:@event.id,command_id:@cmd.id,
         event_type:@event.event_type,slice_id:@slice.id,approver_id:actor,hold_id:@hold.id,check_id:nil,
-        loss_milli:(@loss*1000).to_i,counted_milli:ev[:counted_milli])
+        loss_milli:(@loss*1000).to_i,counted_milli:ev[:counted_milli],approved_grant_id:ev[:approved_grant_id])
       actor
     end
 

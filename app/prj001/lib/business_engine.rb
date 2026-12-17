@@ -35,7 +35,7 @@ module BusinessEngine
 
     # The server verifies actor, evidence, scope and normalized facts.
     def approved_actor(facts={})
-      actor=@approval&.call(@code,@scope.dup.freeze,@i.deep_dup.merge(facts).freeze)
+      actor=@approval&.call(@code,@scope.dup.freeze,@i.deep_dup.merge(facts).merge("command_id"=>@cmd&.command_id).freeze)
       guard(actor.is_a?(Integer) && actor.positive?,"MANAGER_REQUIRED")
       actor
     end
@@ -65,6 +65,7 @@ module BusinessEngine
     end
 
     def self.call(code, input, authorize:, business_day: nil, partial_policy: nil, approval: nil, evidence: nil)
+      authorize = ExecutionPolicy.wrap(authorize)
       if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
         return ReceiptDocument.new.run(code,input,authorize,business_day)
       end
@@ -85,6 +86,7 @@ module BusinessEngine
     end
 
     def run(code, input, authorize, business_day=nil, partial_policy=nil)
+      @policy = ExecutionPolicy.wrap(authorize)
       @business_day = business_day
       @code = code
       plan = Plan.load(code)
@@ -124,7 +126,7 @@ module BusinessEngine
       guard(@db.adapter_name == "SQLite", "UNSUPPORTED_LAB_DATABASE")
       ActiveRecord::Base.uncached do
         @scope = scope
-        guard(authorize.call(code, @scope.dup.freeze) == true, "DENIED")
+        guard(@policy.call(code, @scope.dup.freeze) == true, "DENIED")
         if @kind=="RESERVE" && partial_policy
           @partial=partial_policy.call(@scope.dup.freeze,@i.fetch("outbound_line_id"))==true
         end
@@ -191,22 +193,46 @@ module BusinessEngine
       JSON.parse(row.result_data)
     end
 
-    def execute(plan)
+    def execution_scopes = [@scope]
+
+    # D9: after a request-key conflict the failed transaction has ended; replay in a NEW transaction with the full
+    # policy sequence. Without an existing row the conflict is not a replay and the caller re-raises.
+    def replay_after_conflict(model, resource, scopes)
       ActiveRecord::Base.transaction do
+        @policy.begin_attempt!(@code, resource, scopes)
+        existing = model.find_by(@key)
+        next nil unless existing
+        @policy.authorize_replay!(resource, existing, scopes)
+        result = replay(existing)
+        @policy.record_replay!(resource, existing)
+        result
+      end
+    end
+
+    def execute(plan)
+      scopes = execution_scopes
+      ActiveRecord::Base.transaction do
+        @policy.begin_attempt!(@code, :command, scopes)
         existing = CommandReceipt.find_by(@key)
-        next replay(existing) if existing
+        if existing
+          @policy.authorize_replay!(:command, existing, scopes)
+          result = replay(existing)
+          @policy.record_replay!(:command, existing)
+          next result
+        end
         @cmd = CommandReceipt.create!(**@key, command_id: uid, payload_hash: @hash)
         ensure_open_period!(@day)
         result = apply_plan(plan)
         result.merge!("scenario"=>@code, "version"=>plan["version"])
         guard(CommandReceipt.where(command_id: @cmd.command_id, result_data: nil)
           .update_all(result_data: JSON.generate(result)) == 1, "RESULT")
+        @policy.record_success!(:command, @cmd.reload, scopes)
         result
       end
     rescue ActiveRecord::RecordNotUnique
       # Only after the failed transaction has fully rolled back.
-      existing = CommandReceipt.find_by(@key)
-      return replay(existing) if existing
+      replayed = replay_after_conflict(CommandReceipt, :command, scopes)
+      return replayed if replayed
       collision if @event_hash && WorkEvent.exists?(source_key: @source)
       raise
     end
@@ -492,6 +518,7 @@ module BusinessEngine
     end
   end
 end
+require_relative "execution_policy"
 require_relative "count_evidence"
 require_relative "documents"
 require_relative "task_actions"
