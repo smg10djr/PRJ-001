@@ -8,7 +8,7 @@ generator: tools/engine_diagrams.py
 ---
 # 재고 엔진 내부 구조도
 
-현재 실행 소스(`app/prj001` 엔진, `app/wms` Rails 앱)를 읽고 그린 설명 그림이다. 설계 결정이나 승인 범위를 바꾸지 않는다. 설계 기준은 [통합 ERD V2.3](PRJ-001-Integrated-ERD-v2.3.md)과 [A7 V2.6](PRJ-001-Inventory-Engine-v2.6.md)이고, 테이블 전체 컬럼은 DDL에서 자동 생성한 [SQLite 스키마 ERD](PRJ-001-SQLite-Schema-ERD.md)를 본다.
+현재 실행 소스(`app/prj001` 엔진, `app/wms` Rails 앱)를 읽고 그린 설명 그림이다. 설계 결정이나 승인 범위를 바꾸지 않는다. 설계 기준은 [통합 ERD V2.4](PRJ-001-Integrated-ERD-v2.4.md)과 [A7 V2.6](PRJ-001-Inventory-Engine-v2.6.md)이고, 테이블 전체 컬럼은 DDL에서 자동 생성한 [SQLite 스키마 ERD](PRJ-001-SQLite-Schema-ERD.md)를 본다.
 
 ## 파일
 

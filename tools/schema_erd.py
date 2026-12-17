@@ -131,7 +131,7 @@ def render():
         "`03_seed`·`bridge` 등 단계 시험용 파일은 넣지 않는다.",
         "> 관계선은 SQLite가 인식한 외래키 그대로다. `||` 는 필수, `|o` 는 NULL 허용 외래키, 라벨은 FK 컬럼이다. "
         "`UK` 는 단일 컬럼 유일 제약만 표시한다(복합 UK·부분 인덱스는 DDL 참고).",
-        "> 설계 기준 ERD는 [통합 ERD V2.3](PRJ-001-Integrated-ERD-v2.3.md), 엔진 구조 설명은 "
+        "> 설계 기준 ERD는 [통합 ERD V2.4](PRJ-001-Integrated-ERD-v2.4.md), 엔진 구조 설명은 "
         "[재고 엔진 내부 구조도](PRJ-001-Engine-Structure.md) 를 본다.",
         "",
         f"테이블 {len(info)}개 (엔진 테이블 {len(ENGINE)}개 포함), 뷰 {len(views)}개.",

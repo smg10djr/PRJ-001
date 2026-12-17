@@ -2,6 +2,15 @@
 
 작업별로 새로 결정한 내용, 확인한 근거와 남은 일을 기록한다. 승인 범위는 각 ADR을 따른다.
 
+## 2026-12-17 · 실사 증빙 필수화 범위 확대 승인
+
+- [추가 승인 2건](../30-decisions/ADR-DEV-011-Count-Required.md)을 [Claude Code 작업서](../40-tasks/PRJ-001-P06-B-02-SC.md)에 반영했다. e7435b2에서 두 업무의 비영속 분기를 확인하고 기존 MISSING 제외 문구를 제거했다. 성공 시험은 저장 증빙을 사용한다. 문서 변경만 수행했고 구현과 회귀 시험은 대기 중이다.
+
+## 2026-12-17 · 실사 확정 정책 및 AUTH-01
+
+- [세 항목 승인](../30-decisions/ADR-DEV-011-Count-Required.md)으로 통합 모델에 실사 증빙을 추가했다. EX-007은 유지했다. [설계 검토 기록](PRJ-001-AUTH-01-review.md)에 저장되지 않은 응답 분기와 임의 번호 시험을 기록했다.
+- AUTH-01의 3개 표·직무 분리·인증 방식은 제안이다. Claude Code 다음 작업은 SC 필수화 구현과 회귀 시험이다. 이번 변경은 문서에 한정한다.
+
 ## 2026-12-17 · 재고 엔진 구조도와 스키마 ERD
 
 - 사용자 요청: Excalidraw는 내부 구조도에 쓰고, 전체 ERD는 DDL에서 자동 생성한다. [내부 구조도](../25-model/PRJ-001-Engine-Structure.md) 3장(명령 처리 흐름, 핵심 테이블 관계, Rails·엔진·검증 연결)을 `.excalidraw`·SVG·PNG로, [SQLite 스키마 ERD](../25-model/PRJ-001-SQLite-Schema-ERD.md)를 Mermaid로 추가했다.
