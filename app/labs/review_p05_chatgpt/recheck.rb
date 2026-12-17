@@ -1,4 +1,4 @@
-# Historical characterization of fbe369c. Update expectations when policy changes.
+# Regression checks for the ADR-DEV-007 policy. See 305c1fd for pre-fix behavior.
 require "minitest/autorun"
 require_relative "../../prj001/test/full_setup"
 
@@ -53,21 +53,16 @@ class IndependentP05 < Minitest::Test
     hold=change("PICK_SHORTAGE",task_line_id:task,short_qty:10)["hold_id"]
     second=@lab.issue("OUTBOUND_REGISTER",{request_key:"SO-X",warehouse_id:1,owner_id:1,
       ship_to_party_id:2,ext_order_no:"SO-X",split_no:1,lines:[{product_id:1,request_qty:10}]})["line_ids"].first
-    change("STOCK_RESERVE",outbound_line_id:second,reserve_qty:10)
-    change("STOCK_ALLOCATE",outbound_line_id:second,allocate_qty:10,slice_id:2)
     assert_equal 0,free
-    blocked("AVAILABLE"){change("STOCK_RESERVE",reserve_qty:10)}
-    invoke("RELEASE_HOLD",hold_id:hold)
-    assert_equal 10,free
-    change("STOCK_RESERVE",reserve_qty:10)
-    change("STOCK_ALLOCATE",allocate_qty:10,slice_id:2)
-    assert_equal [20,20,0],[StockSlice.find(2).on_hand_qty,StockSlice.find(2).allocated_qty,free]
+    blocked("AVAILABLE"){change("STOCK_RESERVE",outbound_line_id:second,reserve_qty:10)}
+    blocked("COUNT_REQUIRED"){invoke("RELEASE_HOLD",hold_id:hold)}
+    assert_equal [20,0,0],[StockSlice.find(2).on_hand_qty,StockSlice.find(2).allocated_qty,free]
     clean
   end
   def test_r02_failed_only_without_any_shipment
     @lab.run(13)
     check(0,50)
-    blocked("CHECK_REVERSAL_UNSUPPORTED"){put_back(50)}
+    blocked("FAIL_QUARANTINE"){put_back(50)}
     blocked("RETURN_REQUIRED"){change("OUTBOUND_CANCEL",cancel_qty:80)}
     blocked("PASS_SHORTAGE"){ship(1)}
     blocked("CHECK_LIMIT"){check(1)}
@@ -78,9 +73,10 @@ class IndependentP05 < Minitest::Test
     @lab.run(13)
     check(50)
     ship(30)
-    blocked("CHECK_REVERSAL_UNSUPPORTED"){put_back(20)}
-    blocked("RETURN_REQUIRED"){change("OUTBOUND_CANCEL",cancel_qty:50)}
-    assert_equal [30,20],[OutboundLine.find(line).issued_qty,StockCommitment.find(picked).open_qty]
+    put_back(20)
+    change("OUTBOUND_CANCEL",cancel_qty:50)
+    assert_equal [30,50,60],[OutboundLine.find(line).issued_qty,OutboundLine.find(line).cancelled_qty,StockSlice.sum(:on_hand_qty)]
+    assert_equal [30,0],VCheckRemaining.first.values_at(:used_qty,:remaining_qty)
     clean
   end
   def test_r03_split_checks_same_quantities
@@ -102,6 +98,7 @@ class IndependentP05 < Minitest::Test
     assert_equal "10.0",result["short_qty"]
     invoke("RELEASE_HOLD",hold_id:h["hold_id"])
     change("STOCK_RESERVE",reserve_qty:10)
+    assert_equal 0,VShortageStatus.find(result["case_id"]).unresolved_qty
     assert_equal 80,StockCommitment.where(outbound_line_id:line).sum(:open_qty)
     assert_equal "10.0",JSON.parse(CommandReceipt.find_by!(request_key:"PART").result_data)["short_qty"]
     clean
@@ -120,19 +117,32 @@ class IndependentP05 < Minitest::Test
     counts=[0,0]
     [0,12].each_with_index do |n,i|
       boot_lab
-      @lab.run(12)
+      @lab.run(5)
+      Location.create!(warehouse_id:1,location_id:400,location_type:"STORAGE",allocatable:"Y")
+      basis=@lab.results[4]["receipt_line_id"]
+      [80,10].each_with_index do |qty,k|
+        t=@lab.task("PUTAWAY",basis,[qty],"TP#{k}",1,[2,400][k])
+        @lab.step(7+k,task_line_id:t["line_ids"].first,move_qty:qty)
+      end
+      (9..12).each{|step| @lab.results[step]=@lab.execute_step(step)}
       @lab.step(13,task_line_id:task,pick_qty:70)
+      # Empty alternatives increase candidate count without changing supply.
       n.times do |j|
         Location.create!(warehouse_id:1,location_id:100+j,location_type:"STORAGE",allocatable:"Y")
         StockSlice.create!(slice_id:100+j,warehouse_id:1,owner_id:1,product_id:1,lot_id:1,
           location_id:100+j,stock_status:"AVAILABLE")
       end
-      capture=->(*a){counts[i]+=1 if a.last[:sql].match?(/SELECT SUM.*FROM "stock_hold"/)}
+      active=false
+      capture=->(*a) do
+        active=true if a.last[:sql].include?("LEFT JOIN v_hold_sum h ON h.slice_id=stock_slice.slice_id")
+        counts[i]+=1 if a.last[:sql].match?(/SELECT SUM.*FROM "stock_hold"/)
+      end
       ActiveSupport::Notifications.subscribed(capture,"sql.active_record") do
         change("PICK_SHORTAGE",task_line_id:task,short_qty:10)
       end
+      assert active
     end
     puts "hold sum queries (0/12 candidates) #{counts.inspect}"
-    assert_equal 12,counts.last-counts.first
+    assert_equal 0,counts.last-counts.first
   end
 end
