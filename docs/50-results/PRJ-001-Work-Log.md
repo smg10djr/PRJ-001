@@ -266,3 +266,4 @@
 - 검증: Rails 172건 1716단언, `bin/check.rb` 10단계 통과(SQLite만).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·로드맵·미결사항·log.md 갱신.
 - CI: 커밋 616fcb9에서 PR 17의 `bin/check.rb (SQLite)` 통과(SQLite만). 결과서 12.4, Wiki 개발현황·log.md에 반영.
+- 검토 보고서: [P09-02 후속 수정 검토](../70-review/claude/PRJ-001-P09-02-Followup-Review-001.md) 작성. M1 해소(실행 확인), 신규 Critical·High 없음, 낮은 잔여 위험 2건(예상). 수정한 쪽이 쓴 보고서라 독립 재검토 필요.
