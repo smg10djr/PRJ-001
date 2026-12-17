@@ -1,0 +1,93 @@
+require "securerandom"
+require "fileutils"
+
+# One fresh SQLite file per test, built from the engine DDL (app/prj001/db). E2: the engine refuses
+# to run inside an outer transaction (OUTER_TRANSACTION), so Rails transactional tests are off
+# and each test starts from its own database instead.
+module WmsTestDatabase
+  extend ActiveSupport::Concern
+
+  TOKEN = "test-token".freeze
+  BUSINESS_DAY = "2026-12-15".freeze # the day 03_masters.sql opens
+  ENGINE_ALLOW = ->(_code, scope) { scope[:warehouse_id] == 1 && scope[:owner_id] == 1 }
+  INVARIANT_VIEWS = %w[v_invariant_errors v_restriction_errors v_inbound_errors v_ship_errors].freeze
+
+  included do
+    self.use_transactional_tests = false
+    setup :build_wms_database
+    teardown :drop_wms_database
+  end
+
+  attr_reader :wms_db_path
+
+  def build_wms_database(timeout: nil)
+    @wms_db_path = Rails.root.join("tmp", "test_dbs", "#{Process.pid}-#{SecureRandom.hex(4)}.sqlite3")
+    FileUtils.mkdir_p(@wms_db_path.dirname)
+    base = ActiveRecord::Base.configurations.configs_for(env_name: "test", name: "primary").configuration_hash
+    ActiveRecord::Base.establish_connection(base.merge(database: @wms_db_path.to_s, **({ timeout: timeout }.compact)))
+    Wms::EngineSchema.load!
+    @saved_wms_config = Rails.configuration.x.wms.to_h
+    configure_wms(api_token: TOKEN, allowed_scopes: "1:1", business_day_provider: -> { BUSINESS_DAY })
+  end
+
+  def drop_wms_database
+    saved = @saved_wms_config || {}
+    saved.each { |key, value| Rails.configuration.x.wms.public_send("#{key}=", value) }
+    ActiveRecord::Base.connection_pool.disconnect!
+    FileUtils.rm_f(Dir["#{@wms_db_path}*"]) if @wms_db_path
+    # Point the pool away from the deleted file, or a later connect would recreate it empty.
+    ActiveRecord::Base.establish_connection(:test)
+  end
+
+  def configure_wms(**settings)
+    settings.each { |key, value| Rails.configuration.x.wms.public_send("#{key}=", value) }
+  end
+
+  # Reopen the same file with another busy timeout (used to make BUSY fast and deterministic).
+  def reconnect_with_timeout(milliseconds)
+    ActiveRecord::Base.connection_pool.disconnect! # a still open file cannot be deleted on Windows
+    base =ActiveRecord::Base.configurations.configs_for(env_name: "test", name: "primary").configuration_hash
+    ActiveRecord::Base.establish_connection(base.merge(database: @wms_db_path.to_s, timeout: milliseconds))
+    Wms::EngineSchema.reset_models!
+  end
+
+  # --- engine data helpers: only engine Actions, never direct inserts -------------------------
+
+  def engine_issue(code, key, items, **extra)
+    input = { warehouse_id: 1, owner_id: 1, request_key: key, lines: items }.merge(extra)
+    BusinessEngine::Executor.call(code, input, authorize: ENGINE_ALLOW).fetch("line_ids")
+  end
+
+  # Registers plan -> arrival -> inspection and returns the ids a receipt confirmation needs.
+  def prepare_receipt_basis(tag, arrived_qty:, pass_qty: arrived_qty)
+    plan = engine_issue("INBOUND_REGISTER", "P#{tag}", [{ product_id: 1, plan_base_qty: arrived_qty }], doc_no: "P#{tag}")
+    arrival = engine_issue("ARRIVAL_REGISTER", "A#{tag}",
+                           [{ inbound_line_id: plan.first, actual_product_id: 1, lot_id: nil, arrived_base_qty: arrived_qty }],
+                           doc_no: "A#{tag}", dock_location_id: 1)
+    inspection = engine_issue("INSPECTION_REGISTER", "I#{tag}",
+                              [{ arrival_line_id: arrival.first, portion_no: 1, pass_qty: pass_qty,
+                                 fail_qty: arrived_qty - pass_qty }])
+    { arrival_line_id: arrival.first, inspection_id: inspection.first }
+  end
+
+  def receipt_body(key, lines, source_id: key, effective_date: BUSINESS_DAY)
+    { request_key: key, source_id: source_id, effective_date: effective_date, lines: lines }
+  end
+
+  def table_snapshot
+    db = ActiveRecord::Base.connection
+    db.tables.sort.to_h { |t| [t, db.select_rows("SELECT * FROM #{db.quote_table_name(t)} ORDER BY rowid")] }
+  end
+
+  # [command_receipt, receipt, receipt_line, work_event, stock_ledger] row counts.
+  def business_counts
+    [BusinessEngine::CommandReceipt, BusinessEngine::Receipt, BusinessEngine::ReceiptLine,
+     BusinessEngine::WorkEvent, BusinessEngine::StockLedger].map(&:count)
+  end
+
+  def assert_invariants_clean
+    INVARIANT_VIEWS.each do |view|
+      assert_equal 0, ActiveRecord::Base.connection.select_value("SELECT count(*) FROM #{view}"), "#{view} must be empty"
+    end
+  end
+end

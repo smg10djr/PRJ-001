@@ -1,0 +1,18 @@
+source "https://rubygems.org"
+
+# P09 Rails app. The inventory engine (app/prj001/lib) pins activerecord 8.0.2, and the engine
+# runs inside this process, so Rails stays on 8.0.x. Raising it means changing the engine Gemfile
+# first (separate approval, see docs/40-tasks/PRJ-001-P09-01.md).
+gem "rails", "8.0.2"
+# Same range as app/prj001/Gemfile so both run against the same sqlite3 driver.
+gem "sqlite3", "~> 2.7"
+gem "puma", ">= 5.0"
+
+# Windows does not include zoneinfo files, so bundle the tzinfo-data gem
+gem "tzinfo-data", platforms: %i[ windows jruby ]
+
+group :development, :test do
+  gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
+  # Same as app/prj001/Gemfile (Rails 8.0 test runner needs minitest 5).
+  gem "minitest", "~> 5.25"
+end

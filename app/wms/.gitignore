@@ -1,0 +1,15 @@
+# Secrets and local state (never commit: DP-15)
+/config/master.key
+/config/credentials/*.key
+.env
+.env.*
+!.env.example
+
+# Generated at run time
+/log/*
+/tmp/*
+/storage/*
+*.sqlite3
+*.sqlite3-*
+/.bundle
+/vendor/bundle
