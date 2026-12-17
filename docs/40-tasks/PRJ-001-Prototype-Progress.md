@@ -109,6 +109,10 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 [ADR-DEV-009](../30-decisions/ADR-DEV-009-Count-And-Missing.md) 정책 승인 완료. [P06-A 실사 중 적치 차단](PRJ-001-P06-A.md)과 [P06-B 감모 증빙 검증](PRJ-001-P06-B.md)은 Claude Code 구현 및 시험 대기다. 기존 P06 통과 결과와 별도로 관리한다.
 
+## P09-02 · 반입 API 설계 및 인계
+
+[Claude Code 작업서](PRJ-001-P09-02.md) · [API 계약](../20-spec/PRJ-001-P09-02-API.md) · [인수 시험](PRJ-001-P09-02-tests.md) · [엔진 검증](../50-results/PRJ-001-P09-02-design.md). 기존 반입확정과 신규 4개 경로를 연결하는 설계다. Rails 구현·시험 대기.
+
 ## 후속 작업 제안 — P09 최소 API·조회 화면
 
 SQLite에서 정상·예외 시나리오를 API로 연결하고 업무 오류와 감사 이력을 확인한다. P07~08의 PostgreSQL 검증은 전환 단계에 진행한다. 엔진 연결 규칙 E1~E5와 시작 전 결정은 [P09 작업 문서](PRJ-001-P09.md)를 따른다.
