@@ -73,7 +73,7 @@ module Wms
     # 형식이 잘못된 입력은 엔진 자체의 검증에 맡긴다.
     # 같은 (WMS, request_key) 의 요청 행이 이미 있으면 이 선검사를 건너뛰고 엔진의 재현 정책
     # (소유자 확인 NOT_OWNER, 내용 불일치 REQUEST_CONFLICT)에 맡긴다. 그렇지 않으면 타인이 같은 키로
-    # 예정 연결을 null 로 바꿔 보낼 때 DENIED 대신 PLAN_REQUIRED 가 나가 최초 요청의 존재와 내용이 드러난다.
+    # 예정 연결을 null 로 바꿔 보낼 때 거절 감사가 빠지고 재현 정책보다 앞서 응답한다.
     def self.plan_required!(code, input, policy)
       return unless code == "ARRIVAL_REGISTER" && input.is_a?(Hash)
 
