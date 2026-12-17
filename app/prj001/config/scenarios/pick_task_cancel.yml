@@ -1,0 +1,21 @@
+code: PICK_TASK_CANCEL
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- outbound_line_id
+- task_line_id
+- cancel_qty
+steps:
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: apply
+  action: APPLY_PICK_TASK_CANCEL
+  bind:
+    event_id: event.event_id
+    qty: input.cancel_qty
+result:
+  event_id: event.event_id

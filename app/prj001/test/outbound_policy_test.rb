@@ -150,9 +150,9 @@ class OutboundPolicyTest < Minitest::Test
   end
   def test_used_check_not_voided
     @lab.run(15)
-    reject("CHECK_REVERSAL_UNSUPPORTED") do
-      command("PICK_RETURN","BACK",commitment_id:@lab.results[13]["commitment_id"],slice_id:2,return_qty:20)
-    end
+    command("PICK_RETURN","BACK",commitment_id:@lab.results[13]["commitment_id"],slice_id:2,return_qty:20)
+    assert_equal [30,0,"ACTIVE"],VCheckRemaining.first.values_at(:used_qty,:remaining_qty,:status)
+    clean
   end
   def test_release_allocation_and_reservation
     @lab.run(11)
@@ -344,6 +344,49 @@ class OutboundPolicyTest < Minitest::Test
     assert_equal [30,20,80,0,0],[free,StockSlice.find_by!(stock_status:"DAMAGED").on_hand_qty,
       StockSlice.sum(:on_hand_qty),StockCommitment.find(@picked).open_qty,VCheckRemaining.find(@check).fail_qty]
     reject("FAIL_LIMIT"){dispose("PASS",1)}
+    clean
+  end
+
+
+  def partial_return(split)
+    @lab.run(13)
+    picked=@lab.results[13]["commitment_id"]
+    @lab.issue("OUTBOUND_CHECK",{warehouse_id:1,owner_id:1,request_key:"checks",
+      lines:split.map{|q| {commitment_id:picked,pass_qty:q,fail_qty:0}}})
+    @lab.execute_step(15)
+    params={commitment_id:picked,slice_id:2,return_qty:5}
+    r=command("PICK_RETURN","back",**params)
+    assert_equal r,command("PICK_RETURN","back",**params)
+    assert_equal [15,30,15,45],[VCheckRemaining.sum(:remaining_qty),ShipCheckUse.sum(:use_qty),
+      StockSlice.find(3).on_hand_qty,StockSlice.find(2).on_hand_qty]
+    reject("RETURN_LIMIT"){command("PICK_RETURN","over",**params.merge(return_qty:16))}
+    command("SHIP_CONFIRM","rest",commitment_id:picked,ship_qty:15)
+    clean
+  end
+  def test_ex8_04a_one = partial_return([50])
+  def test_ex8_04a_two = partial_return([30,20])
+
+  def test_ex8_04c
+    @lab.run(13)
+    r=command("PICK_TASK_CANCEL","tc",task_line_id:task_id,cancel_qty:10)
+    assert_equal r,command("PICK_TASK_CANCEL","tc",task_line_id:task_id,cancel_qty:10)
+    assert_equal [10,0,80,90],[WarehouseTaskLine.find(task_id).cancelled_qty,OutboundLine.first.cancelled_qty,
+      StockCommitment.sum(:open_qty),StockSlice.sum(:on_hand_qty)]
+    reject("CANCEL_LIMIT"){command("PICK_TASK_CANCEL","too",task_line_id:task_id,cancel_qty:21)}
+    command("STOCK_DEALLOCATE","da",commitment_id:claim_id,release_qty:10)
+    command("STOCK_UNRESERVE","ur",release_qty:10)
+    command("OUTBOUND_CANCEL","reduce",cancel_qty:10)
+    assert_equal [10,10,70],[WarehouseTaskLine.find(task_id).cancelled_qty,
+      OutboundLine.first.cancelled_qty,StockCommitment.sum(:open_qty)]
+    @lab.step(17,task_line_id:task_id,pick_qty:20)
+    clean
+  end
+
+  def test_failed_return
+    failed_check(5)
+    reject("FAIL_QUARANTINE"){command("PICK_RETURN","back",commitment_id:@picked,slice_id:2,return_qty:1)}
+    dispose("PASS",5)
+    command("PICK_RETURN","back",commitment_id:@picked,slice_id:2,return_qty:5)
     clean
   end
 
