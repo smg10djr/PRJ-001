@@ -12,6 +12,12 @@ updated: 2026-12-17
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
+## AUTH-03 · 인증과 공통 업무 엔진 연결 설계
+
+[설계 초안](../20-spec/PRJ-001-AUTH-03.md) · [인수 시험](PRJ-001-AUTH-03-tests.md) · [격리 16개 검사](../50-results/PRJ-001-AUTH-03-result.md)
+
+전표 요청과 재고 명령의 감사 참조 분리, 트랜잭션 내부 재검사 및 중복 경합 복구를 제안했다. 신규 FK와 실제 서비스 구현은 미적용이다. SC/ME의 저장 증빙 필수화와 실제 사용자 인증을 구분한다.
+
 ## AUTH-02 · 권한 상세 설계 및 격리 검증
 
 [D1~D5 승인](../30-decisions/ADR-DEV-013-AUTH-Policy.md) · [통합 ERD V2.5](../25-model/PRJ-001-Integrated-ERD-v2.5.md) · [상세 설계](../25-model/PRJ-001-AUTH-02.md) · [실험 결과](../50-results/PRJ-001-AUTH-02-result.md)

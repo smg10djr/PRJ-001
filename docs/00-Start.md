@@ -10,6 +10,8 @@ version: "1.0"
 
 ## 현재 개발 기준 (2026-12-17)
 
+[[PRJ-001-AUTH-03|인증과 엔진 권한 검증]] · [[PRJ-001-AUTH-03-tests|서비스 인수 기준]] · [[PRJ-001-AUTH-03-result|전표 연결·권한 회수 실험]]
+
 [[PRJ-001-Integrated-ERD-v2.5|권한 포함 32개]] · [[ADR-DEV-013-AUTH-Policy|D1~D5 승인]] · [[PRJ-001-AUTH-02|권한 물리 설계]] · [[PRJ-001-AUTH-02-result|격리 검증]]
 
 [[PRJ-001-Integrated-ERD-v2.4|증빙 포함 29개]] · [[ADR-DEV-011-Count-Required|승인 범위]] · [[PRJ-001-P06-B-02-SC|후속 구현]] · [[ADR-DEV-012-AUTH-01|권한 검토안]] · [[PRJ-001-AUTH-01-Model|권한 엔터티 도출과 검증]]
