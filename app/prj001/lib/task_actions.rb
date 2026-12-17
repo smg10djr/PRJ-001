@@ -31,6 +31,11 @@ module BusinessEngine
       else
         receipt = ReceiptLine.find(item["receipt_line_id"])
         guard(receipt.slice_id==source.id,"BASIS")
+        # P06-A (ADR-DEV-009 R02): the real destination slice must not be under pick-shortage count control.
+        # Lookup only; registering an instruction never creates a slice.
+        target = StockSlice.find_by(warehouse_id:source.warehouse_id,owner_id:source.owner_id,product_id:source.product_id,
+          location_id:dest.location_id,lot_id:source.lot_id,stock_status:"AVAILABLE")
+        require_clear(target.id) if target
         tasks = WarehouseTaskLine.where(receipt_line_id:receipt.id)
         guard(tasks.sum(:request_qty)-tasks.sum(:cancelled_qty)+q<=receipt.confirmed_qty,"RECEIPT_LIMIT")
       end

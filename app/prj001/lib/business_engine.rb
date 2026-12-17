@@ -285,6 +285,8 @@ module BusinessEngine
       basis = ReceiptLine.find(@line.receipt_line_id)
       guard(basis.slice_id == @from.slice_id && @line.request_qty <= basis.confirmed_qty, "BASIS")
       guard(@from.stock_status == "AVAILABLE" && Location.find(@from.location_id).location_type == "RECEIVING", "SOURCE")
+      # P06-A (ADR-DEV-009 R02): destination fixed and locked; no putaway into a slice under count control.
+      require_clear(@to.id)
       @done = @line.completed_qty + @qty
       @limit = @line.request_qty - @line.cancelled_qty
       Rules.check!("TASK_LIMIT", done:@done, limit:@limit)

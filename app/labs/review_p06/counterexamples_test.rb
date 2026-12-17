@@ -103,15 +103,17 @@ class P06ReviewTest < Minitest::Test
     assert_equal 1,@db.select_value("select count(*) from v_count_block").to_i
   end
 
-  # CX-12: putaway into a slice under count is accepted, so the book moves while the
-  # count evidence is being taken. Count, allocate, pick and hold are all blocked there.
-  def test_cx12_putaway_into_counted_slice_accepted
+  # CX-12 (resolved by P06-A, ADR-DEV-009 R02 B plan): putaway into a slice under count was accepted at
+  # 145f45f, letting the old observation 20 hide a wrong loss of 10 against physical 30. Now the executor
+  # rejects it, so the book cannot move while the count evidence is being taken.
+  def test_cx12_putaway_into_counted_slice_rejected
     r=short_seventy
-    put_ten_into(2)
-    assert_equal [30,10],[StockSlice.find(2).on_hand_qty,StockHold.find(r["hold_id"]).hold_qty]
-    assert_equal 0,free                                # new stock is invisible until count
-    count(r["hold_id"],30,key:"C30")                   # book 30 now, an old 20 count would fail
-    assert_equal 30,free
+    # the receipt commits; only the putaway to the counted slice is refused
+    assert_equal "COUNT_REQUIRED",assert_raises(Error){put_ten_into(2)}.message
+    assert_equal [20,10,0],[StockSlice.find(2).on_hand_qty,StockHold.find(r["hold_id"]).hold_qty,free]
+    count(r["hold_id"],20,key:"C20")
+    put_ten_into(2)                                    # after the count closes, the same putaway works
+    assert_equal 30,StockSlice.find(2).on_hand_qty
     clean
   end
 
