@@ -15,6 +15,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-006-SQLite-Cancellation]]|신규 SQLite 실습 DB의 취소 수량 CHECK 두 비교식을 소수 3자리 기준으로 변경|
 |2026-12-17|[[ADR-DEV-007-Outbound-Exceptions]]|반출 예외 5건 C·B·C·C·C 승인. 물리 DB 변경은 별도 결정|
 |2026-12-17|[[ADR-DEV-008-Count-Out-Of-Range]]|허용 범위 밖 실사 결과는 현행대로 거절 (P06-R01)|
+|2026-12-17|[[ADR-DEV-009-Count-And-Missing]]|P06-R02 B안 실사 구획 적치 차단, R04 C안 감모 증빙 검증 승인|
 
 ## 반입 운영 정책 · 미결
 
@@ -28,7 +29,7 @@ version: "1.0"
 
 ## 구현 및 기타 설계 · 검토 중
 
-현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]], [[ADR-DEV-007-Outbound-Exceptions]]를 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
+현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]], [[ADR-DEV-007-Outbound-Exceptions]], [[ADR-DEV-008-Count-Out-Of-Range]], [[ADR-DEV-009-Count-And-Missing]]을 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
 
 |쟁점|판단 기준|연결|
 |---|---|---|
