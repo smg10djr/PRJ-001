@@ -107,7 +107,11 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P06-A·B · 실사 중 적치 차단과 감모 증빙 검증 구현
 
-[ADR-DEV-009](../30-decisions/ADR-DEV-009-Count-And-Missing.md) 승인 정책을 SQLite에서 구현했다. [P06-A 결과](../50-results/PRJ-001-P06-A-result.md): 실사 통제 중 조각으로의 적치 차단(EX8-11A~D). [P06-B 결과](../50-results/PRJ-001-P06-B-result.md): MISSING 처분의 실사 증빙 검증과 1회 소비(EX8-12A~E). 기존 엔진 151건과 Rails 46건 회귀 통과. 증빙 영구 저장·외부 연계는 별도 변경안과 승인이 필요하며 적용하지 않았다.
+[ADR-DEV-009](../30-decisions/ADR-DEV-009-Count-And-Missing.md) 승인 정책을 SQLite에서 구현했다. [P06-A 결과](../50-results/PRJ-001-P06-A-result.md): 실사 통제 중 조각으로의 적치 차단(EX8-11A~D). [P06-B 결과](../50-results/PRJ-001-P06-B-result.md): MISSING 처분의 실사 증빙 검증과 1회 소비(EX8-12A~E). 기존 엔진 151건과 Rails 46건 회귀 통과. P06-B 당시 증빙 영구 저장과 외부 연계는 미적용 상태였다.
+
+## P06-B-01 · 실사 증빙 설계 완료
+
+[정책 5건 승인](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [격리 검증 완료](../50-results/PRJ-001-P06-B-01-result.md). 다음은 [P06-B-02](PRJ-001-P06-B-02.md) 물리 변경안 검토와 SQLite 구현이다. P09-02 전체 API 개발에 앞서 검증한다.
 
 ## P09-02 · 반입 API 설계 및 인계
 

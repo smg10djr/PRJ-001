@@ -16,6 +16,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-007-Outbound-Exceptions]]|반출 예외 5건 C·B·C·C·C 승인. 물리 DB 변경은 별도 결정|
 |2026-12-17|[[ADR-DEV-008-Count-Out-Of-Range]]|허용 범위 밖 실사 결과는 현행대로 거절 (P06-R01)|
 |2026-12-17|[[ADR-DEV-009-Count-And-Missing]]|P06-R02 B안 실사 구획 적치 차단, R04 C안 감모 증빙 검증 승인|
+|2026-12-17|[[ADR-DEV-010-Count-Evidence]]|실사 증빙 내부 저장·SQLite 적용·WMS 권한·공통 번호·분할 금지 승인. 물리안 검토 중|
 
 ## 반입 운영 정책 · 미결
 
