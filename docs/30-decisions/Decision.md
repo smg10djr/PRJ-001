@@ -19,6 +19,8 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-010-Count-Evidence]]|실사 증빙 내부 저장·SQLite 적용·WMS 권한·공통 번호·분할 금지 승인. SQLite 저장·소비 부분 구현|
 |2026-12-17|[[ADR-DEV-011-Count-Required]]|통합 ERD 29개, AUTH-01 설계 착수, SHORTAGE_COUNT·MISSING 저장 증빙 필수화 및 정상 시험 적용 승인|
 |2026-12-17|[[ADR-DEV-014-AUTH-04]]|권한 구현 D6~D15 전부 승인: 권한 3표 SQLite 구현, AUTH_AUDIT.DOC_REQUEST_ID, COUNT_EVIDENCE.APPROVED_GRANT_ID, ExecutionPolicy, 트리거 미채택, 중지 시 전체 회수, 예약 회수 제외, 전환 후 미확인 재전송 차단, 외부 인증 구조, 최초 관리자 단회 등록|
+|2026-12-17|[[ADR-DEV-015-AUTH-04]]|AUTH-04 후속 D16~D21 승인: 실제 DDL 검사, ACCOUNT_ADMIN·USER_ADMIN 분리, 권한 거절만 DENIED, 증빙 거절 감사, user 모드 SOURCE_CONFLICT, 클라이언트 request_key|
+|2026-12-17|[[ADR-DEV-016-Evidence-Source-Scope]]|증빙 원천 (issuer, source_ref) 전역 유일 현행 유지(A안). 범위 간 "사용 중" 신호 수용, B~D 기각|
 
 ## 반입 운영 정책 · 미결
 
