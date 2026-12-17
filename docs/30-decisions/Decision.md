@@ -13,6 +13,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-004-SQLite-Indexes]]|부분 인덱스 3개 승인 및 적용, 후보 트리거 28개 기각|
 |2026-12-17|[[ADR-DEV-005-Quantity-Rounding]]|SQLite 소수 수량 반올림 비교 채택, 입력 정수 12자리 상한|
 |2026-12-17|[[ADR-DEV-006-SQLite-Cancellation]]|신규 SQLite 실습 DB의 취소 수량 CHECK 두 비교식을 소수 3자리 기준으로 변경|
+|2026-12-17|[[ADR-DEV-007-Outbound-Exceptions]]|반출 예외 5건 C·B·C·C·C 승인. 물리 DB 변경은 별도 결정|
 
 ## 반입 운영 정책 · 미결
 
@@ -26,7 +27,7 @@ version: "1.0"
 
 ## 구현 및 기타 설계 · 검토 중
 
-현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]]를 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
+현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]], [[ADR-DEV-007-Outbound-Exceptions]]를 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
 
 |쟁점|판단 기준|연결|
 |---|---|---|
