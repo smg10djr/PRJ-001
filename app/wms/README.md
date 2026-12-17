@@ -42,3 +42,7 @@ cd ..\prj001 ; ruby bin/check.rb                     # the project's one "done" 
 - Never wrap an engine call in `transaction` (E2). Never take `authorize`, `business_day`, `approval` or `partial_policy` from a request (E1).
 - Keep Rails on 8.0.2 while the engine pins `activerecord 8.0.2`.
 - Secrets (`WMS_API_TOKEN`, `config/master.key`) stay out of Git.
+- AUTH-04: `WMS_AUTH_MODE=legacy` (default, shared token) or `user` (verifier + `wms_user` + grants). Any other value stops the boot. In user mode no Proc reaches the engine and the shared token is never accepted (E6).
+- First administrator: `RAILS_ENV=... bin/wms_bootstrap --issuer ISS --subject SUB --scope 1:1` (once; prints only ids). Recovery after losing the only administrator: separate procedure needed, not decided.
+- The production identity verifier is not decided; only `Wms::Auth::TestVerifier` (test environment) exists. Until one is configured, user mode answers 503 `AUTH_NOT_CONFIGURED`.
+- Existing SQLite files: `ruby ../prj001/bin/auth_upgrade.rb --check|--apply DBFILE` (backup first, see the AUTH-04 task).

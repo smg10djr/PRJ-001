@@ -80,6 +80,9 @@ module AuthUpgrade
     begin
       raise Failed, "backup integrity" unless copy.execute("PRAGMA integrity_check").flatten == ["ok"]
       raise Failed, "backup table list" unless tables(copy).sort == tables(db).sort
+      tables(db).each do |t|
+        raise Failed, "backup row count: #{t}" unless copy.get_first_value("SELECT count(*) FROM #{t}") == db.get_first_value("SELECT count(*) FROM #{t}")
+      end
     ensure
       copy.close
     end

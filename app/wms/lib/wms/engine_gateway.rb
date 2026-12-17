@@ -32,6 +32,10 @@ module Wms
     def self.action_for(code, input)
       return code unless code == "CHECK_DISPOSE"
 
+      # A string key and a symbol key with the same name could differ between this check and the engine's
+      # stringify_keys (last wins). Refuse such input instead of guessing.
+      raise BusinessEngine::Error, "FIELDS" if input.is_a?(Hash) && input.key?("disposition") && input.key?(:disposition)
+
       disposition = input.is_a?(Hash) ? (input["disposition"] || input[:disposition]) : nil
       "CHECK_DISPOSE:#{disposition}"
     end

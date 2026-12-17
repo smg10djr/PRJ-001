@@ -40,6 +40,12 @@ class Wms::UserAdminTest < ActiveSupport::TestCase
     assert_equal 0, Wms::Sql.value("SELECT count(*) FROM wms_user")
   end
 
+  test "R-09 a scope that does not exist is a ServiceError, not a raw database error" do
+    rebuild_database!
+    assert_equal "SCOPE", assert_raises(Wms::ServiceError) { Wms::Bootstrap.call(issuer: "i", subject: "s", scopes: [[99, 99]]) }.message
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM wms_user")
+  end
+
   test "only an ACTIVE USER_ADMIN may administer; self grant and self disable are refused" do
     assert_equal "DENIED", assert_raises(Wms::ServiceError) { Wms::UserAdmin.create_user!(@users["boss"], issuer: ISSUER, subject: "x") }.message
     assert_equal "DENIED", assert_raises(Wms::ServiceError) { Wms::UserAdmin.grant!(@users["boss"], user_id: @users["counter"], warehouse_id: 1, owner_id: 1, role: "VIEWER") }.message

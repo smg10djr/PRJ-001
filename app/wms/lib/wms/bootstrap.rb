@@ -31,6 +31,8 @@ module Wms
       end
     rescue ActiveRecord::RecordNotUnique
       raise ServiceError, "ALREADY_BOOTSTRAPPED"
+    rescue ActiveRecord::InvalidForeignKey
+      raise ServiceError, "SCOPE"
     end
   end
 end

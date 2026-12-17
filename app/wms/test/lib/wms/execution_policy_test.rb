@@ -105,6 +105,13 @@ class Wms::ExecutionPolicyTest < ActiveSupport::TestCase
     end
   end
 
+  test "R-06 a string and a symbol disposition key together are refused" do
+    assert_equal "FIELDS", assert_raises(BusinessEngine::Error) {
+      Wms::EngineGateway.action_for("CHECK_DISPOSE", { "disposition" => "MISSING", disposition: "PASS" })
+    }.message
+    assert_equal "CHECK_DISPOSE:MISSING", Wms::EngineGateway.action_for("CHECK_DISPOSE", { "disposition" => "MISSING" })
+  end
+
   test "the gateway hands the engine a policy object and never a Proc in user mode" do
     obj = Wms::EngineGateway.authorize_for(principal_for("alice"), "RECEIPT_CONFIRM")
     assert_instance_of Wms::ExecutionPolicy, obj

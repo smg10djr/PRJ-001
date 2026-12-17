@@ -12,11 +12,11 @@ updated: 2026-12-17
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
-## AUTH-04 · 권한 구현 착수 준비
+## AUTH-04 · 권한 구현 (브랜치 auth-04, 병합 대기)
 
 [D6~D15 승인](../30-decisions/ADR-DEV-014-AUTH-04.md) · [구현 작업서](PRJ-001-AUTH-04.md) · [Claude Code 전달 문구](PRJ-001-AUTH-04-prompt.md) · [DDL 초안 격리 검사 23건](../../app/labs/auth04/check.py)
 
-책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 실제 소스·DDL 적용은 Claude Code 구현 대기다.
+책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 단계 A~E를 `auth-04` 브랜치에 구현했고 `bin/check.rb` 10단계가 통과했다(Rails 109건, auth 13건). 독립 검토는 조건부 승인이며 [결과](../50-results/PRJ-001-AUTH-04-result.md)에 반영 여부와 질문 5건을 적었다. AT16(AI)·AT18(PostgreSQL)은 미실행이다. main 병합은 사용자 확인 뒤에 한다.
 
 ## AUTH-03 · 인증과 공통 업무 엔진 연결 설계
 
