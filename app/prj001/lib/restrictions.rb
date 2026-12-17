@@ -140,7 +140,13 @@ module BusinessEngine
     end
 
     def resolve_count(args)
-      @actor=approved_actor("book_qty"=>@slice.on_hand_qty.to_s("F"),"slice_id"=>@slice.id)
+      # Legacy path (no evidence source wired): approval callback only. With an evidence source, or for a number
+      # that is registered count evidence, the evidence must verify and is consumed against the parent event.
+      @actor=if @evidence || CountEvidenceStore.registered?(@i["evidence_id"])
+        verify_count_evidence
+      else
+        approved_actor("book_qty"=>@slice.on_hand_qty.to_s("F"),"slice_id"=>@slice.id)
+      end
       @delta= -@hold.hold_qty
       record_hold_event({"command_id"=>@cmd.id,"hold_id"=>@hold.id},
         kind:"RELEASE_HOLD",source:"#{@source}:RELEASE")
@@ -149,6 +155,35 @@ module BusinessEngine
         payload_hash:@hash,effective_date:@day,event_type:"ADJUST_OUT")
       @legs=[[@slice,-@loss]]
       post(args.merge("event_id"=>@event.id))
+    end
+
+    # ADR-DEV-010: parent event (SHORTAGE_COUNT) is captured before RELEASE_HOLD/ADJUST_OUT replace @event.
+    def verify_count_evidence
+      id=@i.fetch("evidence_id")
+      raw=@evidence&.call(id,@scope.dup.freeze)
+      guard(raw.respond_to?(:to_h) && !raw.to_h.empty?,"EVIDENCE_REQUIRED")
+      ev=raw.to_h.symbolize_keys
+      guard(ev[:evidence_id]==id && ev[:kind]=="COUNT","EVIDENCE_REQUIRED")
+      guard(!ev[:persistent] || ev[:purpose]=="SHORTAGE_COUNT","EVIDENCE_PURPOSE")
+      guard(ev[:status]!="CONSUMED","EVIDENCE_USED")
+      guard(ev[:status]=="APPROVED","EVIDENCE_STATE")
+      guard(!CheckAction.where(evidence_id:id).exists?,"EVIDENCE_USED")
+      guard(ev.values_at(:warehouse_id,:owner_id,:product_id)==@scope.values_at(:warehouse_id,:owner_id,:product_id) &&
+        ev[:lot_id]==@slice.lot_id && ev[:location_id]==@slice.location_id && ev[:slice_id]==@slice.id &&
+        ev[:hold_id]==@hold.id,"EVIDENCE_SCOPE")
+      guard(ev[:ledger_mark]==StockLedger.where(slice_id:@slice.id).maximum(:event_id),"EVIDENCE_STALE")
+      guard(ev[:counted_milli]==(@qty*1000).to_i && ev[:book_milli]==(@slice.on_hand_qty*1000).to_i &&
+        ev[:approved_loss_milli]==(@loss*1000).to_i,"EVIDENCE_QTY")
+      guard(ev[:approver_id].is_a?(Integer) && ev[:approver_id].positive?,"MANAGER_REQUIRED")
+      actor=approved_actor("evidence_id"=>id,"approver_id"=>ev[:approver_id],"slice_id"=>@slice.id)
+      guard(actor==ev[:approver_id],"MANAGER_REQUIRED")
+      if ev[:persistent]
+        guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
+        CountEvidenceStore.consume!(id,purpose:"SHORTAGE_COUNT",event_id:@event.id,command_id:@cmd.id,
+          event_type:@event.event_type,slice_id:@slice.id,approver_id:actor,hold_id:@hold.id,check_id:nil,
+          loss_milli:(@loss*1000).to_i,counted_milli:ev[:counted_milli])
+      end
+      actor
     end
 
     def verify

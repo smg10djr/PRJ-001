@@ -20,7 +20,7 @@ class P06Test < Minitest::Test
     ActiveRecord::Base.establish_connection(adapter:"sqlite3",database:File.join(@dir,"test.db"),pool:4,timeout:0)
     @db=ActiveRecord::Base.connection
     @db.execute("PRAGMA journal_mode=WAL")
-    %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007].each{|f| sql(f)}
+    %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence].each{|f| sql(f)}
     refresh_models
     @lab=FullLab.new
   end
@@ -327,5 +327,51 @@ class P06Test < Minitest::Test
     assert_equal result,same.call                                   # explicit retry after commit: replay
     assert_equal 1,CheckAction.where(action:"MISSING",evidence_id:31).count
     assert_equal 45,StockSlice.find(3).on_hand_qty
+  end
+  # ---- P06-B-02: stored evidence (COUNT_EVIDENCE) under two real connections. SQLite write contention only. ----
+  PERM=->(_a,actor,_s){actor==7}
+  def stored_setup
+    @lab.run(13)
+    line=@lab.results[9]["line_ids"].first
+    picked=@lab.results[13]["commitment_id"]
+    chk=check("qc2",picked,40,10)
+    id=BusinessEngine::CountEvidenceStore.register(purpose:"MISSING",issuer:"CNT",source_ref:"C1",check_id:chk,counted_qty:5,counted_by:5)
+    BusinessEngine::CountEvidenceStore.approve(id,approver_id:7,permission:PERM)
+    cmd=->(key) do
+      Executor.call("CHECK_DISPOSE",{request_key:key,source_id:key,effective_date:@day,outbound_line_id:line,
+        check_id:chk,evidence_id:id,disposition:"MISSING",dispose_qty:5},authorize:ACCESS,business_day:@day,
+        approval:->(_,s,f){7 if f["approver_id"]==7},evidence:BusinessEngine::CountEvidenceStore.source)
+    end
+    [cmd,id]
+  end
+  def evidence_status(id) = @db.select_one("select status,consumed_event_id from count_evidence where evidence_id=#{id}")
+
+  def test_11_stored_evidence_two_commands_consume_once
+    cmd,id=stored_setup
+    first=-> {cmd.call("A")}
+    second=-> {cmd.call("B")}
+    result=collide(first,second)
+    refused("EVIDENCE_USED",&second)
+    assert_equal result,first.call
+    assert_equal ["CONSUMED",result["event_id"]],evidence_status(id).values_at("status","consumed_event_id")
+    assert_equal 1,CheckAction.where(evidence_id:id).count
+    assert_equal 45,StockSlice.find(3).on_hand_qty
+  end
+
+  def test_12_cancel_racing_consumption_cannot_overwrite
+    cmd,id=stored_setup
+    first=-> {cmd.call("A")}
+    cancel=-> {BusinessEngine::CountEvidenceStore.cancel(id,actor_id:7,permission:PERM)}
+    result=collide(first,cancel)                                    # cancel hits BUSY while consumption is in flight
+    refused("EVIDENCE_STATE",&cancel)                               # after commit: nothing left to cancel
+    assert_equal "CONSUMED",evidence_status(id)["status"]
+    assert_equal result,first.call
+  end
+
+  def test_13_cancel_first_blocks_consumption
+    cmd,id=stored_setup
+    BusinessEngine::CountEvidenceStore.cancel(id,actor_id:7,permission:PERM)
+    refused("EVIDENCE_STATE"){cmd.call("A")}
+    assert_equal 50,StockSlice.find(3).on_hand_qty
   end
 end

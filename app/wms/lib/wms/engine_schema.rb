@@ -4,7 +4,7 @@ module Wms
   # permanent schema changes need an ADR and approval), and these files are only read here.
   module EngineSchema
     DIR = Rails.root.join("..", "prj001", "db").freeze
-    FILES = %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007].freeze
+    FILES = %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence].freeze
 
     def self.load!(connection = ActiveRecord::Base.connection)
       raise "SQLite only" unless connection.adapter_name == "SQLite"

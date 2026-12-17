@@ -242,6 +242,9 @@ module BusinessEngine
       guard(@qty<=failed && failed<=picked.open_qty,"FAIL_LIMIT")
       action=@i["disposition"]
       # P06-B (ADR-DEV-009 R04 C plan): MISSING needs verified count evidence; an approver number alone never deducts.
+      if action!="MISSING" && CountEvidenceStore.registered?(@i["evidence_id"])
+        guard(false,"EVIDENCE_PURPOSE")   # ADR-DEV-010 #4: a count evidence number is never a disposition basis
+      end
       manager=action=="MISSING" ? verify_missing_evidence(check,picked) : approved_actor
       CheckAction.create!(event_id:@event.id,check_id:check.id,action:action,qty:@qty,
         evidence_id:@i["evidence_id"],manager_id:manager)
@@ -276,7 +279,7 @@ module BusinessEngine
       @response["slice_id"]=dest.id
     end
 
-# The evidence source is a server-side callback (`evidence:`), never the request. The request evidence_id
+    # The evidence source is a server-side callback (`evidence:`), never the request. The request evidence_id
     # is only a lookup key. Consumption is recorded by the same CHECK_ACTION row that deducts the stock, so
     # evidence use, deduction, ledger and history commit or roll back together.
     def verify_missing_evidence(check,picked)
@@ -286,6 +289,8 @@ module BusinessEngine
       guard(raw.respond_to?(:to_h) && !raw.to_h.empty?,"EVIDENCE_REQUIRED")
       ev=raw.to_h.symbolize_keys
       guard(ev[:evidence_id]==id && ev[:kind]=="COUNT","EVIDENCE_REQUIRED")
+      guard(!ev[:persistent] || ev[:purpose]=="MISSING","EVIDENCE_PURPOSE")
+      guard(ev[:status]!="CONSUMED","EVIDENCE_USED")
       guard(ev[:status]=="APPROVED","EVIDENCE_STATE")
       guard(!CheckAction.where(evidence_id:id).exists?,"EVIDENCE_USED")   # any earlier disposition counts as use
       guard(ev.values_at(:warehouse_id,:owner_id,:product_id)==@scope.values_at(:warehouse_id,:owner_id,:product_id) &&
@@ -296,6 +301,13 @@ module BusinessEngine
       guard(ev[:approver_id].is_a?(Integer) && ev[:approver_id].positive?,"MANAGER_REQUIRED")
       actor=approved_actor("evidence_id"=>id,"approver_id"=>ev[:approver_id],"slice_id"=>stage.id)
       guard(actor==ev[:approver_id],"MANAGER_REQUIRED")
+      if ev[:persistent]
+        # ADR-DEV-010: stored evidence is consumed by one conditional UPDATE in this transaction, before any ledger write.
+        guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
+        CountEvidenceStore.consume!(id,purpose:"MISSING",event_id:@event.id,command_id:@cmd.id,event_type:@event.event_type,
+          slice_id:stage.id,approver_id:actor,hold_id:nil,check_id:check.id,
+          loss_milli:(@qty*1000).to_i,counted_milli:ev[:counted_milli])
+      end
       actor
     end
 
