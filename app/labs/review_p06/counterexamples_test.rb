@@ -150,16 +150,15 @@ class P06ReviewTest < Minitest::Test
       WarehouseTaskLine.find(task_id).status,StockSlice.find(3).on_hand_qty]
   end
 
-  # CX-15: MISSING disposition removes staging stock with an approval callback but without
-  # any count event; no SHORTAGE_COUNT / ADJUST_OUT evidence is linked.
-  def test_cx15_missing_disposal_without_count_event
+  # CX-15 (resolved by P06-B, ADR-DEV-009 R04 C plan): at 145f45f MISSING removed staging stock with only an
+  # approval callback. Now it is refused without server-verified count evidence; nothing is deducted.
+  def test_cx15_missing_disposal_without_count_event_rejected
     @lab.run(13)
     picked=@lab.results[13]["commitment_id"]
     chk=@lab.issue("OUTBOUND_CHECK",{warehouse_id:1,owner_id:1,request_key:"Q",
       lines:[{commitment_id:picked,pass_qty:45,fail_qty:5}]})["line_ids"].first
-    r=command("CHECK_DISPOSE","M",check_id:chk,evidence_id:3,disposition:"MISSING",dispose_qty:5)
-    assert_equal [45,0],[StockSlice.find(3).on_hand_qty,WorkEvent.where(event_type:"ADJUST_OUT").count]
-    assert_equal "CHECK_DISPOSE",WorkEvent.find(r["event_id"]).event_type
+    reject("EVIDENCE_REQUIRED"){command("CHECK_DISPOSE","M",check_id:chk,evidence_id:3,disposition:"MISSING",dispose_qty:5)}
+    assert_equal [50,0],[StockSlice.find(3).on_hand_qty,WorkEvent.where(event_type:"ADJUST_OUT").count]
     clean
   end
 end
