@@ -71,7 +71,7 @@ module BusinessEngine
       def cancel(id, actor_id:, permission:)
         row = fetch(id)
         raise Error, "EVIDENCE_REQUIRED" unless row
-        raise Error, "MANAGER_REQUIRED" unless allowed?(permission, :cancel, actor_id, row)
+        raise Error, "MANAGER_REQUIRED" unless actor_id.is_a?(Integer) && actor_id.positive? && allowed?(permission, :cancel, actor_id, row)
         changed = update("UPDATE count_evidence SET status='CANCELLED' WHERE evidence_id=? AND status IN ('PENDING','APPROVED')", id)
         raise Error, "EVIDENCE_STATE" unless changed == 1
         id
@@ -114,7 +114,7 @@ module BusinessEngine
       def consume!(id, purpose:, event_id:, command_id:, event_type:, slice_id:, approver_id:, hold_id:, check_id:,
                    loss_milli:, counted_milli:, now_ms: (Time.now.to_f * 1000).to_i)
         changed = update(<<~SQL, now_ms, event_id, id, purpose, slice_id, approver_id, loss_milli, counted_milli, slice_id, event_id, command_id, event_type, *[hold_id, check_id].compact)
-          UPDATE count_evidence SET status='CONSUMED', consumed_at=?, consumed_event_id=?
+          UPDATE count_evidence SET status='CONSUMED', consumed_at=max(?, approved_at), consumed_event_id=?
           WHERE evidence_id=? AND status='APPROVED' AND consumed_event_id IS NULL
             AND purpose_code=? AND slice_id=? AND approved_by=?
             AND approved_loss_milli=? AND counted_milli=?

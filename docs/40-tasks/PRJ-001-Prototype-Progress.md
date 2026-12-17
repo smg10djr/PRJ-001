@@ -117,6 +117,10 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 [Claude Code 작업서](PRJ-001-P09-02.md) · [API 계약](../20-spec/PRJ-001-P09-02-API.md) · [인수 시험](PRJ-001-P09-02-tests.md) · [엔진 검증](../50-results/PRJ-001-P09-02-design.md). 기존 반입확정과 신규 4개 경로를 연결하는 설계다. Rails 구현·시험 대기.
 
+## P06-B-02 · 실사 증빙 저장과 단일 소비
+
+[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 실제 권한 연동, `SHORTAGE_COUNT` 필수화, ERD 개수 정정은 승인 대기이고 PostgreSQL 재검증은 P07이다.
+
 ## 후속 작업 제안 — P09 최소 API·조회 화면
 
 SQLite에서 정상·예외 시나리오를 API로 연결하고 업무 오류와 감사 이력을 확인한다. P07~08의 PostgreSQL 검증은 전환 단계에 진행한다. 엔진 연결 규칙 E1~E5와 시작 전 결정은 [P09 작업 문서](PRJ-001-P09.md)를 따른다.

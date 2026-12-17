@@ -297,6 +297,8 @@ module BusinessEngine
         ev[:lot_id]==stage.lot_id && ev[:location_id]==stage.location_id && ev[:slice_id]==stage.id &&
         ev[:outbound_line_id]==@order.id && ev[:commitment_id]==picked.id && ev[:check_id]==check.id,"EVIDENCE_SCOPE")
       guard(ev[:ledger_mark]==StockLedger.where(slice_id:stage.id).maximum(:event_id),"EVIDENCE_STALE")
+      # A PASS disposition lowers the failed remainder without a ledger event, so the book quantity is re-checked.
+      guard(!ev[:persistent] || ev[:book_milli]==(BigDecimal(VCheckRemaining.find(check.id).fail_qty.to_s)*1000).to_i,"EVIDENCE_QTY")
       guard(ev[:qty].to_s.match?(/\A\d{1,12}(\.\d{1,3})?\z/) && BigDecimal(ev[:qty].to_s)==@qty,"EVIDENCE_QTY")
       guard(ev[:approver_id].is_a?(Integer) && ev[:approver_id].positive?,"MANAGER_REQUIRED")
       actor=approved_actor("evidence_id"=>id,"approver_id"=>ev[:approver_id],"slice_id"=>stage.id)

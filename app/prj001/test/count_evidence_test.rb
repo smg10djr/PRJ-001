@@ -252,6 +252,33 @@ class CountEvidenceTest < Minitest::Test
     clean
   end
 
+  # Reviewer M2: a PASS disposition changes the failed remainder without any ledger event.
+  def test_missing_book_quantity_rechecked_after_pass_disposition
+    missing_setup
+    id=approved_missing(2)                                   # book 5, counted 2 => loss 3
+    Executor.call("CHECK_DISPOSE",{request_key:"pass",source_id:"pass",effective_date:DAY,outbound_line_id:order_id,
+      check_id:@check,evidence_id:777,disposition:"PASS",dispose_qty:2},authorize:ALLOW,approval:->(*){7})
+    reject("EVIDENCE_QTY"){missing(3,id)}                    # remainder is 3 now, evidence says book 5
+    assert_equal "APPROVED",ev_row(id)["status"]
+    clean
+  end
+
+  # Reviewer M1(b): consume! called with a stale view must change nothing and name the reason.
+  def test_consume_with_stale_view_changes_nothing
+    missing_setup(fail_qty:10)
+    id=approved_missing(5)
+    r=missing(5,id)
+    args={purpose:"MISSING",event_id:r["event_id"],command_id:WorkEvent.find(r["event_id"]).command_id,event_type:"CHECK_DISPOSE",
+      slice_id:3,approver_id:7,hold_id:nil,check_id:@check,loss_milli:5000,counted_milli:0}
+    before=snapshot
+    assert_equal "EVIDENCE_USED",assert_raises(Error){Store.consume!(id,**args)}.message
+    assert_equal before,snapshot
+    pending=reg_missing(0); approve(pending); Store.cancel(pending,actor_id:7,permission:PERM)
+    assert_equal "EVIDENCE_STATE",assert_raises(Error){Store.consume!(pending,**args)}.message
+    assert_equal "CANCELLED",ev_row(pending)["status"]
+    clean
+  end
+
   # --- failure injection ---------------------------------------------------------------------------------
   def test_forced_failure_after_consumption_and_after_ledger_rolls_back
     missing_setup
