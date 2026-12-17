@@ -34,6 +34,9 @@ module Wms
                   OUTPUT OUTPUT_ID STALE_BALANCE].freeze
     INTERNAL_CODE = "ENGINE_INVARIANT".freeze
 
+    # D18: engine codes that are faults of the system (database, setup, internal checks), not business answers.
+    def self.system_code?(code) = INTERNAL.include?(code) || STATUS.fetch(code, 0) >= 500
+
     def self.call(error)
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
 

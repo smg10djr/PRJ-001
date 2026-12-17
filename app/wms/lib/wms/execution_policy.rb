@@ -4,9 +4,19 @@ module Wms
   # Hooks that run inside the engine transaction use the engine's connection, so audit rows commit or
   # roll back together with the business rows.
   class ExecutionPolicy
-    attr_reader :attempt_id, :action
+    # D18: only these internal reasons are permission or duty refusals and may become a DENIED row. Anything else
+    # (quantity, state, evidence data, duplicates, faults) is not a refusal and is logged elsewhere (Wms::Ops).
+    DENIAL_REASONS = %w[ACTION_MISMATCH USER_INACTIVE NO_GRANT GRANT_REVOKED NOT_ORIGIN NOT_OWNER SCOPE_CHANGED
+                        APPROVER_REVOKED SELF_APPROVAL].freeze
+    # The engine errors a refusal surfaces as (the engine raises DENIED from the hooks, MANAGER_REQUIRED when
+    # verify_approval! answers nil).
+    DENIAL_ERRORS = %w[DENIED MANAGER_REQUIRED].freeze
 
-    def initialize(principal:, action:, channel: "API", agent_id: nil)
+    attr_reader :attempt_id, :action
+    attr_accessor :trace_id
+
+    def initialize(principal:, action:, channel: "API", agent_id: nil, trace_id: nil)
+      @trace_id = trace_id
       @principal = principal
       @action = action
       @channel = channel
@@ -14,8 +24,11 @@ module Wms
       @attempt_id = SecureRandom.uuid
       @grants = {}
       @pairs = []
-      @reason = nil
+      @denial = nil
     end
+
+    # True only when a permission or duty check of this attempt refused (D18).
+    def denied? = !@denial.nil?
 
     def legacy? = false
 
@@ -61,12 +74,13 @@ module Wms
       return nil unless evidence && evidence[:approved_grant_id] && evidence[:approved_by]
 
       approver = evidence[:approved_by]
-      return nil if approver == @principal.user_id || approver == evidence[:counted_by]
+      return note_denial("SELF_APPROVAL") if approver == @principal.user_id || approver == evidence[:counted_by]
 
       grant = Sql.one("SELECT * FROM scope_grant WHERE grant_id=? AND revoked_at IS NULL", evidence[:approved_grant_id])
-      return nil unless grant && grant[:user_id] == approver &&
-                        [grant[:warehouse_id], grant[:owner_id]] == [evidence[:warehouse_id], evidence[:owner_id]] &&
-                        Roles.roles_for("EVIDENCE_APPROVE").include?(grant[:role_code]) && Grants.active_user?(approver)
+      valid = grant && grant[:user_id] == approver &&
+              [grant[:warehouse_id], grant[:owner_id]] == [evidence[:warehouse_id], evidence[:owner_id]] &&
+              Roles.roles_for("EVIDENCE_APPROVE").include?(grant[:role_code]) && Grants.active_user?(approver)
+      return note_denial("APPROVER_REVOKED") unless valid
 
       Audit.write!(kind: "APPROVER_RECHECK", action_code: "EVIDENCE_APPROVE", attempt_id: @attempt_id,
                    actor_id: @principal.user_id, checked_user_id: approver, grant_id: grant[:grant_id],
@@ -75,18 +89,24 @@ module Wms
       approver
     end
 
-    # Called by the gateway after the engine raised, in a NEW transaction. A failure here only alarms.
+    # Called once by the gateway after the engine raised and its transaction ended, in a NEW transaction. It writes a
+    # DENIED row only when this attempt recorded a permission/duty reason and the engine error is the refusal one.
+    # A write failure keeps the original refusal and raises an alarm instead (D19).
     def record_denied!(error)
+      return false unless @denial && error.is_a?(BusinessEngine::Error) && DENIAL_ERRORS.include?(error.message)
+
       pair = @pairs.first || @pair
       warehouse, owner = pair if pair && Sql.value("SELECT 1 FROM warehouse WHERE warehouse_id=?", pair[0]) &&
                                  Sql.value("SELECT 1 FROM party WHERE party_id=?", pair[1])
       ActiveRecord::Base.transaction do
         Audit.write!(kind: "DENIED", action_code: @action, attempt_id: @attempt_id, decision: "DENY",
-                     reason_code: (@reason || error.message).to_s[0, 60], actor_id: @principal.user_id,
+                     reason_code: @denial, actor_id: @principal.user_id,
                      warehouse_id: warehouse, owner_id: owner, channel: @channel, agent_id: @agent_id)
       end
+      true
     rescue StandardError => e
-      Rails.logger.error("[wms] audit DENIED row not written: #{e.class}")
+      Ops.alarm("DENIED_AUDIT_WRITE_FAILED", trace: @trace_id, attempt: @attempt_id, error_class: e.class.name)
+      false
     end
 
     private
@@ -98,13 +118,19 @@ module Wms
     def column(resource) = resource == :document ? "doc_request_id" : "command_id"
 
     def deny(reason)
-      @reason = reason
+      note_denial(reason)
       false
     end
 
     def refuse!(reason)
-      @reason = reason
+      note_denial(reason)
       raise BusinessEngine::Error, "DENIED"
+    end
+
+    # Only a listed reason counts; nil is returned so a caller can `return note_denial(...)`.
+    def note_denial(reason)
+      @denial = reason if DENIAL_REASONS.include?(reason)
+      nil
     end
 
     def write(kind, resource, row)

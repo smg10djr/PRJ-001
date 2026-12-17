@@ -16,15 +16,39 @@ module Wms
     # codes get the stored-evidence source (ADR-DEV-011) and, in user mode, the policy's approver re-check.
     def self.execute(code, input, principal: nil)
       business_day = BusinessDay.current
-      with_busy_retry do
-        policy = authorize_for(principal, action_for(code, input))
-        begin
-          BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
-                                        **approval_for(policy), **evidence_for(code))
-        rescue BusinessEngine::Error => e
-          policy.record_denied!(e) if policy.respond_to?(:record_denied!) && !Busy.busy?(e)
-          raise
+      trace = SecureRandom.uuid # ties the first attempt and its BUSY retries; each attempt has its own attempt_id (D18)
+      attempts = 0
+      begin
+        with_busy_retry(trace: trace, action: code) do
+          attempts += 1
+          policy = authorize_for(principal, action_for(code, input))
+          policy.trace_id = trace if policy.respond_to?(:trace_id=)
+          begin
+            BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
+                                          **approval_for(policy), **evidence_for(code))
+          rescue BusinessEngine::Error => e
+            classify!(policy, e, trace, code)
+            raise
+          end
         end
+      rescue StandardError => e
+        # BUSY exhausted or any non-business fault: ops log and alarm, never a DENIED row (D18).
+        Ops.system_fault(trace: trace, action: code, error: e, attempts: attempts) unless e.is_a?(BusinessEngine::Error) && !Busy.busy?(e)
+        raise
+      end
+    end
+
+    # The single recording boundary of one attempt, after the engine transaction ended. A permission or duty
+    # refusal becomes one DENIED row; a business failure goes to the business log; BUSY is retried and not recorded.
+    def self.classify!(policy, error, trace, code)
+      return if Busy.busy?(error)
+
+      if policy.respond_to?(:denied?) && policy.denied?
+        policy.record_denied!(error)
+      elsif ErrorMapper.system_code?(error.message)
+        Ops.system_fault(trace: trace, action: code, error: error)
+      else
+        Ops.business_rejection(trace: trace, action: code, code: error.message)
       end
     end
 
@@ -58,7 +82,7 @@ module Wms
       policy.respond_to?(:verify_approval!) ? { approval: policy.method(:verify_approval!) } : {}
     end
 
-    def self.with_busy_retry
+    def self.with_busy_retry(trace: nil, action: nil)
       attempts = 0
       begin
         attempts += 1
@@ -66,6 +90,7 @@ module Wms
       rescue StandardError => e
         raise unless Busy.busy?(e) && attempts < MAX_ATTEMPTS
 
+        Rails.logger.warn("[wms] BUSY retry trace=#{trace} action=#{Ops.safe(action)} attempt=#{attempts}")
         sleep(BACKOFF_SECONDS * attempts)
         retry
       end
