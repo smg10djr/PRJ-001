@@ -10,6 +10,8 @@ version: "1.0"
 
 ## 현재 개발 기준 (2026-12-17)
 
+[[ADR-DEV-014-AUTH-04|D6~D15 승인]] · [[PRJ-001-AUTH-04|AUTH-04 구현 작업서]] · [[PRJ-001-AUTH-04-prompt|Claude Code 전달 문구]]
+
 [[PRJ-001-AUTH-03|인증과 엔진 권한 검증]] · [[PRJ-001-AUTH-03-tests|서비스 인수 기준]] · [[PRJ-001-AUTH-03-result|전표 연결·권한 회수 실험]]
 
 [[PRJ-001-Integrated-ERD-v2.5|권한 포함 32개]] · [[ADR-DEV-013-AUTH-Policy|D1~D5 승인]] · [[PRJ-001-AUTH-02|권한 물리 설계]] · [[PRJ-001-AUTH-02-result|격리 검증]]
