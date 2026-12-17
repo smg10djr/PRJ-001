@@ -111,13 +111,11 @@ class Api::V1::InboundDocumentsAuthTest < ActionDispatch::IntegrationTest
   # IN02-10 (d)
   test "IN02-10 user: after the grant is withdrawn the same key gets 403, not the stored result" do
     ok(:plan, plan_body("W", "PO-W", [10]), as: "alice")
-    stored = json
     Wms::UserAdmin.revoke!(@admin, grant_id: grant_id_of("alice", "INBOUND"))
     before = business_snapshot.except("auth_audit")
     api(:plan, plan_body("W", "PO-W", [10]), as: "alice")
     assert_response :forbidden
     assert_equal({ "error" => { "code" => "DENIED" } }, json)
-    assert_not_equal stored, json
     assert_equal before, business_snapshot.except("auth_audit")
     assert_equal 1, denied.size
     assert_equal "NO_GRANT", denied.first[:reason_code]
@@ -162,6 +160,30 @@ class Api::V1::InboundDocumentsAuthTest < ActionDispatch::IntegrationTest
     end
     assert_equal 1, @events["wms.system_fault"].size
     assert_equal [], denied
+    assert_auth_clean
+  end
+
+  # M1 (PR 17 review): a key that already exists is decided by the engine's replay policy, before PLAN_REQUIRED
+  def arrival_with_existing_key!
+    p1 = ok(:plan, plan_body("M1-P", "PO-M1", [10]), as: "alice")
+    ok(:arrival, arrival_body("M1-A", "AR-M1", [arr_line(p1["line_ids"][0], 5)]), as: "alice")
+    arrival_body("M1-A", "AR-M1", [arr_line(nil, 5)])
+  end
+
+  test "IN02-10 user: same key with a null plan link from another user is 403 NOT_OWNER, not PLAN_REQUIRED" do
+    changed = arrival_with_existing_key!
+    assert_rejected(:arrival, changed, 403, "DENIED", as: "bob")
+    assert_equal ["NOT_OWNER"], denied.map { |r| r[:reason_code] }
+    assert_equal [@users["bob"]], denied.map { |r| r[:actor_id] }
+    assert_equal [], @events["wms.business_rejection"].map { |e| e[:code] }
+    assert_auth_clean
+  end
+
+  test "IN02-10 user: same key with a null plan link from the first executor is 409 REQUEST_CONFLICT, not PLAN_REQUIRED" do
+    changed = arrival_with_existing_key!
+    assert_rejected(:arrival, changed, 409, "REQUEST_CONFLICT", as: "alice")
+    assert_equal [], denied
+    assert_equal ["REQUEST_CONFLICT"], @events["wms.business_rejection"].map { |e| e[:code] }
     assert_auth_clean
   end
 

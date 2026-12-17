@@ -24,4 +24,8 @@ main 64c70c5에서 auth-04-fix를 만들어 독립 검토의 low 3건(문자열 
 
 ## [2026-12-17] update | P09-02 반입 업무 API 구현
 
-main 50eeaf7에서 p09-02 브랜치로 예정·도착·검수·반송 POST 4개를 구현했다(SQLite, 병합 전). 엔진·DDL·역할 표는 그대로이고 legacy·user 모드 권한과 거절 기록(D18~D21)을 연결했다. 제안 3건(PLAN_REQUIRED, DOCUMENT_CONFLICT, SCOPE)은 사용자 확인 대기. 반입·권한관리·개발현황·로드맵·미결사항에 반영. [결과서](../50-results/PRJ-001-P09-02-result.md)
+main 50eeaf7에서 p09-02 브랜치로 예정·도착·검수·반송 POST 4개를 구현했다(SQLite, 병합 전). 엔진·DDL·역할 표는 그대로이고 legacy·user 모드 권한과 거절 기록(D18~D21)을 연결했다. 제안 3건(PLAN_REQUIRED, DOCUMENT_CONFLICT, SCOPE)은 사용자 확인 후 구현. 반입·권한관리·개발현황·로드맵·미결사항에 반영. [결과서](../50-results/PRJ-001-P09-02-result.md)
+
+## [2026-12-18] update | P09-02 PR 17 독립 검토 반영
+
+같은 키가 이미 있으면 PLAN_REQUIRED 선검사를 건너뛰어 NOT_OWNER·REQUEST_CONFLICT가 우선하도록 고쳤다(M1). 제안 3건은 "사용자 확인 후 구현"으로 정리했다(L4). 다른 화주 존재 노출(L1), 문서번호 유일키(L2), 전역 SCOPE 매핑(L3)은 고치지 않고 [미결사항](프로젝트관리/미결사항.md)에 정책 질문으로 남겼다. [결과서 12절](../50-results/PRJ-001-P09-02-result.md)

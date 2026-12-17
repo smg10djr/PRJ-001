@@ -123,3 +123,45 @@ IN02-10 세부(user): 역할 없음·다른 역할·다른 쌍·타인 실행자
 ## 11. Wiki 참조와 갱신
 
 참조: [운영지침](../wiki/운영지침.md), [지식 지도](../wiki/index.md), [개발현황](../wiki/프로젝트관리/개발현황.md), [로드맵](../wiki/프로젝트관리/로드맵.md), [미결사항](../wiki/프로젝트관리/미결사항.md), [반입](../wiki/업무/반입.md), [권한관리](../wiki/업무/권한관리.md). 갱신: 반입, 권한관리, 개발현황(AUTH-04 행의 L1~L3 문구를 "PR 16에서 해결"로, P09-02 행을 구현 결과로), 로드맵, 미결사항, [변경 기록](../wiki/log.md)(끝에 1건). 새 페이지와 지도 링크 변경은 없다. 변경한 파일의 링크 대상 존재만 확인했고 Wiki 전체 점검은 하지 않았다.
+
+
+## 12. 후속 수정 (PR 17 독립 검토 반영)
+
+같은 브랜치 `p09-02`에서 PR 17에 커밋을 추가했다. 엔진(app/prj001)·DDL·트리거·승인 YAML·CI·harness.yml·roles.rb·기존 시험 기대값은 바꾸지 않았다.
+
+### 12.1 지적별 처리
+
+|지적|처리|내용|
+|---|---|---|
+|M1 (medium)|수정|`engine_gateway.rb`의 `plan_required!`가 `BeDocRequest`에 (WMS, request_key)가 이미 있으면 선검사를 건너뛰고 엔진의 재현 정책에 맡긴다. 키가 없을 때의 동작(권한 선확인 뒤 PLAN_REQUIRED)은 그대로다.|
+|L4|수정(문서)|Wiki 개발현황·미결사항·로드맵·log.md의 "사용자 확인 대기"를 "사용자 확인 후 구현"(사용자 동의)으로 맞췄다.|
+|L5|수정(시험)|`inbound_documents_test.rb`, `inbound_documents_auth_test.rb`의 항상 참인 `assert_not_equal stored, json`과 쓰이지 않게 된 `stored`를 지웠다. 바로 앞 단언이 본문을 `{"error":{"code":"DENIED"}}`로 고정하므로 약해지지 않는다.|
+|L1|기록만|다른 화주 예정 상세 ID는 403 SCOPE, 없는 ID는 404라 존재가 드러남. Wiki 미결사항에 정책 질문으로 추가.|
+|L2|기록만|`unique(warehouse_id, doc_no)`에 화주가 없어 다른 화주의 번호 사용이 409로 드러남. DDL 변경이라 별도 승인 필요. 미결사항에 추가.|
+|L3|기록만|ErrorMapper의 전역 `"SCOPE" => 403`과 엔진 restrictions.rb:82, :93 내부 정합성 SCOPE. 해당 명령을 열 때 재검토. 미결사항에 추가.|
+
+### 12.2 변경 파일
+
+- app/wms/lib/wms/engine_gateway.rb
+- app/wms/test/integration/api/v1/inbound_documents_auth_test.rb (시험 2건 추가, L5)
+- app/wms/test/integration/api/v1/inbound_documents_test.rb (L5)
+- docs/wiki/log.md, 프로젝트관리/개발현황·로드맵·미결사항, 이 결과서, 작업 일지
+
+### 12.3 추가 시험
+
+- (a) bob이 같은 키로 예정 연결 null을 보냄 → 403 DENIED, DENIED 행 1건(사유 NOT_OWNER, actor=bob), 업무 거절 로그 없음.
+- (b) 최초 실행자 alice가 같은 키로 예정 연결 null을 보냄 → 409 REQUEST_CONFLICT, DENIED 0건, 업무 거절 로그 REQUEST_CONFLICT 1건.
+- 두 시험 모두 `assert_rejected`로 업무 행이 바뀌지 않음도 확인한다.
+
+### 12.4 시험 결과
+
+- `app/wms`: `ruby bin/rails test` 172건, 1716단언, 실패·오류·건너뜀 0 (이전 170건 1701단언에서 시험 2건 추가, L5 단언 2개 제거).
+- `app/prj001`: `PRJ001_HOOK_TESTS=0 ruby bin/check.rb` 10단계 통과(ex007, invariants, a7 150건 2139단언, precision, reservation, daily, recheck, p06, rails 172건 1716단언, auth 13건 99단언). SQLite만 확인했으며 PostgreSQL 잠금·동시성은 미검증이다.
+
+### 12.5 변이 확인
+
+`engine_gateway.rb`의 수정만 되돌리고(시험은 유지) `inbound_documents_auth_test.rb`를 실행했다. 11건 중 새 시험 2건만 실패했다: (a) "expected 403 DENIED, got 422 PLAN_REQUIRED", (b) "expected 409 REQUEST_CONFLICT, got 422 PLAN_REQUIRED". 수정을 복원하자 전체가 통과했다. 따라서 두 시험은 수정을 실제로 검증한다.
+
+### 12.6 Wiki 참조와 갱신
+
+참조: 운영지침, 지식 지도, 개발현황, 로드맵, 미결사항. 갱신: 개발현황·로드맵·미결사항·log.md. 새 페이지와 지도 링크 변경 없음.

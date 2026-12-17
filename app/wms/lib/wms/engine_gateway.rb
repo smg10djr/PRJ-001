@@ -71,6 +71,9 @@ module Wms
     # 엔진이 실행되기 전에 API 가 이를 거부한다.
     # 정책이 이미 통과시킨 호출자에게만 적용하므로, 거절된 호출자는 여전히 엔진의 DENIED 를 받는다.
     # 형식이 잘못된 입력은 엔진 자체의 검증에 맡긴다.
+    # 같은 (WMS, request_key) 의 요청 행이 이미 있으면 이 선검사를 건너뛰고 엔진의 재현 정책
+    # (소유자 확인 NOT_OWNER, 내용 불일치 REQUEST_CONFLICT)에 맡긴다. 그렇지 않으면 타인이 같은 키로
+    # 예정 연결을 null 로 바꿔 보낼 때 DENIED 대신 PLAN_REQUIRED 가 나가 최초 요청의 존재와 내용이 드러난다.
     def self.plan_required!(code, input, policy)
       return unless code == "ARRIVAL_REGISTER" && input.is_a?(Hash)
 
@@ -79,6 +82,8 @@ module Wms
       # inbound_line_id 키는 있는데 값이 nil 인 라인이 하나라도 있는 경우만 대상이다.
       return unless lines.is_a?(Array) && lines.any? { |l| l.is_a?(Hash) && l.stringify_keys.key?("inbound_line_id") && l.stringify_keys["inbound_line_id"].nil? }
       return unless data["warehouse_id"].is_a?(Integer) && data["owner_id"].is_a?(Integer)
+      return if data["request_key"].is_a?(String) &&
+                BusinessEngine::BeDocRequest.exists?(source_system: "WMS", request_key: data["request_key"])
       return unless policy.call(code, { warehouse_id: data["warehouse_id"], owner_id: data["owner_id"] }) == true
 
       raise BusinessEngine::Error, "PLAN_REQUIRED"

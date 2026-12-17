@@ -235,12 +235,10 @@ class Api::V1::InboundDocumentsTest < ActionDispatch::IntegrationTest
 
     # After the permission is withdrawn the stored result of the same key is not shown.
     ok(:plan, body)
-    stored = json
     configure_wms(allowed_scopes: "1:2")
     api(:plan, body)
     assert_response :forbidden
     assert_equal({ "error" => { "code" => "DENIED" } }, json)
-    assert_not_equal stored, json
   end
 
   # IN02-11
