@@ -10,18 +10,34 @@ module Wms
     MAX_ATTEMPTS = 3
     BACKOFF_SECONDS = 0.05
 
-    def self.receipt_confirm(input, principal: nil)
+    def self.receipt_confirm(input, principal: nil) = execute("RECEIPT_CONFIRM", input, principal: principal)
+
+    # One engine call. `principal` is the authenticated actor (user mode); legacy mode ignores it. Evidence-backed
+    # codes get the stored-evidence source (ADR-DEV-011) and, in user mode, the policy's approver re-check.
+    def self.execute(code, input, principal: nil)
       business_day = BusinessDay.current
       with_busy_retry do
-        policy = authorize_for(principal, "RECEIPT_CONFIRM")
+        policy = authorize_for(principal, action_for(code, input))
         begin
-          BusinessEngine::Executor.call("RECEIPT_CONFIRM", input, authorize: policy, business_day: business_day,
-                                        **approval_for(policy))
+          BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
+                                        **approval_for(policy), **evidence_for(code))
         rescue BusinessEngine::Error => e
           policy.record_denied!(e) if policy.respond_to?(:record_denied!) && !Busy.busy?(e)
           raise
         end
       end
+    end
+
+    # CHECK_DISPOSE is granted per disposition; only MISSING exists in the role table (an unknown value is refused).
+    def self.action_for(code, input)
+      return code unless code == "CHECK_DISPOSE"
+
+      disposition = input.is_a?(Hash) ? (input["disposition"] || input[:disposition]) : nil
+      "CHECK_DISPOSE:#{disposition}"
+    end
+
+    def self.evidence_for(code)
+      %w[SHORTAGE_COUNT CHECK_DISPOSE].include?(code) ? { evidence: BusinessEngine::CountEvidenceStore.source } : {}
     end
 
     def self.auth_mode = Rails.configuration.x.wms.auth_mode
