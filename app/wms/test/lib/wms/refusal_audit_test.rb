@@ -211,18 +211,58 @@ class Wms::RefusalAuditTest < ActiveSupport::TestCase
     assert_equal ["PASS_LIMIT"], @events["wms.business_rejection"].map { |e| e[:code] }
   end
 
+  # A second scope Y=(1,2) with an open PICK_SHORTAGE hold, built with test-only SQL (the lab data has one owner).
+  def build_scope_y_hold!
+    db = ActiveRecord::Base.connection
+    db.execute("INSERT OR IGNORE INTO stock_avail_ctrl VALUES (1,2,1,0)")
+    db.execute("INSERT INTO stock_slice (slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status,on_hand_qty) VALUES (90,1,2,1,2,1,'AVAILABLE',100)")
+    db.execute("INSERT INTO command_receipt(command_id,source_system,request_key,payload_hash,result_data) VALUES (9001,'WMS','Y1','h','{}')")
+    db.execute("INSERT INTO work_event(event_id,command_id,source_key,payload_hash,event_type,effective_date) VALUES (9001,9001,'Y-SRC','h','RECEIPT','#{WmsTestDatabase::BUSINESS_DAY}')")
+    db.execute("INSERT INTO stock_ledger(event_id,leg_no,slice_id,on_hand_delta) VALUES (9001,1,90,100)")
+    db.execute("INSERT INTO stock_hold(hold_id,slice_id,hold_qty,hold_reason) VALUES (90,90,10,'PICK_SHORTAGE')")
+    90
+  end
+
+  # Policy question pending (see the F follow-up result, item 1). This pins down what a caller who is allowed on X can
+  # and cannot learn about a source that already exists in Y, so any change to it is deliberate.
+  test "F13 an X registrar sees only 'taken' for a source that exists in Y: no id, no scope, same error as a same-scope clash" do
+    x_hold = shortage_fixture!
+    y_hold = build_scope_y_hold!
+    make_user("ycounter", "COUNTER", warehouse_id: 1, owner_id: 2)
+    make_user("xcounter", "COUNTER", warehouse_id: 1, owner_id: 1)
+    in_y = Wms::EvidenceService.register(principal_for("ycounter"), purpose: "SHORTAGE_COUNT", issuer: "CNT", source_ref: "REF-Y", counted_qty: 20, hold_id: y_hold)
+    in_x_other_user = register_count("counter", x_hold, ref: "REF-X", qty: 20)
+    caller = principal_for("xcounter")
+    attempt = ->(ref) { Wms::EvidenceService.register(caller, purpose: "SHORTAGE_COUNT", issuer: "CNT", source_ref: ref, counted_qty: 20, hold_id: x_hold) }
+
+    cross = assert_raises(BusinessEngine::Error) { attempt.call("REF-Y") }
+    same_scope = assert_raises(BusinessEngine::Error) { attempt.call("REF-X") }
+    fresh = attempt.call("REF-NEW")
+
+    assert_equal %w[EVIDENCE_SOURCE_CONFLICT EVIDENCE_SOURCE_CONFLICT], [cross.message, same_scope.message]
+    assert_equal [cross.class, cross.message], [same_scope.class, same_scope.message]
+    assert_kind_of Integer, fresh # first registration succeeds: the difference from the clash is the pending question
+    refute_includes [cross.message, cross.class.to_s].join, in_y.to_s
+    refute_includes cross.message, "REF-Y"
+    assert_equal [], denied_rows # the caller was allowed on X: this is a conflict, not a refusal
+    assert_equal [in_y, in_x_other_user, fresh].sort, Wms::Sql.all("SELECT evidence_id FROM count_evidence").map { |r| r[:evidence_id] }.sort
+  end
+
   test "F14 a failed refusal audit keeps the original refusal and raises an alarm; a failed success audit rolls everything back" do
     hold = shortage_fixture!
     real = Wms::Audit.method(:write!)
-    failing = ->(kind) { ->(**kw) { kw[:kind] == kind ? raise(ActiveRecord::StatementInvalid, "audit down") : real.call(**kw) } }
+    calls = Hash.new(0)
+    failing = ->(kind) { ->(**kw) { kw[:kind] == kind ? (calls[kind] += 1; raise(ActiveRecord::StatementInvalid, "audit down")) : real.call(**kw) } }
 
     Wms::UserAdmin.revoke!(@admin, grant_id: grant_id_of("alice", "RECEIVER"))
     _b, run = receipt("D1", "i")
     Wms::Audit.stub(:write!, failing.("DENIED")) { refused_with(BusinessEngine::Error, "DENIED", &run) }
+    assert_equal 1, calls["DENIED"], "the injected DENIED audit failure must have been reached"
     assert_equal [], denied_rows
     Wms::Audit.stub(:write!, failing.("DENIED")) do
       refused_with(BusinessEngine::Error, "DENIED") { Wms::EvidenceService.register(principal_for("nobody"), purpose: "SHORTAGE_COUNT", issuer: "CNT", source_ref: "X", counted_qty: 20, hold_id: hold) }
     end
+    assert_equal 2, calls["DENIED"]
     assert_equal 2, @events["wms.alarm"].size
     assert_equal ["DENIED_AUDIT_WRITE_FAILED"], @events["wms.alarm"].map { |e| e[:event] }.uniq
     @events["wms.alarm"].each do |e| # the trace number and the exception class survive; no exception text does
@@ -232,15 +272,63 @@ class Wms::RefusalAuditTest < ActiveSupport::TestCase
     end
     assert_equal [], @events["wms.system_fault"]
 
-    # a success audit that cannot be written undoes the whole business transaction
+    # a success audit that cannot be written undoes the whole business transaction, and only that failure surfaces
     Wms::UserAdmin.grant!(@admin, user_id: @users["alice"], warehouse_id: 1, owner_id: 1, role: "RECEIVER")
     _b2, run2 = receipt("D2", "j")
-    before = business_counts
-    Wms::Audit.stub(:write!, failing.("COMMAND_COMMITTED")) { assert_raises(StandardError, &run2) }
-    assert_equal before, business_counts
+    before = table_snapshot
+    error = Wms::Audit.stub(:write!, failing.("COMMAND_COMMITTED")) { assert_raises(ActiveRecord::StatementInvalid, &run2) }
+    assert_equal "audit down", error.message
+    assert_equal 1, calls["COMMAND_COMMITTED"]
+    assert_equal before, table_snapshot, "no business or audit row may remain"
+
     id = register_count("counter", hold, ref: "A1")
-    Wms::Audit.stub(:write!, failing.("APPROVAL_COMMITTED")) { assert_raises(StandardError) { Wms::EvidenceService.approve(principal_for("boss"), id) } }
+    before = table_snapshot
+    error = Wms::Audit.stub(:write!, failing.("APPROVAL_COMMITTED")) { assert_raises(ActiveRecord::StatementInvalid) { Wms::EvidenceService.approve(principal_for("boss"), id) } }
+    assert_equal "audit down", error.message
+    assert_equal 1, calls["APPROVAL_COMMITTED"]
     assert_equal "PENDING", evidence_status(id)
+    assert_equal before, table_snapshot
     assert_empty denied_rows
+  end
+
+  test "F14 when the refusal audit AND the alarm delivery both fail, the caller still gets the first refusal" do
+    hold = shortage_fixture!
+    real = Wms::Audit.method(:write!)
+    denied_calls = 0
+    failing = ->(**kw) { kw[:kind] == "DENIED" ? (denied_calls += 1; raise(ActiveRecord::StatementInvalid, "audit down")) : real.call(**kw) }
+    broken_log = Object.new
+    def broken_log.method_missing(*) = raise("log device down")
+    def broken_log.respond_to_missing?(*) = true
+    sink = ActiveSupport::Notifications.subscribe("wms.alarm") { raise "alarm sink down" }
+    saved = Rails.logger
+    Wms::UserAdmin.revoke!(@admin, grant_id: grant_id_of("alice", "RECEIVER"))
+    _b, run = receipt("D3", "k")
+    Rails.logger = broken_log
+    begin
+      Wms::Audit.stub(:write!, failing) do
+        assert_equal "DENIED", assert_raises(BusinessEngine::Error, &run).message # the engine path
+        error = assert_raises(BusinessEngine::Error) do # the evidence service path
+          Wms::EvidenceService.register(principal_for("nobody"), purpose: "SHORTAGE_COUNT", issuer: "CNT", source_ref: "Y", counted_qty: 20, hold_id: hold)
+        end
+        assert_equal "DENIED", error.message
+      end
+    ensure
+      Rails.logger = saved
+      ActiveSupport::Notifications.unsubscribe(sink)
+    end
+    assert_equal 2, denied_calls, "both injected audit failures must have been reached"
+    assert_equal [], denied_rows
+  end
+
+  test "the evidence service refuses to run inside an outer transaction (a refusal row would be rolled back with it)" do
+    hold = shortage_fixture!
+    ActiveRecord::Base.transaction do
+      error = assert_raises(BusinessEngine::Error) do
+        Wms::EvidenceService.register(principal_for("counter"), purpose: "SHORTAGE_COUNT", issuer: "CNT", source_ref: "T1", counted_qty: 20, hold_id: hold)
+      end
+      assert_equal "OUTER_TRANSACTION", error.message
+    end
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM count_evidence")
+    assert_equal [], denied_rows
   end
 end

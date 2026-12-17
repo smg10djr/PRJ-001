@@ -11,15 +11,27 @@ module Wms
   module GlobalAuthority
     module_function
 
+    # All or nothing: one malformed entry among valid ones makes the whole setting void, because a half-readable
+    # setting cannot be trusted to say who is meant. The log gets counts only, never an issuer or subject.
     def configured_pairs
       raw = Rails.configuration.x.wms.account_admins
       raw = raw.call if raw.respond_to?(:call)
       return [] unless raw.is_a?(Array)
 
-      raw.select { |p| p.is_a?(Array) && p.size == 2 && p.all? { |v| v.is_a?(String) && !v.strip.empty? } }
-         .reject { |issuer, _| issuer == UserAdmin::RESERVED_ISSUER }.uniq
-    rescue StandardError
+      bad = raw.count { |entry| !valid_entry?(entry) }
+      if bad.positive?
+        Rails.logger.warn("[wms] account_admins setting refused: entries=#{raw.size} invalid=#{bad}")
+        return []
+      end
+      raw.uniq
+    rescue StandardError => e
+      Rails.logger.warn("[wms] account_admins setting refused: #{e.class}")
       [] # a broken stand-in or setting is never authority
+    end
+
+    def valid_entry?(entry)
+      entry.is_a?(Array) && entry.size == 2 && entry.all? { |v| v.is_a?(String) && !v.strip.empty? } &&
+        entry.first != UserAdmin::RESERVED_ISSUER
     end
 
     def configured?(issuer, subject) = configured_pairs.include?([issuer, subject])

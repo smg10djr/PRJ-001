@@ -23,10 +23,28 @@ module Wms
 
     def self.safe(value) = CODE.match?(value.to_s) ? value.to_s : "UNKNOWN"
 
+    # Reporting must never replace the failure being reported: a broken log device or subscriber is swallowed here
+    # (the last resort is stderr), so the caller still raises its first refusal or fault (D19).
     def self.emit(name, level, payload)
-      Rails.logger.public_send(level, "[wms][#{name}] #{payload.compact.map { |k, v| "#{k}=#{v}" }.join(' ')}")
-      ActiveSupport::Notifications.instrument(name, payload)
+      begin
+        Rails.logger.public_send(level, "[wms][#{name}] #{payload.compact.map { |k, v| "#{k}=#{v}" }.join(' ')}")
+      rescue StandardError => e
+        last_resort(name, e)
+      end
+      begin
+        ActiveSupport::Notifications.instrument(name, payload)
+      rescue StandardError => e
+        last_resort(name, e)
+      end
+      nil
     end
+
+    def self.last_resort(name, error)
+      warn "[wms][#{name}] report delivery failed: #{error.class}"
+    rescue StandardError
+      nil
+    end
+    private_class_method :last_resort
     private_class_method :emit
   end
 end

@@ -79,6 +79,10 @@ module Wms
 
       # The one recording boundary of a service request.
       def guarded(principal, action)
+        # Like the engine (E2): inside someone else's transaction a refusal row would be rolled back together with it,
+        # and the "after the transaction ended" recording point would not exist.
+        raise BusinessEngine::Error, "OUTER_TRANSACTION" if ActiveRecord::Base.connection.transaction_open?
+
         trace = SecureRandom.uuid
         refusal = nil
         begin

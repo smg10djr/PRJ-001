@@ -113,6 +113,32 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
     assert_equal 2, open_grants(@u).size
   end
 
+  test "F08 one malformed entry voids the whole setting: even the valid account is refused and nothing changes" do
+    log = StringIO.new
+    saved = Rails.logger
+    Rails.logger = Logger.new(log)
+    ops = {
+      create: -> { Wms::UserAdmin.create_user!(@g, issuer: ISSUER, subject: "never") },
+      disable: -> { Wms::UserAdmin.disable!(@g, user_id: @u) },
+      grant_admin: -> { grant(@g, @u, X, "USER_ADMIN") }
+    }
+    mixed = [[[ISSUER, "admin"], ["only-one"]], [[ISSUER, "admin"], [ISSUER, ""]], [[ISSUER, "admin"], nil],
+             [[ISSUER, "admin"], ["urn:wms:bootstrap", "x"]], [[ISSUER, "admin"], [ISSUER, "a", "extra"]], [[ISSUER, "admin"], [ISSUER, 7]]]
+    mixed.each do |setting|
+      configure_wms(account_admins: setting)
+      before = snapshot
+      ops.each_value { |call| refused("DENIED", &call) }
+      assert_equal before, snapshot, "a refused global operation must change nothing: #{setting.inspect}"
+    end
+    assert_includes log.string, "account_admins setting refused"
+    refute_includes log.string, ISSUER # counts only: no issuer or subject in the log
+    refute_includes log.string, "admin\""
+    configure_wms(account_admins: [[ISSUER, "admin"]]) # the same account works once the setting is clean
+    assert_kind_of Integer, ops[:create].call
+  ensure
+    Rails.logger = saved
+  end
+
   test "F08 global authority needs trusted configuration and an ACTIVE matching user; nothing else confers it" do
     ok = -> { Wms::UserAdmin.create_user!(@g, issuer: ISSUER, subject: "probe#{SecureRandom.hex(2)}") }
     [[], nil, "text", [["only-one"]], [[ISSUER, ""]], [[ISSUER, "other"]], [["wrong-issuer", "admin"]],

@@ -27,8 +27,12 @@ module Wms
             BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
                                           **approval_for(policy), **evidence_for(code))
           rescue BusinessEngine::Error => e
-            classify!(policy, e, trace, code)
-            raise
+            begin
+              classify!(policy, e, trace, code)
+            rescue StandardError
+              nil # recording is best effort here: the caller must still get the first refusal
+            end
+            raise e
           end
         end
       rescue StandardError => e

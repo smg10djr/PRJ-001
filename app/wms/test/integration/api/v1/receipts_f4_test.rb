@@ -36,25 +36,58 @@ class Api::V1::ReceiptsF4Test < ActionDispatch::IntegrationTest
     receipt_body(key, [bases[0].merge(confirmed_qty: 5), bases[1].merge(confirmed_qty: second_qty)], source_id: source_id)
   end
 
-  test "F15 another key on the same source gives one 409 SOURCE_CONFLICT whether the content was the same or changed" do
-    assert_response_after = lambda { |body| post_as("alice", body); [response.status, response.body, error_code] }
-    post_as("alice", two_line_body("K1", source_id: "SRC-1"))
-    assert_response :success
-    before = business_counts
+  SOURCE_CONFLICT_JSON = '{"error":{"code":"SOURCE_CONFLICT"}}'.freeze
 
-    same = assert_response_after.call(two_line_body("K2", source_id: "SRC-1"))                       # same content
-    changed_last = assert_response_after.call(two_line_body("K3", source_id: "SRC-1", second_qty: 6)) # only a later line differs
-    first_changed = assert_response_after.call(receipt_body("K4", [@bases[0].merge(confirmed_qty: 6), @bases[1].merge(confirmed_qty: 5)], source_id: "SRC-1"))
+  # The whole outward answer: status, parsed JSON and the exact text. An added line_no, params, message or id fails it.
+  def assert_source_conflict(status, raw, label = nil)
+    assert_equal 409, status, label
+    assert_equal({ "error" => { "code" => "SOURCE_CONFLICT" } }, JSON.parse(raw), label)
+    assert_equal SOURCE_CONFLICT_JSON, raw, label
+  end
 
-    [same, changed_last, first_changed].each { |r| assert_equal [409, "SOURCE_CONFLICT"], [r[0], r[2]] }
-    assert_equal 1, [same[1], changed_last[1], first_changed[1]].uniq.size, "the three bodies must be identical"
-    assert_equal({ "error" => { "code" => "SOURCE_CONFLICT" } }, JSON.parse(same[1]))
-    post_as("bob", two_line_body("K5", source_id: "SRC-1")) # another executor with a grant gets the same single answer
-    assert_equal [409, "SOURCE_CONFLICT"], [response.status, error_code]
-    assert_equal before, business_counts
+  def line(bases, index, qty) = bases[index].merge(confirmed_qty: qty)
+
+  test "F15 user mode: single or multi line, same executor or another, same or changed body: one identical 409 SOURCE_CONFLICT" do
+    shapes = {
+      "single" => { source: "SRC-S", bases: prepare_receipt_bases("s", [40]), qtys: [5], changed: [6] },
+      "multi" => { source: "SRC-M", bases: prepare_receipt_bases("m", [40, 40]), qtys: [5, 5], changed_last: [5, 6], changed_first: [6, 5] }
+    }
+    answers = []
+    key = 0
+    shapes.each do |shape, spec|
+      lines = ->(qtys) { qtys.each_with_index.map { |q, i| line(spec[:bases], i, q) } }
+      post_as("alice", receipt_body("ORIG-#{shape}", lines.call(spec[:qtys]), source_id: spec[:source]))
+      assert_response :success
+      before = business_counts
+      bodies = { same: spec[:qtys], changed: spec[:changed] || spec[:changed_last] }
+      bodies[:changed_first] = spec[:changed_first] if spec[:changed_first]
+      %w[alice bob].each do |who|
+        bodies.each do |kind, qtys|
+          post_as(who, receipt_body("K#{key += 1}", lines.call(qtys), source_id: spec[:source]))
+          assert_source_conflict(response.status, response.body, "#{shape}/#{who}/#{kind}")
+          answers << [shape, who, kind, response.status, response.body]
+        end
+      end
+      assert_equal before, business_counts, "#{shape}: a source conflict must not run the business"
+    end
+    assert_equal 1, answers.map { |a| a[3..4] }.uniq.size, "every answer must be byte-identical"
+    assert_equal 2 * 2 + 2 * 3, answers.size # single: 2 users x 2 bodies, multi: 2 users x 3 bodies
     # internal diagnostics keep the difference
-    assert_equal %w[DUPLICATE_EVENT EVENT_CONFLICT EVENT_CONFLICT DUPLICATE_EVENT], @events["wms.business_rejection"].map { |e| e[:code] }
+    internal = @events["wms.business_rejection"].map { |e| e[:code] }
+    assert_equal answers.size, internal.size
+    assert_equal %w[DUPLICATE_EVENT EVENT_CONFLICT], internal.uniq.sort
     assert_equal [], audit_rows("DENIED")
+  end
+
+  test "F15 the answer check itself fails on a line number, params, a message or another status" do
+    ok = SOURCE_CONFLICT_JSON
+    assert_source_conflict(409, ok)
+    [JSON.generate(error: { code: "SOURCE_CONFLICT", line_no: 1 }), JSON.generate(error: { code: "SOURCE_CONFLICT", params: ["x"] }),
+     JSON.generate(error: { code: "SOURCE_CONFLICT", message: "dup" }), JSON.generate(error: { code: "DUPLICATE_EVENT" }),
+     JSON.generate(error: { code: "SOURCE_CONFLICT" }, extra: 1), '{"error": {"code":"SOURCE_CONFLICT"}}'].each do |raw|
+      assert_raises(Minitest::Assertion, raw) { assert_source_conflict(409, raw) }
+    end
+    assert_raises(Minitest::Assertion) { assert_source_conflict(422, ok) }
   end
 
   test "F16 legacy mode keeps both codes and the mapper still separates them when asked for legacy" do
