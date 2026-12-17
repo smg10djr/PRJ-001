@@ -63,6 +63,14 @@ Rails API·화면에서 `app/prj001` 엔진을 부를 때 지킨다. 근거와 �
 
 `.claude/settings.json`의 훅이 이 규칙 일부를 자동 확인한다. DDL 폴더 수정, `CREATE TRIGGER`, 업무 코드의 스키마 변경 구문은 실행 전에 사용자 확인을 묻는다. `app/prj001`의 코드·설정·DDL을 고친 뒤에는 빠른 검사와 관련 시험이 돌고, 실패하면 결과가 Claude에게 돌아온다. 여러 파일을 한꺼번에 고칠 때는 `PRJ001_HOOK_TESTS=0`으로 끄고 마지막에 `bin/check.rb`를 실행한다. 훅은 Ruby만 쓰므로 Windows에서도 `ruby`가 PATH에 있으면 동작한다.
 
+하네스 구성 (2026-12-17):
+
+- **완료 명령은 하나다.** P09 Rails 앱 등 새 시험 묶음은 별도 명령을 만들지 말고 루트 `harness.yml`의 `suites`에 등록한다. `bin/check.rb`, 편집 훅(`watch` 경로), CI가 모두 이 파일을 읽는다. Rails 앱을 만들면 같은 작업에서 등록한다.
+- Rails의 `db/migrate`, `db/schema.rb`, `rails db:migrate` 같은 명령도 영구 스키마 변경이므로 훅이 확인을 묻는다.
+- CI: `.github/workflows/check.yml`이 PR과 main 푸시마다 `bin/check.rb`(SQLite)를 실행한다. PostgreSQL 작업(P07)은 같은 파일의 주석 템플릿을 켜서 별도 작업으로 붙인다. CI 실패는 병합 전에 원인을 고친다.
+- 스킬(`.claude/skills`): `add-scenario`(시나리오·Action 추가), `counterexample-review`(격리 반례 검토), `write-adr`(ADR 기록), `review-report`(검토 보고서 형식).
+- 서브에이전트(`.claude/agents`): `critical-reviewer`(파일 수정 없이 독립 검토), `test-writer`(시험만 작성, 업무 소스 수정 금지). 개발한 쪽의 자체 평가만으로 완료를 선언하지 않는다(DP-12).
+
 ## 문서 구조
 
 `docs/`는 Obsidian 보관함이다. `[[이름]]` 링크는 폴더와 무관하게 파일명으로 연결되므로 파일명을 중복시키거나 바꾸면 링크가 깨진다. frontmatter의 `status`는 study(참고) → draft(제안) → approved(승인) → implemented(구현 근거 연결) / deprecated(대체됨)이다(`10-study/Guide.md`).

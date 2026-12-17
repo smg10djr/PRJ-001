@@ -1,0 +1,72 @@
+# PRJ-001 CI: runs the same "done" command as local work (app/prj001/bin/check.rb) on every PR and main push.
+# bin/check.rb also runs the suites declared in harness.yml (e.g. the P09 Rails app); the step
+# "Install harness suite gems" installs their Gemfiles so nothing has to change here when one is added.
+# SQLite only. PostgreSQL (P07) gets its own job: see the commented template at the end.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    name: bin/check.rb (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: app/prj001
+
+      - name: Install harness suite gems
+        run: |
+          ruby -ryaml -e '
+            doc = File.exist?("harness.yml") ? (YAML.safe_load(File.read("harness.yml")) || {}) : {}
+            (doc["suites"] || []).each do |s|
+              gemfile = File.join(s["dir"].to_s, "Gemfile")
+              next unless File.exist?(gemfile)
+              puts "bundle install for #{s["id"]} (#{gemfile})"
+              system({"BUNDLE_GEMFILE" => File.expand_path(gemfile)}, "bundle", "install", "--jobs", "4") or exit 1
+            end'
+
+      - name: bin/check.rb
+        working-directory: app/prj001
+        run: ruby bin/check.rb
+
+  # P07 template (PostgreSQL). Enable when the engine gets a PostgreSQL adapter and tests that read
+  # DATABASE_URL. Keep SQLite and PostgreSQL results separate (ADR-DEV-002).
+  # postgres:
+  #   name: bin/check.rb (PostgreSQL)
+  #   runs-on: ubuntu-latest
+  #   services:
+  #     postgres:
+  #       image: postgres:16
+  #       env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: prj001_test }
+  #       ports: ["5432:5432"]
+  #       options: >-
+  #         --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+  #   env:
+  #     LANG: C.UTF-8
+  #     DATABASE_URL: postgres://postgres:postgres@localhost:5432/prj001_test
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: ruby/setup-ruby@v1
+  #       with: { ruby-version: "3.3", bundler-cache: true, working-directory: app/prj001 }
+  #     - run: ruby bin/check.rb
+  #       working-directory: app/prj001
