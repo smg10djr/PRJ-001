@@ -17,3 +17,7 @@ auth-04 a3ae604의 F 결과를 권한관리·인증권한·동시성제어·개�
 ## [2026-12-17] decision | AUTH-04 병합과 증빙 원천 범위 A안
 
 PR 14(AUTH-04 F)를 Claude 독립 재검토 뒤 main에 병합했다(b4b0925). 증빙 원천 식별자는 전역 유일을 유지하는 [ADR-DEV-016](../30-decisions/ADR-DEV-016-Evidence-Source-Scope.md)을 기록하고 권한관리·재고실사·개발현황·미결사항에 반영했다. 후속 low 3건과 감시 권고는 미결사항에 남겼다.
+
+## [2026-12-17] update | AUTH-04 후속 L1~L3 해결
+
+main 64c70c5에서 auth-04-fix를 만들어 독립 검토의 low 3건(문자열 사용자 id, 항상 참인 단언, RecordNotFound 분류)을 고쳤다. 미결사항에서 해결로 옮겼다. [결과서 15절](../50-results/PRJ-001-AUTH-04-F-result.md)

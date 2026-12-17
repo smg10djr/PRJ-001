@@ -202,6 +202,21 @@ class Wms::RefusalAuditTest < ActiveSupport::TestCase
     assert_equal 1, Wms::Sql.value("SELECT count(*) FROM count_evidence")
   end
 
+  test "L3 a RecordNotFound from the engine is a business rejection (404), not a system fault, and not a DENIED row" do
+    _b, run = receipt("NF1", "nf")
+    BusinessEngine::Executor.stub(:call, ->(*, **) { raise ActiveRecord::RecordNotFound, "Couldn't find SECRET with 'id'=9" }) do
+      error = assert_raises(ActiveRecord::RecordNotFound, &run)
+      assert_equal [404, "NOT_FOUND"], Wms::ErrorMapper.call(error).then { |r| [r.status, r.code] }
+    end
+    assert_equal ["NOT_FOUND"], @events["wms.business_rejection"].map { |e| e[:code] }
+    assert_equal [], @events["wms.system_fault"]
+    assert_equal [], denied_rows
+    # a real database fault is still an ops fault
+    BusinessEngine::Executor.stub(:call, ->(*, **) { raise ActiveRecord::StatementInvalid, "disk" }) { assert_raises(ActiveRecord::StatementInvalid, &run) }
+    assert_equal ["ActiveRecord::StatementInvalid"], @events["wms.system_fault"].map { |e| e[:error_class] }
+    refute_includes @events.values.flatten.map(&:to_s).join, "SECRET" # no exception text in the events
+  end
+
   test "a recorded denial reason with a different engine error is logged as a business failure, not as DENIED" do
     policy = Wms::ExecutionPolicy.new(principal: principal_for("alice"), action: "RECEIPT_CONFIRM")
     policy.send(:note_denial, "NO_GRANT")

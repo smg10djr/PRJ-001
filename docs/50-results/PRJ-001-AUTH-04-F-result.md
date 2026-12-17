@@ -196,3 +196,22 @@ SQLite 파일 DB, 스레드마다 독립 연결, 큐 동기화. 단일 연결 �
 직접 실행하지 못한 항목: GitHub Actions(CI) 결과(`gh`가 없어 상태를 조회할 수 없다. [Actions 화면](https://github.com/smg10djr/PRJ-001/actions?query=branch%3Aauth-04)에서 확인 필요), PostgreSQL, 실제 인증기관, 운영 알림 채널.
 
 Wiki(후속): 운영지침·지식 지도를 읽고 [권한관리](../wiki/업무/권한관리.md), [동시성제어](../wiki/아키텍처/동시성제어.md), [개발현황](../wiki/프로젝트관리/개발현황.md), [미결사항](../wiki/프로젝트관리/미결사항.md), [변경 기록](../wiki/log.md)을 갱신했다. 새 페이지와 지도 링크 변경은 없다. 변경한 파일의 링크 대상 존재만 확인했고 Wiki 전체 점검은 하지 않았다.
+
+## 15. 후속 L1~L3 (브랜치 auth-04-fix, main 64c70c5 기준)
+
+독립 검토의 low 3건만 고쳤다. DDL·트리거·승인 YAML·CI·기존 시험 기대값은 바꾸지 않았다.
+
+|#|변경|파일|시험|실제 결과|
+|---|---|---|---|---|
+|L1|`grant!`·`disable!`·`enable!`이 `Integer`가 아닌 `user_id`를 SELF_ADMIN 검사 전에 `ID`로 거절(`ServiceError "ID"`, 증빙 서비스와 같은 `is_a?(Integer)` 방식). 권한 검사는 그대로 먼저라 권한 없는 호출자는 `DENIED`|`app/wms/lib/wms/user_admin.rb`|`account_admin_test.rb` L1: `"5"`, 행위자 id 문자열, 실수, nil, 배열 × 3개 작업|통과. 표 스냅샷 불변. 수정 전 코드에서 같은 시험이 실패함을 확인|
+|L2|항상 참인 `refute_equal a[1], b[1]` 제거, 첫 실행자만 Hash 결과를 받았음을 확인|`app/wms/test/lib/wms/concurrency_test.rb`|F19 다른 사용자 경합|통과|
+|L3|엔진의 `ActiveRecord::RecordNotFound`는 `business_rejection(NOT_FOUND)`로 기록하고 시스템 장애·DENIED로 보지 않음. 실제 DB 오류는 계속 시스템 장애|`app/wms/lib/wms/engine_gateway.rb`|`refusal_audit_test.rb` L3|통과. 예외 문장 미기록. 수정 전 코드에서 실패 확인|
+
+|명령|결과|
+|---|---|
+|`python3 -I app/labs/auth04/check.py` / `f02_test.py` / `tools/schema_erd.py --check`|25/25 / 5/5 / ERD up to date|
+|`cd app/prj001 && PRJ001_HOOK_TESTS=0 ruby bin/check.rb`|CHECK PASS 10단계. rails 140건 1012단언, a7 150건, p06 16건, auth 13건, EX-007 28표 78행|
+
+범위 밖으로 보고만 하는 항목: `UserAdmin.revoke!`의 `grant_id`도 문자열이면 SQLite가 정수로 바꿔 비교한다. 현재 결함으로 이어지는 경로는 없고(행위자 비교는 DB 값 기준) 이번 3건에 포함되지 않아 고치지 않았다.
+
+Wiki: 운영지침·지식 지도·미결사항을 읽고 [미결사항](../wiki/프로젝트관리/미결사항.md)에서 L1~L3를 해결로 옮기고 [변경 기록](../wiki/log.md)을 갱신했다. 새 페이지는 없다.

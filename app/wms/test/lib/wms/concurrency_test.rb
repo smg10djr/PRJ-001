@@ -143,7 +143,7 @@ class Wms::ConcurrencyTest < ActiveSupport::TestCase
       assert_kind_of BusinessEngine::Error, b[1]
       assert_equal "DENIED", b[1].message
       assert_equal 403, Wms::ErrorMapper.call(b[1]).status
-      refute_equal a[1], b[1] # the other user did not get the stored result
+      assert_kind_of Hash, a[1] # only the first executor got a result; the other one got an error and no result
     end
     command = BusinessEngine::CommandReceipt.find_by!(request_key: "RACE5")
     legs = Wms::Sql.value("SELECT count(*) FROM stock_ledger l JOIN work_event e ON e.event_id=l.event_id WHERE e.command_id=?", command.command_id)

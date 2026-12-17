@@ -113,6 +113,20 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
     assert_equal 2, open_grants(@u).size
   end
 
+  test "L1 a user id that is not an Integer is refused as ID before the self-administration check, and changes nothing" do
+    before = snapshot
+    [@g.to_s, @u.to_s, "5", 5.0, nil, [@u]].each do |bad|
+      refused("ID") { grant(@g, bad, X, "VIEWER") }
+      refused("ID") { Wms::UserAdmin.disable!(@g, user_id: bad) }
+      refused("ID") { Wms::UserAdmin.enable!(@g, user_id: bad) }
+    end
+    assert_equal before, snapshot
+    # a refusal for lack of authority still comes first: the id check does not tell an outsider anything
+    refused("DENIED") { grant(@u, "5", X, "VIEWER") }
+    refused("DENIED") { Wms::UserAdmin.disable!(@u, user_id: "5") }
+    assert_auth_clean
+  end
+
   test "F08 one malformed entry voids the whole setting: even the valid account is refused and nothing changes" do
     log = StringIO.new
     saved = Rails.logger
