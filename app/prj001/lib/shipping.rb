@@ -18,7 +18,7 @@ module BusinessEngine
       q = BigDecimal(item["pass_qty"])+BigDecimal(item["fail_qty"])
       rows = VCheckRemaining.where(commitment_id:claim.id,status:"ACTIVE")
       # Failed units still occupy staging until an explicit rework/release workflow.
-      pending = rows.sum(:remaining_qty)+rows.sum(:fail_qty)
+      pending = rows.sum{|r| BigDecimal(r.remaining_qty.to_s)+BigDecimal(r.fail_qty.to_s)}
       guard(q.positive? && pending+q<=claim.open_qty,"CHECK_LIMIT")
     end
   end
@@ -47,14 +47,16 @@ module BusinessEngine
         Location.find(@stage.location_id).location_type=="STAGING","NOT_PICKED")
       guard(@claim.open_qty>=@qty && @stage.allocated_qty>=@qty && @stage.on_hand_qty>=@qty,"PICKED_LIMIT")
       guard(@order.issued_qty+@order.cancelled_qty+@qty<=@order.request_qty,"ORDER_LIMIT")
-      used = ShipCheckUse.where(commitment_id:@claim.id).group(:check_id).sum(:use_qty)
+      balances=VCheckRemaining.where(commitment_id:@claim.id,status:"ACTIVE").index_by(&:check_id)
       @uses = {}
       remaining = @qty
       pending = 0
       @checks.each do |check|
-        free = check.pass_qty-used.fetch(check.id,0)
-        guard(free>=0,"CHECK_DRIFT")
-        pending += free+check.fail_qty
+        balance=balances.fetch(check.id)
+        free=BigDecimal(balance.remaining_qty.to_s)
+        failed=BigDecimal(balance.fail_qty.to_s)
+        guard(free>=0 && failed>=0,"CHECK_DRIFT")
+        pending += free+failed
         take = [free,remaining].min
         @uses[check.id]=take if take.positive?
         remaining -= take

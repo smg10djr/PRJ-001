@@ -1,6 +1,6 @@
 module BusinessEngine
   class OutboundChanges < Executor
-    CODES=%w[STOCK_UNRESERVE STOCK_DEALLOCATE PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL].freeze
+    CODES=%w[CHECK_DISPOSE STOCK_UNRESERVE STOCK_DEALLOCATE PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL].freeze
 
     private
 
@@ -189,6 +189,57 @@ module BusinessEngine
         @expected << [index+1,slice.id,row.id,delta,delta]
       end
       @response.merge!("commitment_id"=>target.id,"cancelled_checks"=>cancelled)
+    end
+
+    def dispose_check(args)
+      check=OutboundCheck.lock.find(@i["check_id"])
+      picked=@rows.find{|row| row.id==check.commitment_id}
+      guard(check.status=="ACTIVE" && picked&.commitment_stage=="PICKED","CHECK_BASIS")
+      balance=VCheckRemaining.find(check.id)
+      failed=BigDecimal(balance.fail_qty.to_s)
+      guard(@qty<=failed && failed<=picked.open_qty,"FAIL_LIMIT")
+      action=@i["disposition"]
+      CheckAction.create!(event_id:@event.id,check_id:check.id,action:action,qty:@qty,
+        evidence_id:@i["evidence_id"],manager_id:approved_actor)
+      guard(BigDecimal(balance.reload.fail_qty.to_s)==failed-@qty,"FAIL_DRIFT")
+      @response.merge!("check_id"=>check.id,"disposition"=>action)
+      return if action=="PASS"
+
+      stage=@slices.fetch(picked.slice_id)
+      @rights=false
+      disposal_leg(stage,picked,-@qty)
+      @expected_open-=@qty
+      return if action=="MISSING"
+      if action=="DAMAGE"
+        key=@scope.merge(location_id:stage.location_id,lot_id:stage.lot_id,stock_status:"DAMAGED")
+        dest=StockSlice.lock.find_by(key) || StockSlice.create!(**key,slice_id:uid)
+      else
+        # Only a unique original storage slice can be inferred safely.
+        events=WorkEvent.where(event_type:"PICK",event_id:StockLedger.where(
+          commitment_id:picked.id,leg_no:2).select(:event_id)).select(:event_id)
+        origins=StockLedger.where(event_id:events,leg_no:1).distinct.pluck(:slice_id)
+        guard(origins.one?,"AMBIGUOUS_ORIGIN")
+        dest=@slices.fetch(origins.first)
+        require_clear(dest.id)
+        guard(dest.stock_status=="AVAILABLE" && dest.lot_id==stage.lot_id &&
+          Location.find(dest.location_id).location_type=="STORAGE","RETURN_DESTINATION")
+        @expected_available+=@qty
+      end
+      @slices[dest.id]=dest
+      @before[dest.id]=dest.on_hand_qty
+      disposal_leg(dest,nil,@qty)
+      @response["slice_id"]=dest.id
+    end
+
+    def disposal_leg(slice,claim,delta)
+      n=@expected.size+1
+      amount=claim ? delta : 0
+      apply_stock_change(event_id:@event.id,leg_no:n,slice_id:slice.id,commitment_id:claim&.id,
+        on_hand_delta:delta,commitment_delta:amount)
+      change_claim(claim,slice.id,delta,@event.id,n) if claim
+      slice.update!(on_hand_qty:slice.on_hand_qty+delta,allocated_qty:slice.allocated_qty+amount,updated_at:Time.current)
+      @hand_changes[slice.id]=delta
+      @expected << [n,slice.id,claim&.id,delta,amount]
     end
 
     def check_totals

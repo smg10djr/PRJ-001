@@ -309,4 +309,42 @@ class OutboundPolicyTest < Minitest::Test
     clean
   end
 
+
+  def failed_check(q)
+    @lab.run(13)
+    @picked=@lab.results[13]["commitment_id"]
+    @check=@lab.issue("OUTBOUND_CHECK",{request_key:"qc",warehouse_id:1,owner_id:1,
+      lines:[{commitment_id:@picked,pass_qty:50-q,fail_qty:q}]})["line_ids"].first
+    command("SHIP_CONFIRM","good",commitment_id:@picked,ship_qty:50-q) if q<50
+  end
+
+  def dispose(action,q,approval:MANAGER)
+    Executor.call("CHECK_DISPOSE",{request_key:action,source_id:action,effective_date:DAY,
+      outbound_line_id:order_id,check_id:@check,evidence_id:19,disposition:action,dispose_qty:q},
+      authorize:ALLOW,approval:approval)
+  end
+
+  def test_ex8_04b_mixed
+    failed_check(5)
+    reject("PASS_SHORTAGE"){command("SHIP_CONFIRM","bad",commitment_id:@picked,ship_qty:1)}
+    reject("MANAGER_REQUIRED"){dispose("PASS",5,approval:nil)}
+    reject("FAIL_LIMIT"){dispose("PASS",6)}
+    assert_equal dispose("PASS",5),dispose("PASS",5)
+    command("SHIP_CONFIRM","again",commitment_id:@picked,ship_qty:5)
+    assert_equal [45,5],ShipmentLine.order(:shipment_id).pluck(:ship_qty)
+    clean
+  end
+
+  def test_ex8_04b_all_failed
+    failed_check(50)
+    assert_equal [10,50],[free,VCheckRemaining.find(@check).fail_qty]
+    dispose("DAMAGE",20)
+    dispose("WRONG_PICK",20)
+    dispose("MISSING",10)
+    assert_equal [30,20,80,0,0],[free,StockSlice.find_by!(stock_status:"DAMAGED").on_hand_qty,
+      StockSlice.sum(:on_hand_qty),StockCommitment.find(@picked).open_qty,VCheckRemaining.find(@check).fail_qty]
+    reject("FAIL_LIMIT"){dispose("PASS",1)}
+    clean
+  end
+
 end

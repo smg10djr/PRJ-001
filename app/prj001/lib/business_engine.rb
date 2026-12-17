@@ -10,7 +10,7 @@ require "date"
 module BusinessEngine
   class Error < StandardError; end
   # Fixed table allowlist. No model or method names come from client input.
-  %w[outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
+  %w[check_action:event_id,check_id outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
      shipment_line:shipment_id,seq_no ship_check_use:shipment_id,seq_no,check_id v_check_remaining:check_id inbound_order:inbound_id inbound_line:inbound_line_id arrival:arrival_id be_doc_request:request_id
      product:product_id lot:lot_id party:party_id warehouse:warehouse_id command_receipt:command_id work_event:event_id stock_slice:slice_id
      stock_ledger:event_id,leg_no stock_avail_ctrl:warehouse_id,owner_id,product_id
@@ -68,6 +68,9 @@ module BusinessEngine
       names = plan.fetch("inputs")
       guard(input.is_a?(Hash),"FIELDS")
       @i = input.stringify_keys
+      if @kind=="CHECK_DISPOSE"
+        guard(%w[PASS DAMAGE WRONG_PICK MISSING].include?(@i["disposition"]),"DISPOSITION")
+      end
       if @kind=="RESERVE"
         guard((@i.keys & %w[lot_id required_lot_id]).empty?,"LOT_UNSUPPORTED")
       end
@@ -315,6 +318,9 @@ module BusinessEngine
       guard(event_id==@event.id && leg_no.positive?, "INVALID_LEG")
       if @rights
         guard(on_hand_delta.zero? && !commitment_delta.zero?, "RIGHTS_ONLY")
+      elsif @kind=="CHECK_DISPOSE"
+        guard((on_hand_delta.negative? && on_hand_delta==commitment_delta && commitment_id) ||
+          (on_hand_delta.positive? && commitment_delta.zero? && !commitment_id),"DISPOSAL_LEG")
       elsif %w[PICK SHIP PICK_RETURN].include?(@kind)
         guard(!on_hand_delta.zero? && on_hand_delta==commitment_delta, "DUAL_DELTA")
       else

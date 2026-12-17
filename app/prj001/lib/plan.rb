@@ -2,6 +2,7 @@ module BusinessEngine
   class Plan
     # event, input types, mandatory action order, public output types
     FLOWS = {
+      "CHECK_DISPOSE"=>["CHECK_DISPOSE",%w[outbound_line_id check_id evidence_id disposition dispose_qty],%w[CREATE_EVENT APPLY_CHECK_DISPOSE],%w[event_id]],
       "SHORTAGE_COUNT"=>["SHORTAGE_COUNT",%w[hold_id evidence_id counted_qty],%w[CREATE_EVENT APPLY_SHORTAGE_COUNT],%w[event_id]],
       "STOCK_UNRESERVE"=>["UNRESERVE",%w[outbound_line_id release_qty],%w[CREATE_EVENT APPLY_UNRESERVE],%w[event_id]],
       "STOCK_DEALLOCATE"=>["DEALLOCATE",%w[outbound_line_id commitment_id release_qty],%w[CREATE_EVENT APPLY_DEALLOCATE],%w[event_id]],
@@ -25,6 +26,7 @@ module BusinessEngine
     }.freeze
     # handler, typed arguments, typed outputs
     ACTIONS = {
+      "APPLY_CHECK_DISPOSE"=>[:dispose_check,%w[event_id qty],[]],
       "APPLY_SHORTAGE_COUNT"=>[:resolve_count,%w[event_id qty],[]],
       "APPLY_UNRESERVE"=>[:unreserve,%w[event_id qty],[]],
       "APPLY_DEALLOCATE"=>[:deallocate,%w[event_id qty],[]],

@@ -1,4 +1,4 @@
--- BE-005 lab only. Active checks, no reversals. One shipment line per command.
+-- New SQLite lab. Original check and shipment-use quantities remain immutable. One shipment line per command.
 create table outbound_check (
  check_id integer primary key, commitment_id integer not null references stock_commitment(commitment_id),
  pass_qty decimal(18,3) not null, fail_qty decimal(18,3) not null, status text not null,
@@ -25,12 +25,25 @@ create table ship_check_use (
  foreign key(shipment_id,seq_no,commitment_id) references shipment_line(shipment_id,seq_no,commitment_id),
  foreign key(check_id,commitment_id) references outbound_check(check_id,commitment_id));
 create index ix_use_check on ship_check_use(check_id);
+create table check_action (
+ event_id integer not null references work_event(event_id),
+ check_id integer not null references outbound_check(check_id),
+ action text not null check(action in ('PASS','DAMAGE','WRONG_PICK','MISSING','VOID_PASS')),
+ qty decimal(18,3) not null check(qty>0), evidence_id integer, manager_id integer,
+ check(action='VOID_PASS' or (evidence_id is not null and manager_id is not null)),
+ primary key(event_id,check_id));
 create view v_check_remaining as
- select c.check_id,c.commitment_id,c.status,c.pass_qty,c.fail_qty,coalesce(u.used_qty,0) used_qty,
- round(c.pass_qty-coalesce(u.used_qty,0),3) remaining_qty from outbound_check c left join
+ select c.check_id,c.commitment_id,c.status,c.pass_qty,
+ round(c.fail_qty-coalesce(a.resolved,0),3) fail_qty,coalesce(u.used_qty,0) used_qty,
+ round(c.pass_qty+coalesce(a.passed,0)-coalesce(a.voided,0)-coalesce(u.used_qty,0),3) remaining_qty
+ from outbound_check c left join
+ (select check_id,sum(case when action='PASS' then qty else 0 end) passed,
+ sum(case when action='VOID_PASS' then qty else 0 end) voided,
+ sum(case when action<>'VOID_PASS' then qty else 0 end) resolved
+ from check_action group by check_id) a on a.check_id=c.check_id left join
  (select check_id,sum(use_qty) used_qty from ship_check_use group by check_id) u on u.check_id=c.check_id;
 create view v_ship_errors as
- select 'CHECK_LIMIT' rule_code,check_id entity_id from v_check_remaining where remaining_qty<0
+ select 'CHECK_LIMIT' rule_code,check_id entity_id from v_check_remaining where remaining_qty<0 or fail_qty<0
  union all
  select 'CHECK_USE',l.shipment_id from shipment_line l left join
  (select shipment_id,seq_no,sum(use_qty) q from ship_check_use group by shipment_id,seq_no) u
