@@ -6,7 +6,9 @@ updated: 2026-12-17
 ---
 # PRJ-001 Prototype 진행 현황
 
-기준: [[00-Development-Guide]] · [[ADR-DEV-001-Prototype-First]]. 이 기록은 Git 저장소 `494eca215f690b503662bc63870edd66c7eae172`의 파일 목록과 문서 및 [[PRJ-001-Design-Review-A7-v2.6]]를 확인한 결과이며, 초기 문서 작성 당시의 기록이다. 최신 실행 결과는 하단 P06을 참조한다.
+[최신 검증 기록](../50-results/PRJ-001-Status-676d5c7.md) · [ChatGPT와 Claude Code 분담 계획](PRJ-001-Next-Plan.md)
+
+2026-12-17 기준 676d5c7의 SQLite CI 9단계 통과. 엔진 184건, Rails 46건, EX-007 28표·78행 및 단계별 불변식 검사. 아래 단계별 수치는 각 작업 당시 기록이다. 초기 조사 기준은 494eca215f690b503662bc63870edd66c7eae172다.
 
 ## DB 기준 변경
 
@@ -35,10 +37,12 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 | 단계 | 상태 | 다음 확인 |
 |---|---|---|
-| P01 | 실행 기준선 동기화 완료 | 97개 파일 대조, SQLite 74건·514개 검증 통과 |
+| P01 | 실행 기준선 동기화 완료 | 당시 97개 파일 대조, SQLite 74건·514개 검증 통과 |
 | P02~P05 | 통합 실습본 확인 | 단계별 완료 조건과 PostgreSQL 적용성 별도 확인 |
-| P06 | SQLite 실행과 문서 재생 통과 | 프로토타입 이후 Rails → PostgreSQL 전체 재생 |
-| P07~P10 | 미검증/미완료 | PostgreSQL 안전성/성능/API/UI/릴리스 심사 |
+| P06 | SQLite 통합, A/B 완료 | B-01 설계 완료, B-02 저장·소비 부분 구현. 증빙 필수화와 권한 연동 대기 |
+| P07~P08 | 미검증 | PostgreSQL 안전성·성능 |
+| P09 | 일부 구현 | P09-01 반입확정 완료, P09-02 설계 및 시험안 작성, UI 대기 |
+| P10 | 미완료 | G1~G4 종료 심사 대기 |
 | P11~P15 | 후속 | Prototype 종료 이후 확장 |
 
 ## 완료 기록 — P01 / PRJ-001-BASELINE-SYNC
@@ -111,7 +115,7 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P06-B-01 · 실사 증빙 설계 완료
 
-[정책 5건 승인](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [격리 검증 완료](../50-results/PRJ-001-P06-B-01-result.md). 다음은 [P06-B-02](PRJ-001-P06-B-02.md) 물리 변경안 검토와 SQLite 구현이다. P09-02 전체 API 개발에 앞서 검증한다.
+[정책 5건 승인](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [격리 검증 완료](../50-results/PRJ-001-P06-B-01-result.md). [P06-B-02](PRJ-001-P06-B-02.md)에서 SQLite 저장·소비를 구현했다. P09-02 전체 API 개발에 앞서 검증한다.
 
 ## P09-02 · 반입 API 설계 및 인계
 
