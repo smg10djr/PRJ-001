@@ -24,7 +24,7 @@ py -3 tools/test_inbound.py -v
 ```
 
 ```powershell
-# A7 실행본 전체 검증 (app/prj001에서): 기존 시험 143건 + EX-007 + 원장·잔액 불변식. 실패 시 종료코드 1
+# A7 실행본 전체 검증 (app/prj001에서): 기존 시험 151건 + EX-007 + 원장·잔액 불변식. 실패 시 종료코드 1
 ruby bin/check.rb            # Windows: check.cmd, 약 20초
 ruby bin/check.rb --fast     # EX-007 + 불변식만, 약 3초
 ruby bin/check.rb --list     # 단계 목록, --only a7,invariants 로 일부만 실행

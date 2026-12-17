@@ -1,7 +1,7 @@
 # PRJ-001 harness: one command that runs every SQLite verification and exits non-zero on failure.
 # Writes no file (bin/a7.rb and bin/crosswalk.rb, which rewrite results/, are deliberately excluded).
 #
-#   ruby bin/check.rb              # full: tests 143 + EX-007 + invariants (about 20 s)
+#   ruby bin/check.rb              # full: tests 151 + EX-007 + invariants (about 20 s)
 #   ruby bin/check.rb --fast       # EX-007 + invariants only (about 3 s), used by the edit hook
 #   ruby bin/check.rb --only a7,invariants
 #   ruby bin/check.rb --list
@@ -21,7 +21,8 @@ STEPS = [
   Step.new("precision", "ADR-DEV-005 3-decimal quantities", "test/precision_test.rb", %w[--seed 1234], false),
   Step.new("reservation", "BE-007 reservation (labs/be007)", File.join(LABS, "be007/reservation_test.rb"), %w[--seed 1234], false),
   Step.new("daily", "P03-04 daily reconciliation (labs/p03_04)", File.join(LABS, "p03_04/integrity_test.rb"), %w[--seed 1234], false),
-  Step.new("recheck", "P05 policy regression (labs/review_p05_chatgpt)", File.join(LABS, "review_p05_chatgpt/recheck.rb"), %w[--seed 1234], false)
+  Step.new("recheck", "P05 policy regression (labs/review_p05_chatgpt)", File.join(LABS, "review_p05_chatgpt/recheck.rb"), %w[--seed 1234], false),
+  Step.new("p06", "P06 integrated scenarios, contention, rollback, daily reconciliation", "test/p06_test.rb", %w[--seed 1234], false)
 ].freeze
 
 def usage
