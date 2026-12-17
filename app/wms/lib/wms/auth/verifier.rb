@@ -1,8 +1,10 @@
 module Wms
   module Auth
-    # D14 interface. An implementation turns a bearer token into {issuer:, subject:, expires_at:} or raises
-    # Wms::Auth::Invalid / Wms::Auth::Unavailable. The real identity authority is not decided (out of scope).
+    # D14 인터페이스. 구현체는 bearer 토큰을 {issuer:, subject:, expires_at:} 해시로 변환하거나,
+    # Wms::Auth::Invalid / Wms::Auth::Unavailable 을 발생시켜야 한다.
+    # 실제 신원 인증 기관은 아직 정해지지 않았다 (범위 밖).
     module Verifier
+      # 토큰을 검증하여 클레임 해시를 반환한다. 구현체가 반드시 재정의해야 한다.
       def verify(_token) = raise(NotImplementedError)
     end
   end
