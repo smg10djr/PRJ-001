@@ -28,6 +28,7 @@ module Wms
           raise ServiceError, "RESERVED_ROLE" if role == "ACCOUNT_ADMIN"
           raise ServiceError, "ROLE" unless Roles.role?(role)
           require_admin!(actor, warehouse_id, owner_id, role)
+          require_user_id!(user_id)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
           raise ServiceError, "USER_STATE" unless Grants.active_user?(user_id)
 
@@ -57,6 +58,7 @@ module Wms
       def disable!(actor, user_id:)
         tx do
           require_global!(actor)
+          require_user_id!(user_id)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
           target = Grants.user(user_id)
           raise ServiceError, "NOT_FOUND" unless target
@@ -78,6 +80,7 @@ module Wms
       def enable!(actor, user_id:)
         tx do
           require_global!(actor)
+          require_user_id!(user_id)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
           target = Grants.user(user_id)
           raise ServiceError, "NOT_FOUND" unless target
@@ -94,6 +97,12 @@ module Wms
       private
 
       def tx(&block) = ActiveRecord::Base.transaction(&block)
+
+      # Same rule as the evidence service: an id must be an Integer. A string such as "5" would otherwise slip past the
+      # SELF_ADMIN comparison (5 != "5") and meet the database as a different value.
+      def require_user_id!(user_id)
+        raise ServiceError, "ID" unless user_id.is_a?(Integer)
+      end
 
       # Account-level work: global authority only. A USER_ADMIN grant, on any pair, never counts here.
       def require_global!(actor)

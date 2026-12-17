@@ -36,8 +36,16 @@ module Wms
           end
         end
       rescue StandardError => e
-        # BUSY exhausted or any non-business fault: ops log and alarm, never a DENIED row (D18).
-        Ops.system_fault(trace: trace, action: code, error: e, attempts: attempts) unless e.is_a?(BusinessEngine::Error) && !Busy.busy?(e)
+        # A BusinessEngine::Error was already classified per attempt. An unknown reference the engine looked up
+        # (RecordNotFound, answered 404 by ErrorMapper) is the caller's input, a business answer. Everything else
+        # (BUSY exhausted, database or storage faults) is an ops fault and alarm, never a DENIED row (D18).
+        if e.is_a?(BusinessEngine::Error) && !Busy.busy?(e)
+          nil
+        elsif e.is_a?(ActiveRecord::RecordNotFound)
+          Ops.business_rejection(trace: trace, action: code, code: "NOT_FOUND")
+        else
+          Ops.system_fault(trace: trace, action: code, error: e, attempts: attempts)
+        end
         raise
       end
     end

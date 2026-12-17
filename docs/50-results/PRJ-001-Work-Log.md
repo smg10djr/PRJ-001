@@ -247,3 +247,7 @@
 - 사용자 결정("추천한 걸로 진행"): PR 14 병합(b4b0925), low L1~L3는 다음 작업. 증빙 원천 정책 A안을 [ADR-DEV-016](../30-decisions/ADR-DEV-016-Evidence-Source-Scope.md)(approved)으로 기록. `EVIDENCE_SOURCE_CONFLICT` 반복 감시는 운영 권고이며 구현하지 않음.
 - 미결: 전역 관리자 중지 뒤 복구 절차, 부족 보류 구획 적치 차단, MISSING 처분 서버 근거 확인.
 - Wiki: 운영지침·지식 지도 참조. 권한관리·재고실사·개발현황·미결사항·log.md 갱신, 새 페이지와 지도 링크 변경 없음. 문서만 변경해 `bin/check.rb`는 이번 커밋에서 다시 실행하지 않음.
+
+## 2026-12-17 · AUTH-04 후속 L1~L3
+
+- main 64c70c5에서 `auth-04-fix`를 만들어 독립 검토의 low 3건만 고쳤다. 사용자 id가 정수가 아니면 `ID`로 거절하고(L1), 항상 참인 단언을 바꾸고(L2), 엔진 `RecordNotFound`를 업무 거절 로그로 분류했다(L3). 시험 추가 2건, `bin/check.rb` 10단계 통과. [결과 15절](PRJ-001-AUTH-04-F-result.md)
