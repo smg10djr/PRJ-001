@@ -3,16 +3,39 @@ module Wms
   # outer one with OUTER_TRANSACTION) and it builds authorize and business_day itself (E1).
   # BUSY is retried a few times with the same input, hence the same request_key (E4). Business
   # rule failures are never retried.
+  #
+  # AUTH-04 (E6): in user mode every attempt, including a BUSY retry, gets a NEW Wms::ExecutionPolicy built from
+  # the authenticated principal. No Proc ever reaches the engine in user mode. legacy mode is unchanged.
   module EngineGateway
     MAX_ATTEMPTS = 3
     BACKOFF_SECONDS = 0.05
 
-    def self.receipt_confirm(input)
-      authorize = AccessPolicy.authorizer
+    def self.receipt_confirm(input, principal: nil)
       business_day = BusinessDay.current
       with_busy_retry do
-        BusinessEngine::Executor.call("RECEIPT_CONFIRM", input, authorize: authorize, business_day: business_day)
+        policy = authorize_for(principal, "RECEIPT_CONFIRM")
+        begin
+          BusinessEngine::Executor.call("RECEIPT_CONFIRM", input, authorize: policy, business_day: business_day,
+                                        **approval_for(policy))
+        rescue BusinessEngine::Error => e
+          policy.record_denied!(e) if policy.respond_to?(:record_denied!) && !Busy.busy?(e)
+          raise
+        end
       end
+    end
+
+    def self.auth_mode = Rails.configuration.x.wms.auth_mode
+
+    # legacy: the existing lambda. user: a fresh policy object; a missing principal is a programming error.
+    def self.authorize_for(principal, action)
+      return AccessPolicy.authorizer if auth_mode == "legacy"
+      raise BusinessEngine::Error, "DENIED" unless principal.is_a?(Principal)
+
+      ExecutionPolicy.new(principal: principal, action: action, channel: principal.channel)
+    end
+
+    def self.approval_for(policy)
+      policy.respond_to?(:verify_approval!) ? { approval: policy.method(:verify_approval!) } : {}
     end
 
     def self.with_busy_retry

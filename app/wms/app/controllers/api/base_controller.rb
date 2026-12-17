@@ -21,6 +21,25 @@ module Api
     # Fail closed: without a usable token every call is refused. A blank or short token counts as
     # not configured. Placeholder for the real authentication, which is decided later.
     def authenticate!
+      return authenticate_user! if Rails.configuration.x.wms.auth_mode == "user"
+
+      authenticate_legacy!
+    end
+
+    # user mode: the verifier and the wms_user table only. There is no way to reach the shared token here.
+    def authenticate_user!
+      @principal = Wms::Authenticator.call(request)
+    rescue Wms::Auth::Invalid
+      render_error(401, "UNAUTHORIZED")
+    rescue Wms::Auth::Forbidden
+      render_error(403, "FORBIDDEN")
+    rescue Wms::Auth::Unavailable => e
+      render_error(503, e.message == "AUTH_NOT_CONFIGURED" ? "AUTH_NOT_CONFIGURED" : "AUTH_UNAVAILABLE")
+    end
+
+    attr_reader :principal
+
+    def authenticate_legacy!
       expected = Rails.configuration.x.wms.api_token.to_s
       return render_error(503, "AUTH_NOT_CONFIGURED") if expected.strip.length < MIN_TOKEN_LENGTH
 

@@ -1,0 +1,120 @@
+module Wms
+  # D11, D12. Account and grant administration. Each method is one transaction; the actor must be an ACTIVE
+  # user holding USER_ADMIN. Time is the server's (Wms::Clock). Rows are only inserted or conditionally updated.
+  module UserAdmin
+    RESERVED_ISSUER = "urn:wms:bootstrap".freeze
+
+    class << self
+      def create_user!(actor, issuer:, subject:)
+        tx do
+          require_admin!(actor)
+          raise ServiceError, "FIELDS" unless [issuer, subject].all? { |v| v.is_a?(String) && !v.strip.empty? }
+          raise ServiceError, "RESERVED" if issuer == RESERVED_ISSUER
+
+          id = next_user_id
+          Sql.insert("wms_user", user_id: id, issuer: issuer, subject: subject, status: "ACTIVE", created_at: Clock.now_ms)
+          Audit.write!(kind: "USER_CREATED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: id)
+          id
+        end
+      rescue ActiveRecord::RecordNotUnique
+        raise ServiceError, "USER_EXISTS"
+      end
+
+      def grant!(actor, user_id:, warehouse_id:, owner_id:, role:)
+        tx do
+          raise ServiceError, "ROLE" unless Roles.role?(role)
+          require_admin!(actor, warehouse_id, owner_id)
+          raise ServiceError, "SELF_ADMIN" if actor == user_id
+          raise ServiceError, "USER_STATE" unless Grants.active_user?(user_id)
+
+          now = Clock.now_ms
+          id = Sql.insert("scope_grant", user_id: user_id, warehouse_id: warehouse_id, owner_id: owner_id, role_code: role,
+                                         valid_from: now, granted_by: actor)
+          Audit.write!(kind: "GRANTED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: user_id, grant_id: id,
+                       warehouse_id: warehouse_id, owner_id: owner_id, reason_code: role)
+          id
+        end
+      rescue ActiveRecord::RecordNotUnique
+        raise ServiceError, "GRANT_EXISTS"
+      end
+
+      def revoke!(actor, grant_id:)
+        tx do
+          grant = Sql.one("SELECT * FROM scope_grant WHERE grant_id=?", grant_id)
+          raise ServiceError, "NOT_FOUND" unless grant
+          require_admin!(actor, grant[:warehouse_id], grant[:owner_id])
+          raise ServiceError, "SELF_ADMIN" if actor == grant[:user_id]
+
+          revoke_row!(grant, actor)
+          grant_id
+        end
+      end
+
+      def disable!(actor, user_id:)
+        tx do
+          require_admin!(actor)
+          raise ServiceError, "SELF_ADMIN" if actor == user_id
+          target = Grants.user(user_id)
+          raise ServiceError, "NOT_FOUND" unless target
+          now = Clock.now_ms
+          changed = Sql.run("UPDATE wms_user SET status='DISABLED', disabled_at=? WHERE user_id=? AND status='ACTIVE'",
+                            [now, target[:created_at]].max, user_id)
+          raise ServiceError, "USER_STATE" unless changed == 1
+
+          Sql.all("SELECT * FROM scope_grant WHERE user_id=? AND revoked_at IS NULL ORDER BY grant_id", user_id)
+             .each { |grant| revoke_row!(grant, actor) }
+          Audit.write!(kind: "USER_DISABLED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: user_id)
+          user_id
+        end
+      end
+
+      # Re-enabling never revives a grant (D11).
+      def enable!(actor, user_id:)
+        tx do
+          require_admin!(actor)
+          raise ServiceError, "SELF_ADMIN" if actor == user_id
+          target = Grants.user(user_id)
+          raise ServiceError, "NOT_FOUND" unless target
+          raise ServiceError, "RESERVED" if target[:issuer] == RESERVED_ISSUER
+
+          changed = Sql.run("UPDATE wms_user SET status='ACTIVE', disabled_at=NULL WHERE user_id=? AND status='DISABLED'", user_id)
+          raise ServiceError, "USER_STATE" unless changed == 1
+
+          Audit.write!(kind: "USER_ENABLED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: user_id)
+          user_id
+        end
+      end
+
+      private
+
+      def tx(&block) = ActiveRecord::Base.transaction(&block)
+
+      def require_admin!(actor, warehouse_id = nil, owner_id = nil)
+        ok = if warehouse_id
+          Grants.open_for(actor, warehouse_id, owner_id, "USER_ADMIN").any?
+        else
+          Grants.any_open?(actor, "USER_ADMIN")
+        end
+        raise ServiceError, "DENIED" unless ok
+      end
+
+      def next_user_id
+        ids = Sql.value("SELECT max(user_id) FROM wms_user").to_i
+        counted = Sql.value("SELECT max(counted_by) FROM count_evidence").to_i
+        approved = Sql.value("SELECT max(approved_by) FROM count_evidence").to_i
+        [ids, counted, approved].max + 1
+      end
+
+      def revoke_row!(grant, actor)
+        now = [Clock.now_ms, grant[:valid_from]].max
+        changed = Sql.run("UPDATE scope_grant SET revoked_at=?, revoked_by=? WHERE grant_id=? AND revoked_at IS NULL",
+                          now, actor, grant[:grant_id])
+        raise ServiceError, "GRANT_STATE" unless changed == 1
+
+        Audit.write!(kind: "REVOKED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: grant[:user_id],
+                     grant_id: grant[:grant_id], warehouse_id: grant[:warehouse_id], owner_id: grant[:owner_id],
+                     reason_code: grant[:role_code])
+      end
+    end
+  end
+end
