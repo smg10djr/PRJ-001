@@ -21,6 +21,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-014-AUTH-04]]|권한 구현 D6~D15 전부 승인: 권한 3표 SQLite 구현, AUTH_AUDIT.DOC_REQUEST_ID, COUNT_EVIDENCE.APPROVED_GRANT_ID, ExecutionPolicy, 트리거 미채택, 중지 시 전체 회수, 예약 회수 제외, 전환 후 미확인 재전송 차단, 외부 인증 구조, 최초 관리자 단회 등록|
 |2026-12-17|[[ADR-DEV-015-AUTH-04]]|AUTH-04 후속 D16~D21 승인: 실제 DDL 검사, ACCOUNT_ADMIN·USER_ADMIN 분리, 권한 거절만 DENIED, 증빙 거절 감사, user 모드 SOURCE_CONFLICT, 클라이언트 request_key|
 |2026-12-17|[[ADR-DEV-016-Evidence-Source-Scope]]|증빙 원천 (issuer, source_ref) 전역 유일 현행 유지(A안). 범위 간 "사용 중" 신호 수용, B~D 기각|
+|2026-12-18|[[ADR-DEV-017-P09-03-Evidence-API]]|P09-03 증빙 HTTP API·감사 조회 Q1~Q12 추천안 승인: 쌍별 감사 조회, legacy 닫음, 쌍 밖·없는 대상 404, 승인·취소 컨트롤러 재현, 목록 조회 제외|
 
 ## 반입 운영 정책 · 미결
 
