@@ -16,6 +16,8 @@ version: "1.0"
 
 [[ADR-DEV-014-AUTH-04|D6~D15 승인]] · [[PRJ-001-AUTH-04|AUTH-04 구현 작업서]] · [[PRJ-001-AUTH-04-prompt|Claude Code 전달 문구]]
 
+[[PRJ-001-Prompt-Index|Claude Code 지시문 모음]] · [[PRJ-001-P09-02-prompt|P09-02]] · [[PRJ-001-P09-03-design-prompt|P09-03 설계]] · [[PRJ-001-P09-03-prompt|P09-03 구현]] · [[PRJ-001-Admin-Recovery-prompt|관리자 복구 초안]]
+
 [[PRJ-001-AUTH-03|인증과 엔진 권한 검증]] · [[PRJ-001-AUTH-03-tests|서비스 인수 기준]] · [[PRJ-001-AUTH-03-result|전표 연결·권한 회수 실험]]
 
 [[PRJ-001-Integrated-ERD-v2.5|권한 포함 32개]] · [[ADR-DEV-013-AUTH-Policy|D1~D5 승인]] · [[PRJ-001-AUTH-02|권한 물리 설계]] · [[PRJ-001-AUTH-02-result|격리 검증]]
