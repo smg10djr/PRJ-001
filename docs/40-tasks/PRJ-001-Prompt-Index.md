@@ -1,0 +1,101 @@
+---
+project: PRJ-001
+id: PROMPT-INDEX
+status: ready
+date: 2026-12-18
+---
+# 지시문 모음 · Claude Code·ChatGPT 전달 문구
+
+프로젝트 채팅에서 사용자가 로컬 Claude Code(또는 ChatGPT)에 붙여 넣도록 제공한 지시문의 목록이다. 2026-12-18 사용자 요청("지시문도 전부 저장소에 남겨주세요")으로 정리했다. 지시문 원문은 고치지 않고 각 파일의 코드 블록에 그대로 보존한다. 각 파일 머리에 제공 시각(KST), 근거 문서, 결과를 적었다.
+
+지시문은 작업 지시의 기록이지 승인 근거가 아니다. 승인 범위는 각 ADR과 작업서를 따른다.
+
+## Claude Code 지시문 (제공 순)
+
+|제공(KST)|작업|파일|결과|
+|---|---|---|---|
+|12-17 14:11|P09 시작(Rails 8 골격·반입확정 API)|[P09-01-prompt](PRJ-001-P09-01-prompt.md)|PR 11, main a1becee|
+|12-17 19:43|AUTH-04 구현(단계 A~E)|[AUTH-04-prompt](PRJ-001-AUTH-04-prompt.md), 채팅 축약본은 아래 부록|PR 14|
+|(스레드 제공)|AUTH-04 F 후속 구현(D16~D21)|[AUTH-04-F-prompt](PRJ-001-AUTH-04-F-prompt.md)|PR 14, main b4b0925|
+|12-17 23:31|AUTH-04 후속 L1~L3 수정|[AUTH-04-fix-prompt](PRJ-001-AUTH-04-fix-prompt.md)|이미 PR 16으로 병합돼 추가 작업 없음|
+|12-17 23:49|P09-02 반입 업무 API|[P09-02-prompt](PRJ-001-P09-02-prompt.md)|PR 17|
+|12-18 00:24|P09-02 PR 17 후속 수정(M1·L4·L5)|[P09-02-fix-prompt](PRJ-001-P09-02-fix-prompt.md)|ce8f470, main 827c033|
+|12-18 00:40|P09-03 설계 초안(+L6~L8, Wiki 정정)|[P09-03-design-prompt](PRJ-001-P09-03-design-prompt.md)|PR 18·19, main ce9bf42|
+|12-18 08:35|전역 관리자 복구 절차 설계 초안|[Admin-Recovery-prompt](PRJ-001-Admin-Recovery-prompt.md)|진행 중(결과 PR 미확인)|
+|12-18 08:43|P09-03 구현|[P09-03-prompt](PRJ-001-P09-03-prompt.md)|진행 중(브랜치 p09-03)|
+
+## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
+
+[AUTH-04-prompt](PRJ-001-AUTH-04-prompt.md)와 같은 지시를 PR 13 보고 메시지에 한 블록으로 줄여 제공한 원문이다. PR 13을 먼저 병합해야 Claude Code가 문서를 읽을 수 있다고 함께 안내했다.
+
+```text
+PRJ-001 AUTH-04를 구현해 주세요. 최신 main을 받은 뒤 브랜치 auth-04에서 작업합니다.
+먼저 직접 읽을 문서: docs/00-Development-Guide.md, docs/00-Start.md, docs/40-tasks/PRJ-001-Prototype-Progress.md, docs/30-decisions/ADR-DEV-014-AUTH-04.md, docs/40-tasks/PRJ-001-AUTH-04.md, docs/20-spec/PRJ-001-AUTH-03.md, docs/40-tasks/PRJ-001-AUTH-03-tests.md, docs/25-model/PRJ-001-AUTH-02.md, app/labs/auth04/
+1. 작업서의 단계 A→E 순서로 진행하고, 단계마다 app/prj001에서 ruby bin/check.rb를 통과시킨 뒤 커밋합니다. 여러 파일을 고칠 때는 PRJ001_HOOK_TESTS=0으로 훅 시험을 끄고 단계 끝에 전체 검사를 돌립니다.
+2. 15_count_evidence.sql 수정과 16_auth.sql 추가는 ADR-DEV-014 D6~D8로 승인된 변경입니다. 훅이 확인을 물으면 근거를 보여 주고 저에게 물어 주세요.
+3. 시작 전에 python3 -I app/labs/auth04/check.py 23건 통과를 확인하고, 단계 A 뒤에 EX-007 28표·78행과 트리거 0개를 확인합니다.
+4. 기존 시험의 기대값과 허용 오차는 바꾸지 마세요. 적재 목록 추가와 새 인자 전달만 허용합니다. 기존 시험이 깨지면 고치기 전에 원인부터 보고해 주세요.
+5. 작업서 0절의 제외 범위(트리거, Rails migration, 실제 인증기관, 증빙·관리 HTTP 경로, PostgreSQL, P09-02)는 건드리지 않습니다. 작업서와 ADR에 없는 정책은 질문으로 남겨 주세요.
+6. 작업서 3.4절(EB01~09)과 6.2절(AT01~21) 시험을 모두 작성하고 harness.yml에 auth 묶음을 등록합니다. 엔진 호출 시험은 use_transactional_tests = false로 둡니다.
+7. critical-reviewer로 전체 diff를 독립 검토하고 반영 여부를 남깁니다.
+8. docs/50-results/PRJ-001-AUTH-04-result.md에 변경 파일, 실행 명령, 시험별 기대값·실제값, 실행 환경, 미실행 항목(AT16 AI, AT18 PostgreSQL)과 그 이유를 적습니다. ERD 생성본, 진행 현황, 작업 일지, CLAUDE.md E6 규칙도 갱신합니다.
+9. 브랜치를 푸시하고 PR 링크와 결과 요약을 한국어로 보고해 주세요. main 병합은 제가 확인한 뒤에 합니다.
+이번 요청 범위: 단계 A~E 전체
+```
+
+## 부록 B. ChatGPT 교차 검토 요청 (2026-12-17 10:31 KST)
+
+P03-04 일별 대사 재검토를 ChatGPT에 요청하도록 제공한 원문이다. PR 5는 병합하지 않고 닫혔고, main의 P03-04-A(6e8ddef)가 대신 남았다. 교차 검토 결과는 `docs/70-review/chatgpt/`에 있다.
+
+```
+PRJ-001 P03-04 일별 대사에 대한 재검토를 요청합니다.
+
+GitHub: https://github.com/smg10djr/PRJ-001
+브랜치: claude/project-thread-3jhuh9 (PR 5)
+
+[배경]
+귀하의 1차 검토서(docs/70-review/chatgpt/PRJ-001-P03-04-Review-001.md)의
+반례 R1~R6을 Claude가 독립적으로 재현했고, 6건 모두 재현되었습니다.
+실습 대사(app/labs/p03_04)를 수정하여 R1~R4, R6은 일별 대사에서 탐지하고,
+R5는 별도 주기 재검증에서 탐지하도록 했습니다.
+
+[필수 검토 대상]
+- docs/50-results/PRJ-001-P03-04-review-response.md
+- app/labs/p03_04/ 전체
+- PR 5 변경 내역
+
+[제약 조건]
+- 기존 실시간 검산은 유지합니다.
+- 트리거는 추가하지 않습니다.
+- 영구 테이블, 인덱스, DDL 변경은 별도 승인 사항입니다.
+
+[중점 검토 요청]
+1. R1~R6 대응이 반례를 실제로 막는지, 우회 가능한 경로가 남아 있는지
+2. R5를 일별 대사가 아닌 주기 재검증으로 처리한 판단이 타당한지
+3. 행 단위 지문 방식의 비용(최대 시험 12.6ms → 313ms)이 수용 가능한지, 더 나은 대안이 있는지
+4. 승인 대기 항목의 우선순위와 타당성
+   - 운영 스키마에 마감 기준점·대사 기록 테이블 도입
+   - 업무일 마감과 기준점 생성 연결
+   - 원장 수정·삭제 권한 제한
+5. 새로 발견한 반례가 있다면 재현 절차와 함께 R7부터 번호를 붙여 제시
+
+[결과물]
+docs/70-review/chatgpt/PRJ-001-P03-04-Review-002.md 형식으로,
+각 항목을 동의 / 부분 동의 / 반대 / 신규 발견으로 분류해 주세요.
+```
+
+## 부록 C. 함께 안내한 git 명령
+
+Claude Code 두 개를 병렬로 돌릴 때(2026-12-18 00:11 KST):
+
+```text
+git fetch origin
+git worktree add ../PRJ-001-b -b 새브랜치이름 origin/main
+```
+
+PR 19 병합 뒤 p09-03-design을 최신으로 받을 때(2026-12-18 08:36 KST):
+
+```text
+git checkout p09-03-design
+git pull
+```
