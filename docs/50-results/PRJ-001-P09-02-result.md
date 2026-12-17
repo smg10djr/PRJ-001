@@ -30,7 +30,7 @@ database: SQLite
 |`ErrorMapper`|SOURCE_CONFLICT 없음|user 모드 SOURCE_CONFLICT, `system_code?`, L3의 `RecordNotFound` 업무 거절|새 사유 코드 추가 외에 기존 동작은 그대로. `RecordNotUnique` 분기 추가|
 |역할 표|—|`roles.rb`에 INBOUND(예정·도착·검수), RETURNER(반송)이 이미 있음|표와 `POLICY_VERSION` 산식 변경 없음(시험으로 고정)|
 |시험 기준|Rails 46건|Rails 140건 1012단언(기준선, 이번 작업 전 `bin/rails test`)|기존 시험 변경 없음|
-|환경|Ruby 3.3.14|Ruby 3.4.8|결과에 환경을 적음. CI(Ruby 3.3)는 PR에서 확인|
+|환경|Ruby 3.3.14|Ruby 3.4.8|결과에 환경을 적음. CI(Ruby 3.3)는 PR 17에서 통과(5절)|
 
 ## 3. 변경 파일
 
@@ -60,6 +60,7 @@ database: SQLite
 |`cd app/prj001 && PRJ001_HOOK_TESTS=0 ruby bin/check.rb`|**CHECK PASS 10단계**: ex007 28표 78행, invariants, a7 150건 2139단언, precision 5건 184, reservation 7건 62, daily 9건 35, recheck 7건 83, p06 16건 404, rails 170건 1701, auth 13건 99|
 |`python3 tools/inbound.py check` (작업 후)|PASS 11 sources / 8 entities / ERD matches|
 |`python3 tools/schema_erd.py --check`|ERD up to date|
+|GitHub Actions `bin/check.rb (SQLite)` · [PR 17](https://github.com/smg10djr/PRJ-001/pull/17), 커밋 `90d2ad7`|**성공**(Ruby 3.3, [실행 기록](https://github.com/smg10djr/PRJ-001/actions/runs/50084632619)). 이 결과서를 갱신하는 커밋의 CI는 별도 실행이다|
 
 시험 하나를 바꾼 변이 검사: `plan_required!` 호출을 지우면 시험 2건이 실패했고, 복원 뒤 통과했다.
 
@@ -92,7 +93,7 @@ IN02-10 세부(user): 역할 없음·다른 역할·다른 쌍·타인 실행자
 - PostgreSQL, 실제 인증기관, 운영 알림 채널은 범위 밖이라 실행하지 않았다. `DOCUMENT_CONFLICT` 분류는 SQLite의 제약 오류 문구에 의존한다. PostgreSQL 전환(P07) 때 제약명 기준으로 다시 확인해야 한다.
 - 확정(`receipts`) 쪽의 "원장 삽입 직후" 예외 주입 시험은 새로 만들지 않았다. 기존 P09-01 시험(두 번째 줄 PASS_LIMIT 롤백)과 이번 문서 경로 주입으로 갈음한다.
 - 문서 경로의 같은 키 **동시** 경합(두 연결이 동시에 같은 키로 쓰기)은 시험하지 않았다. F19는 영수증 경로만 시험했다. 대체: 엔진의 `replay_after_conflict`는 기존 코드이며 훅 5개 시험은 순차 호출이다.
-- GitHub Actions(Ruby 3.3 CI)는 이 PC에서 실행할 수 없다. PR에서 확인이 필요하다.
+- GitHub Actions(Ruby 3.3)는 이 PC에서 실행할 수 없어 PR 17에서 확인했고 통과했다(5절).
 - 증빙 HTTP API, 적치, 출고, 실사, 미예정 도착 승인, 화면은 범위 밖이다.
 
 ## 8. IN02-13: 실제 두 연결 시험과 대체 시험
