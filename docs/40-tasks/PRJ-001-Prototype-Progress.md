@@ -10,6 +10,8 @@ updated: 2026-12-17
 
 2026-12-17 기준 676d5c7의 SQLite CI 9단계 통과. 엔진 184건, Rails 46건, EX-007 28표·78행 및 단계별 불변식 검사. 아래 단계별 수치는 각 작업 당시 기록이다. 초기 조사 기준은 494eca215f690b503662bc63870edd66c7eae172다.
 
+[승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
+
 ## DB 기준 변경
 
 [[ADR-DEV-002-SQLite-PostgreSQL]] · [[PRJ-001-DB-SWITCH-001]]
@@ -123,7 +125,7 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P06-B-02 · 실사 증빙 저장과 단일 소비
 
-[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 실제 권한 연동, `SHORTAGE_COUNT` 필수화, ERD 개수 정정은 승인 대기이고 PostgreSQL 재검증은 P07이다.
+[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 통합 ERD V2.4에 증빙을 반영했다. `SHORTAGE_COUNT` 필수화는 승인 후 구현 대기, AUTH-01은 설계 초안 검토 단계다. 실제 연동은 미구현이며 PostgreSQL 재검증은 P07이다.
 
 ## 후속 작업 제안 — P09 최소 API·조회 화면
 

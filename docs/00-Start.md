@@ -8,7 +8,9 @@ version: "1.0"
 
 승인 정책 [[ADR-DEV-003-WMS-Policies]] · 설계 영향 [[PRJ-001-A7-Policy-ERD]] · 예외 시험 [[PRJ-001-EX-008]]
 
-## 현재 개발 기준 (2026-12-16)
+## 현재 개발 기준 (2026-12-17)
+
+[[PRJ-001-Integrated-ERD-v2.4|증빙 포함 29개]] · [[ADR-DEV-011-Count-Required|승인 범위]] · [[PRJ-001-P06-B-02-SC|후속 구현]] · [[ADR-DEV-012-AUTH-01|권한 검토안]]
 
 > [!important] Prototype V1.0 우선
 > [[00-Development-Guide|최상위 개발 가이드]] · [[PRJ-001-Prototype-Progress|진행 현황 및 다음 작업]] · [[ADR-DEV-001-Prototype-First|개발 전략 결정]]
@@ -17,7 +19,7 @@ version: "1.0"
 | 구분 | 현행 기준 |
 |---|---|
 | 목표 스택 | Rails 8 + Hotwire (프로토타입 SQLite → 이후 PostgreSQL) |
-| 모델 | [[PRJ-001-Inventory-Engine-v2.6]] · [[PRJ-001-Integrated-ERD-v2.3]] |
+| 모델 | [[PRJ-001-Inventory-Engine-v2.6]] · [[PRJ-001-Integrated-ERD-v2.3|EX-007 기준 V2.3]] |
 | 테스트 기준 | [[PRJ-001-EX-007-Full-Data-Simulation-v2.3]] · [[PRJ-001-A7-v2.6-Check]] |
 | 실제 구현 현황 | [[PRJ-001-Prototype-Progress]] · [A7 실행본](../app/prj001/README.md) · [[PRJ-001-REVIEW-003]] · [[PRJ-001-BE-007]] |
 | 검토 | [[PRJ-001-Design-Review-A7-v2.6]] |
