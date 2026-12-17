@@ -10,7 +10,7 @@ version: "1.0"
 
 ## 현재 개발 기준 (2026-12-17)
 
-[[PRJ-001-Integrated-ERD-v2.4|증빙 포함 29개]] · [[ADR-DEV-011-Count-Required|승인 범위]] · [[PRJ-001-P06-B-02-SC|후속 구현]] · [[ADR-DEV-012-AUTH-01|권한 검토안]]
+[[PRJ-001-Integrated-ERD-v2.4|증빙 포함 29개]] · [[ADR-DEV-011-Count-Required|승인 범위]] · [[PRJ-001-P06-B-02-SC|후속 구현]] · [[ADR-DEV-012-AUTH-01|권한 검토안]] · [[PRJ-001-AUTH-01-Model|권한 엔터티 도출과 검증]]
 
 > [!important] Prototype V1.0 우선
 > [[00-Development-Guide|최상위 개발 가이드]] · [[PRJ-001-Prototype-Progress|진행 현황 및 다음 작업]] · [[ADR-DEV-001-Prototype-First|개발 전략 결정]]
