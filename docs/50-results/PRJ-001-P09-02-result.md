@@ -157,6 +157,7 @@ IN02-10 세부(user): 역할 없음·다른 역할·다른 쌍·타인 실행자
 
 - `app/wms`: `ruby bin/rails test` 172건, 1716단언, 실패·오류·건너뜀 0 (이전 170건 1701단언에서 시험 2건 추가, L5 단언 2개 제거).
 - `app/prj001`: `PRJ001_HOOK_TESTS=0 ruby bin/check.rb` 10단계 통과(ex007, invariants, a7 150건 2139단언, precision, reservation, daily, recheck, p06, rails 172건 1716단언, auth 13건 99단언). SQLite만 확인했으며 PostgreSQL 잠금·동시성은 미검증이다.
+- PR 17 GitHub Actions `bin/check.rb (SQLite)`: 커밋 616fcb9에서 통과(1분 35초, [실행](https://github.com/smg10djr/PRJ-001/actions/runs/50088946219/job/154429629978)). 이 CI도 SQLite만 확인한다.
 
 ### 12.5 변이 확인
 
