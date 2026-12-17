@@ -3,6 +3,7 @@ project: PRJ-001
 id: P09-03-tests
 status: draft
 date: 2026-12-18
+revised: 2026-12-18 (PR 18 독립 검토 반영: IN03-14·16·36 정정, IN03-41~45 추가)
 baseline: 827c033
 database: SQLite
 ---
@@ -10,7 +11,7 @@ database: SQLite
 
 [작업서](PRJ-001-P09-03.md) · [API 계약 초안](../20-spec/PRJ-001-P09-03-API.md) · [P09-02 시험표(형식 참고)](PRJ-001-P09-02-tests.md)
 
-2026-12-18 · **구현 전 설계 초안이며 시험은 아직 없다.** 모든 기대값은 [API 계약](../20-spec/PRJ-001-P09-03-API.md)의 추천안(Q1-A, Q2-A, Q3-A, Q4-A, Q5-C, Q6-B, Q7-A, Q8-A, Q9-A, Q10-A, Q11-A)을 전제로 쓴 것이다. 질문 답이 다르면 해당 행을 먼저 고친다(행의 "질문"열). 기존 시험과 중복 집계하지 않는다. 서비스 수준 시험(`evidence_service_test.rb`, `refusal_audit_test.rb`)이 이미 검증한 규칙은 HTTP로 다시 확인하되 서비스 시험을 대체하지 않는다.
+2026-12-18 · **구현 전 설계 초안이며 시험은 아직 없다.** 모든 기대값은 [API 계약](../20-spec/PRJ-001-P09-03-API.md)의 추천안(Q1-A, Q2-A, Q3-A, Q4-A, Q5-C, Q6-B, Q7-A, Q8-A, Q9-A, Q10-A, Q11-A, Q12-A)을 전제로 쓴 것이다. 질문 답이 다르면 해당 행을 먼저 고친다(행의 "질문"열). 기존 시험과 중복 집계하지 않는다. 서비스 수준 시험(`evidence_service_test.rb`, `refusal_audit_test.rb`)이 이미 검증한 규칙은 HTTP로 다시 확인하되 서비스 시험을 대체하지 않는다.
 
 ## 준비
 
@@ -47,9 +48,9 @@ database: SQLite
 |ID|검증 조건|기대 결과|질문|
 |---|---|---|---|
 |IN03-13|인증 없음·오류 토큰, 미매핑·중지 사용자, 인증 설정 누락. 네 경로 모두|401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 503 `AUTH_NOT_CONFIGURED`. 업무 행·감사 행 변화 0|-|
-|IN03-14|hal(X의 다른 역할)이 등록·승인·취소, bob이 등록·취소, alice가 승인, dina가 등록|403 `DENIED`. `auth_audit` DENIED 정확히 1행(`reason_code` `NO_GRANT`, 쌍 X, 증빙이 이미 있으면 그 id). `count_evidence` 변화 0|Q5|
+|IN03-14|hal(X의 다른 역할)이 등록·승인·취소, bob이 등록·취소, alice가 승인, dina가 등록. 모두 X에 존재하는 대상|403 `DENIED`. `auth_audit` DENIED 정확히 1행(`reason_code` `NO_GRANT`, 쌍 X, 증빙이 이미 있으면 그 id). `count_evidence` 변화 0. hal은 SUPERVISOR·CANCELLER가 어느 쌍에도 없지만 서비스 전 사전 검사가 없으므로 404가 아니라 403이다(M2)|Q5|
 |IN03-15|fox가 자기가 등록한 증빙을 승인|403 `SELF_APPROVAL`. DENIED 1행(`SELF_APPROVAL`). 상태 PENDING 유지, `approved_by` NULL|-|
-|IN03-16|gus(Y의 모든 역할)가 X의 보류·증빙에 대해 등록·승인·취소|그 쌍에 아무 권한이 없으므로 404 `NOT_FOUND`(Q5-C). DENIED 감사 1행은 남고 쌍은 X. 응답은 같은 쌍의 없는 id와 바이트 단위로 같다. Q5-A면 403 `DENIED`|Q5|
+|IN03-16|gus(Y의 모든 역할)와 eve(부여 없음)가 X에 존재하는 보류·증빙에 대해 등록·승인·취소|그 쌍에 아무 권한이 없으므로 404 `NOT_FOUND`(Q5-C). DENIED 감사 1행(`NO_GRANT`, 쌍 X)은 남는다. 응답은 없는 id와 바이트 단위로 같다. Q5-A면 403 `DENIED`|Q5|
 |IN03-17|권한 회수·사용자 중지 뒤 승인 시도, 같은 사용자의 다음 요청|403 `DENIED`(회수), 403 `FORBIDDEN`(중지). 이미 PENDING 증빙은 그대로|-|
 |IN03-18|감사 조회: eve(부여 없음), alice(COUNTER만), Y의 dina가 아닌 사용자가 X 조회, 존재하지 않는 쌍(99:99)|모두 403 `DENIED`로 **같은 응답**(쌍 존재 여부 구분 없음). DENIED 감사 행(`AUDIT_READ`)은 실제 쌍일 때만 쌍을 기록, 없는 쌍은 쌍 NULL(Q8-A). 응답에 행 없음|Q1·Q8|
 |IN03-19|user 모드가 아닌 legacy 모드로 네 경로 호출|403 `FORBIDDEN`. 업무 행·감사 행 변화 0. 공용 토큰으로는 어떤 증빙도 만들 수 없음|Q4|
@@ -84,9 +85,19 @@ database: SQLite
 |IN03-33|감사 조회 응답 허용 목록 검사|각 행의 키가 계약 6절의 16개와 정확히 같음. `attempt_id`·`agent_id`·원천 `issuer`·`source_ref`·수량·`wms_user` 열 없음. 쌍 NULL 행(`USER_CREATED`, `BOOTSTRAP`, 쌍 불명 `DENIED`)은 나오지 않음|Q9·Q10|
 |IN03-34|X의 dina가 Y의 `evidence_id`로 조회, Y의 쌍으로 조회|`evidence_id` 조회는 200 빈 목록(없는 id와 구분 없음). Y 쌍은 IN03-18과 같은 403|Q1|
 |IN03-35|X의 등록·승인에 대한 DENIED 행이 있는 상태에서 Y의 gus가 X를 조회|403, 응답에 X의 행 없음|-|
-|IN03-36|L1 유형: 같은 쌍에 권한 없는 사용자의 존재하는 다른 쌍 `hold_id`·`check_id`·`evidence_id` vs 존재하지 않는 id|두 응답이 상태·본문이 모두 같다(Q5-C: 404 `NOT_FOUND`). 같은 쌍의 다른 역할 사용자는 403 `DENIED`|Q5|
+|IN03-36|L1 유형: X에 역할이 없는 gus가 ① X의 열린 보류 `hold_id`, ② X의 해제된 보류, ③ X의 활성 `check_id`, ④ X의 `evidence_id`, ⑤ 존재하지 않는 `hold_id`·`check_id`·`evidence_id`로 등록·승인·취소|①~⑤ 모두 404 `NOT_FOUND`, 상태·본문 동일. ①~④는 DENIED 1행, ⑤는 감사 행 없음(권한 거절이 아님). 등록 ⑤는 서비스를 부르지 않는다(대상 사전 조회). 같은 쌍의 다른 역할 사용자(hal)는 ①·④에서 403 `DENIED`|Q5|
 |IN03-37|L2 유형: 허용된 등록자가 다른 범위가 쓴 `(issuer,source_ref)`로 등록|409 `EVIDENCE_SOURCE_CONFLICT`. 어느 범위인지·id·내용 없음. 응답 시간은 확인하지 않는다. 같은 사용자의 반복 충돌이 업무 거절 로그에 코드로 남음|Q3|
 |IN03-38|성공 조회는 감사에 기록되지 않음|감사 조회 전후 `auth_audit` 행 수 동일(Q8-A, AU-07)|Q8|
+
+## PR 18 독립 검토에서 추가한 시험
+
+|ID|검증 조건|기대 결과|질문|
+|---|---|---|---|
+|IN03-41|bob이 승인한 뒤 응답을 잃은 상태에서 bob의 SUPERVISOR가 회수(또는 bob 중지)되고 같은 승인을 재전송|200 재현이 아니라 403 `DENIED`(회수, DENIED 1행) / 403 `FORBIDDEN`(중지). 서비스가 권한을 먼저 판정하므로 재현 판정까지 가지 않는다. 상태·`approved_by` 불변|Q6|
+|IN03-42|쌍을 모르는 등록 대상(없는 `hold_id`·`check_id`): ① COUNTER가 어느 쌍에도 없는 eve, ② Y에만 COUNTER가 있는 gus, ③ X의 COUNTER alice|①②③ 모두 404 `NOT_FOUND`, 서비스 미호출, 감사 행 없음, 운영 로그 `NOT_FOUND`. 현재 서비스의 `any_open?` 경로(422 `NOT_OPEN_SHORTAGE`)가 외부에 나오지 않음|Q5|
+|IN03-43|X의 해제된 부족 보류에 대한 등록: ① 쌍 밖 gus, ② X의 다른 역할 hal, ③ X의 COUNTER alice|① 404(DENIED 1행), ② 403 `DENIED`(DENIED 1행), ③ 422 `NOT_OPEN_SHORTAGE`(감사 행 없음, 업무 거절 로그). 업무 행 변화 0|Q5·Q12|
+|IN03-44|승인·취소 재현 200(IN03-23·24 첫 경우) 때의 운영 로그|서비스가 낸 `EVIDENCE_STATE`가 `wms.business_rejection`에 1건 남고 응답은 200. 결과서에 "재현 200에도 업무 거절 로그 1건"으로 기록(서비스 불변이라 수용). 감사 행 추가 0|Q6|
+|IN03-45|감사 조회에서 쌍 없는 종류 `kind=BOOTSTRAP`·`USER_CREATED`·`USER_DISABLED`·`USER_ENABLED`|400 `KIND`(허용 목록 밖). 빈 목록이 아니라 형식 오류이며 쌍 없는 행이 나오지 않음. 거절 감사 행 없음|Q10|
 
 ## 회귀
 
@@ -97,7 +108,7 @@ database: SQLite
 
 ## 되돌림 확인(작업서 완료 기준)
 
-핵심 수정만 되돌렸을 때 실패해야 하는 시험을 결과서에 적는다: 오류 매핑 제거 → IN03-14·21·24(상태 코드), Q5 변환 제거 → IN03-16·36, 재현 판정 제거 → IN03-23·24, 감사 조회의 쌍 조건 제거 → IN03-34·35, 허용 목록 제거 → IN03-33.
+핵심 수정만 되돌렸을 때 실패해야 하는 시험을 결과서에 적는다: 오류 매핑 제거 → IN03-14·21·24(상태 코드), Q5 변환 제거 → IN03-16·36·42·43, 등록 대상 사전 조회 제거 → IN03-36⑤·42, 재현 판정 제거 → IN03-23·24·44, 승인·취소 사전 검사 추가(M2 회귀) → IN03-14, 감사 조회의 쌍 조건 제거 → IN03-34·35, 허용 목록 제거 → IN03-33.
 
 ## 구현자가 실행할 명령
 
