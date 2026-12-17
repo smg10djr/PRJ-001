@@ -105,9 +105,9 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 [작업서](PRJ-001-P09-01.md) · [결과](../50-results/PRJ-001-P09-01-result.md) · Rails 8.0.2 `app/wms`와 `POST /api/v1/receipts` 1개, E1~E5 시험(46건)과 SQLite 설정 기록, 독립 검토 반영. `bin/check.rb` 9단계 통과. [PR #11](https://github.com/smg10djr/PRJ-001/pull/11)로 main에 병합했다. PostgreSQL 동시성, 실제 인증, 화면, 나머지 API는 미완료다.
 
-## 다음 작업 · P06-A → P06-B
+## P06-A·B · 실사 중 적치 차단과 감모 증빙 검증 구현
 
-[ADR-DEV-009](../30-decisions/ADR-DEV-009-Count-And-Missing.md) 정책 승인 완료. [P06-A 실사 중 적치 차단](PRJ-001-P06-A.md)과 [P06-B 감모 증빙 검증](PRJ-001-P06-B.md)은 Claude Code 구현 및 시험 대기다. 기존 P06 통과 결과와 별도로 관리한다.
+[ADR-DEV-009](../30-decisions/ADR-DEV-009-Count-And-Missing.md) 승인 정책을 SQLite에서 구현했다. [P06-A 결과](../50-results/PRJ-001-P06-A-result.md): 실사 통제 중 조각으로의 적치 차단(EX8-11A~D). [P06-B 결과](../50-results/PRJ-001-P06-B-result.md): MISSING 처분의 실사 증빙 검증과 1회 소비(EX8-12A~E). 기존 엔진 151건과 Rails 46건 회귀 통과. 증빙 영구 저장·외부 연계는 별도 변경안과 승인이 필요하며 적용하지 않았다.
 
 ## 후속 작업 제안 — P09 최소 API·조회 화면
 
