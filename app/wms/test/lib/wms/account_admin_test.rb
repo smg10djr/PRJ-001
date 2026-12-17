@@ -59,7 +59,8 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
     assert_equal mid, snapshot
     assert_equal "DISABLED", Wms::Grants.user(@v)[:status]
     assert_equal "ACTIVE", Wms::Grants.user(@u)[:status]
-    assert_equal before.except("wms_user", "scope_grant", "auth_audit"), snapshot.except("wms_user", "scope_grant", "auth_audit")
+    assert_equal 2, Wms::Sql.value("SELECT count(*) FROM wms_user WHERE status='ACTIVE' AND user_id IN (?,?)", @l, @u)
+    assert_equal before["scope_grant"], Wms::Sql.all("SELECT * FROM scope_grant ORDER BY 1") # nothing granted or revoked by the refusals
   end
 
   test "F05 delegation, self administration and a stored ACCOUNT_ADMIN are refused for everyone" do
@@ -137,6 +138,13 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
     # a successor must be ACTIVE before it counts; a pair with no user counts as configured only
     configure_wms(account_admins: [[ISSUER, "admin"], [ISSUER, "successor"]])
     assert_equal({ configured: 2, active: 1 }, Wms::GlobalAuthority.status)
+    # global authority is account management only: a global administrator without a business grant is refused there
+    configure_wms(account_admins: [[ISSUER, "admin"], [ISSUER, "g2"]])
+    Wms::UserAdmin.enable!(@g, user_id: @g2)
+    assert_empty open_grants(@g2)
+    body = receipt_body("G2-1", [prepare_receipt_basis("g2", arrived_qty: 40).merge(confirmed_qty: 5)])
+    assert_equal "DENIED", assert_raises(BusinessEngine::Error) { Wms::EngineGateway.receipt_confirm(body, principal: principal_for("g2")) }.message
+    assert_equal ["NO_GRANT"], audit_rows("DENIED").map { |r| r[:reason_code] }
     assert_auth_clean
   end
 end

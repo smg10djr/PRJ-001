@@ -41,12 +41,12 @@ code, out = run(REAL)
 check('F01 real DDL: check.py passes T01~T25 (no trigger, FK clean)', code == 0 and '25/25 passed' in out, out[-300:])
 
 code, out = variant(lambda t: FK.sub('', t.replace(COL, '').replace(CHK, '')))
-check('F02a column and FK missing -> check fails', code != 0 and 'FAIL' in out, f'exit={code}')
+check('F02a column and FK missing -> check fails', code != 0 and 'FAIL T24' in out, f'exit={code}')
 code, out = variant(lambda t: FK.sub('', t))
 check('F02b composite FK missing -> check fails', code != 0 and 'FAIL T25' in out and 'stopping before the data checks' in out, f'exit={code}')
 code, out = variant(lambda t: t.replace('FOREIGN KEY (approved_grant_id,approved_by,warehouse_id,owner_id)',
                                         'FOREIGN KEY (approved_grant_id,warehouse_id,approved_by,owner_id)'))
-check('F02c FK columns in the wrong order -> check fails (FAIL line or SQLite foreign key mismatch)', code != 0 and ('FAIL' in out or 'foreign key mismatch' in out), f'exit={code} {out[-200:]}')
+check('F02c FK columns in the wrong order -> check fails (FAIL T25)', code != 0 and 'FAIL T25' in out, f'exit={code} {out[-200:]}')
 after = {f: open(os.path.join(REAL, f), 'rb').read() for f in before}
 check('F02d real DDL files untouched, nothing auto-filled', before == after)
 print(f'F01/F02: {sum(results)}/{len(results)} passed')

@@ -49,9 +49,11 @@ class Api::V1::ReceiptsF4Test < ActionDispatch::IntegrationTest
     [same, changed_last, first_changed].each { |r| assert_equal [409, "SOURCE_CONFLICT"], [r[0], r[2]] }
     assert_equal 1, [same[1], changed_last[1], first_changed[1]].uniq.size, "the three bodies must be identical"
     assert_equal({ "error" => { "code" => "SOURCE_CONFLICT" } }, JSON.parse(same[1]))
+    post_as("bob", two_line_body("K5", source_id: "SRC-1")) # another executor with a grant gets the same single answer
+    assert_equal [409, "SOURCE_CONFLICT"], [response.status, error_code]
     assert_equal before, business_counts
     # internal diagnostics keep the difference
-    assert_equal %w[DUPLICATE_EVENT EVENT_CONFLICT EVENT_CONFLICT], @events["wms.business_rejection"].map { |e| e[:code] }
+    assert_equal %w[DUPLICATE_EVENT EVENT_CONFLICT EVENT_CONFLICT DUPLICATE_EVENT], @events["wms.business_rejection"].map { |e| e[:code] }
     assert_equal [], audit_rows("DENIED")
   end
 

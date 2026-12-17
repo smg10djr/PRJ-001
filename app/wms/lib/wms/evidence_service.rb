@@ -27,6 +27,10 @@ module Wms
     class << self
       def register(principal, purpose:, issuer:, source_ref:, counted_qty:, hold_id: nil, check_id: nil)
         guarded(principal, "EVIDENCE_REGISTER") do
+          # The store coerces "5" to 5, but the scope check below reads only Integers; refuse anything else first so
+          # a mistyped id can never skip the pair check and reach the source lookup.
+          raise BusinessEngine::Error, "ID" unless [hold_id, check_id].compact.all?(Integer)
+
           # The permission is decided from the real scope BEFORE the store looks at the source, so a caller without a
           # grant never learns whether (issuer, source_ref) already exists, nor under which pair.
           pair = scope_of(purpose, hold_id, check_id)

@@ -190,6 +190,27 @@ class Wms::RefusalAuditTest < ActiveSupport::TestCase
     assert_no_fk_errors
   end
 
+  test "F13 a mistyped hold id cannot skip the pair check and reveal an existing source" do
+    hold = shortage_fixture!
+    register_count("counter", hold, ref: "SECRET-REF", qty: 20)
+    make_user("elsewhere", "COUNTER", warehouse_id: 1, owner_id: 2)
+    outsider = principal_for("elsewhere")
+    [hold.to_s, hold.to_f, [hold]].each do |bad|
+      error = assert_raises(BusinessEngine::Error) { Wms::EvidenceService.register(outsider, purpose: "SHORTAGE_COUNT", issuer: "CNT", source_ref: "SECRET-REF", counted_qty: 7, hold_id: bad) }
+      assert_equal "ID", error.message
+    end
+    assert_equal 1, Wms::Sql.value("SELECT count(*) FROM count_evidence")
+  end
+
+  test "a recorded denial reason with a different engine error is logged as a business failure, not as DENIED" do
+    policy = Wms::ExecutionPolicy.new(principal: principal_for("alice"), action: "RECEIPT_CONFIRM")
+    policy.send(:note_denial, "NO_GRANT")
+    assert policy.denied?
+    Wms::EngineGateway.classify!(policy, BusinessEngine::Error.new("PASS_LIMIT"), "t", "RECEIPT_CONFIRM")
+    assert_equal [], denied_rows
+    assert_equal ["PASS_LIMIT"], @events["wms.business_rejection"].map { |e| e[:code] }
+  end
+
   test "F14 a failed refusal audit keeps the original refusal and raises an alarm; a failed success audit rolls everything back" do
     hold = shortage_fixture!
     real = Wms::Audit.method(:write!)
@@ -204,6 +225,11 @@ class Wms::RefusalAuditTest < ActiveSupport::TestCase
     end
     assert_equal 2, @events["wms.alarm"].size
     assert_equal ["DENIED_AUDIT_WRITE_FAILED"], @events["wms.alarm"].map { |e| e[:event] }.uniq
+    @events["wms.alarm"].each do |e| # the trace number and the exception class survive; no exception text does
+      assert_match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/, e[:trace])
+      assert_equal "ActiveRecord::StatementInvalid", e[:error_class]
+      refute_includes e.values.map(&:to_s).join(" "), "audit down"
+    end
     assert_equal [], @events["wms.system_fault"]
 
     # a success audit that cannot be written undoes the whole business transaction

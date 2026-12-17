@@ -43,7 +43,7 @@ module Wms
     def self.classify!(policy, error, trace, code)
       return if Busy.busy?(error)
 
-      if policy.respond_to?(:denied?) && policy.denied?
+      if policy.respond_to?(:denied?) && policy.denied? && ExecutionPolicy::DENIAL_ERRORS.include?(error.message)
         policy.record_denied!(error)
       elsif ErrorMapper.system_code?(error.message)
         Ops.system_fault(trace: trace, action: code, error: error)
@@ -73,7 +73,10 @@ module Wms
     # legacy: the existing lambda. user: a fresh policy object; a missing principal is a programming error.
     def self.authorize_for(principal, action)
       return AccessPolicy.authorizer if auth_mode == "legacy"
-      raise BusinessEngine::Error, "DENIED" unless principal.is_a?(Principal)
+      unless principal.is_a?(Principal)
+        Ops.system_fault(trace: nil, action: action, error: ArgumentError.new("no principal")) # a caller bug, not a refusal
+        raise BusinessEngine::Error, "DENIED"
+      end
 
       ExecutionPolicy.new(principal: principal, action: action, channel: principal.channel)
     end
