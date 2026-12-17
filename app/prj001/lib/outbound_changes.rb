@@ -287,7 +287,7 @@ module BusinessEngine
       ev=raw.to_h.symbolize_keys
       guard(ev[:evidence_id]==id && ev[:kind]=="COUNT","EVIDENCE_REQUIRED")
       guard(ev[:status]=="APPROVED","EVIDENCE_STATE")
-      guard(!CheckAction.where(action:"MISSING",evidence_id:id).exists?,"EVIDENCE_USED")
+      guard(!CheckAction.where(evidence_id:id).exists?,"EVIDENCE_USED")   # any earlier disposition counts as use
       guard(ev.values_at(:warehouse_id,:owner_id,:product_id)==@scope.values_at(:warehouse_id,:owner_id,:product_id) &&
         ev[:lot_id]==stage.lot_id && ev[:location_id]==stage.location_id && ev[:slice_id]==stage.id &&
         ev[:outbound_line_id]==@order.id && ev[:commitment_id]==picked.id && ev[:check_id]==check.id,"EVIDENCE_SCOPE")
