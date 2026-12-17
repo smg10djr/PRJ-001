@@ -10,6 +10,8 @@ version: "1.0"
 
 ## 현재 개발 기준 (2026-12-17)
 
+[[ADR-DEV-015-AUTH-04|D16~D21 승인]] · [[PRJ-001-AUTH-04-F|F 후속 구현]] · [[PRJ-001-AUTH-04-F-tests|F 인수 시험]] · [[PRJ-001-AUTH-04-F-prompt|F 인계]]
+
 [[ADR-DEV-014-AUTH-04|D6~D15 승인]] · [[PRJ-001-AUTH-04|AUTH-04 구현 작업서]] · [[PRJ-001-AUTH-04-prompt|Claude Code 전달 문구]]
 
 [[PRJ-001-AUTH-03|인증과 엔진 권한 검증]] · [[PRJ-001-AUTH-03-tests|서비스 인수 기준]] · [[PRJ-001-AUTH-03-result|전표 연결·권한 회수 실험]]

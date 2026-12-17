@@ -219,3 +219,11 @@
 - [Claude 2차 검토](../70-review/claude/PRJ-001-Design-Review-A7-v2.6-002.md)와 [재검토 기록](../70-review/chatgpt/PRJ-001-A7-v2.6-ChatGPT-Review-002.md)에서 누적 이력 합산 비용과 마감 검사 누락을 확인했다. 당시 Oracle 검증 계획은 아래 DB 결정으로 대체됐다.
 - [ADR-DEV-002](../30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)에 따라 SQLite로 프로토타입을 만들고 이후 PostgreSQL로 전환한다. [BE-007 예약 실험](../../app/labs/be007/reservation_test.rb)은 SQLite의 쓰기 경합·재시도·롤백을 확인한다. PostgreSQL 행 잠금은 미검증이다.
 - [ADR-DEV-003](../30-decisions/ADR-DEV-003-WMS-Policies.md)에 업무 정책 10건을 승인 기록으로 남겼다. [예외 시험안](../40-tasks/PRJ-001-EX-008.md)의 전체 구현은 후속 작업이다.
+
+## 2026-12-17 · AUTH-04 브랜치 정책 검토
+
+- [검토서](PRJ-001-AUTH-04-policy-review.md)에 9054833의 질문 5건을 대조했다. 실제 15·16번 DDL로 임시 시험 23건을 확인했다. 범위 관리자와 전역 계정 작업의 분리, user 모드 원천 충돌 응답 통일 등을 제안했다. 신규 승인과 브랜치 병합 없음.
+
+## 2026-12-17 · AUTH-04 F 후속 정책 승인
+
+- [D16~D21 전부 승인](../30-decisions/ADR-DEV-015-AUTH-04.md). 실험 DDL 검사, 관리자 분리, 거절 감사, 원천 충돌 응답과 요청키 기준을 [후속 구현 및 인계 기록](PRJ-001-AUTH-04-F-plan.md)에 연결했다. auth-04 구현과 시험은 별도 진행한다.
