@@ -476,4 +476,92 @@ class OutboundPolicyTest < Minitest::Test
     clean
   end
 
+  # ---- P06-A / ADR-DEV-009 R02 (B plan): no putaway into a slice under pick-shortage count control ----
+  # Receipt of 10 into the dock (not the counted slice); returns the receipt line.
+  def receipt_ten(tag,lot:1)
+    common={warehouse_id:1,owner_id:1}
+    arrival=@lab.issue("ARRIVAL_REGISTER",common.merge(request_key:"AR#{tag}",doc_no:"AR#{tag}",dock_location_id:1,
+      lines:[{inbound_line_id:nil,actual_product_id:1,lot_id:lot,arrived_base_qty:10}]))["line_ids"].first
+    check=@lab.issue("INSPECTION_REGISTER",common.merge(request_key:"IN#{tag}",
+      lines:[{arrival_line_id:arrival,portion_no:1,pass_qty:10,fail_qty:0}]))["line_ids"].first
+    receipt=@lab.issue("RECEIPT_CONFIRM",{request_key:"RC#{tag}",source_id:"RC#{tag}",effective_date:DAY,
+      arrival_line_id:arrival,inspection_id:check,confirmed_qty:10})
+    ReceiptLine.find(receipt["receipt_line_id"])
+  end
+  def putaway_task(line,amounts,tag,locations)
+    lines=amounts.each_with_index.map{|a,i|{"receipt_line_id"=>line.id,"from_slice_id"=>line.slice_id,
+      "to_location_id"=>locations[i],"request_qty"=>a}}
+    @lab.issue("PUTAWAY_TASK_CREATE",{request_key:tag,warehouse_id:1,owner_id:1,assigned_user_id:1,task_no:tag,lines:lines})
+  end
+  def run_putaway(task_line,qty,tag)
+    @lab.step(8,task_line_id:task_line,move_qty:qty,request_key:tag,source_id:tag)
+  end
+  def under_count
+    @lab.run(12)
+    pick(70)
+    shortage    # S2: book 20, hold 10, available 0
+  end
+
+  def test_ex8_11a_reject_instruction_to_counted_slice
+    r=under_count
+    line=receipt_ten("A")
+    assert_equal [20,10,0],[StockSlice.find(2).on_hand_qty,StockHold.find(r["hold_id"]).hold_qty,free]
+    losses=WorkEvent.where(event_type:"ADJUST_OUT").count
+    reject("COUNT_REQUIRED"){putaway_task(line,[10],"TA",[2])}
+    reject("COUNT_REQUIRED"){putaway_task(line,[10],"TA",[2])}   # resend while blocked: still no change
+    assert_equal [20,10,0,losses],[StockSlice.find(2).on_hand_qty,StockHold.find(r["hold_id"]).hold_qty,free,
+      WorkEvent.where(event_type:"ADJUST_OUT").count]
+    assert_equal 0,WarehouseTask.where(task_no:"TA").count
+    clean
+  end
+
+  def test_ex8_11b_issued_task_rejected_at_execution_then_ok_after_count
+    @lab.run(12)
+    pick(70)
+    line=receipt_ten("B")
+    tl=putaway_task(line,[10],"TB",[2])["line_ids"].first   # issued before the block
+    r=shortage
+    reject("COUNT_REQUIRED"){run_putaway(tl,10,"MB")}
+    assert_equal [20,0],[StockSlice.find(2).on_hand_qty,free]
+    count_stock(r["hold_id"],20)                            # normal count of 20 closes the block
+    first=run_putaway(tl,10,"MB")
+    assert_equal [30,0],[StockSlice.find(2).on_hand_qty,WorkEvent.where(event_type:"ADJUST_OUT").count]
+    before=snapshot
+    assert_equal first,run_putaway(tl,10,"MB")              # resend keeps the old response
+    assert_equal before,snapshot
+    assert_equal 30,StockSlice.find(2).on_hand_qty
+    clean
+  end
+
+  def test_ex8_11c_other_slices_allowed_and_multi_line_rolls_back
+    under_count
+    Location.create!(warehouse_id:1,location_id:4,location_type:"STORAGE",allocatable:"Y")
+    Lot.create!(lot_id:2,product_id:1)
+    # separate LOT at the same location: a different slice, allowed
+    other_lot=receipt_ten("C1",lot:2)
+    run_putaway(putaway_task(other_lot,[10],"TC1",[2])["line_ids"].first,10,"MC1")
+    assert_equal [10,20],[StockSlice.where(location_id:2,lot_id:2).sum(:on_hand_qty),StockSlice.find(2).on_hand_qty]
+    # normal new slice at another location, allowed
+    plain=receipt_ten("C2")
+    run_putaway(putaway_task(plain,[10],"TC2",[4])["line_ids"].first,10,"MC2")
+    assert_equal 10,StockSlice.where(location_id:4).sum(:on_hand_qty)
+    # one blocked line rejects the whole multi-line instruction
+    mixed=receipt_ten("C3")
+    reject("COUNT_REQUIRED"){putaway_task(mixed,[5,5],"TC3",[4,2])}
+    clean
+  end
+
+  def test_ex8_11d_count_variance_and_recount_release
+    r=under_count
+    reject("COUNT_VARIANCE"){count_stock(r["hold_id"],0,key:"C0")}
+    reject("COUNT_VARIANCE"){count_stock(r["hold_id"],21,key:"C21")}
+    line=receipt_ten("D")
+    reject("COUNT_REQUIRED"){putaway_task(line,[10],"TD",[2])}
+    assert_equal [20,0],[StockSlice.find(2).on_hand_qty,free]
+    count_stock(r["hold_id"],20,key:"C20")
+    assert_equal [20,20],[StockSlice.find(2).on_hand_qty,free]
+    putaway_task(line,[10],"TD",[2])                        # allowed after release
+    clean
+  end
+
 end
