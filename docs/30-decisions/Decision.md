@@ -14,6 +14,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-005-Quantity-Rounding]]|SQLite 소수 수량 반올림 비교 채택, 입력 정수 12자리 상한|
 |2026-12-17|[[ADR-DEV-006-SQLite-Cancellation]]|신규 SQLite 실습 DB의 취소 수량 CHECK 두 비교식을 소수 3자리 기준으로 변경|
 |2026-12-17|[[ADR-DEV-007-Outbound-Exceptions]]|반출 예외 5건 C·B·C·C·C 승인. 물리 DB 변경은 별도 결정|
+|2026-12-17|[[ADR-DEV-008-Count-Out-Of-Range]]|허용 범위 밖 실사 결과는 현행대로 거절 (P06-R01)|
 
 ## 반입 운영 정책 · 미결
 

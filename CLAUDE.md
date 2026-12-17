@@ -50,6 +50,17 @@ Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01
 - 검토 보고서는 `docs/70-review/claude/`에 둔다. ChatGPT 교차 검토는 `docs/70-review/chatgpt/`에 있다.
 - 업무 정책은 승인된 ADR-DEV-003(POL-01~10), ADR-DEV-006, ADR-DEV-007 범위에서만 구현하고, 없는 정책은 질문으로 남긴다.
 
+## P09 엔진 연결 규칙 (2026-12-17)
+
+Rails API·화면에서 `app/prj001` 엔진을 부를 때 지킨다. 근거와 확인 방법은 [P09 작업 문서](docs/40-tasks/PRJ-001-P09.md)에 있다.
+
+- E1 `authorize`, `approval`, `partial_policy`, `business_day`는 서버가 만든다. 요청 파라미터에서 받지 않는다. 실제 역할·증빙 검사 연결 전에는 실사·검수 처분 화면을 시험용으로만 연다.
+- E2 엔진 호출을 `transaction`으로 감싸지 않는다(`OUTER_TRANSACTION`). 엔진 호출 시험은 transactional tests를 끈다.
+- E3 `request_key`는 폼 생성 시 발급하고 재전송 때 그대로 보낸다. `REQUEST_CONFLICT`는 사용자에게 알린다.
+- E4 엔진 사유 코드, `RecordNotFound`, SQLite BUSY를 한 곳에서 API 응답으로 바꾼다. BUSY만 같은 키로 제한 재시도한다.
+- E5 SQLite는 기능 확인용이다. 동시성·성능 판정은 P07·P08(PostgreSQL)에서 한다.
+- 허용 범위 밖 실사 결과는 [ADR-DEV-008](docs/30-decisions/ADR-DEV-008-Count-Out-Of-Range.md)에 따라 `COUNT_VARIANCE`로 거절한다. 화면은 사유와 허용 범위를 보여 주고, 범위 밖 처리를 새로 구현하지 않는다.
+
 `.claude/settings.json`의 훅이 이 규칙 일부를 자동 확인한다. DDL 폴더 수정, `CREATE TRIGGER`, 업무 코드의 스키마 변경 구문은 실행 전에 사용자 확인을 묻는다. `app/prj001`의 코드·설정·DDL을 고친 뒤에는 빠른 검사와 관련 시험이 돌고, 실패하면 결과가 Claude에게 돌아온다. 여러 파일을 한꺼번에 고칠 때는 `PRJ001_HOOK_TESTS=0`으로 끄고 마지막에 `bin/check.rb`를 실행한다. 훅은 Ruby만 쓰므로 Windows에서도 `ruby`가 PATH에 있으면 동작한다.
 
 ## 문서 구조
