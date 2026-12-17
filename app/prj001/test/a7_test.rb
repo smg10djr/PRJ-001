@@ -1,6 +1,7 @@
 require_relative "restrictions_test"
 require_relative "period_test"
 require_relative "receipt_document_test"
+require_relative "outbound_policy_test"
 
 class A7Test < Minitest::Test
   include FullSetup

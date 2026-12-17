@@ -1,0 +1,22 @@
+code: PICK_RETURN
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- outbound_line_id
+- commitment_id
+- slice_id
+- return_qty
+steps:
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: apply
+  action: APPLY_PICK_RETURN
+  bind:
+    event_id: event.event_id
+    qty: input.return_qty
+result:
+  event_id: event.event_id

@@ -1,0 +1,21 @@
+code: STOCK_DEALLOCATE
+version: 2
+inputs:
+- request_key
+- source_id
+- effective_date
+- outbound_line_id
+- commitment_id
+- release_qty
+steps:
+- id: event
+  action: CREATE_EVENT
+  bind:
+    command_id: system.command_id
+- id: apply
+  action: APPLY_DEALLOCATE
+  bind:
+    event_id: event.event_id
+    qty: input.release_qty
+result:
+  event_id: event.event_id

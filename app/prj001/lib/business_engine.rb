@@ -31,22 +31,23 @@ module BusinessEngine
   end
 
   class Executor
-    def self.call(code, input, authorize:, business_day: nil)
+    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil)
       if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
         return ReceiptDocument.new.run(code,input,authorize,business_day)
       end
       return Documents.new.run(code,input,authorize,business_day) if Documents::MANIFEST.key?(code)
-      new.run(code, input, authorize, business_day)
+      engine=OutboundChanges::CODES.include?(code) ? OutboundChanges : Executor
+      engine.new.run(code, input, authorize, business_day, partial_policy)
     end
 
     # Receipt batches report every document. Other scenarios retain fail-fast behavior.
-    def self.batch(code, items, authorize:, business_day: nil)
+    def self.batch(code, items, authorize:, business_day: nil, partial_policy: nil)
       raise Error, "BATCH_SIZE" unless items.is_a?(Array) && (1..100).cover?(items.size)
       return ReceiptDocument.process(items,authorize,business_day) if code=="RECEIPT_CONFIRM"
-      items.map { |input| call(code, input, authorize:authorize, business_day:business_day) }
+      items.map { |input| call(code, input, authorize:authorize, business_day:business_day, partial_policy:partial_policy) }
     end
 
-    def run(code, input, authorize, business_day=nil)
+    def run(code, input, authorize, business_day=nil, partial_policy=nil)
       @business_day = business_day
       @code = code
       plan = Plan.load(code)
@@ -55,6 +56,9 @@ module BusinessEngine
       names = plan.fetch("inputs")
       guard(input.is_a?(Hash),"FIELDS")
       @i = input.stringify_keys
+      if @kind=="RESERVE"
+        guard((@i.keys & %w[lot_id required_lot_id]).empty?,"LOT_UNSUPPORTED")
+      end
       guard(input.size == names.size && @i.keys.sort == names.sort, "FIELDS")
       %w[request_key source_id].each { |k| guard(/\A[A-Za-z0-9_-]{1,100}\z/.match?(@i[k].to_s) && @i[k].is_a?(String), "KEY") }
       @restriction=%w[HOLD RELEASE_HOLD].include?(@kind)
@@ -81,6 +85,9 @@ module BusinessEngine
       ActiveRecord::Base.uncached do
         @scope = scope
         guard(authorize.call(code, @scope.dup.freeze) == true, "DENIED")
+        if @kind=="RESERVE" && partial_policy
+          @partial=partial_policy.call(@scope.dup.freeze,@i.fetch("outbound_line_id"))==true
+        end
         execute(plan)
       end
     end
@@ -168,6 +175,14 @@ module BusinessEngine
       @ctrl = StockAvailCtrl.lock.find_by!(@scope)
       lock_resources
       guard(scope == @scope, "STALE_SCOPE")
+      if @kind=="RESERVE"
+        requested=@qty
+        # Check the full request against the order before trimming for supply.
+        Rules.check!("ORDER_LIMIT",issued:@order.issued_qty,cancelled:@order.cancelled_qty,
+          open:@prior_open,qty:requested,requested:@order.request_qty)
+        @qty=[requested,@prior].min if @partial && @prior.positive?
+        return run_steps(plan).merge("reserved_qty"=>@qty.to_s("F"),"short_qty"=>(requested-@qty).to_s("F"))
+      end
       run_steps(plan)
     end
 
@@ -288,7 +303,7 @@ module BusinessEngine
       guard(event_id==@event.id && leg_no.positive?, "INVALID_LEG")
       if @rights
         guard(on_hand_delta.zero? && !commitment_delta.zero?, "RIGHTS_ONLY")
-      elsif %w[PICK SHIP].include?(@kind)
+      elsif %w[PICK SHIP PICK_RETURN].include?(@kind)
         guard(!on_hand_delta.zero? && on_hand_delta==commitment_delta, "DUAL_DELTA")
       else
         guard(%w[RECEIPT PUTAWAY].include?(@kind) && !on_hand_delta.zero? &&
@@ -320,7 +335,7 @@ module BusinessEngine
       guard(args.values_at("task_line_id","qty")==[@line.task_line_id,@qty],"TASK")
       @status = @done == @limit ? "DONE" : "IN_PROGRESS"
       @line.update!(completed_qty: @done, status: @status)
-      pending = WarehouseTaskLine.where(task_id:@task.id).where.not(status:"DONE").exists?
+      pending = WarehouseTaskLine.where(task_id:@task.id).where.not(status:%w[DONE CANCELLED]).exists?
       @header_status = pending ? "IN_PROGRESS" : "DONE"
       @task.update!(status:@header_status)
     end
@@ -435,3 +450,4 @@ require_relative "shipping"
 require_relative "restrictions"
 require_relative "restrictions"
 require_relative "receipt_document"
+require_relative "outbound_changes"

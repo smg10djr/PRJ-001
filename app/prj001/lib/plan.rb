@@ -2,6 +2,11 @@ module BusinessEngine
   class Plan
     # event, input types, mandatory action order, public output types
     FLOWS = {
+      "STOCK_UNRESERVE"=>["UNRESERVE",%w[outbound_line_id release_qty],%w[CREATE_EVENT APPLY_UNRESERVE],%w[event_id]],
+      "STOCK_DEALLOCATE"=>["DEALLOCATE",%w[outbound_line_id commitment_id release_qty],%w[CREATE_EVENT APPLY_DEALLOCATE],%w[event_id]],
+      "PICK_SHORTAGE"=>["PICK_SHORTAGE",%w[outbound_line_id task_line_id short_qty],%w[CREATE_EVENT APPLY_PICK_SHORTAGE],%w[event_id]],
+      "PICK_RETURN"=>["PICK_RETURN",%w[outbound_line_id commitment_id slice_id return_qty],%w[CREATE_EVENT APPLY_PICK_RETURN],%w[event_id]],
+      "OUTBOUND_CANCEL"=>["OUTBOUND_CANCEL",%w[outbound_line_id cancel_qty],%w[CREATE_EVENT APPLY_OUTBOUND_CANCEL],%w[event_id]],
       "STOCK_HOLD"=>["HOLD",%w[slice_id hold_reason hold_qty],%w[HOLD_STOCK RECORD_HOLD_EVENT],%w[event_id hold_id]],
       "RELEASE_HOLD"=>["RELEASE_HOLD",%w[hold_id],%w[RELEASE_HOLD RECORD_HOLD_EVENT],%w[event_id hold_id]],
       "SHIP_CONFIRM"=>["SHIP", %w[outbound_line_id commitment_id ship_qty],
@@ -19,6 +24,11 @@ module BusinessEngine
     }.freeze
     # handler, typed arguments, typed outputs
     ACTIONS = {
+      "APPLY_UNRESERVE"=>[:unreserve,%w[event_id qty],[]],
+      "APPLY_DEALLOCATE"=>[:deallocate,%w[event_id qty],[]],
+      "APPLY_PICK_SHORTAGE"=>[:pick_shortage,%w[event_id qty],[]],
+      "APPLY_PICK_RETURN"=>[:pick_return,%w[event_id qty],[]],
+      "APPLY_OUTBOUND_CANCEL"=>[:outbound_cancel,%w[event_id qty],[]],
       "HOLD_STOCK"=>[:hold_stock,%w[slice_id hold_reason qty],%w[hold_id]],
       "RELEASE_HOLD"=>[:release_hold,%w[hold_id],[]],
       "RECORD_HOLD_EVENT"=>[:record_hold_event,%w[command_id hold_id],%w[event_id]],

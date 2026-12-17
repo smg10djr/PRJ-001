@@ -34,7 +34,7 @@ create table warehouse_task_line (
  request_qty decimal(18,3) not null check(request_qty>0),
  completed_qty decimal(18,3) default 0 not null, cancelled_qty decimal(18,3) default 0 not null,
  status text not null, unique(task_id,line_no),
- check(completed_qty>=0 and cancelled_qty>=0 and completed_qty+cancelled_qty<=request_qty),
+ check(completed_qty>=0 and cancelled_qty>=0 and round(completed_qty+cancelled_qty-request_qty,3)<=0),
  check((receipt_line_id is null and commitment_id is not null) or
        (receipt_line_id is not null and commitment_id is null)));
 create index ix_task_claim on warehouse_task_line(commitment_id);

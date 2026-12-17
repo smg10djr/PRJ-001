@@ -102,6 +102,9 @@ module BusinessEngine
       h.each{|k,v| positive_id(v) if k.end_with?("_id")}
       guard(h["lines"].is_a?(Array) && h["lines"].size.between?(1,100),"LINES")
       h["lines"]=h["lines"].map do |raw|
+        if @profile=="outbound" && raw.is_a?(Hash)
+          guard((raw.stringify_keys.keys & %w[lot_id required_lot_id]).empty?,"LOT_UNSUPPORTED")
+        end
         guard(raw.is_a?(Hash) && raw.size==fields.size && raw.stringify_keys.keys.sort==fields.sort,"LINE_FIELDS")
         row=raw.stringify_keys.slice(*fields)
         row.each do |k,v|

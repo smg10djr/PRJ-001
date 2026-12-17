@@ -12,6 +12,7 @@ version: "1.0"
 |2026-12-16|[[ADR-DEV-003-WMS-Policies]]|POL-01~10 승인. 반입확정 1:N 및 전표 단위 원자성 포함. [[PRJ-001-EX-008]]과 연결|
 |2026-12-17|[[ADR-DEV-004-SQLite-Indexes]]|부분 인덱스 3개 승인 및 적용, 후보 트리거 28개 기각|
 |2026-12-17|[[ADR-DEV-005-Quantity-Rounding]]|SQLite 소수 수량 반올림 비교 채택, 입력 정수 12자리 상한|
+|2026-12-17|[[ADR-DEV-006-SQLite-Cancellation]]|신규 SQLite 실습 DB의 취소 수량 CHECK 두 비교식을 소수 3자리 기준으로 변경|
 
 ## 반입 운영 정책 · 미결
 

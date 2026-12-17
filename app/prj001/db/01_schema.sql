@@ -29,7 +29,7 @@ create table outbound_line (
  cancelled_qty decimal(18,3) default 0 not null check (cancelled_qty>=0),
  unique(outbound_id,line_no), unique(outbound_line_id,outbound_id),
  foreign key(outbound_id,warehouse_id,owner_id) references outbound_order(outbound_id,warehouse_id,owner_id),
- check (issued_qty+cancelled_qty<=request_qty),
+ check (round(issued_qty+cancelled_qty-request_qty,3)<=0),
  unique (outbound_line_id,warehouse_id,owner_id,product_id),
  foreign key (warehouse_id,owner_id,product_id) references stock_avail_ctrl(warehouse_id,owner_id,product_id));
 create table command_receipt (

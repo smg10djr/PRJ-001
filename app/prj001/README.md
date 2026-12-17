@@ -2,6 +2,10 @@
 
 **현재 개발 DB는 SQLite이며 프로토타입 이후 PostgreSQL로 전환한다.** [DB 결정](../../docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)이 이전 배포 문서의 DB 지시보다 우선한다. 원본을 보존할 수 있도록 별도 폴더에서 실행한다. Obsidian에서는 압축을 해제한 폴더를 열면 설계와 결과를 함께 볼 수 있다.
 
+## P05 반출과 보류
+
+[호출 계약](../../docs/40-tasks/PRJ-001-P05.md) · [검증 결과](../../docs/50-results/PRJ-001-P05-result.md) · 독립 시험은 `bundle exec ruby test/outbound_policy_test.rb --seed 1234`로 실행한다. 기본 시험에도 포함된다. 소수 취소 경계 검증은 [ADR-DEV-006](../../docs/30-decisions/ADR-DEV-006-SQLite-Cancellation.md)을 반영한 신규 SQLite 실습 DB 기준이다.
+
 ## P04 다건 반입확정
 
 [입력과 재처리 예시](../../docs/40-tasks/PRJ-001-P04.md) · [시험 결과](../../docs/50-results/PRJ-001-P04-result.md)
