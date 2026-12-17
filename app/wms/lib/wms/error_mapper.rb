@@ -34,12 +34,25 @@ module Wms
                   OUTPUT OUTPUT_ID STALE_BALANCE].freeze
     INTERNAL_CODE = "ENGINE_INVARIANT".freeze
 
-    def self.call(error)
+    # D18: engine codes that are faults of the system (database, setup, internal checks), not business answers.
+    def self.system_code?(code) = INTERNAL.include?(code) || STATUS.fetch(code, 0) >= 500
+
+    # D20: in user mode a source already used by another request key answers one outward code, whether the stored
+    # content is the same (DUPLICATE_EVENT) or different (EVENT_CONFLICT). The caller then cannot probe what another
+    # request contained. The internal code stays in the log and in the ops business-rejection event. legacy keeps both.
+    SOURCE_CONFLICT = %w[DUPLICATE_EVENT EVENT_CONFLICT].freeze
+    SOURCE_CONFLICT_CODE = "SOURCE_CONFLICT".freeze
+
+    def self.call(error, mode: Rails.configuration.x.wms.auth_mode)
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
 
       case error
       when BusinessEngine::Error
         code = error.message
+        if mode == "user" && SOURCE_CONFLICT.include?(code)
+          Rails.logger.info("[wms] source conflict (internal #{code})")
+          return Result.new(409, SOURCE_CONFLICT_CODE, nil) # no line_no, params or existing id
+        end
         if INTERNAL.include?(code)
           Rails.logger.error("[wms] engine consistency check failed: #{code}")
           return Result.new(500, INTERNAL_CODE, nil)

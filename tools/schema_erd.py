@@ -14,7 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DDL = ROOT / "app/prj001/db"
 # app/wms/lib/wms/engine_schema.rb FILES 와 같은 목록·순서
-FILES = ["01_schema", "02_lab", "03_masters", "07_documents", "10_shipping", "12_ex007", "15_count_evidence"]
+FILES = ["01_schema", "02_lab", "03_masters", "07_documents", "10_shipping", "12_ex007", "15_count_evidence", "16_auth"]
 OUT = ROOT / "docs/25-model/PRJ-001-SQLite-Schema-ERD.md"
 
 ENGINE = ["command_receipt", "work_event", "stock_ledger", "stock_slice",

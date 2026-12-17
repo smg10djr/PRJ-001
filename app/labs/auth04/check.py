@@ -1,29 +1,21 @@
-"""AUTH-04 draft DDL check. In-memory SQLite only; app/prj001/db is read, never written.
+"""AUTH-04 DDL check (D16). In-memory SQLite only; the DDL folder is read, never written.
 Run from the repository root:  python3 -I app/labs/auth04/check.py
-Patches 15_count_evidence.sql in memory with the D8 column, then loads 16_auth.draft.sql (no trigger)."""
+Loads the REAL files 01,02,03,07,10,12,15_count_evidence,16_auth from app/prj001/db in that order into an empty
+database. Nothing is patched or added: a missing approved_grant_id column or a wrong composite FK makes it fail.
+AUTH04_DB_DIR points the check at another copy of the folder (used by f02_test.py). 16_auth.draft.sql in this folder
+is kept as history and is not read."""
 import os, sqlite3, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(HERE, '..', '..', 'prj001', 'db')
-FILES = '01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence'.split()
-D8_COLUMN = ' approved_grant_id INTEGER,\n'
-D8_RULES = (' FOREIGN KEY (approved_grant_id,approved_by,warehouse_id,owner_id)\n'
-            '   REFERENCES scope_grant(grant_id,user_id,warehouse_id,owner_id),\n'
-            ' CHECK (approved_grant_id IS NULL OR approved_by IS NOT NULL),\n')
+DB = os.environ.get('AUTH04_DB_DIR') or os.path.join(HERE, '..', '..', 'prj001', 'db')
+FILES = '01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence 16_auth'.split()
 results = []
-
-def patch_15(text):
-    anchor = '  approved_at INTEGER'
-    assert text.count(anchor) == 1 and text.count('  UNIQUE (issuer,source_ref),') == 1
-    text = text.replace(anchor, D8_COLUMN + anchor)
-    return text.replace('  UNIQUE (issuer,source_ref),', '  UNIQUE (issuer,source_ref),\n' + D8_RULES)
 
 def boot():
     x = sqlite3.connect(':memory:')
     x.execute('PRAGMA foreign_keys=ON')
     for f in FILES:
         sql = open(os.path.join(DB, f + '.sql'), encoding='utf-8').read()
-        x.executescript(patch_15(sql) if f.startswith('15_') else sql)
-    x.executescript(open(os.path.join(HERE, '16_auth.draft.sql'), encoding='utf-8').read())
+        x.executescript(sql)
     return x
 
 def check(name, got, want):
@@ -38,6 +30,17 @@ def blocked(name, fn, part):
 
 x = boot()
 n = lambda q: x.execute(q).fetchone()[0]
+# D16: the real DDL must carry the approval binding itself (nothing is added by this check)
+check('T24 count_evidence.approved_grant_id exists in the real DDL', n("SELECT count(*) FROM pragma_table_info('count_evidence') WHERE name='approved_grant_id'"), 1)
+fk = {}
+for row in x.execute("SELECT id, seq, \"table\", \"from\", \"to\" FROM pragma_foreign_key_list('count_evidence') ORDER BY id, seq"):
+    fk.setdefault(row[0], []).append(row)
+shapes = [(r[0][2], tuple(c[3] for c in r), tuple(c[4] for c in r)) for r in fk.values()]
+check('T25 composite FK to scope_grant has the approved columns in order',
+      ('scope_grant', ('approved_grant_id', 'approved_by', 'warehouse_id', 'owner_id'), ('grant_id', 'user_id', 'warehouse_id', 'owner_id')) in shapes, True)
+if not all(ok for _, ok in results):
+    print('structure of the real DDL is wrong: stopping before the data checks')
+    sys.exit(1)
 check('T01 no trigger in schema', n("SELECT count(*) FROM sqlite_master WHERE type='trigger'"), 0)
 check('T02 count_evidence has approved_grant_id', n("SELECT count(*) FROM pragma_table_info('count_evidence') WHERE name='approved_grant_id'"), 1)
 # fixture: one shortage hold on slice 1 and one ledger event as ledger_mark (EX-007 seed has neither)

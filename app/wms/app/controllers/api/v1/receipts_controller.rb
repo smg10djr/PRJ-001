@@ -19,7 +19,7 @@ module Api
         unknown = unknown_params(body)
         return render_error(400, "UNKNOWN_PARAM", params: unknown) if unknown.any?
 
-        render json: Wms::EngineGateway.receipt_confirm(body)
+        render json: Wms::EngineGateway.receipt_confirm(body, principal: principal)
       end
 
       private

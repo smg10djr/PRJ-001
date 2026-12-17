@@ -16,7 +16,7 @@ class CountEvidenceTest < Minitest::Test
 
   def setup
     boot_lab
-    @db.raw_connection.execute_batch(File.read(File.join(__dir__,"../db/15_count_evidence.sql")))
+    %w[15_count_evidence 16_auth].each{|f| @db.raw_connection.execute_batch(File.read(File.join(__dir__,"../db/#{f}.sql")))}
     @src=Store.source
     @n=0
   end
@@ -224,7 +224,7 @@ class CountEvidenceTest < Minitest::Test
     missing(1,19,key:"legacy",disposition:"DAMAGE",approval:->(*){7},evidence:nil)
     assert Store.legacy_use?(19)
     @db.execute("PRAGMA foreign_keys=OFF")
-    @db.execute("INSERT INTO count_evidence SELECT 19,issuer,'LEG',evidence_type,purpose_code,warehouse_id,owner_id,product_id,lot_id,location_id,slice_id,hold_id,outbound_line_id,commitment_id,check_id,ledger_mark,book_milli,counted_milli,approved_loss_milli,counted_by,counted_at,status,approved_by,approved_at,consumed_event_id,consumed_at FROM count_evidence WHERE evidence_id=#{m}")
+    @db.execute("INSERT INTO count_evidence SELECT 19,issuer,'LEG',evidence_type,purpose_code,warehouse_id,owner_id,product_id,lot_id,location_id,slice_id,hold_id,outbound_line_id,commitment_id,check_id,ledger_mark,book_milli,counted_milli,approved_loss_milli,counted_by,counted_at,status,approved_by,NULL,approved_at,consumed_event_id,consumed_at FROM count_evidence WHERE evidence_id=#{m}")
     @db.execute("PRAGMA foreign_keys=ON")
     reject("EVIDENCE_PURPOSE"){missing(4,19,key:"legacy2",disposition:"DAMAGE")}            # registered number, wrong use
     reject("EVIDENCE_USED"){missing(5,19,key:"legacy3")}                                   # past use of the same number blocks it

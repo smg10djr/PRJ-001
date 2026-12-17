@@ -1,93 +1,144 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1638" height="1180" viewBox="0 0 1638 1180" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1859" height="1382" viewBox="0 0 1859 1382" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
 <defs><marker id="ah-1971c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1971c2"/></marker><marker id="ah-2f9e44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/></marker><marker id="ah-343a40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#343a40"/></marker><marker id="ah-6741d9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6741d9"/></marker><marker id="ah-868e96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="ah-a61e4d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a61e4d"/></marker><marker id="ah-c92a2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker></defs>
-<rect width="1638" height="1180" fill="#ffffff"/>
-<text x="60.0" y="58.0" font-size="28" font-weight="700" fill="#1e1e1e" text-anchor="start"><tspan x="60.0" dy="0.0">Rails 앱 · 재고 엔진 · DB · 검증 도구 연결 지도</tspan></text>
-<text x="60.0" y="90.0" font-size="16" font-weight="400" fill="#495057" text-anchor="start"><tspan x="60.0" dy="0.0">저장소 폴더 기준. 굵은 화살표가 요청 한 건의 경로, 점선은 읽기·검증 관계.</tspan></text>
-<rect x="40" y="120" width="1500" height="300" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2" stroke-dasharray="10 7"/>
-<text x="58.0" y="149.0" font-size="17" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="58.0" dy="0.0">Rails 8 앱 — app/wms  (P09-01, SQLite)</tspan></text>
-<rect x="80" y="170" width="300" height="106.25" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+<rect width="1859" height="1382" fill="#ffffff"/>
+<rect x="40" y="120" width="1600" height="449.75" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="58.0" y="149.0" font-size="17" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="58.0" dy="0.0">Rails 8 앱 — app/wms  (P09-01 · AUTH-04, SQLite)</tspan></text>
+<rect x="40" y="619.75" width="1600" height="462.5" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="58.0" y="648.8" font-size="17" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="58.0" dy="0.0">재고 엔진 — app/prj001/lib  (A7 V2.6)</tspan></text>
+<rect x="40" y="1132.25" width="1600" height="199.0" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="58.0" y="1161.2" font-size="17" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="58.0" dy="0.0">검증 — 완료 기준은 bin/check.rb 하나</tspan></text>
+<text x="60.0" y="58.0" font-size="28" font-weight="700" fill="#1e1e1e" text-anchor="start"><tspan x="60.0" dy="0.0">Rails 앱 · 재고 엔진 · DB · 검증 도구 연결 지도 (AUTH-04 반영)</tspan></text>
+<text x="60.0" y="90.0" font-size="16" font-weight="400" fill="#495057" text-anchor="start"><tspan x="60.0" dy="0.0">저장소 폴더 기준, 2026-12-17. 굵은 화살표가 요청 한 건의 경로, 점선은 읽기·검증·준비 관계. 오른쪽 열은 운영 도구와 DB 적재 순서.</tspan></text>
+<rect x="80" y="170" width="320" height="143.75" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
 <text x="96.0" y="201.0" font-size="19" font-weight="700" fill="#495057" text-anchor="start"><tspan x="96.0" dy="0.0">API 호출자</tspan></text>
 <text x="96.0" y="225.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Authorization: Bearer 토큰</tspan></text>
-<text x="96.0" y="243.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">request_key 는 폼 생성 때 발급,</tspan></text>
-<text x="96.0" y="262.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">재전송 때 그대로 (E3)</tspan></text>
-<rect x="440" y="170" width="480" height="106.25" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
-<text x="456.0" y="201.0" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="456.0" dy="0.0">ReceiptsController</tspan></text>
+<text x="96.0" y="243.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">  legacy: 공용 시험 토큰</tspan></text>
+<text x="96.0" y="262.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">  user: 검증기가 서명을 확인한 토큰</tspan></text>
+<text x="96.0" y="281.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">request_key 는 폼 생성 때 발급,</tspan></text>
+<text x="96.0" y="300.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">재전송 때 그대로 (E3)</tspan></text>
+<rect x="440" y="170" width="520" height="143.75" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="456.0" y="201.0" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="456.0" dy="0.0">ReceiptsController · Api::BaseController</tspan></text>
 <text x="456.0" y="225.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="456.0" dy="0.0">POST /api/v1/receipts — RECEIPT_CONFIRM 만 열림</tspan></text>
 <text x="456.0" y="243.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="456.0" dy="0.0">허용 필드: request_key · source_id · effective_date · lines</tspan></text>
-<text x="456.0" y="262.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="456.0" dy="0.0">Api::BaseController: 토큰 인증 · 1MB 제한 · 오류 변환</tspan></text>
-<rect x="980" y="170" width="520" height="162.5" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
-<text x="996.0" y="201.0" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="996.0" dy="0.0">lib/wms</tspan></text>
-<text x="996.0" y="225.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="996.0" dy="0.0">EngineGateway — 엔진을 부르는 유일한 곳</tspan></text>
-<text x="996.0" y="243.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="996.0" dy="0.0">AccessPolicy — authorize (설정한 창고:화주만)</tspan></text>
-<text x="996.0" y="262.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="996.0" dy="0.0">BusinessDay — business_day (서버 시계)</tspan></text>
-<text x="996.0" y="281.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="996.0" dy="0.0">Busy — SQLite BUSY 판별, 같은 입력으로 재시도</tspan></text>
-<text x="996.0" y="300.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="996.0" dy="0.0">ErrorMapper — 사유 코드 → HTTP 상태</tspan></text>
-<text x="996.0" y="318.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="996.0" dy="0.0">EngineSchema — db/*.sql 을 읽어 표 생성 (마이그레이션 없음)</tspan></text>
-<rect x="40" y="470" width="1500" height="420" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2" stroke-dasharray="10 7"/>
-<text x="58.0" y="499.0" font-size="17" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="58.0" dy="0.0">재고 엔진 — app/prj001/lib  (A7 V2.6)</tspan></text>
-<rect x="80" y="520" width="460" height="106.25" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
-<text x="96.0" y="551.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">business_engine.rb</tspan></text>
-<text x="96.0" y="575.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Executor.call — 창구 배정</tspan></text>
-<text x="96.0" y="593.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">중복 방지 · 영업일 · 잠금 · 단계 실행</tspan></text>
-<text x="96.0" y="612.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">원장 기록(apply_stock_change) · 검산(verify)</tspan></text>
-<rect x="80" y="680" width="460" height="143.75" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
-<text x="96.0" y="711.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">업무별 모듈</tspan></text>
-<text x="96.0" y="735.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">receipt_document.rb — 다건 반입확정</tspan></text>
-<text x="96.0" y="753.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">task_actions.rb · shipping.rb — 피킹 · 출하</tspan></text>
-<text x="96.0" y="772.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">outbound_changes.rb — 해제·취소·부족·반품</tspan></text>
-<text x="96.0" y="791.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">restrictions.rb · count_evidence.rb — 보류·실사</tspan></text>
-<text x="96.0" y="810.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">documents.rb — 문서 등록 10종</tspan></text>
-<rect x="600" y="520" width="420" height="125.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
-<text x="616.0" y="551.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="616.0" dy="0.0">plan.rb · rules.rb</tspan></text>
-<text x="616.0" y="575.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">Plan.load — YAML 읽기 · 해시 대조 · 형식 검사</tspan></text>
-<text x="616.0" y="593.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">FLOWS — 명령 17종의 입력과 Action 순서</tspan></text>
-<text x="616.0" y="612.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">ACTIONS — Action별 입력·출력 형식</tspan></text>
-<text x="616.0" y="631.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">Rules — 수량 규칙 (순수 계산)</tspan></text>
-<rect x="600" y="710" width="420" height="106.25" rx="12" fill="#fffbe6" stroke="#b08800" stroke-width="2"/>
-<text x="616.0" y="741.0" font-size="19" font-weight="700" fill="#b08800" text-anchor="start"><tspan x="616.0" dy="0.0">app/prj001/config</tspan></text>
-<text x="616.0" y="765.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">scenarios/*.yml — 명령별 단계 (17개)</tspan></text>
-<text x="616.0" y="783.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">approved.json — YAML 승인 해시</tspan></text>
-<text x="616.0" y="802.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">documents/*.yml · document_manifest.json</tspan></text>
-<rect x="1080" y="520" width="420" height="162.5" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
-<text x="1096.0" y="551.0" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="1096.0" dy="0.0">SQLite DB — app/prj001/db/*.sql</tspan></text>
-<text x="1096.0" y="575.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1096.0" dy="0.0">엔진 테이블 7: COMMAND_RECEIPT · WORK_EVENT</tspan></text>
-<text x="1096.0" y="593.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1096.0" dy="0.0">  STOCK_LEDGER · STOCK_SLICE · STOCK_COMMITMENT</tspan></text>
-<text x="1096.0" y="612.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1096.0" dy="0.0">  STOCK_AVAIL_CTRL · STOCK_HOLD</tspan></text>
-<text x="1096.0" y="631.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1096.0" dy="0.0">업무 문서: 도착·검수·반입·작업·출고·출하 …</tspan></text>
-<text x="1096.0" y="650.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1096.0" dy="0.0">뷰: v_availability · v_invariant_errors …</tspan></text>
-<text x="1096.0" y="668.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1096.0" dy="0.0">트리거 없음 (ADR-DEV-004)</tspan></text>
-<rect x="40" y="940" width="1500" height="190" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2" stroke-dasharray="10 7"/>
-<text x="58.0" y="969.0" font-size="17" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="58.0" dy="0.0">검증 — 완료 기준은 bin/check.rb 하나</tspan></text>
-<rect x="80" y="990" width="560" height="106.25" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2"/>
-<text x="96.0" y="1021.0" font-size="19" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="96.0" dy="0.0">app/prj001/bin/check.rb</tspan></text>
-<text x="96.0" y="1045.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">엔진 시험 전체 + EX-007 + 불변식 (invariants)</tspan></text>
-<text x="96.0" y="1063.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">harness.yml 의 suites — Rails 시험(app/wms) 포함</tspan></text>
-<text x="96.0" y="1082.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">편집 훅 · GitHub Actions CI 가 같은 명령 실행</tspan></text>
-<rect x="700" y="990" width="800" height="106.25" rx="12" fill="#fff0f6" stroke="#a61e4d" stroke-width="2"/>
-<text x="716.0" y="1021.0" font-size="19" font-weight="700" fill="#a61e4d" text-anchor="start"><tspan x="716.0" dy="0.0">app/labs/ — 격리 실험 (lab_ 테이블 · 메모리 DB)</tspan></text>
-<text x="716.0" y="1045.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="716.0" dy="0.0">p03_04 일별 대사: 마감 잔액 + 당일 증감 = 현재 잔액 대조</tspan></text>
-<text x="716.0" y="1063.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="716.0" dy="0.0">review_p05 · review_p06 · p06_b02_review: 독립 검토 반례</tspan></text>
-<text x="716.0" y="1082.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="716.0" dy="0.0">be007: SQLite 파일 DB 두 세션 예약 실험 · PostgreSQL 잠금·성능은 P07·P08 (미검증)</tspan></text>
-<polyline points="380.0,201.9 440.0,201.9" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
-<polyline points="920.0,201.9 980.0,199.2" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
-<polyline points="1084.0,332.5 1084.0,450.0 448.0,450.0 448.0,520.0" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
-<rect x="554.0" y="429.0" width="191.5" height="41.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
-<text x="560.0" y="446.0" font-size="14" font-weight="400" fill="#343a40" text-anchor="start"><tspan x="560.0" dy="0.0">Executor.call(code, input,</tspan><tspan x="560.0" dy="17.5">authorize:, business_day:)</tspan></text>
-<polyline points="540.0,551.9 600.0,557.5" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
-<polyline points="810.0,645.0 810.0,710.0" fill="none" stroke="#1971c2" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-1971c2)"/>
-<rect x="812.0" y="664.5" width="122.3" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
-<text x="818.0" y="681.5" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="818.0" dy="0.0">YAML · 해시 대조</tspan></text>
-<polyline points="310.0,626.2 310.0,680.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
-<polyline points="264.0,520.0 264.0,508.0 1206.0,508.0 1206.0,520.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
-<rect x="694.0" y="487.0" width="202.4" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
-<text x="700.0" y="504.0" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="700.0" dy="0.0">하나의 트랜잭션으로 읽기·쓰기</tspan></text>
-<polyline points="1422.0,332.5 1437.0,520.0" fill="none" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-868e96)"/>
-<rect x="1431.5" y="413.2" width="161.8" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
-<text x="1437.5" y="430.2" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="1437.5" dy="0.0">표 생성 (EngineSchema)</tspan></text>
-<polyline points="248.0,990.0 218.0,823.8" fill="none" stroke="#6741d9" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-6741d9)"/>
-<rect x="235.0" y="893.9" width="69.7" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
-<text x="241.0" y="910.9" font-size="14" font-weight="400" fill="#6741d9" text-anchor="start"><tspan x="241.0" dy="0.0">시험 실행</tspan></text>
-<polyline points="1340.0,990.0 1290.0,682.5" fill="none" stroke="#a61e4d" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-a61e4d)"/>
-<rect x="1317.0" y="823.2" width="225.6" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
-<text x="1323.0" y="840.2" font-size="14" font-weight="400" fill="#a61e4d" text-anchor="start"><tspan x="1323.0" dy="0.0">같은 DDL을 메모리 DB에 올려 실험</tspan></text>
+<text x="456.0" y="262.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="456.0" dy="0.0">authenticate!: legacy 는 공용 토큰, user 는 Authenticator 만</tspan></text>
+<text x="456.0" y="281.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="456.0" dy="0.0">  (공용 토큰으로 넘어가는 길 없음 · 검증기 없으면 503)</tspan></text>
+<text x="456.0" y="300.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="456.0" dy="0.0">1MB 제한 · 오류 변환 · 증빙·관리용 HTTP 경로는 없음</tspan></text>
+<rect x="1000" y="170" width="600" height="181.25" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1016.0" y="201.0" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="1016.0" dy="0.0">lib/wms — 엔진 연결</tspan></text>
+<text x="1016.0" y="225.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">EngineGateway — 엔진을 부르는 유일한 곳</tspan></text>
+<text x="1016.0" y="243.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">  execute(code, input, principal:) · 시도마다 정책 객체를 새로 만든다</tspan></text>
+<text x="1016.0" y="262.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">  action_for(CHECK_DISPOSE:MISSING) · 증빙 코드면 evidence·approval 전달</tspan></text>
+<text x="1016.0" y="281.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">AccessPolicy — legacy 모드의 authorize (설정한 창고:화주만)</tspan></text>
+<text x="1016.0" y="300.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">BusinessDay — business_day (서버 시계) · Busy — BUSY 판별·재시도</tspan></text>
+<text x="1016.0" y="318.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">ErrorMapper — 사유 코드 → HTTP 상태</tspan></text>
+<text x="1016.0" y="337.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1016.0" dy="0.0">EngineSchema — db/*.sql 을 읽어 표 생성 (마이그레이션 없음)</tspan></text>
+<rect x="80" y="377.25" width="480" height="168.5" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="96.0" y="408.2" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="96.0" dy="0.0">인증 — user 모드 (D14)</tspan></text>
+<text x="96.0" y="432.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">WMS_AUTH_MODE = legacy | user (그 밖의 값은 기동 실패)</tspan></text>
+<text x="96.0" y="451.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Authenticator: Bearer → Verifier → (issuer, subject)</tspan></text>
+<text x="96.0" y="469.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">  → ACTIVE wms_user → Principal (불변, 토큰 원문 없음)</tspan></text>
+<text x="96.0" y="488.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Auth::Verifier 인터페이스 · TestVerifier(test 환경 전용)</tspan></text>
+<text x="96.0" y="507.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">운영 검증기는 미정 · 자동 가입 없음</tspan></text>
+<text x="96.0" y="529.0" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: Invalid 401 · Forbidden 403(미매핑·중지) · Unavailable 503</tspan></text>
+<rect x="600" y="377.25" width="520" height="162.5" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="616.0" y="408.2" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="616.0" dy="0.0">권한·감사 — Wms::ExecutionPolicy (D9)</tspan></text>
+<text x="616.0" y="432.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">Roles::MAP — 역할 11개와 action 표 (코드로 관리, D2)</tspan></text>
+<text x="616.0" y="451.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">  POLICY_VERSION = auth-v1:&lt;표 해시 12자리&gt;</tspan></text>
+<text x="616.0" y="469.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">훅: call · begin_attempt! · authorize_replay!</tspan></text>
+<text x="616.0" y="488.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">  · record_replay! · record_success! · record_denied!</tspan></text>
+<text x="616.0" y="507.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">verify_approval! — 증빙 승인자 재확인 (APPROVER_RECHECK)</tspan></text>
+<text x="616.0" y="526.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="616.0" dy="0.0">Grants — 매 시도 DB 재조회(캐시 없음) · Audit — INSERT 만</tspan></text>
+<rect x="1160" y="377.25" width="440" height="125.0" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1176.0" y="408.2" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="1176.0" dy="0.0">관리 서비스 (HTTP 경로 없음)</tspan></text>
+<text x="1176.0" y="432.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1176.0" dy="0.0">UserAdmin — 사용자 생성·부여·회수·중지·재활성</tspan></text>
+<text x="1176.0" y="451.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1176.0" dy="0.0">  중지 = 열린 부여 전부 회수 (D11) · 서버 시각만 (D12)</tspan></text>
+<text x="1176.0" y="469.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1176.0" dy="0.0">EvidenceService — 증빙 등록·승인·취소 + 감사</tspan></text>
+<text x="1176.0" y="488.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1176.0" dy="0.0">Bootstrap · bin/wms_bootstrap — 최초 관리자 1회 (D15)</tspan></text>
+<rect x="80" y="669.75" width="540" height="162.5" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="700.8" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">business_engine.rb · execution_policy.rb</tspan></text>
+<text x="96.0" y="724.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Executor.call — 창구 배정, ExecutionPolicy.wrap 으로 정책 객체화</tspan></text>
+<text x="96.0" y="743.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">  (Proc → Legacy · 훅 5개 갖춘 객체만 통과 · 그 밖은 POLICY)</tspan></text>
+<text x="96.0" y="762.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">execute: begin_attempt! → 기존 행이면 authorize_replay! → 재현</tspan></text>
+<text x="96.0" y="781.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">  새 명령이면 업무 처리 → record_success! (같은 트랜잭션)</tspan></text>
+<text x="96.0" y="799.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">UNIQUE 충돌은 롤백 뒤 새 트랜잭션에서 재현 (replay_after_conflict)</tspan></text>
+<text x="96.0" y="818.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">중복 방지 · 영업일 · 잠금 · 단계 실행 · 원장 기록 · 검산(verify)</tspan></text>
+<rect x="660" y="669.75" width="420" height="125.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="676.0" y="700.8" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="676.0" dy="0.0">plan.rb · rules.rb</tspan></text>
+<text x="676.0" y="724.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">Plan.load — YAML 읽기 · 해시 대조 · 형식 검사</tspan></text>
+<text x="676.0" y="743.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">FLOWS — 명령 17종의 입력과 Action 순서</tspan></text>
+<text x="676.0" y="762.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">ACTIONS — Action별 입력·출력 형식</tspan></text>
+<text x="676.0" y="781.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">Rules — 수량 규칙 (순수 계산)</tspan></text>
+<rect x="1120" y="669.75" width="480" height="200.0" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
+<text x="1136.0" y="700.8" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="1136.0" dy="0.0">SQLite DB — app/prj001/db/*.sql</tspan></text>
+<text x="1136.0" y="724.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">엔진 테이블 7: COMMAND_RECEIPT · WORK_EVENT</tspan></text>
+<text x="1136.0" y="743.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">  STOCK_LEDGER · STOCK_SLICE · STOCK_COMMITMENT</tspan></text>
+<text x="1136.0" y="762.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">  STOCK_AVAIL_CTRL · STOCK_HOLD</tspan></text>
+<text x="1136.0" y="781.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">업무 문서: 도착·검수·반입·작업·출고·출하 · BE_DOC_REQUEST</tspan></text>
+<text x="1136.0" y="799.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">COUNT_EVIDENCE (15) — 실사 증빙 · approved_grant_id</tspan></text>
+<text x="1136.0" y="818.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">WMS_USER · SCOPE_GRANT · AUTH_AUDIT (16) — 권한 3표</tspan></text>
+<text x="1136.0" y="837.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">뷰: v_availability · v_invariant_errors · v_auth_errors</tspan></text>
+<text x="1136.0" y="856.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">트리거 없음 (ADR-DEV-004, D10) · 적재 순서 …12 → 15 → 16</tspan></text>
+<rect x="80" y="895.75" width="540" height="162.5" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="926.8" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">업무별 모듈</tspan></text>
+<text x="96.0" y="950.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">receipt_document.rb — 다건 반입확정 (scopes 를 정책에 전달)</tspan></text>
+<text x="96.0" y="969.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">documents.rb — 문서 등록 10종 (resource :document)</tspan></text>
+<text x="96.0" y="988.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">task_actions.rb · shipping.rb — 피킹 · 출하</tspan></text>
+<text x="96.0" y="1007.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">outbound_changes.rb — 해제·취소·부족·반품 · MISSING 소비</tspan></text>
+<text x="96.0" y="1025.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">restrictions.rb — 보류·SHORTAGE_COUNT 소비</tspan></text>
+<text x="96.0" y="1044.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">count_evidence.rb — 증빙 등록·승인(grant_id)·취소·consume!</tspan></text>
+<rect x="660" y="895.75" width="420" height="106.25" rx="12" fill="#fffbe6" stroke="#b08800" stroke-width="2"/>
+<text x="676.0" y="926.8" font-size="19" font-weight="700" fill="#b08800" text-anchor="start"><tspan x="676.0" dy="0.0">app/prj001/config</tspan></text>
+<text x="676.0" y="950.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">scenarios/*.yml — 명령별 단계 (17개)</tspan></text>
+<text x="676.0" y="969.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">approved.json — YAML 승인 해시</tspan></text>
+<text x="676.0" y="988.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="676.0" dy="0.0">documents/*.yml · document_manifest.json</tspan></text>
+<rect x="1120" y="895.75" width="480" height="125.0" rx="12" fill="#fff0f6" stroke="#a61e4d" stroke-width="2"/>
+<text x="1136.0" y="926.8" font-size="19" font-weight="700" fill="#a61e4d" text-anchor="start"><tspan x="1136.0" dy="0.0">bin/auth_upgrade.rb — 기존 DB 업그레이드</tspan></text>
+<text x="1136.0" y="950.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">--check: 읽기 전용 보고 (미종결 증빙·숫자 행위자·무결성)</tspan></text>
+<text x="1136.0" y="969.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">--apply: VACUUM INTO 백업 → 15 재구성 → 16 적재 → 검증</tspan></text>
+<text x="1136.0" y="988.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">  실패하면 롤백, 원본은 지우지 않음 · 과거 숫자 행위자는</tspan></text>
+<text x="1136.0" y="1007.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1136.0" dy="0.0">  사용자에 연결하지 않음 (승인 증빙은 근거 NULL로 남아 재승인 필요)</tspan></text>
+<rect x="80" y="1182.25" width="620" height="125.0" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2"/>
+<text x="96.0" y="1213.2" font-size="19" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="96.0" dy="0.0">app/prj001/bin/check.rb</tspan></text>
+<text x="96.0" y="1237.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">엔진 시험 전체 + EX-007 + 불변식 (invariants)</tspan></text>
+<text x="96.0" y="1256.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">harness.yml 의 suites — rails(app/wms 109건) · auth(EB01~09 + 업그레이드)</tspan></text>
+<text x="96.0" y="1274.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">편집 훅 · GitHub Actions CI 가 같은 명령 실행</tspan></text>
+<text x="96.0" y="1293.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Rails 시험: 인증 · 정책 · 증빙 · 사용자 관리 · 무결성 (AT01~21, AT16·18 제외)</tspan></text>
+<rect x="740" y="1182.25" width="860" height="125.0" rx="12" fill="#fff0f6" stroke="#a61e4d" stroke-width="2"/>
+<text x="756.0" y="1213.2" font-size="19" font-weight="700" fill="#a61e4d" text-anchor="start"><tspan x="756.0" dy="0.0">app/labs/ — 격리 실험 (lab_ 테이블 · 메모리 DB)</tspan></text>
+<text x="756.0" y="1237.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="756.0" dy="0.0">p03_04 일별 대사: 마감 잔액 + 당일 증감 = 현재 잔액 대조</tspan></text>
+<text x="756.0" y="1256.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="756.0" dy="0.0">review_p05 · review_p06 · p06_b02_review: 독립 검토 반례</tspan></text>
+<text x="756.0" y="1274.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="756.0" dy="0.0">auth02 · auth02_review · auth03 · auth04: 권한 설계 격리 검증 (과거 자료, 수정 안 함)</tspan></text>
+<text x="756.0" y="1293.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="756.0" dy="0.0">be007: SQLite 파일 DB 두 세션 예약 실험 · PostgreSQL 잠금·성능은 P07·P08 (미검증)</tspan></text>
+<polyline points="400.0,213.1 440.0,213.1" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="960.0,213.1 1000.0,202.6" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="518.0,313.8 416.0,377.2" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="469.0" y="332.5" width="109.2" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="475.0" y="349.5" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="475.0" dy="0.0">user 모드: 인증</tspan></text>
+<polyline points="1060.0,351.2 1068.0,377.2" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="1066.0" y="351.2" width="144.7" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1072.0" y="368.2" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="1072.0" dy="0.0">시도마다 새 정책 객체</tspan></text>
+<polyline points="1540.0,351.2 1380.0,377.2" fill="none" stroke="#1971c2" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-1971c2)"/>
+<polyline points="756.0,539.8 404.0,669.8" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)" marker-start="url(#ah-343a40)"/>
+<rect x="654.0" y="560.8" width="353.6" height="41.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="660.0" y="577.8" font-size="14" font-weight="400" fill="#343a40" text-anchor="start"><tspan x="660.0" dy="0.0">Executor.call(code, input, authorize: 정책 객체,</tspan><tspan x="660.0" dy="17.5">approval:, evidence:, business_day:)  ↔  훅 5개 호출</tspan></text>
+<polyline points="620.0,718.5 660.0,707.2" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<polyline points="870.0,794.8 870.0,895.8" fill="none" stroke="#1971c2" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-1971c2)"/>
+<rect x="872.0" y="832.2" width="122.3" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="878.0" y="849.2" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="878.0" dy="0.0">YAML · 해시 대조</tspan></text>
+<polyline points="350.0,832.2 350.0,895.8" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<polyline points="296.0,669.8 296.0,653.8 1264.0,653.8 1264.0,669.8" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="554.0" y="624.8" width="349.7" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="560.0" y="641.8" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="560.0" dy="0.0">하나의 트랜잭션으로 읽기·쓰기 (업무 + 성공·재현 감사)</tspan></text>
+<polyline points="1600.0,489.8 1618.0,489.8 1618.0,729.8 1600.0,729.8" fill="none" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-868e96)"/>
+<rect x="1650.0" y="626.8" width="118.4" height="41.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1656.0" y="643.8" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="1656.0" dy="0.0">증빙·부여·감사</tspan><tspan x="1656.0" dy="17.5">(서비스 트랜잭션)</tspan></text>
+<polyline points="1360.0,895.8 1360.0,869.8" fill="none" stroke="#a61e4d" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-a61e4d)"/>
+<rect x="1362.0" y="869.8" width="100.5" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1368.0" y="886.8" font-size="14" font-weight="400" fill="#a61e4d" text-anchor="start"><tspan x="1368.0" dy="0.0">백업 후 재구성</tspan></text>
+<polyline points="576.0,1182.2 512.0,1058.2" fill="none" stroke="#6741d9" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-6741d9)"/>
+<rect x="546.0" y="1107.2" width="69.7" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="552.0" y="1124.2" font-size="14" font-weight="400" fill="#6741d9" text-anchor="start"><tspan x="552.0" dy="0.0">시험 실행</tspan></text>
+<polyline points="1600.0,1219.8 1632.0,1219.8 1632.0,809.8 1600.0,809.8" fill="none" stroke="#a61e4d" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-a61e4d)"/>
+<rect x="1650.0" y="806.8" width="164.0" height="41.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1656.0" y="823.8" font-size="14" font-weight="400" fill="#a61e4d" text-anchor="start"><tspan x="1656.0" dy="0.0">같은 DDL을 메모리 DB에</tspan><tspan x="1656.0" dy="17.5">올려 실험</tspan></text>
 </svg>

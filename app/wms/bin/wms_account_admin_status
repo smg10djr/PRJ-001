@@ -1,0 +1,5 @@
+#!/usr/bin/env ruby
+# D17: prints only counts: how many global account administrators are configured and how many resolve to an
+# ACTIVE user. Run it before and after changing WMS_ACCOUNT_ADMINS. Identity values are never printed.
+require_relative "../config/environment"
+puts Wms::GlobalAuthority.status.map { |k, v| "#{k}=#{v}" }.join(" ")

@@ -10,7 +10,7 @@ class OutboundPolicyTest < Minitest::Test
   PARTIAL=->(s,id){s[:owner_id]==1 && id>0}
   def setup
     boot_lab
-    sql("15_count_evidence")   # ADR-DEV-011: SHORTAGE_COUNT and MISSING succeed only on stored, approved evidence
+    sql("15_count_evidence"); sql("16_auth")   # ADR-DEV-011: SHORTAGE_COUNT and MISSING succeed only on stored, approved evidence
   end
   def teardown
     refresh_models

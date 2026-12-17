@@ -61,6 +61,8 @@ module BusinessEngine
     end
 
     def run(code,input,authorize,business_day=nil)
+      @policy=ExecutionPolicy.wrap(authorize)
+      @code=code
       @business_day=business_day
       guard(MANIFEST.key?(code) && /\A[A-Z_]+\z/.match?(code),"UNKNOWN_CODE")
       raw=File.binread("#{ROOT}/documents/#{code.downcase}.yml").gsub("\r\n","\n")
@@ -70,7 +72,7 @@ module BusinessEngine
       @task_kind={"pick_task"=>"PICK","putaway_task"=>"PUTAWAY"}[@profile]
       @i=normalize(input)
       @scope={warehouse_id:@i["warehouse_id"],owner_id:@i["owner_id"]}.freeze
-      guard(authorize.call(code,@scope)==true,"DENIED")
+      guard(@policy.call(code,@scope)==true,"DENIED")
       @db=ActiveRecord::Base.connection
       guard(!@db.transaction_open?,"OUTER_TRANSACTION")
       guard(@db.adapter_name == "SQLite", "UNSUPPORTED_LAB_DATABASE")
@@ -129,9 +131,16 @@ module BusinessEngine
     end
 
     def transact(code)
+      scopes=[@scope]
       ActiveRecord::Base.transaction do
+        @policy.begin_attempt!(code,:document,scopes)
         existing=BeDocRequest.find_by(@key)
-        next replay(existing) if existing
+        if existing
+          @policy.authorize_replay!(:document,existing,scopes)
+          result=replay(existing)
+          @policy.record_replay!(:document,existing)
+          next result
+        end
         request=BeDocRequest.create!(**@key,request_id:uid,payload_hash:@hash)
         day=ensure_open_period!(@target_day, planning: %w[plan outbound].include?(@profile))
         Warehouse.find(@scope[:warehouse_id])
@@ -167,11 +176,12 @@ module BusinessEngine
         result={"business_day"=>day.iso8601,"scenario"=>code,"version"=>@plan["version"],"line_ids"=>ids}
         result[header.class.primary_key]=header.id.to_i if header
         request.update!(result_data:JSON.generate(result))
+        @policy.record_success!(:document,request.reload,scopes)
         result
       end
     rescue ActiveRecord::RecordNotUnique
-      existing=BeDocRequest.find_by(@key)
-      return replay(existing) if existing
+      replayed=replay_after_conflict(BeDocRequest,:document,scopes)
+      return replayed if replayed
       raise
     end
 

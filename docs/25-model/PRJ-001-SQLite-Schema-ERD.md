@@ -8,11 +8,11 @@ generator: tools/schema_erd.py
 # PRJ-001 SQLite 스키마 ERD (자동 생성)
 
 > 이 문서는 `python3 tools/schema_erd.py` 가 만든다. **직접 고치지 않는다.** DDL이 바뀌면 다시 실행하고, `--check` 로 문서와 DDL이 같은지 확인한다.
-> 입력은 `app/wms/lib/wms/engine_schema.rb` 와 같은 순서의 DDL `01_schema.sql` → `02_lab.sql` → `03_masters.sql` → `07_documents.sql` → `10_shipping.sql` → `12_ex007.sql` → `15_count_evidence.sql` 이다. `03_seed`·`bridge` 등 단계 시험용 파일은 넣지 않는다.
+> 입력은 `app/wms/lib/wms/engine_schema.rb` 와 같은 순서의 DDL `01_schema.sql` → `02_lab.sql` → `03_masters.sql` → `07_documents.sql` → `10_shipping.sql` → `12_ex007.sql` → `15_count_evidence.sql` → `16_auth.sql` 이다. `03_seed`·`bridge` 등 단계 시험용 파일은 넣지 않는다.
 > 관계선은 SQLite가 인식한 외래키 그대로다. `||` 는 필수, `|o` 는 NULL 허용 외래키, 라벨은 FK 컬럼이다. `UK` 는 단일 컬럼 유일 제약만 표시한다(복합 UK·부분 인덱스는 DDL 참고).
 > 설계 기준 ERD는 [통합 ERD V2.4](PRJ-001-Integrated-ERD-v2.4.md), 엔진 구조 설명은 [재고 엔진 내부 구조도](PRJ-001-Engine-Structure.md) 를 본다.
 
-테이블 34개 (엔진 테이블 7개 포함), 뷰 16개.
+테이블 37개 (엔진 테이블 7개 포함), 뷰 17개.
 
 ## 1. 엔진 핵심 (재고 원장·잔액·확보·보류)
 
@@ -332,7 +332,8 @@ erDiagram
         int counted_by
         int counted_at
         text status
-        int approved_by "null"
+        int approved_by FK "null"
+        int approved_grant_id FK "null"
         int approved_at "null"
         int consumed_event_id FK, UK "null"
         int consumed_at "null"
@@ -403,6 +404,26 @@ erDiagram
 
 ```mermaid
 erDiagram
+    AUTH_AUDIT {
+        int audit_id PK
+        text attempt_id
+        text kind
+        int actor_id FK "null"
+        int checked_user_id FK "null"
+        text action_code
+        int warehouse_id FK "null"
+        int owner_id FK "null"
+        int grant_id FK "null"
+        int evidence_id FK "null"
+        int command_id FK "null"
+        int doc_request_id FK "null"
+        text decision
+        text reason_code
+        text policy_version
+        text channel
+        text agent_id "null"
+        int occurred_at
+    }
     BE_DOC_REQUEST {
         int request_id PK
         text source_system
@@ -435,12 +456,42 @@ erDiagram
         text base_uom "null"
         text name "null"
     }
+    SCOPE_GRANT {
+        int grant_id PK
+        int user_id FK
+        int warehouse_id FK
+        int owner_id FK
+        text role_code
+        int valid_from
+        int granted_by FK
+        int revoked_at "null"
+        int revoked_by FK "null"
+    }
     WAREHOUSE {
         int warehouse_id PK
         text warehouse_code "null"
     }
+    WMS_USER {
+        int user_id PK
+        text issuer
+        text subject
+        text status
+        int created_at
+        int disabled_at "null"
+    }
+    SCOPE_GRANT |o--o{ AUTH_AUDIT : "grant_id,checked_user_id,warehouse_id,owner_id"
+    BE_DOC_REQUEST |o--o{ AUTH_AUDIT : "doc_request_id"
+    PARTY |o--o{ AUTH_AUDIT : "owner_id"
+    WAREHOUSE |o--o{ AUTH_AUDIT : "warehouse_id"
+    WMS_USER |o--o{ AUTH_AUDIT : "checked_user_id"
+    WMS_USER |o--o{ AUTH_AUDIT : "actor_id"
     WAREHOUSE ||--o{ LOCATION : "warehouse_id"
     PRODUCT ||--o{ LOT : "product_id"
+    WMS_USER |o--o{ SCOPE_GRANT : "revoked_by"
+    WMS_USER ||--o{ SCOPE_GRANT : "granted_by"
+    PARTY ||--o{ SCOPE_GRANT : "owner_id"
+    WAREHOUSE ||--o{ SCOPE_GRANT : "warehouse_id"
+    WMS_USER ||--o{ SCOPE_GRANT : "user_id"
 ```
 
 ## 전체 테이블 목록
@@ -449,11 +500,12 @@ erDiagram
 |---|---:|---|
 | `arrival` | 5 | location, warehouse |
 | `arrival_line` | 8 | arrival, inbound_line, lot, party, product |
+| `auth_audit` | 18 | be_doc_request, command_receipt, count_evidence, party, scope_grant, warehouse, wms_user |
 | `be_doc_request` | 5 | - |
 | `be_period` | 2 | - |
 | `check_action` | 6 | outbound_check, work_event |
 | `command_receipt` (엔진) | 6 | - |
-| `count_evidence` | 26 | location, lot, outbound_check, stock_commitment, stock_hold, stock_slice, work_event |
+| `count_evidence` | 27 | location, lot, outbound_check, scope_grant, stock_commitment, stock_hold, stock_slice, work_event |
 | `custody_movement` | 7 | arrival_line, location, receipt_line |
 | `inbound_line` | 6 | inbound_order, product |
 | `inbound_order` | 6 | party, warehouse |
@@ -468,6 +520,7 @@ erDiagram
 | `product` | 4 | - |
 | `receipt` | 5 | party, warehouse |
 | `receipt_line` | 8 | arrival_line, inspection, receipt, stock_slice, work_event |
+| `scope_grant` | 9 | party, warehouse, wms_user |
 | `ship_check_use` | 5 | outbound_check, shipment_line |
 | `shipment` | 6 | outbound_order, work_event |
 | `shipment_line` | 7 | outbound_line, shipment, stock_commitment |
@@ -480,8 +533,9 @@ erDiagram
 | `warehouse` | 2 | - |
 | `warehouse_task` | 7 | party, warehouse |
 | `warehouse_task_line` | 11 | location, receipt_line, stock_commitment, stock_slice, warehouse_task |
+| `wms_user` | 6 | - |
 | `work_event` (엔진) | 11 | command_receipt, stock_hold, warehouse_task_line, work_event |
 
 ## 뷰
 
-`v_availability`, `v_check_remaining`, `v_commitment_txn_detail`, `v_count_block`, `v_hold_sum`, `v_inbound_errors`, `v_invariant_errors`, `v_reassignment`, `v_restriction_errors`, `v_ship_errors`, `v_shortage_status`, `v_stock_balance`, `v_stock_commitment_txn`, `v_stock_hold_command`, `v_stock_ledger`, `v_work_event_source`
+`v_auth_errors`, `v_availability`, `v_check_remaining`, `v_commitment_txn_detail`, `v_count_block`, `v_hold_sum`, `v_inbound_errors`, `v_invariant_errors`, `v_reassignment`, `v_restriction_errors`, `v_ship_errors`, `v_shortage_status`, `v_stock_balance`, `v_stock_commitment_txn`, `v_stock_hold_command`, `v_stock_ledger`, `v_work_event_source`

@@ -11,6 +11,7 @@ module BusinessEngine
     end
 
     def self.process(items,authorize,business_day)
+      authorize=ExecutionPolicy.wrap(authorize)
       raise Error,"OUTER_TRANSACTION" if ActiveRecord::Base.connection.transaction_open?
       items.each_with_index.map do |item,index|
         key=item.is_a?(Hash) ? item.stringify_keys["request_key"] : nil
@@ -28,7 +29,10 @@ module BusinessEngine
       end
     end
 
+    def execution_scopes = @scopes.uniq
+
     def run(code,input,authorize,business_day=nil)
+      @policy=ExecutionPolicy.wrap(authorize)
       @code=code
       @kind="RECEIPT"
       @receipt=true
@@ -65,7 +69,7 @@ module BusinessEngine
             scope.freeze
           end
         end
-        @scopes.uniq.each{|s| guard(authorize.call(code,s)==true,"DENIED")}
+        @scopes.uniq.each{|s| guard(@policy.call(code,s)==true,"DENIED")}
         guard(@scopes.map{|s| s.values_at(:warehouse_id,:owner_id)}.uniq.one?,"DOCUMENT_SCOPE")
         execute(plan)
       end

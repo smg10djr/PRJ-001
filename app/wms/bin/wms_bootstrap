@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# D15: creates the first administrator once. Usage:
+#   RAILS_ENV=... bin/wms_bootstrap --issuer ISS --subject SUB --scope 1:1 [--scope 1:2]
+# Prints only the new user_id and grant ids. issuer and subject are never printed or logged.
+require "optparse"
+require_relative "../config/environment"
+
+opts = { scopes: [] }
+OptionParser.new do |o|
+  o.on("--issuer VALUE") { |v| opts[:issuer] = v }
+  o.on("--subject VALUE") { |v| opts[:subject] = v }
+  o.on("--scope WH:OWNER") do |v|
+    m = /\A(\d+):(\d+)\z/.match(v) or abort("bad --scope #{v.inspect}")
+    opts[:scopes] << [m[1].to_i, m[2].to_i]
+  end
+end.parse!
+
+begin
+  result = Wms::Bootstrap.call(issuer: opts[:issuer], subject: opts[:subject], scopes: opts[:scopes])
+  puts "global account authority for this identity: #{Wms::GlobalAuthority.configured?(opts[:issuer], opts[:subject]) ? 'configured' : 'NOT configured (set WMS_ACCOUNT_ADMINS)'}"
+  puts "admin user_id=#{result.admin_user_id} grant_ids=#{result.grant_ids.join(',')}"
+rescue Wms::ServiceError => e
+  abort "bootstrap refused: #{e.message}"
+end
