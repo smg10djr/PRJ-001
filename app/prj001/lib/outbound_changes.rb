@@ -1,6 +1,6 @@
 module BusinessEngine
   class OutboundChanges < Executor
-    CODES=%w[PICK_TASK_CANCEL CHECK_DISPOSE STOCK_UNRESERVE STOCK_DEALLOCATE PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL].freeze
+    CODES=%w[SHORTAGE_ASSIGN PICK_TASK_CANCEL CHECK_DISPOSE STOCK_UNRESERVE STOCK_DEALLOCATE PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL].freeze
 
     private
 
@@ -16,7 +16,7 @@ module BusinessEngine
       stub=OutboundLine.find(@i["outbound_line_id"])
       @header=OutboundOrder.lock.find(stub.outbound_id)
       @order=OutboundLine.lock.find_by!(**@scope,outbound_id:@header.id,outbound_line_id:stub.id)
-      guard(%w[REQUESTED PARTIALLY_SHIPPED].include?(@header.status),"ORDER_CLOSED")
+      guard(@kind=="SHORTAGE_ASSIGN" || %w[REQUESTED PARTIALLY_SHIPPED].include?(@header.status),"ORDER_CLOSED")
       @claims=StockCommitment.where(outbound_line_id:@order.id)
       ids=@claims.pluck(:slice_id).compact
       ids << @i["slice_id"] if @i["slice_id"]
@@ -138,6 +138,7 @@ module BusinessEngine
         payload_hash:@event_hash,effective_date:@day,event_type:"HOLD",hold_id:hold.id,hold_qty_delta:@qty)
       @slice=source
       check_hold_history
+      @response["case_id"]=open_case("PICK_SHORTAGE",@qty,hold:hold.id,slice:source.id,replaced:@alternative ? @qty : 0)
       @response.merge!("hold_id"=>hold.id,"short_qty"=>@qty.to_s("F"))
       @response["reservation_deficit"]=[-@expected_available,BigDecimal("0")].max.to_s("F")
       if @alternative
@@ -156,6 +157,7 @@ module BusinessEngine
     def outbound_cancel(args)
       remaining=@order.request_qty-@issued-@order.cancelled_qty
       guard(@qty<=remaining,"CANCEL_LIMIT")
+      cover_cases("REDUCE",[@qty,remaining-@expected_open].min)
       release=[@expected_open-(remaining-@qty),0].max
       @rows.sort_by{|r| [r.slice_id ? 1 : 0,r.id]}.each do |row|
         break if release.zero?
@@ -246,6 +248,7 @@ module BusinessEngine
       return if action=="PASS"
 
       stage=@slices.fetch(picked.slice_id)
+      @response["case_id"]=open_case(action,@qty,slice:picked.slice_id)
       @rights=false
       disposal_leg(stage,picked,-@qty)
       @expected_open-=@qty

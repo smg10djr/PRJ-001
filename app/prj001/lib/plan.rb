@@ -2,6 +2,7 @@ module BusinessEngine
   class Plan
     # event, input types, mandatory action order, public output types
     FLOWS = {
+      "SHORTAGE_ASSIGN"=>["SHORTAGE_ASSIGN",%w[outbound_line_id case_id assignee_id],%w[CREATE_EVENT APPLY_SHORTAGE_ASSIGN],%w[event_id]],
       "PICK_TASK_CANCEL"=>["PICK_TASK_CANCEL",%w[outbound_line_id task_line_id cancel_qty],%w[CREATE_EVENT APPLY_PICK_TASK_CANCEL],%w[event_id]],
       "CHECK_DISPOSE"=>["CHECK_DISPOSE",%w[outbound_line_id check_id evidence_id disposition dispose_qty],%w[CREATE_EVENT APPLY_CHECK_DISPOSE],%w[event_id]],
       "SHORTAGE_COUNT"=>["SHORTAGE_COUNT",%w[hold_id evidence_id counted_qty],%w[CREATE_EVENT APPLY_SHORTAGE_COUNT],%w[event_id]],
@@ -27,6 +28,7 @@ module BusinessEngine
     }.freeze
     # handler, typed arguments, typed outputs
     ACTIONS = {
+      "APPLY_SHORTAGE_ASSIGN"=>[:assign_shortage,%w[event_id],[]],
       "APPLY_PICK_TASK_CANCEL"=>[:pick_task_cancel,%w[event_id qty],[]],
       "APPLY_CHECK_DISPOSE"=>[:dispose_check,%w[event_id qty],[]],
       "APPLY_SHORTAGE_COUNT"=>[:resolve_count,%w[event_id qty],[]],

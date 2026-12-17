@@ -10,7 +10,7 @@ require "date"
 module BusinessEngine
   class Error < StandardError; end
   # Fixed table allowlist. No model or method names come from client input.
-  %w[check_action:event_id,check_id outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
+  %w[shortage_entry:case_id,event_id v_shortage_status:case_id check_action:event_id,check_id outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
      shipment_line:shipment_id,seq_no ship_check_use:shipment_id,seq_no,check_id v_check_remaining:check_id inbound_order:inbound_id inbound_line:inbound_line_id arrival:arrival_id be_doc_request:request_id
      product:product_id lot:lot_id party:party_id warehouse:warehouse_id command_receipt:command_id work_event:event_id stock_slice:slice_id
      stock_ledger:event_id,leg_no stock_avail_ctrl:warehouse_id,owner_id,product_id
@@ -196,7 +196,8 @@ module BusinessEngine
         Rules.check!("ORDER_LIMIT",issued:@order.issued_qty,cancelled:@order.cancelled_qty,
           open:@prior_open,qty:requested,requested:@order.request_qty)
         @qty=[requested,@prior].min if @partial && @prior.positive?
-        return run_steps(plan).merge("reserved_qty"=>@qty.to_s("F"),"short_qty"=>(requested-@qty).to_s("F"))
+        result=run_steps(plan)
+        return result.merge(track_reservation(requested)).merge("reserved_qty"=>@qty.to_s("F"),"short_qty"=>(requested-@qty).to_s("F"))
       end
       run_steps(plan)
     end
@@ -468,6 +469,6 @@ require_relative "documents"
 require_relative "task_actions"
 require_relative "shipping"
 require_relative "restrictions"
-require_relative "restrictions"
 require_relative "receipt_document"
 require_relative "outbound_changes"
+require_relative "shortage_history"

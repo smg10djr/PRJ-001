@@ -390,4 +390,90 @@ class OutboundPolicyTest < Minitest::Test
     clean
   end
 
+
+  def test_ex8_03c_partial_reservation
+    @lab.run(9)
+    hold=@lab.issue("STOCK_HOLD",{request_key:"h",source_id:"h",effective_date:DAY,slice_id:2,hold_qty:20,hold_reason:"QA"})
+    result=command("STOCK_RESERVE","partial",reserve_qty:80,policy:PARTIAL)
+    row=VShortageStatus.find(result["case_id"])
+    assert_equal [10,"RESERVE_SHORT"],row.values_at(:unresolved_qty,:reason)
+    r=command("SHORTAGE_ASSIGN","owner",case_id:row.case_id,assignee_id:7)
+    assert_equal r,command("SHORTAGE_ASSIGN","owner",case_id:row.case_id,assignee_id:7)
+    @lab.issue("RELEASE_HOLD",{request_key:"rel",source_id:"rel",effective_date:DAY,hold_id:hold["hold_id"]})
+    secure=command("STOCK_RESERVE","more",reserve_qty:10)
+    assert_equal [7,0,secure["event_id"]],row.reload.values_at(:assignee_id,:unresolved_qty,:coverage_event_id)
+    assert_equal result,command("STOCK_RESERVE","partial",reserve_qty:80,policy:PARTIAL)
+    assert_equal "10.0",result["short_qty"]
+    reject("CASE_CLOSED"){command("SHORTAGE_ASSIGN","again",case_id:row.case_id,assignee_id:8)}
+    assert_equal 3,ShortageEntry.count
+    clean
+  end
+
+  def test_count_and_order_shortage_close_independently
+    @lab.run(12)
+    pick(70)
+    r=shortage
+    row=VShortageStatus.find(r["case_id"])
+    assert_equal [10,1,2],row.values_at(:unresolved_qty,:investigation_open,:location_id)
+    command("OUTBOUND_CANCEL","cut",cancel_qty:10)
+    assert_equal [0,1],row.reload.values_at(:unresolved_qty,:investigation_open)
+    count_stock(r["hold_id"],10)
+    assert_equal 0,row.reload.investigation_open
+    refute_nil row.count_event_id
+    clean
+  end
+
+  def test_second_order_deficit_and_count
+    @lab.run(12)
+    pick(70)
+    other=@lab.issue("OUTBOUND_REGISTER",{request_key:"other",warehouse_id:1,owner_id:1,
+      ship_to_party_id:2,ext_order_no:"other",split_no:1,lines:[{product_id:1,request_qty:10}]})["line_ids"].first
+    command("STOCK_RESERVE","otherR",outbound_line_id:other,reserve_qty:10)
+    r=shortage
+    assert_equal [-10,"10.0"],[free,r["reservation_deficit"]]
+    reject("COUNT_REQUIRED"){command("STOCK_ALLOCATE","otherA",outbound_line_id:other,slice_id:2,allocate_qty:10)}
+    count_stock(r["hold_id"],10)
+    command("STOCK_ALLOCATE","otherA",outbound_line_id:other,slice_id:2,allocate_qty:10)
+    assert_equal 0,free
+    clean
+  end
+
+
+  def test_fractional_disposal_and_return
+    @lab.run(13)
+    @picked=@lab.results[13]["commitment_id"]
+    @check=@lab.issue("OUTBOUND_CHECK",{request_key:"decimal",warehouse_id:1,owner_id:1,
+      lines:[{commitment_id:@picked,pass_qty:"49.7",fail_qty:"0.3"}]})["line_ids"].first
+    dispose("PASS","0.1")
+    dispose("DAMAGE","0.2")
+    command("SHIP_CONFIRM","fraction",commitment_id:@picked,ship_qty:"49.7")
+    command("PICK_RETURN","rest",commitment_id:@picked,slice_id:2,return_qty:"0.1")
+    assert_equal [0,0],VCheckRemaining.find(@check).values_at(:remaining_qty,:fail_qty)
+    clean
+  end
+
+  def test_dispose_rolls_back_if_journal_fails
+    failed_check(50)
+    hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?('INSERT INTO "stock_ledger"')}
+    reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){dispose("DAMAGE",50)}}
+    dispose("DAMAGE",50)
+    assert_equal 50,VShortageStatus.first.unresolved_qty
+    clean
+  end
+
+  def test_deficit_reassignment
+    @lab.run(11)
+    a,b=@lab.task("PICK",claim_id,[70,10],"split",2,3)["line_ids"]
+    @lab.step(13,task_line_id:a,pick_qty:60)
+    r=command("PICK_SHORTAGE","s",task_line_id:a,short_qty:10)
+    assert_equal [[claim_id,10]],@db.select_rows("SELECT commitment_id,open_qty FROM v_reassignment")
+    command("PICK_TASK_CANCEL","drop",task_line_id:b,cancel_qty:10)
+    command("STOCK_DEALLOCATE","dealloc",commitment_id:claim_id,release_qty:10)
+    assert_equal(-10,free)
+    count_stock(r["hold_id"],20)
+    assert_equal 10,free
+    assert_empty @db.select_rows("SELECT * FROM v_reassignment")
+    clean
+  end
+
 end
