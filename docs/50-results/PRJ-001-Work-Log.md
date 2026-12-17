@@ -9,6 +9,12 @@
 - P09 대비로 [harness.yml](../../harness.yml) 확장 지점을 만들었다. 등록한 시험 묶음을 `bin/check.rb`, 편집 훅, CI가 함께 실행한다. 가짜 시험 묶음으로 통과·실패·`--fast`·훅 실행을 확인했다. Rails 마이그레이션·스키마 파일과 `db:migrate` 명령은 훅이 확인을 묻는다.
 - 스킬 4종(시나리오 추가, 반례 검토, ADR, 검토 보고서)과 서브에이전트 2종(읽기 전용 검토자, 시험 작성자)을 추가했다. 이 컨테이너에서 Claude Code 세션으로 직접 불러 보지는 못했다.
 
+## 2026-12-17 · Windows에서 bin/check.rb 통과
+
+- 사용자 요청으로 Windows PC에서 `ruby bin/check.rb`를 실행했다. 처음에는 8단계 모두 실패했고 [결과](PRJ-001-Windows-check-result.md)의 세 원인을 차례로 고쳤다. 락 파일이 Linux 전용이었고, sqlite3 2.7.3의 Windows 바이너리가 Ruby 3.4.8에서 로드되지 않았으며, 경합 시험의 teardown이 열린 SQLite 핸들 때문에 `EACCES`로 실패했다.
+- 사용자가 승인해 `Gemfile.lock`에 Windows 플랫폼을 추가하고 sqlite3를 2.10.2로 올렸으며, 시험 2개의 teardown에서 raw 연결을 직접 닫도록 고쳤다. 업무 소스, DDL, 기대값은 바꾸지 않았다.
+- 8단계 151건이 모두 통과했다(종료코드 0). sqlite3 2.10.2의 Linux 설치·검사와 PostgreSQL 동시성은 미검증이다. 팀 기준 sqlite3 버전은 미결정이다.
+
 ## 2026-12-17 · P09 엔진 연결 규칙 반영
 
 - 사용자 요청으로 Claude P06 검토 6장의 규칙 다섯 가지(E1~E5)를 [P09 작업 문서](../40-tasks/PRJ-001-P09.md)(draft)와 CLAUDE.md에 반영했다. 업무 소스·DDL·승인 정책 변경은 없다. P09 구현 범위 승인은 아니다.
