@@ -287,4 +287,45 @@ class P06Test < Minitest::Test
     assert_equal [[91,0],[92,0]],StockSlice.where(slice_id:[91,92]).order(:slice_id).pluck(:slice_id,:allocated_qty)
     verify_stock(90,80,10,0)
   end
+
+  # ---- P06-B: the same count evidence requested from two connections is consumed once ----
+  # The evidence source is a test double of the server-side callback (no persistent evidence store yet).
+  def missing_setup
+    @lab.run(13)
+    line=@lab.results[9]["line_ids"].first
+    picked=@lab.results[13]["commitment_id"]
+    chk=check("qc",picked,40,10)
+    ev={evidence_id:31,kind:"COUNT",status:"APPROVED",warehouse_id:1,owner_id:1,product_id:1,lot_id:1,location_id:3,
+      slice_id:3,outbound_line_id:line,commitment_id:picked,check_id:chk,qty:"5",approver_id:7,
+      ledger_mark:StockLedger.where(slice_id:3).maximum(:event_id)}
+    cmd=->(key) do
+      Executor.call("CHECK_DISPOSE",{request_key:key,source_id:key,effective_date:@day,outbound_line_id:line,
+        check_id:chk,evidence_id:31,disposition:"MISSING",dispose_qty:5},authorize:ACCESS,business_day:@day,
+        approval:->(_,s,f){7 if f["approver_id"]==7},evidence:->(id,_){ev if id==31})
+    end
+    [cmd,chk]
+  end
+
+  def test_09_same_evidence_two_requests_consumed_once
+    cmd,chk=missing_setup
+    first=-> {cmd.call("A")}
+    second=-> {cmd.call("B")}
+    result=collide(first,second)
+    refused("EVIDENCE_USED",&second)                                # after A commits: B is refused, not applied twice
+    assert_equal result,first.call                                  # resend of A returns the first answer
+    assert_equal [[31,5]],CheckAction.where(action:"MISSING").pluck(:evidence_id,:qty)
+    assert_equal [45,5],[StockSlice.find(3).on_hand_qty,VCheckRemaining.find(chk).fail_qty]
+    %w[v_invariant_errors v_ship_errors v_inbound_errors v_restriction_errors].each do |view|
+      assert_empty @db.select_rows("SELECT * FROM #{view}"),view
+    end
+  end
+
+  def test_10_same_request_retried_during_collision_returns_first_result
+    cmd,chk=missing_setup
+    same=-> {cmd.call("A")}
+    result=collide(same,same)                                       # the second attempt hits SQLite BUSY
+    assert_equal result,same.call                                   # explicit retry after commit: replay
+    assert_equal 1,CheckAction.where(action:"MISSING",evidence_id:31).count
+    assert_equal 45,StockSlice.find(3).on_hand_qty
+  end
 end

@@ -241,8 +241,10 @@ module BusinessEngine
       failed=BigDecimal(balance.fail_qty.to_s)
       guard(@qty<=failed && failed<=picked.open_qty,"FAIL_LIMIT")
       action=@i["disposition"]
+      # P06-B (ADR-DEV-009 R04 C plan): MISSING needs verified count evidence; an approver number alone never deducts.
+      manager=action=="MISSING" ? verify_missing_evidence(check,picked) : approved_actor
       CheckAction.create!(event_id:@event.id,check_id:check.id,action:action,qty:@qty,
-        evidence_id:@i["evidence_id"],manager_id:approved_actor)
+        evidence_id:@i["evidence_id"],manager_id:manager)
       guard(BigDecimal(balance.reload.fail_qty.to_s)==failed-@qty,"FAIL_DRIFT")
       @response.merge!("check_id"=>check.id,"disposition"=>action)
       return if action=="PASS"
@@ -272,6 +274,29 @@ module BusinessEngine
       @before[dest.id]=dest.on_hand_qty
       disposal_leg(dest,nil,@qty)
       @response["slice_id"]=dest.id
+    end
+
+# The evidence source is a server-side callback (`evidence:`), never the request. The request evidence_id
+    # is only a lookup key. Consumption is recorded by the same CHECK_ACTION row that deducts the stock, so
+    # evidence use, deduction, ledger and history commit or roll back together.
+    def verify_missing_evidence(check,picked)
+      id=@i.fetch("evidence_id")
+      stage=@slices.fetch(picked.slice_id)
+      raw=@evidence&.call(id,@scope.dup.freeze)
+      guard(raw.respond_to?(:to_h) && !raw.to_h.empty?,"EVIDENCE_REQUIRED")
+      ev=raw.to_h.symbolize_keys
+      guard(ev[:evidence_id]==id && ev[:kind]=="COUNT","EVIDENCE_REQUIRED")
+      guard(ev[:status]=="APPROVED","EVIDENCE_STATE")
+      guard(!CheckAction.where(action:"MISSING",evidence_id:id).exists?,"EVIDENCE_USED")
+      guard(ev.values_at(:warehouse_id,:owner_id,:product_id)==@scope.values_at(:warehouse_id,:owner_id,:product_id) &&
+        ev[:lot_id]==stage.lot_id && ev[:location_id]==stage.location_id && ev[:slice_id]==stage.id &&
+        ev[:outbound_line_id]==@order.id && ev[:commitment_id]==picked.id && ev[:check_id]==check.id,"EVIDENCE_SCOPE")
+      guard(ev[:ledger_mark]==StockLedger.where(slice_id:stage.id).maximum(:event_id),"EVIDENCE_STALE")
+      guard(ev[:qty].to_s.match?(/\A\d{1,12}(\.\d{1,3})?\z/) && BigDecimal(ev[:qty].to_s)==@qty,"EVIDENCE_QTY")
+      guard(ev[:approver_id].is_a?(Integer) && ev[:approver_id].positive?,"MANAGER_REQUIRED")
+      actor=approved_actor("evidence_id"=>id,"approver_id"=>ev[:approver_id],"slice_id"=>stage.id)
+      guard(actor==ev[:approver_id],"MANAGER_REQUIRED")
+      actor
     end
 
     def disposal_leg(slice,claim,delta)

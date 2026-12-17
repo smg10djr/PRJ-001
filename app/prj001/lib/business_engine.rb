@@ -31,7 +31,7 @@ module BusinessEngine
   end
 
   class Executor
-    attr_writer :approval
+    attr_writer :approval, :evidence
 
     # The server verifies actor, evidence, scope and normalized facts.
     def approved_actor(facts={})
@@ -40,7 +40,7 @@ module BusinessEngine
       actor
     end
 
-    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil, approval: nil)
+    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil, approval: nil, evidence: nil)
       if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
         return ReceiptDocument.new.run(code,input,authorize,business_day)
       end
@@ -49,6 +49,7 @@ module BusinessEngine
       engine=CountResolution if code=="SHORTAGE_COUNT"
       instance=engine.new
       instance.approval=approval
+      instance.evidence=evidence
       instance.run(code, input, authorize, business_day, partial_policy)
     end
 
