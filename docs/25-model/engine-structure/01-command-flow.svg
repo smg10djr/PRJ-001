@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1940" height="2187" viewBox="0 0 1940 2187" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="ah-2f9e44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/></marker><marker id="ah-343a40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#343a40"/></marker><marker id="ah-c92a2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker></defs>
+<rect width="1940" height="2187" fill="#ffffff"/>
+<rect x="50" y="120" width="1420" height="193.0" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="70.0" y="149.0" font-size="17" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="70.0" dy="0.0">Rails 앱 — app/wms</tspan></text>
+<rect x="50" y="317.0" width="1420" height="571.0" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="70.0" y="346.0" font-size="17" font-weight="700" fill="#495057" text-anchor="start"><tspan x="70.0" dy="0.0">엔진 · 트랜잭션 밖 준비 (실패해도 DB에 아무것도 남지 않음)</tspan></text>
+<rect x="50" y="892.0" width="1420" height="1011.25" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="70.0" y="921.0" font-size="17" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="70.0" dy="0.0">하나의 DB 트랜잭션 — ⑥~⑫는 전부 반영되거나 전부 취소된다</tspan></text>
+<text x="60.0" y="58.0" font-size="28" font-weight="700" fill="#1e1e1e" text-anchor="start"><tspan x="60.0" dy="0.0">재고 엔진 명령 처리 흐름 (app/prj001, A7 V2.6 · SQLite 프로토타입)</tspan></text>
+<text x="60.0" y="90.0" font-size="16" font-weight="400" fill="#495057" text-anchor="start"><tspan x="60.0" dy="0.0">반입확정 한 건이 Rails API에서 들어와 원장과 잔액에 반영될 때까지. 오른쪽 노란 메모는 은행 통장 비유.</tspan></text>
+<rect x="80" y="164" width="860" height="131.0" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="96.0" y="195.0" font-size="19" font-weight="700" fill="#1971c2" text-anchor="start"><tspan x="96.0" dy="0.0">① 입구 — Rails API (app/wms)</tspan></text>
+<text x="96.0" y="219.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">POST /api/v1/receipts → ReceiptsController: 토큰 인증, 1MB 제한, 모르는 필드 거절</tspan></text>
+<text x="96.0" y="237.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">Wms::EngineGateway: authorize·business_day를 서버가 만든다 (E1)</tspan></text>
+<text x="96.0" y="256.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">엔진을 트랜잭션으로 감싸지 않고 부른다 (E2) · SQLite BUSY만 같은 입력으로 최대 3번 (E4)</tspan></text>
+<text x="96.0" y="278.2" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: UNAUTHORIZED · PAYLOAD_TOO_LARGE · UNKNOWN_PARAM · BAD_JSON</tspan></text>
+<rect x="980" y="164" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="188.0" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">창구 직원이 손님 신분과 오늘 영업일을 직접 확인한다. 손님이</tspan><tspan x="994.0" dy="17.5">적어 온 날짜·권한은 믿지 않는다.</tspan></text>
+<rect x="80" y="361.0" width="860" height="106.25" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+<text x="96.0" y="392.0" font-size="19" font-weight="700" fill="#495057" text-anchor="start"><tspan x="96.0" dy="0.0">② 창구 배정 — BusinessEngine::Executor.call</tspan></text>
+<text x="96.0" y="416.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">lines 배열이 있는 RECEIPT_CONFIRM → ReceiptDocument (다건 반입)</tspan></text>
+<text x="96.0" y="434.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">문서 등록 명령 → Documents · 확보 해제·취소·부족·반품 8종 → OutboundChanges</tspan></text>
+<text x="96.0" y="453.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">SHORTAGE_COUNT → CountResolution · 그 밖의 재고 명령 → Executor</tspan></text>
+<rect x="980" y="361.0" width="400" height="43.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="385.0" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">입금·출금·예약처럼 업무마다 담당 창구가 정해져 있다.</tspan></text>
+<rect x="80" y="489.25" width="860" height="112.25" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+<text x="96.0" y="520.2" font-size="19" font-weight="700" fill="#495057" text-anchor="start"><tspan x="96.0" dy="0.0">③ 시나리오 확인 — Plan.load</tspan></text>
+<text x="96.0" y="544.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">config/scenarios/&lt;코드&gt;.yml 을 읽어 approved.json 의 SHA-256 과 비교한다</tspan></text>
+<text x="96.0" y="563.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">FLOWS: 입력 필드와 Action 순서 고정 · ACTIONS: 단계마다 입력·출력 형식 검사</tspan></text>
+<text x="96.0" y="584.8" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: UNKNOWN_CODE · UNAPPROVED · PLAN · ORDER · PORTS · TYPE</tspan></text>
+<rect x="980" y="489.25" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="513.2" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">승인 도장이 찍힌 업무 양식만 받는다. 양식을 몰래 고치면</tspan><tspan x="994.0" dy="17.5">도장(해시)이 맞지 않아 접수가 막힌다.</tspan></text>
+<rect x="80" y="623.5" width="860" height="112.25" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+<text x="96.0" y="654.5" font-size="19" font-weight="700" fill="#495057" text-anchor="start"><tspan x="96.0" dy="0.0">④ 입력 검증</tspan></text>
+<text x="96.0" y="678.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">필드 이름·개수 정확히 일치 · request_key·source_id 형식 · ID는 양의 정수</tspan></text>
+<text x="96.0" y="697.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">수량은 정수 12자리·소수 3자리, BigDecimal로 읽는다 (ADR-DEV-005) · 날짜 YYYY-MM-DD</tspan></text>
+<text x="96.0" y="719.0" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: FIELDS · KEY · ID · PRECISION · QTY · DATE</tspan></text>
+<rect x="980" y="623.5" width="400" height="43.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="647.5" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">전표 빈칸과 금액 자릿수를 먼저 본다.</tspan></text>
+<rect x="80" y="757.75" width="860" height="112.25" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+<text x="96.0" y="788.8" font-size="19" font-weight="700" fill="#495057" text-anchor="start"><tspan x="96.0" dy="0.0">⑤ 실행 조건·권한</tspan></text>
+<text x="96.0" y="812.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">바깥 트랜잭션이 열려 있으면 거절 · 프로토타입은 SQLite에서만 실행</tspan></text>
+<text x="96.0" y="831.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">scope(창고·화주·품목)를 DB에서 찾아 서버가 준 authorize 로 확인</tspan></text>
+<text x="96.0" y="853.2" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: OUTER_TRANSACTION · UNSUPPORTED_LAB_DATABASE · DENIED</tspan></text>
+<rect x="980" y="757.75" width="400" height="43.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="781.8" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">이 계좌를 만질 권한이 있는 직원인지 확인한다.</tspan></text>
+<rect x="80" y="936.0" width="860" height="131.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="967.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">⑥ 중복 방지 — COMMAND_RECEIPT</tspan></text>
+<text x="96.0" y="991.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">(source_system, request_key)로 찾는다</tspan></text>
+<text x="96.0" y="1009.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">있으면: 내용 해시가 같으면 저장된 결과를 그대로 돌려주고, 다르면 거절</tspan></text>
+<text x="96.0" y="1028.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">없으면: 접수 행을 만들고 command_id 를 발급</tspan></text>
+<text x="96.0" y="1050.2" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: REQUEST_CONFLICT · INCOMPLETE</tspan></text>
+<rect x="980" y="936.0" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="960.0" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">번호표. 같은 번호표를 두 번 내면 거래를 또 하지 않고</tspan><tspan x="994.0" dy="17.5">영수증만 다시 준다.</tspan></text>
+<rect x="80" y="1089.0" width="860" height="93.5" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="1120.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">⑦ 영업일 확인 — BE_PERIOD</tspan></text>
+<text x="96.0" y="1144.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">effective_date 가 서버 영업일과 같은지 보고, 그 영업일 행을 잠가 OPEN 인지 확인</tspan></text>
+<text x="96.0" y="1165.8" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: PERIOD_MISMATCH · PERIOD_MISSING · CLOSED</tspan></text>
+<rect x="980" y="1089.0" width="400" height="43.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1113.0" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">마감한 날짜의 통장에는 쓰지 않는다.</tspan></text>
+<rect x="80" y="1204.5" width="860" height="131.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="1235.5" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">⑧ 정해진 순서로 잠금</tspan></text>
+<text x="96.0" y="1259.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">STOCK_AVAIL_CTRL(창고·화주·품목) → 업무 원천 행 (도착행·검수 / 작업·작업행 / 출고행·확보)</tspan></text>
+<text x="96.0" y="1278.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">→ STOCK_SLICE 여러 개는 slice_id 오름차순 → scope 다시 확인</tspan></text>
+<text x="96.0" y="1297.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">→ 같은 source_key 의 WORK_EVENT 가 이미 있으면 사건 중복</tspan></text>
+<text x="96.0" y="1318.8" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: STALE_SCOPE · DUPLICATE_EVENT · EVENT_CONFLICT</tspan></text>
+<rect x="980" y="1204.5" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1228.5" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">관련 통장을 늘 같은 순서로 잠근다. 두 창구가 서로 상대</tspan><tspan x="994.0" dy="17.5">통장을 기다리며 멈추는 일(교착)을 막는다.</tspan></text>
+<rect x="80" y="1357.5" width="860" height="131.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="1388.5" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">⑨ 단계 실행 — YAML steps 순서대로</tspan></text>
+<text x="96.0" y="1412.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">CHECK_*: 업무 규칙 (검수 합격량, 화물 보관량, 가용량, 작업 한도 … Rules)</tspan></text>
+<text x="96.0" y="1431.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">CREATE_EVENT: WORK_EVENT 1행 (사건 = 거래 한 건)</tspan></text>
+<text x="96.0" y="1450.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">업무 전표: RECEIPT·RECEIPT_LINE·CUSTODY_MOVEMENT, 작업 진척, 출하 등</tspan></text>
+<text x="96.0" y="1471.8" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: PASS_LIMIT · CUSTODY · AVAILABLE · TASK_LIMIT · ORDER_LIMIT …</tspan></text>
+<rect x="980" y="1357.5" width="400" height="43.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1381.5" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">거래 내용을 심사한 다음 거래 번호를 붙인다.</tspan></text>
+<rect x="80" y="1510.5" width="860" height="131.0" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
+<text x="96.0" y="1541.5" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="96.0" dy="0.0">⑩ 원장 기록 · 잔액 갱신</tspan></text>
+<text x="96.0" y="1565.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">STOCK_LEDGER 에 leg 기록: on_hand_delta(보유 증감) · commitment_delta(확보 증감)</tspan></text>
+<text x="96.0" y="1584.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">STOCK_SLICE 보유·할당 갱신 — 읽어 둔 잔액이 그대로일 때만 UPDATE</tspan></text>
+<text x="96.0" y="1603.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">STOCK_COMMITMENT.open_qty · STOCK_AVAIL_CTRL.unalloc_reserved_qty 갱신</tspan></text>
+<text x="96.0" y="1624.8" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: STALE_BALANCE · INVALID_LEG · MOVEMENT_ONLY</tspan></text>
+<rect x="980" y="1510.5" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1534.5" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">거래내역에 한 줄 쓰고, 같은 순간에 잔액 칸도 고친다. 둘 중</tspan><tspan x="994.0" dy="17.5">하나만 바뀌는 일은 없다.</tspan></text>
+<rect x="80" y="1663.5" width="860" height="131.0" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2"/>
+<text x="96.0" y="1694.5" font-size="19" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="96.0" dy="0.0">⑪ 커밋 전 검산 — verify</tspan></text>
+<text x="96.0" y="1718.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">이번 사건의 leg 가 계획한 leg 와 같은지</tspan></text>
+<text x="96.0" y="1737.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">구획 보유량 = 원장 on_hand_delta 합 · 구획 할당량 = 확보 open_qty 합</tspan></text>
+<text x="96.0" y="1756.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">미할당 예약 합계와 가용량 변화가 예상과 같은지</tspan></text>
+<text x="96.0" y="1777.8" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="96.0" dy="0.0">거절: LEGS · BALANCE · ALLOCATED · CTRL · RIGHTS · AVAILABILITY_DRIFT</tspan></text>
+<rect x="980" y="1663.5" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1687.5" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">잔액이 거래내역 합과 맞는지 그 자리에서 대조한다. 안 맞으면</tspan><tspan x="994.0" dy="17.5">거래 자체를 취소한다.</tspan></text>
+<rect x="80" y="1816.5" width="860" height="68.75" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="96.0" y="1847.5" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="96.0" dy="0.0">⑫ 결과 저장 · COMMIT</tspan></text>
+<text x="96.0" y="1871.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">COMMAND_RECEIPT.result_data 에 결과 JSON 저장 → COMMIT → Rails가 JSON 응답</tspan></text>
+<rect x="980" y="1816.5" width="400" height="43.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1840.5" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">영수증을 번호표에 붙여 보관한다.</tspan></text>
+<rect x="1510" y="936.0" width="380" height="125.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="1526.0" y="967.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="1526.0" dy="0.0">같은 번호표가 다시 오면</tspan></text>
+<text x="1526.0" y="991.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">내용이 같으면 저장된 결과를 그대로 반환</tspan></text>
+<text x="1526.0" y="1009.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">재고·원장은 다시 바꾸지 않는다</tspan></text>
+<text x="1526.0" y="1028.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">동시에 두 번 오면 한쪽은 UNIQUE 충돌</tspan></text>
+<text x="1526.0" y="1047.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">→ 롤백 후 먼저 끝난 쪽 결과를 반환</tspan></text>
+<rect x="1510" y="1510.5" width="380" height="162.5" rx="12" fill="#fff5f5" stroke="#c92a2a" stroke-width="2"/>
+<text x="1526.0" y="1541.5" font-size="19" font-weight="700" fill="#c92a2a" text-anchor="start"><tspan x="1526.0" dy="0.0">실패하면 전부 취소</tspan></text>
+<text x="1526.0" y="1565.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">어느 단계든 Error → ROLLBACK</tspan></text>
+<text x="1526.0" y="1584.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">접수 행·사건·원장·잔액이 모두 사라진다</tspan></text>
+<text x="1526.0" y="1603.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">Api::BaseController → Wms::ErrorMapper</tspan></text>
+<text x="1526.0" y="1621.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">400 입력 · 403 권한 · 404 없음</tspan></text>
+<text x="1526.0" y="1640.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">409 중복·충돌 · 422 업무 규칙</tspan></text>
+<text x="1526.0" y="1659.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1526.0" dy="0.0">500 엔진 검산(ENGINE_INVARIANT) · 503 BUSY</tspan></text>
+<rect x="80" y="1937.25" width="860" height="87.5" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2"/>
+<text x="96.0" y="1968.2" font-size="19" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="96.0" dy="0.0">커밋 뒤 점검 (엔진 호출 밖)</tspan></text>
+<text x="96.0" y="1992.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">v_invariant_errors 뷰: R1 원장 · R2 할당 · R3 확보 이력 · R4 미할당 · R5 주문 한도 · R6 보류 · R7 단계</tspan></text>
+<text x="96.0" y="2011.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">bin/check.rb: 엔진 시험 전체 + EX-007 각 단계 뒤 불변식 확인 (SQLite, CI에서도 실행)</tspan></text>
+<rect x="980" y="1937.25" width="400" height="61.0" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="994.0" y="1961.2" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="994.0" dy="0.0">월말에 통장을 정리하듯, 거래가 다 끝난 뒤 장부 전체를 다시</tspan><tspan x="994.0" dy="17.5">맞춰 본다.</tspan></text>
+<rect x="80" y="2049.25" width="860" height="87.5" rx="12" fill="#fff0f6" stroke="#a61e4d" stroke-width="2"/>
+<text x="96.0" y="2080.2" font-size="19" font-weight="700" fill="#a61e4d" text-anchor="start"><tspan x="96.0" dy="0.0">일별 대사 — 실험 단계 (app/labs/p03_04)</tspan></text>
+<text x="96.0" y="2104.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">마감 잔액 + 그날 원장 증감 = 현재 잔액 인지 lab_ 테이블에서 대조, 차이는 불일치로 등록</tspan></text>
+<text x="96.0" y="2123.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="96.0" dy="0.0">업무 테이블은 바꾸지 않음 · 영구 대사 테이블은 아직 승인 전</tspan></text>
+<polyline points="553.0,295.0 553.0,361.0" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,467.2 553.0,489.2" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,601.5 553.0,623.5" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,735.8 553.0,757.8" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,870.0 553.0,936.0" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1067.0 553.0,1089.0" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1182.5 553.0,1204.5" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1335.5 553.0,1357.5" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1488.5 553.0,1510.5" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1641.5 553.0,1663.5" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1794.5 553.0,1816.5" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="553.0,1885.2 553.0,1937.2" fill="none" stroke="#343a40" stroke-width="2" marker-end="url(#ah-343a40)"/>
+<polyline points="914.2,1067.0 914.2,1078.0 1480.0,1078.0 1480.0,976.0 1510.0,976.0" fill="none" stroke="#2f9e44" stroke-width="2" marker-end="url(#ah-2f9e44)"/>
+<rect x="974.0" y="1051.0" width="206.3" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="980.0" y="1068.0" font-size="14" font-weight="400" fill="#2f9e44" text-anchor="start"><tspan x="980.0" dy="0.0">같은 번호표 → 저장 결과 재반환</tspan></text>
+<polyline points="914.2,1794.5 914.2,1805.5 1480.0,1805.5 1480.0,1550.5 1510.0,1550.5" fill="none" stroke="#c92a2a" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-c92a2a)"/>
+<rect x="974.0" y="1778.5" width="164.9" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="980.0" y="1795.5" font-size="14" font-weight="400" fill="#c92a2a" text-anchor="start"><tspan x="980.0" dy="0.0">검산 실패 → ROLLBACK</tspan></text>
+</svg>

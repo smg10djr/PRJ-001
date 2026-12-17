@@ -11,6 +11,11 @@
 - [세 항목 승인](../30-decisions/ADR-DEV-011-Count-Required.md)으로 통합 모델에 실사 증빙을 추가했다. EX-007은 유지했다. [설계 검토 기록](PRJ-001-AUTH-01-review.md)에 저장되지 않은 응답 분기와 임의 번호 시험을 기록했다.
 - AUTH-01의 3개 표·직무 분리·인증 방식은 제안이다. Claude Code 다음 작업은 SC 필수화 구현과 회귀 시험이다. 이번 변경은 문서에 한정한다.
 
+## 2026-12-17 · 재고 엔진 구조도와 스키마 ERD
+
+- 사용자 요청: Excalidraw는 내부 구조도에 쓰고, 전체 ERD는 DDL에서 자동 생성한다. [내부 구조도](../25-model/PRJ-001-Engine-Structure.md) 3장(명령 처리 흐름, 핵심 테이블 관계, Rails·엔진·검증 연결)을 `.excalidraw`·SVG·PNG로, [SQLite 스키마 ERD](../25-model/PRJ-001-SQLite-Schema-ERD.md)를 Mermaid로 추가했다.
+- 재생성: `python3 tools/engine_diagrams.py`, `python3 tools/schema_erd.py` (`--check`로 DDL과 문서 일치 확인). DDL은 읽기만 하며 업무 소스·DDL·설계 결정 변경은 없다. Mermaid 4개 블록은 mermaid 11로 렌더링해 확인했다.
+
 ## 2026-12-17 · 실사 필수화 영향도 독립 검토
 
 - [검토서](../70-review/chatgpt/PRJ-001-P06-B-02-Review-001.md)에서 bea9028의 권한 확인 후 재전송 순서와 비영속 증빙의 소비 생략을 확인했다. SQLite CI 230건은 변경 전 결과다. SHORTAGE_COUNT 필수화와 MISSING 확대 제안을 구분했다. 구현·DB 변경 없음.

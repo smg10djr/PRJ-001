@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2290" height="1323" viewBox="0 0 2290 1323" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="ah-1971c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1971c2"/></marker><marker id="ah-2f9e44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/></marker><marker id="ah-343a40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#343a40"/></marker><marker id="ah-868e96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="ah-c92a2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker></defs>
+<rect width="2290" height="1323" fill="#ffffff"/>
+<text x="60.0" y="58.0" font-size="28" font-weight="700" fill="#1e1e1e" text-anchor="start"><tspan x="60.0" dy="0.0">재고 엔진 핵심 테이블 — 무엇이 무엇을 갱신하나</tspan></text>
+<text x="60.0" y="90.0" font-size="16" font-weight="400" fill="#495057" text-anchor="start"><tspan x="60.0" dy="0.0">app/prj001/db/01_schema.sql · 02_lab.sql 기준. 실선 화살표 = 외래키(N → 1), 점선 = 엔진이 검사하는 관계. 괄호 안은 통장 비유.</tspan></text>
+<rect x="60" y="130" width="430" height="140.0" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="76.0" y="161.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="76.0" dy="0.0">COMMAND_RECEIPT</tspan></text>
+<text x="76.0" y="182.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="76.0" dy="0.0">번호표 · 영수증 보관함</tspan></text>
+<text x="76.0" y="204.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">PK command_id</tspan></text>
+<text x="76.0" y="221.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">UK (source_system, request_key)</tspan></text>
+<text x="76.0" y="239.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">payload_hash — 요청 내용 지문</tspan></text>
+<text x="76.0" y="256.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">result_data — 처리 결과 JSON (재요청 때 그대로 반환)</tspan></text>
+<rect x="620" y="130" width="430" height="157.5" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="636.0" y="161.0" font-size="19" font-weight="700" fill="#2f9e44" text-anchor="start"><tspan x="636.0" dy="0.0">WORK_EVENT</tspan></text>
+<text x="636.0" y="182.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="636.0" dy="0.0">거래 한 건</tspan></text>
+<text x="636.0" y="204.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">PK event_id · FK command_id</tspan></text>
+<text x="636.0" y="221.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">UK source_key — 전역 사건키 (같은 거래 두 번 금지)</tspan></text>
+<text x="636.0" y="239.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">event_type: RECEIPT · PUTAWAY · RESERVE · ALLOCATE</tspan></text>
+<text x="636.0" y="256.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">  · PICK · SHIP · HOLD · RELEASE_HOLD …</tspan></text>
+<text x="636.0" y="274.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">effective_date · hold_id · hold_qty_delta</tspan></text>
+<rect x="1180" y="130" width="430" height="122.5" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1196.0" y="161.0" font-size="19" font-weight="700" fill="#868e96" text-anchor="start"><tspan x="1196.0" dy="0.0">BE_PERIOD</tspan></text>
+<text x="1196.0" y="182.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="1196.0" dy="0.0">영업일 달력 (실습 테이블)</tspan></text>
+<text x="1196.0" y="204.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">PK business_day</tspan></text>
+<text x="1196.0" y="221.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">status: OPEN / CLOSED</tspan></text>
+<text x="1196.0" y="239.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">명령마다 해당 영업일 행을 잠그고 OPEN 확인</tspan></text>
+<rect x="620" y="450" width="430" height="175.0" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
+<text x="636.0" y="481.0" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="636.0" dy="0.0">STOCK_LEDGER</tspan></text>
+<text x="636.0" y="502.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="636.0" dy="0.0">통장 거래내역 — 한 줄 = leg</tspan></text>
+<text x="636.0" y="524.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">PK (event_id, leg_no) · FK event_id</tspan></text>
+<text x="636.0" y="541.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">slice_id — 어느 구획의 보유가 바뀌었나</tspan></text>
+<text x="636.0" y="559.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">commitment_id — 어느 확보가 바뀌었나</tspan></text>
+<text x="636.0" y="576.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">on_hand_delta — 보유 증감 (+ 입고 / − 출고)</tspan></text>
+<text x="636.0" y="594.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">commitment_delta — 확보 증감</tspan></text>
+<text x="636.0" y="611.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">보류 사건은 원장 0행도 허용</tspan></text>
+<rect x="60" y="800" width="430" height="157.5" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
+<text x="76.0" y="831.0" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="76.0" dy="0.0">STOCK_SLICE</tspan></text>
+<text x="76.0" y="852.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="76.0" dy="0.0">계좌 잔액 — 구획별 현재량</tspan></text>
+<text x="76.0" y="874.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">PK slice_id</tspan></text>
+<text x="76.0" y="891.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">UK (창고, 화주, 품목, 위치, LOT, 상태)</tspan></text>
+<text x="76.0" y="909.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">on_hand_qty — 보유량 (통장 잔액)</tspan></text>
+<text x="76.0" y="926.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">allocated_qty — 할당량 (출금 예정으로 묶인 돈)</tspan></text>
+<text x="76.0" y="944.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">CHECK 0 ≤ 할당 ≤ 보유</tspan></text>
+<rect x="1180" y="800" width="430" height="157.5" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
+<text x="1196.0" y="831.0" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="1196.0" dy="0.0">STOCK_COMMITMENT</tspan></text>
+<text x="1196.0" y="852.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="1196.0" dy="0.0">출금 예약</tspan></text>
+<text x="1196.0" y="874.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">PK commitment_id · FK outbound_line_id</tspan></text>
+<text x="1196.0" y="891.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">commitment_stage:</tspan></text>
+<text x="1196.0" y="909.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">  UNALLOCATED (slice_id 없음, 품목 단위 예약)</tspan></text>
+<text x="1196.0" y="926.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">  ALLOCATED (보관 구획 지정) · PICKED (출하장)</tspan></text>
+<text x="1196.0" y="944.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">open_qty — 아직 나가지 않은 확보 수량</tspan></text>
+<rect x="60" y="1150" width="430" height="122.5" rx="12" fill="#fff5f5" stroke="#c92a2a" stroke-width="2"/>
+<text x="76.0" y="1181.0" font-size="19" font-weight="700" fill="#c92a2a" text-anchor="start"><tspan x="76.0" dy="0.0">STOCK_HOLD</tspan></text>
+<text x="76.0" y="1202.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="76.0" dy="0.0">지급 정지</tspan></text>
+<text x="76.0" y="1224.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">PK hold_id · FK slice_id</tspan></text>
+<text x="76.0" y="1241.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">hold_qty · hold_reason (PICK_SHORTAGE면 실사 차단)</tspan></text>
+<text x="76.0" y="1259.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="76.0" dy="0.0">released_at — NULL이면 보류 중</tspan></text>
+<rect x="620" y="1150" width="430" height="122.5" rx="12" fill="#fff9db" stroke="#e67700" stroke-width="2"/>
+<text x="636.0" y="1181.0" font-size="19" font-weight="700" fill="#e67700" text-anchor="start"><tspan x="636.0" dy="0.0">STOCK_AVAIL_CTRL</tspan></text>
+<text x="636.0" y="1202.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="636.0" dy="0.0">예약 한도 장부 · 잠금 기준점</tspan></text>
+<text x="636.0" y="1224.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">PK (창고, 화주, 품목)</tspan></text>
+<text x="636.0" y="1241.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">unalloc_reserved_qty — 구획 미지정 예약 합계</tspan></text>
+<text x="636.0" y="1259.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="636.0" dy="0.0">모든 재고 명령이 이 행을 가장 먼저 잠근다</tspan></text>
+<rect x="1180" y="1150" width="430" height="105.0" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1196.0" y="1181.0" font-size="19" font-weight="700" fill="#868e96" text-anchor="start"><tspan x="1196.0" dy="0.0">OUTBOUND_LINE</tspan></text>
+<text x="1196.0" y="1202.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="1196.0" dy="0.0">출고 요청 (엔진 밖 업무 문서)</tspan></text>
+<text x="1196.0" y="1224.0" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">PK outbound_line_id</tspan></text>
+<text x="1196.0" y="1241.5" font-size="14" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1196.0" dy="0.0">request_qty · issued_qty · cancelled_qty</tspan></text>
+<polyline points="620.0,193.0 490.0,186.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="506.0" y="193.0" width="58.8" height="41.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="512.0" y="210.0" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="512.0" dy="0.0">명령 1 :</tspan><tspan x="512.0" dy="17.5">사건 N</tspan></text>
+<polyline points="835.0,450.0 835.0,287.5" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="837.0" y="355.8" width="95.7" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="843.0" y="372.8" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="843.0" dy="0.0">사건 1 : leg N</tspan></text>
+<polyline points="620.0,520.0 318.0,520.0 318.0,800.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="324.0" y="489.0" width="65.2" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="330.0" y="506.0" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="330.0" dy="0.0">slice_id</tspan></text>
+<polyline points="1050.0,520.0 1352.0,520.0 1352.0,800.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="1094.0" y="489.0" width="108.0" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1100.0" y="506.0" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="1100.0" dy="0.0">commitment_id</tspan></text>
+<polyline points="1180.0,886.6 490.0,886.6" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="837.0" y="873.6" width="232.4" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="843.0" y="890.6" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="843.0" dy="0.0">ALLOCATED·PICKED 만 구획 지정</tspan></text>
+<polyline points="1395.0,957.5 1395.0,1150.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="1397.0" y="1040.8" width="116.2" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1403.0" y="1057.8" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="1403.0" dy="0.0">출고행 1 : 확보 N</tspan></text>
+<polyline points="275.0,1150.0 275.0,957.5" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="277.0" y="1040.8" width="113.9" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="283.0" y="1057.8" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="283.0" dy="0.0">구획에 걸린 보류</tspan></text>
+<polyline points="620.0,263.9 560.0,263.9 560.0,1110.0 425.5,1110.0 425.5,1150.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="394.0" y="1077.0" width="206.3" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="400.0" y="1094.0" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="400.0" dy="0.0">HOLD · RELEASE_HOLD 사건</tspan></text>
+<polyline points="490.0,933.9 706.0,933.9 706.0,1150.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<rect x="494.0" y="902.9" width="116.7" height="23.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="500.0" y="919.9" font-size="14" font-weight="400" fill="#1971c2" text-anchor="start"><tspan x="500.0" dy="0.0">(창고·화주·품목)</tspan></text>
+<polyline points="1180.0,941.8 964.0,941.8 964.0,1150.0" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#ah-1971c2)"/>
+<polyline points="1050.0,193.0 1180.0,179.0" fill="none" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ah-868e96)"/>
+<rect x="1060.0" y="200.0" width="119.5" height="58.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1066.0" y="217.0" font-size="14" font-weight="400" fill="#868e96" text-anchor="start"><tspan x="1066.0" dy="0.0">effective_date</tspan><tspan x="1066.0" dy="17.5">(FK 아님,</tspan><tspan x="1066.0" dy="17.5">엔진 검사)</tspan></text>
+<rect x="1680" y="130" width="560" height="237.5" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2"/>
+<text x="1696.0" y="161.0" font-size="19" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="1696.0" dy="0.0">검산 규칙 — v_invariant_errors</tspan></text>
+<text x="1696.0" y="185.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R1  구획 보유량 = Σ 원장 on_hand_delta</tspan></text>
+<text x="1696.0" y="203.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R2  구획 할당량 = Σ 그 구획 확보 open_qty</tspan></text>
+<text x="1696.0" y="222.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R3  확보 open_qty = Σ 원장 commitment_delta</tspan></text>
+<text x="1696.0" y="241.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R4  미할당 예약 합계 = Σ UNALLOCATED open_qty</tspan></text>
+<text x="1696.0" y="260.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R5  확보 + 출고 + 취소 ≤ 요청 수량</tspan></text>
+<text x="1696.0" y="278.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R6  할당 + 보류 ≤ 보유</tspan></text>
+<text x="1696.0" y="297.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">R7  ALLOCATED는 보관 구획, PICKED는 출하장 구획</tspan></text>
+<text x="1696.0" y="316.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0"></tspan></text>
+<text x="1696.0" y="335.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">명령마다 커밋 전에 관련 행만 같은 식으로 검산하고,</tspan></text>
+<text x="1696.0" y="353.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">뷰는 전체를 다시 볼 때 쓴다.</tspan></text>
+<rect x="1680" y="560" width="560" height="162.5" rx="12" fill="#f3f0ff" stroke="#6741d9" stroke-width="2"/>
+<text x="1696.0" y="591.0" font-size="19" font-weight="700" fill="#6741d9" text-anchor="start"><tspan x="1696.0" dy="0.0">가용량 — v_availability</tspan></text>
+<text x="1696.0" y="615.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">가용량 = Σ (보유 − 할당 − 보류)  ← 보관 구획 · AVAILABLE ·</tspan></text>
+<text x="1696.0" y="633.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">                                     실사 차단 아닌 구획만</tspan></text>
+<text x="1696.0" y="652.5" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">          − 미할당 예약 합계 (STOCK_AVAIL_CTRL)</tspan></text>
+<text x="1696.0" y="671.2" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0"></tspan></text>
+<text x="1696.0" y="690.0" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">도착·검수는 보유량을 늘리지 않는다.</tspan></text>
+<text x="1696.0" y="708.8" font-size="15" font-weight="400" fill="#1e1e1e" text-anchor="start"><tspan x="1696.0" dy="0.0">반입확정부터 보유량이 생기고, 적치 후에야 가용량이 된다.</tspan></text>
+<rect x="1680" y="820" width="560" height="78.5" rx="0" fill="#fffbe6" stroke="#b08800" stroke-width="1"/>
+<text x="1694.0" y="844.0" font-size="14" font-weight="400" fill="#5c4a00" text-anchor="start"><tspan x="1694.0" dy="0.0">통장 비유: 보유량은 통장 잔액, 할당량은 특정 통장에서 빠질 돈, 미할당 예약은 '어느</tspan><tspan x="1694.0" dy="17.5">통장이든 이만큼은 쓸 것'이라는 약속, 보류는 지급 정지. 가용량은 지금 새로 약속해 줄</tspan><tspan x="1694.0" dy="17.5">수 있는 돈이다. 거래내역(원장) 합계와 잔액이 언제나 같아야 한다.</tspan></text>
+</svg>
