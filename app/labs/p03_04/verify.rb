@@ -57,9 +57,9 @@ class DailyAudit
   def ex007_cases
     base=stock_digest
     probe("normal",["OK",[]])
-    probe("baseline_missing",["MISMATCH",["S2:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=2")
-    probe("baseline_missing_zero",["MISMATCH",["S1:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=1")
-    probe("commit_baseline_missing",["MISMATCH",["C2:BASELINE_MISSING"]],"DELETE FROM lab_close_commit WHERE commitment_id=#{@c2}")
+    probe("baseline_missing",["BASELINE_INCOMPLETE",["S2:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=2")
+    probe("baseline_missing_zero",["BASELINE_INCOMPLETE",["S1:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=1")
+    probe("commit_baseline_missing",["BASELINE_INCOMPLETE",["C2:BASELINE_MISSING"]],"DELETE FROM lab_close_commit WHERE commitment_id=#{@c2}")
     probe("close_missing",["CLOSE_MISSING",[]],"DELETE FROM lab_close")
     probe("late_posting",["BASELINE_STALE",["S2:LATE_POSTING"]]){ lab_event(-1,D1,"2026-12-15 10:00:00",[[2,1]]) }
     probe("wrong_day",["BASELINE_STALE",["S3:LATE_POSTING","C2:LATE_POSTING"]],
@@ -176,17 +176,19 @@ class DailyAudit
       lab_event(-30000000,D1,"2026-12-15 09:00:00",[[c,2]])
       before=stock_digest
       res=reconcile(D2,D1)
-      got=res[:findings].map{|_,key,cause| [key,cause]}
+      unverified=res[:findings].count{|f| f[2]=="UNVERIFIED"}
+      got=res[:findings].reject{|f| f[2]=="UNVERIFIED"}.map{|_,key,cause| [key,cause]}
+      raise "unverified #{unverified}" unless unverified==@newk
       want=[[ex,"MISMATCH"],[c,"LATE_POSTING"],[b,"BASELINE_MISSING"],[a,"MISMATCH"]]
-      raise "isolation #{got.inspect}" unless res[:status]=="BASELINE_STALE" && got==want
+      raise "isolation #{res[:status]} #{got.inspect}" unless res[:status]=="BASELINE_INCOMPLETE" && got==want
       raw=candidates("SLICE",D2,D1,round:false).map(&:first).map(&:to_i)
       raise "fraction without rounding #{raw.inspect}" unless raw.include?(fr)
-      register(D2,res,"2026-12-16 09:00:00")
+      register(D2,D1,res,"2026-12-16 09:00:00",run_key:"lab-isolation")
       row=@db.select_rows("SELECT opening,day_delta,expected,actual,cause,status,approved_by FROM lab_discrepancy WHERE key_id=#{ex}").first
       raise "EX8-09 #{row.inspect}" unless row.map{|v| v.is_a?(Float) ? v.round(3) : v}==[100,20,120.0,115,"MISMATCH","OPEN",nil]
       raise "register changed stock" unless stock_digest==before
       keys=@db.select_value("SELECT COUNT(*) FROM stock_slice")
-      puts "isolation keys=#{keys} findings=#{got.size} registered=#{@db.select_value('SELECT COUNT(*) FROM lab_discrepancy')} EX8-09 expected=120 actual=115 diff=+5 fraction(raw compare)=false alarm"
+      puts "isolation keys=#{keys} findings=#{got.size} unverified_new=#{unverified} registered=#{@db.select_value('SELECT COUNT(*) FROM lab_discrepancy')} EX8-09 expected=120 actual=115 diff=+5 fraction(raw compare)=false alarm"
       raise ActiveRecord::Rollback
     end
   end
@@ -219,4 +221,4 @@ class DailyAudit
   end
 end
 
-DailyAudit.new.run
+DailyAudit.new.run if __FILE__==$0
