@@ -21,3 +21,7 @@ PR 14(AUTH-04 F)를 Claude 독립 재검토 뒤 main에 병합했다(b4b0925). �
 ## [2026-12-17] update | AUTH-04 후속 L1~L3 해결
 
 main 64c70c5에서 auth-04-fix를 만들어 독립 검토의 low 3건(문자열 사용자 id, 항상 참인 단언, RecordNotFound 분류)을 고쳤다. 미결사항에서 해결로 옮겼다. [결과서 15절](../50-results/PRJ-001-AUTH-04-F-result.md)
+
+## [2026-12-17] update | P09-02 반입 업무 API 구현
+
+main 50eeaf7에서 p09-02 브랜치로 예정·도착·검수·반송 POST 4개를 구현했다(SQLite, 병합 전). 엔진·DDL·역할 표는 그대로이고 legacy·user 모드 권한과 거절 기록(D18~D21)을 연결했다. 제안 3건(PLAN_REQUIRED, DOCUMENT_CONFLICT, SCOPE)은 사용자 확인 대기. 반입·권한관리·개발현황·로드맵·미결사항에 반영. [결과서](../50-results/PRJ-001-P09-02-result.md)
