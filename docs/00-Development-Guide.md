@@ -10,6 +10,8 @@ tags: [prj-001, roadmap, architecture, development-guide]
 ---
 # PRJ-001 개발 방향 및 실행 가이드 V1.1
 
+**문서 작성·수정 전 필수** — 저장소의 모든 문서 작업마다 [Wiki 운영지침](wiki/운영지침.md)과 [지식 지도](wiki/index.md)를 먼저 읽는다. 기존 개발 지침과 승인 범위를 유지하고 관련 주제·근거·링크를 점검한다. 변경 지식은 기존 주제에 통합하고 결과에 참조·반영 여부를 기록한다.
+
 [[ADR-DEV-002-SQLite-PostgreSQL]]에 따라 SQLite로 업무·API·최소 화면을 먼저 개발한다. 기능 검증 후 PostgreSQL로 이식해 EX-007을 다시 실행하고 다중 세션, 동시성, 복구 및 성능을 검증한다. P번호는 추적용이며 P09의 기본 화면·API 작업을 P07~08의 서버 시험보다 먼저 진행할 수 있다.
 
 업무 정책은 [[ADR-DEV-003-WMS-Policies]]의 승인 범위를 적용한다. [[PRJ-001-A7-Policy-ERD]]와 [[PRJ-001-EX-008]]은 설계 영향 및 시험안이다.
