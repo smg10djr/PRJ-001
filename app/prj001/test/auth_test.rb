@@ -245,3 +245,105 @@ class AuthTest < Minitest::Test
     assert_equal "PENDING",@db.select_value("select status from count_evidence where evidence_id=#{id}")
   end
 end
+
+# Stage D: bin/auth_upgrade.rb on a file made with the pre-AUTH-04 count_evidence definition.
+require_relative "../bin/auth_upgrade"
+class AuthUpgradeTest < Minitest::Test
+  include FullSetup
+  include BusinessEngine
+  DAY="2026-12-15"
+  Store=CountEvidenceStore
+
+  def setup
+    @dir=Dir.mktmpdir("auth04up")
+    @path=File.join(@dir,"old.db")
+    ActiveRecord::Base.establish_connection(adapter:"sqlite3",database:@path)
+    @db=ActiveRecord::Base.connection
+    %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007].each{|f|sql(f)}
+    refresh_models
+    @lab=FullLab.new
+    @db.raw_connection.execute_batch(old_ddl)
+  end
+  def teardown
+    ActiveRecord::Base.connection_pool.disconnect!
+    FileUtils.remove_entry(@dir)
+    refresh_models
+  end
+
+  def old_ddl
+    text=File.read(File.join(__dir__,"../db/15_count_evidence.sql")).lines.reject{|l| l.start_with?("--")}.join
+    text=text.sub("  approved_grant_id INTEGER,\n","")
+      .sub(/  FOREIGN KEY \(approved_grant_id,approved_by,warehouse_id,owner_id\)\n    REFERENCES scope_grant\([^\n]*\),\n/,"")
+      .sub("  CHECK (approved_grant_id IS NULL OR approved_by IS NOT NULL),\n","")
+    refute_includes text,"approved_grant_id"
+    text
+  end
+
+  # One PENDING evidence and one made APPROVED by a numeric actor, as an old database would hold them.
+  def seed_old_rows
+    @lab.run(12)
+    @lab.step(13,task_line_id:@lab.results[12]["line_ids"].first,pick_qty:70)
+    hold=Executor.call("PICK_SHORTAGE",{request_key:"S",source_id:"S",effective_date:DAY,
+      outbound_line_id:@lab.results[9]["line_ids"].first,task_line_id:@lab.results[12]["line_ids"].first,short_qty:10},
+      authorize:->(_,_){true})["hold_id"]
+    a=Store.register(purpose:"SHORTAGE_COUNT",issuer:"CNT",source_ref:"A",hold_id:hold,counted_qty:20,counted_by:5)
+    @db.execute("UPDATE count_evidence SET status='APPROVED',approved_by=7,approved_at=counted_at,approved_loss_milli=book_milli-counted_milli WHERE evidence_id=#{a}")
+    @ids=[a]
+    ActiveRecord::Base.connection_pool.disconnect!
+  end
+
+  def rows(path,sql)
+    d=SQLite3::Database.new(path,readonly: true)
+    d.execute(sql)
+  ensure
+    d&.close
+  end
+
+  def test_check_is_read_only_and_reports
+    seed_old_rows
+    before=File.binread(@path)
+    r=AuthUpgrade.check(@path)
+    assert_equal false,r[:applied]
+    assert_equal [[@ids.first,"APPROVED","SHORTAGE_COUNT"]],r[:open_evidence]
+    assert_equal [5],r[:counted_by]
+    assert_equal [7],r[:approved_by]
+    assert_equal ["ok"],r[:integrity]
+    assert_equal before,File.binread(@path)
+  end
+
+  def test_apply_keeps_rows_with_null_grant_and_is_idempotent
+    seed_old_rows
+    old=rows(@path,"SELECT * FROM count_evidence ORDER BY evidence_id")
+    out=StringIO.new
+    assert_equal :applied,AuthUpgrade.apply(@path,out:out)
+    backup=Dir[@path+".auth04-backup-*"].first
+    assert backup,"backup file"
+    assert_equal old,rows(backup,"SELECT * FROM count_evidence ORDER BY evidence_id")
+    cols=rows(@path,"PRAGMA table_info(count_evidence)").map{|c| c[1]}
+    assert_includes cols,"approved_grant_id"
+    new=rows(@path,"SELECT * FROM count_evidence ORDER BY evidence_id")
+    idx=cols.index("approved_grant_id")
+    assert_equal old,new.map{|row| row.reject.with_index{|_,i| i==idx}}
+    assert_equal [nil],new.map{|row| row[idx]}
+    assert_empty rows(@path,"PRAGMA foreign_key_check")
+    assert_empty rows(@path,"SELECT * FROM v_auth_errors")
+    assert_equal [[0]],rows(@path,"SELECT count(*) FROM sqlite_master WHERE type='trigger'")
+    assert_equal [["ok"]],rows(@path,"PRAGMA integrity_check")
+    assert_equal :already,AuthUpgrade.apply(@path,out:StringIO.new)
+    assert_equal 1,Dir[@path+".auth04-backup-*"].size
+  end
+
+  def test_failure_rolls_back_and_leaves_original
+    seed_old_rows
+    d=SQLite3::Database.new(@path)
+    d.execute("PRAGMA foreign_keys=OFF")
+    d.execute("UPDATE count_evidence SET slice_id=99999") # dangling FK, found by foreign_key_check
+    d.close
+    out=StringIO.new
+    assert_raises(AuthUpgrade::Failed){AuthUpgrade.apply(@path,out:out)}
+    assert_match(/rolled back/,out.string)
+    refute_includes rows(@path,"PRAGMA table_info(count_evidence)").map{|c| c[1]},"approved_grant_id"
+    assert_empty rows(@path,"SELECT name FROM sqlite_master WHERE name IN ('scope_grant','wms_user','auth_audit')")
+    assert_equal 1,Dir[@path+".auth04-backup-*"].size
+  end
+end
