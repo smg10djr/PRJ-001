@@ -5,6 +5,8 @@
 -- Rules the DDL cannot enforce are enforced by lib/count_evidence.rb and tested: hold-slice link, slice
 -- lot/location equality, ledger_mark per slice, state transitions only through conditional UPDATE, and
 -- evidence-number namespace collisions with legacy CHECK_ACTION / SHORTAGE_COUNT numbers.
+-- ADR-DEV-014 D8: approved_grant_id fixes the SCOPE_GRANT row used at approval. Always load 16_auth.sql right
+-- after this file: the composite FK needs scope_grant even when the value is NULL (legacy approvals).
 CREATE TABLE count_evidence (
   evidence_id INTEGER PRIMARY KEY CHECK (evidence_id > 0),
   issuer TEXT NOT NULL CHECK (length(trim(issuer)) > 0),
@@ -29,10 +31,14 @@ CREATE TABLE count_evidence (
   counted_at INTEGER NOT NULL CHECK (counted_at > 0),
   status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','CANCELLED','CONSUMED')),
   approved_by INTEGER CHECK (approved_by > 0),
+  approved_grant_id INTEGER,
   approved_at INTEGER CHECK (approved_at >= counted_at),
   consumed_event_id INTEGER UNIQUE REFERENCES work_event(event_id),
   consumed_at INTEGER CHECK (consumed_at >= approved_at),
   UNIQUE (issuer,source_ref),
+  FOREIGN KEY (approved_grant_id,approved_by,warehouse_id,owner_id)
+    REFERENCES scope_grant(grant_id,user_id,warehouse_id,owner_id),
+  CHECK (approved_grant_id IS NULL OR approved_by IS NOT NULL),
   FOREIGN KEY (slice_id,warehouse_id,owner_id,product_id)
     REFERENCES stock_slice(slice_id,warehouse_id,owner_id,product_id),
   FOREIGN KEY (location_id,warehouse_id) REFERENCES location(location_id,warehouse_id),

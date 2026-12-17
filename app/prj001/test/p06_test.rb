@@ -21,7 +21,7 @@ class P06Test < Minitest::Test
     ActiveRecord::Base.establish_connection(adapter:"sqlite3",database:File.join(@dir,"test.db"),pool:4,timeout:0)
     @db=ActiveRecord::Base.connection
     @db.execute("PRAGMA journal_mode=WAL")
-    %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence].each{|f| sql(f)}
+    %w[01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence 16_auth].each{|f| sql(f)}
     refresh_models
     @lab=FullLab.new
   end
