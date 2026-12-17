@@ -12,6 +12,12 @@ updated: 2026-12-17
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
+## AUTH-02 · 권한 상세 설계 및 격리 검증
+
+[D1~D5 승인](../30-decisions/ADR-DEV-013-AUTH-Policy.md) · [통합 ERD V2.5](../25-model/PRJ-001-Integrated-ERD-v2.5.md) · [상세 설계](../25-model/PRJ-001-AUTH-02.md) · [실험 결과](../50-results/PRJ-001-AUTH-02-result.md)
+
+SQLite 격리 실험 42개 단언 통과. 서비스 적용, 실제 DB 이관 및 보호 트리거 채택은 대기 중이다. 기존 CI 수치와 별도 관리한다.
+
 ## DB 기준 변경
 
 [[ADR-DEV-002-SQLite-PostgreSQL]] · [[PRJ-001-DB-SWITCH-001]]
@@ -125,7 +131,7 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P06-B-02 · 실사 증빙 저장과 단일 소비
 
-[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 통합 ERD V2.4에 증빙을 반영했다. `SHORTAGE_COUNT` 필수화는 승인 후 구현 대기, AUTH-01은 설계 초안 검토 단계다. 실제 연동은 미구현이며 PostgreSQL 재검증은 P07이다.
+[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 통합 ERD V2.4에 증빙을 반영했다. `SHORTAGE_COUNT`와 MISSING 필수화는 승인 후 구현 대기, AUTH-01 D1~D5는 승인됐다. 실제 연동은 미구현이며 PostgreSQL 재검증은 P07이다.
 
 ## 후속 작업 제안 — P09 최소 API·조회 화면
 
