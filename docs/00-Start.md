@@ -4,6 +4,8 @@ version: "1.0"
 ---
 # PRJ-001 · 물류관리 지식 저장소 V1.0
 
+**[WMS 지식 지도에서 시작](wiki/index.md)** · [문서 작성 규칙](wiki/운영지침.md) · [브랜치별 개발현황](wiki/프로젝트관리/개발현황.md)
+
 현재 DB 기준은 [[ADR-DEV-002-SQLite-PostgreSQL]]을 따른다. SQLite로 개발하고 PostgreSQL 전환 시 검증을 반복한다. [[PRJ-001-DB-SWITCH-001]]
 
 승인 정책 [[ADR-DEV-003-WMS-Policies]] · 설계 영향 [[PRJ-001-A7-Policy-ERD]] · 예외 시험 [[PRJ-001-EX-008]]
