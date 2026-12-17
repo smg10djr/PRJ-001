@@ -18,7 +18,7 @@ updated: 2026-12-17
 
 책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 단계 A~E를 `auth-04` 브랜치에 구현했고 `bin/check.rb` 10단계가 통과했다(Rails 109건, auth 13건). 독립 검토는 조건부 승인이며 [결과](../50-results/PRJ-001-AUTH-04-result.md)에 반영 여부와 질문 5건을 적었다. AT16(AI)·AT18(PostgreSQL)은 미실행이다. main 병합은 사용자 확인 뒤에 한다.
 
-**F단계(D16~D21, 2026-12-17)**: [결정](../30-decisions/ADR-DEV-015-AUTH-04.md)에 따라 F1 실제 DDL 검사(`check.py` 25건), F2 전역 계정 권한과 범위 관리자 분리, F3 권한 거절만 DENIED로 기록, F4 user 모드 `SOURCE_CONFLICT`와 요청키 규칙, F19 실제 SQLite 두 연결 경합을 `auth-04`에 구현했다. F01~F19와 기존 `bin/check.rb` 10단계가 통과했다. [결과](../50-results/PRJ-001-AUTH-04-F-result.md)에 시험별 기대·실제, 운영 설정 가정, 남은 위험을 적었다. main 병합은 ChatGPT 독립 검토 뒤에 결정한다.
+**F단계(D16~D21, 2026-12-17)**: [결정](../30-decisions/ADR-DEV-015-AUTH-04.md)에 따라 F1 실제 DDL 검사(`check.py` 25건), F2 전역 계정 권한과 범위 관리자 분리, F3 권한 거절만 DENIED로 기록, F4 user 모드 `SOURCE_CONFLICT`와 요청키 규칙, F19 실제 SQLite 두 연결 경합을 `auth-04`에 구현했다. F01~F19와 기존 `bin/check.rb` 10단계가 통과했다. [결과](../50-results/PRJ-001-AUTH-04-F-result.md)에 시험별 기대·실제, 운영 설정 가정, 남은 위험을 적었다. 독립 검토는 병합 보류였고 후속 수정은 PR 14에서 진행한다(결과 14절). main 병합은 재검토 뒤 사용자가 결정한다.
 
 ## AUTH-03 · 인증과 공통 업무 엔진 연결 설계
 
