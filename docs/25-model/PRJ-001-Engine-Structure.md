@@ -3,7 +3,7 @@ project: PRJ-001
 id: PRJ-001-Engine-Structure
 status: study
 engine: A7-v2.6
-source: app/prj001, app/wms (main bea9028)
+source: app/prj001, app/wms (branch auth-04, 2026-12-17)
 generator: tools/engine_diagrams.py
 ---
 # 재고 엔진 내부 구조도
@@ -27,9 +27,28 @@ generator: tools/engine_diagrams.py
 
 핵심은 세 구역이다.
 
-1. **Rails 앱**은 손님이 적어 온 값 가운데 권한·영업일은 믿지 않고 서버가 직접 만든다(E1). 엔진을 트랜잭션으로 감싸지 않는다(E2).
-2. **트랜잭션 밖 준비**(②~⑤)에서 실패하면 DB에 아무것도 남지 않는다. 승인 해시가 맞지 않는 시나리오 YAML은 여기서 막힌다.
-3. **하나의 트랜잭션**(⑥~⑫) 안에서 번호표(COMMAND_RECEIPT), 거래 건(WORK_EVENT), 거래내역(STOCK_LEDGER), 잔액(STOCK_SLICE 등)이 함께 바뀐다. 커밋 직전 검산(⑪)이 하나라도 틀리면 번호표까지 모두 취소된다.
+1. **Rails 앱**은 손님이 적어 온 값 가운데 권한·승인·영업일은 믿지 않고 서버가 직접 만든다(E1). 엔진을 트랜잭션으로 감싸지 않는다(E2).
+   - 인증은 `WMS_AUTH_MODE`로 갈린다. `legacy`는 공용 토큰이고, `user`는 검증기가 확인한 토큰을 `wms_user`(ACTIVE)에 매핑해 `Principal`을 만든다. user 모드에는 공용 토큰으로 넘어가는 길이 없고, 검증기가 없으면 503이다.
+   - user 모드의 `EngineGateway`는 BUSY 재시도를 포함해 시도마다 새 `Wms::ExecutionPolicy`를 만들어 `authorize:` 자리에 넘긴다. Proc는 넘기지 않는다(E6).
+   - 엔진이 오류를 내면 롤백이 끝난 뒤 새 트랜잭션에서 `DENIED` 감사 행 1건을 남긴다(BUSY 제외). 이 기록이 실패해도 응답은 원래 오류다.
+2. **트랜잭션 밖 준비**(②~⑤)에서 실패하면 DB에 아무것도 남지 않는다. 승인 해시가 맞지 않는 시나리오 YAML은 여기서 막힌다. ②에서 `authorize`가 `ExecutionPolicy.wrap`을 거쳐 정책 객체가 되고(Proc는 `Legacy`로 감싸져 추가 검사·감사가 없다), ⑤에서 정책의 `call`이 사전 확인을 한다. 결정은 ⑥에서 다시 한다.
+3. **하나의 트랜잭션**(⑥~⑫) 안에서 번호표(COMMAND_RECEIPT), 거래 건(WORK_EVENT), 거래내역(STOCK_LEDGER), 잔액(STOCK_SLICE 등)과 **성공·재현 감사 행(AUTH_AUDIT)**이 함께 바뀐다. 커밋 직전 검산(⑪)이나 감사 기록(⑫)이 하나라도 실패하면 번호표까지 모두 취소된다.
+
+### 정책 훅과 호출 순서(AUTH-04, D9·D13)
+
+| 시점 | 훅 | 하는 일 |
+|---|---|---|
+| ⑤ 트랜잭션 밖 | `call(code, scope)` | 코드와 action 일치, 사용자 ACTIVE, 그 (창고·화주) 쌍에 미회수 부여가 있는지 확인 |
+| ⑥ 시도 시작 | `begin_attempt!` | 새 attempt_id. 사용자와 부여를 캐시 없이 다시 읽고 쌍마다 부여 1건을 고정. 없으면 `DENIED` |
+| ⑥ 기존 접수 행 | `authorize_replay!` | 해시 비교보다 먼저 최초 실행자 본인인지 확인. 타인·과거 legacy 결과·범위 변경은 모두 `DENIED`(내부 사유 NOT_OWNER·NOT_ORIGIN·SCOPE_CHANGED는 밖에 보이지 않음) |
+| ⑥ 재현 끝 | `record_replay!` | `REPLAY_ALLOWED` 감사 1행. 재고·원장은 바꾸지 않음 |
+| ⑨ 증빙 명령 | `approval:` = `verify_approval!` | 승인자의 부여·역할·상태 재확인, 승인자≠실행자≠등록자, `APPROVER_RECHECK` 기록 |
+| ⑫ 새 명령 끝 | `record_success!` | `COMMAND_COMMITTED` 감사 1행(행위자, 사용한 부여, 명령 또는 전표 번호) |
+
+- 같은 번호표가 동시에 두 번 오면 한쪽이 UNIQUE 충돌을 만난다. 실패한 트랜잭션이 끝난 뒤 **새 트랜잭션**에서 `begin_attempt!` → `authorize_replay!` → 재현 순서를 다시 밟는다. 기존 행이 없으면 재현하지 않고 원래 오류를 낸다.
+- 전표 등록 명령은 같은 훅을 `:document` 자원(BE_DOC_REQUEST)으로 부른다. 반입확정 다건은 전표 1건당 `record_success!` 1회이고, scopes는 중복을 뺀 (창고·화주) 쌍이다.
+- 증빙을 쓰는 `SHORTAGE_COUNT`·`CHECK_DISPOSE:MISSING`은 저장 증빙을 DB에서 다시 읽어 대조하고, `consume!`이 상태·승인자·`approved_grant_id`·원장 위치가 모두 맞을 때만 UPDATE 1행으로 소비한다.
+- 감사 행 13종과 보호 방식: INSERT만 쓰고 REPLACE·DELETE는 금지한다. 트리거는 없고, 변조는 `v_auth_errors`(8검사)로 찾는다(D10).
 
 ## 2. 핵심 테이블 관계
 
@@ -66,6 +85,9 @@ generator: tools/engine_diagrams.py
 
 ![시스템 연결 지도](engine-structure/03-system-map.svg)
 
-- Rails는 `Wms::EngineGateway` 한 곳에서만 엔진을 부른다. 표는 Rails 마이그레이션이 아니라 `app/prj001/db/*.sql`을 그대로 읽어 만든다(`EngineSchema`).
+- Rails는 `Wms::EngineGateway` 한 곳에서만 엔진을 부른다. 표는 Rails 마이그레이션이 아니라 `app/prj001/db/*.sql`을 그대로 읽어 만든다(`EngineSchema`). 적재 순서는 …12 → 15(증빙) → 16(권한)이며 15는 16의 `scope_grant`를 참조하므로 항상 함께 올린다.
+- `lib/wms`에는 인증(`Authenticator`, `Auth::Verifier`, `TestVerifier`), 권한(`Roles::MAP`, `ExecutionPolicy`, `Grants`, `Audit`), 관리(`UserAdmin`, `EvidenceService`, `Bootstrap`)가 있다. 사용자 관리와 증빙용 HTTP 경로는 없다. 운영 검증기는 정해지지 않아 user 모드는 설정 전까지 503이다.
+- DB에는 엔진 7표 외에 증빙(`COUNT_EVIDENCE`)과 권한 3표(`WMS_USER`·`SCOPE_GRANT`·`AUTH_AUDIT`)가 있다. 기존 SQLite 파일은 `app/prj001/bin/auth_upgrade.rb`(`--check` 읽기 전용, `--apply` 백업 후 재구성·실패 시 롤백)로 올린다.
+- 시험은 `bin/check.rb` 한 명령이다. `harness.yml`의 `rails`(app/wms)와 `auth`(EB01~09, 업그레이드) 묶음을 포함한다. 권한 설계 격리 실험(`auth02`·`auth02_review`·`auth03`·`auth04`)은 과거 자료로 `app/labs`에 두고 고치지 않는다.
 - 일별 대사는 아직 `app/labs/p03_04` 실험이다. 엔진 호출 경로에 들어 있지 않고, 영구 대사 테이블은 승인 전이다.
 - SQLite에서 확인한 내용이다. PostgreSQL 잠금·동시성·성능은 P07·P08에서 따로 검증한다.
