@@ -1,48 +1,64 @@
 module Wms
-  # The only code that calls the engine. It does not open a transaction (E2: the engine rejects an
-  # outer one with OUTER_TRANSACTION) and it builds authorize and business_day itself (E1).
-  # BUSY is retried a few times with the same input, hence the same request_key (E4). Business
-  # rule failures are never retried.
+  # 엔진을 호출하는 유일한 코드.
+  # 트랜잭션을 직접 열지 않으며 (E2: 엔진은 바깥 트랜잭션이 있으면 OUTER_TRANSACTION 으로 거부한다),
+  # authorize 와 business_day 는 이 모듈이 직접 만든다 (E1).
+  # BUSY 는 같은 입력(따라서 같은 request_key)으로 몇 번 재시도한다 (E4). 업무 규칙 실패는 재시도하지 않는다.
   #
-  # AUTH-04 (E6): in user mode every attempt, including a BUSY retry, gets a NEW Wms::ExecutionPolicy built from
-  # the authenticated principal. No Proc ever reaches the engine in user mode. legacy mode is unchanged.
+  # AUTH-04 (E6): user 모드에서는 BUSY 재시도를 포함한 모든 시도마다, 인증된 principal 로 새
+  # Wms::ExecutionPolicy 를 만든다. user 모드에서는 어떤 Proc 도 엔진에 전달되지 않는다.
+  # legacy 모드는 변경이 없다.
   module EngineGateway
+    # BUSY 일 때 최대 시도 횟수 (최초 시도 포함).
     MAX_ATTEMPTS = 3
+    # 재시도 간 대기 시간의 기본 단위(초). 시도 횟수에 비례해 늘어난다.
     BACKOFF_SECONDS = 0.05
 
+    # 입고 확정(RECEIPT_CONFIRM) 명령을 실행한다.
     def self.receipt_confirm(input, principal: nil) = execute("RECEIPT_CONFIRM", input, principal: principal)
 
-    # One engine call. `principal` is the authenticated actor (user mode); legacy mode ignores it. Evidence-backed
-    # codes get the stored-evidence source (ADR-DEV-011) and, in user mode, the policy's approver re-check.
+    # P09-02: 문서 명령마다 고정된 진입점 하나씩. 명령 이름은 요청에서 가져오지 않는다.
+    def self.inbound_register(input, principal: nil) = execute("INBOUND_REGISTER", input, principal: principal)
+    def self.arrival_register(input, principal: nil) = execute("ARRIVAL_REGISTER", input, principal: principal)
+    def self.inspection_register(input, principal: nil) = execute("INSPECTION_REGISTER", input, principal: principal)
+    def self.custody_return(input, principal: nil) = execute("CUSTODY_RETURN", input, principal: principal)
+
+    # 엔진 호출 1회를 수행한다.
+    # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.
+    # 증빙 기반 명령 코드에는 저장된 증빙 출처(ADR-DEV-011)가 전달되고,
+    # user 모드에서는 정책의 승인자 재검증이 함께 전달된다.
     def self.execute(code, input, principal: nil)
       business_day = BusinessDay.current
-      trace = SecureRandom.uuid # ties the first attempt and its BUSY retries; each attempt has its own attempt_id (D18)
+      trace = SecureRandom.uuid # 최초 시도와 BUSY 재시도를 묶는다. 시도마다 고유한 attempt_id 를 따로 가진다 (D18)
       attempts = 0
       begin
         with_busy_retry(trace: trace, action: code) do
           attempts += 1
+          # 시도마다 새 정책(user 모드) 또는 기존 람다(legacy 모드)를 만든다.
           policy = authorize_for(principal, action_for(code, input))
           policy.trace_id = trace if policy.respond_to?(:trace_id=)
           begin
+            plan_required!(code, input, policy)
             BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
                                           **approval_for(policy), **evidence_for(code))
           rescue BusinessEngine::Error => e
             begin
               classify!(policy, e, trace, code)
             rescue StandardError
-              nil # recording is best effort here: the caller must still get the first refusal
+              nil # 여기서의 기록은 최선 노력(best effort)이다: 호출자는 반드시 최초의 거절을 받아야 한다
             end
             raise e
           end
         end
       rescue StandardError => e
-        # A BusinessEngine::Error was already classified per attempt. An unknown reference the engine looked up
-        # (RecordNotFound, answered 404 by ErrorMapper) is the caller's input, a business answer. Everything else
-        # (BUSY exhausted, database or storage faults) is an ops fault and alarm, never a DENIED row (D18).
+        # BusinessEngine::Error 는 시도마다 이미 분류되었다. 엔진이 조회한 알 수 없는 참조
+        # (RecordNotFound, ErrorMapper 가 404 로 응답)는 호출자의 입력이며 업무상의 답이다.
+        # 그 밖의 모든 것(BUSY 소진, 데이터베이스나 저장소 장애)은 운영상 장애와 알람이며 DENIED 행이 되지 않는다 (D18).
         if e.is_a?(BusinessEngine::Error) && !Busy.busy?(e)
           nil
         elsif e.is_a?(ActiveRecord::RecordNotFound)
           Ops.business_rejection(trace: trace, action: code, code: "NOT_FOUND")
+        elsif ErrorMapper.document_conflict?(e)
+          Ops.business_rejection(trace: trace, action: code, code: "DOCUMENT_CONFLICT") # 알려진 업무상 유일성 규칙
         else
           Ops.system_fault(trace: trace, action: code, error: e, attempts: attempts)
         end
@@ -50,8 +66,31 @@ module Wms
       end
     end
 
-    # The single recording boundary of one attempt, after the engine transaction ended. A permission or duty
-    # refusal becomes one DENIED row; a business failure goes to the business log; BUSY is retried and not recorded.
+    # P09-02 (API 계약의 제안): 도착(arrival) 라인은 반드시 입고 계획 라인을 지정해야 한다.
+    # 엔진 자체는 null 연결(계획 없는 도착)을 받아들이지만 그 승인 절차는 범위 밖이므로,
+    # 엔진이 실행되기 전에 API 가 이를 거부한다.
+    # 정책이 이미 통과시킨 호출자에게만 적용하므로, 거절된 호출자는 여전히 엔진의 DENIED 를 받는다.
+    # 형식이 잘못된 입력은 엔진 자체의 검증에 맡긴다.
+    # 같은 (WMS, request_key) 의 요청 행이 이미 있으면 이 선검사를 건너뛰고 엔진의 재현 정책
+    # (소유자 확인 NOT_OWNER, 내용 불일치 REQUEST_CONFLICT)에 맡긴다. 그렇지 않으면 타인이 같은 키로
+    # 예정 연결을 null 로 바꿔 보낼 때 DENIED 대신 PLAN_REQUIRED 가 나가 최초 요청의 존재와 내용이 드러난다.
+    def self.plan_required!(code, input, policy)
+      return unless code == "ARRIVAL_REGISTER" && input.is_a?(Hash)
+
+      data = input.stringify_keys
+      lines = data["lines"]
+      # inbound_line_id 키는 있는데 값이 nil 인 라인이 하나라도 있는 경우만 대상이다.
+      return unless lines.is_a?(Array) && lines.any? { |l| l.is_a?(Hash) && l.stringify_keys.key?("inbound_line_id") && l.stringify_keys["inbound_line_id"].nil? }
+      return unless data["warehouse_id"].is_a?(Integer) && data["owner_id"].is_a?(Integer)
+      return if data["request_key"].is_a?(String) &&
+                BusinessEngine::BeDocRequest.exists?(source_system: "WMS", request_key: data["request_key"])
+      return unless policy.call(code, { warehouse_id: data["warehouse_id"], owner_id: data["owner_id"] }) == true
+
+      raise BusinessEngine::Error, "PLAN_REQUIRED"
+    end
+
+    # 한 시도의 단일 기록 경계. 엔진 트랜잭션이 끝난 뒤에 호출된다.
+    # 권한/의무 거절은 DENIED 행 하나가 되고, 업무 실패는 업무 로그로 가며, BUSY 는 재시도되므로 기록하지 않는다.
     def self.classify!(policy, error, trace, code)
       return if Busy.busy?(error)
 
@@ -64,39 +103,45 @@ module Wms
       end
     end
 
-    # CHECK_DISPOSE is granted per disposition; only MISSING exists in the role table (an unknown value is refused).
+    # CHECK_DISPOSE 는 처분 종류(disposition)별로 권한이 부여된다. 역할 표에는 MISSING 만 있다
+    # (알 수 없는 값은 거부된다). 그 외 명령은 코드를 그대로 동작 이름으로 쓴다.
     def self.action_for(code, input)
       return code unless code == "CHECK_DISPOSE"
 
-      # A string key and a symbol key with the same name could differ between this check and the engine's
-      # stringify_keys (last wins). Refuse such input instead of guessing.
+      # 같은 이름의 문자열 키와 심볼 키가 함께 있으면, 이 검사와 엔진의 stringify_keys (나중 값이 이김) 가
+      # 서로 다른 값을 볼 수 있다. 추측하지 않고 그런 입력을 거부한다.
       raise BusinessEngine::Error, "FIELDS" if input.is_a?(Hash) && input.key?("disposition") && input.key?(:disposition)
 
       disposition = input.is_a?(Hash) ? (input["disposition"] || input[:disposition]) : nil
       "CHECK_DISPOSE:#{disposition}"
     end
 
+    # 증빙 기반 명령(SHORTAGE_COUNT, CHECK_DISPOSE)에는 저장된 실사 증빙 출처를 엔진에 전달한다.
     def self.evidence_for(code)
       %w[SHORTAGE_COUNT CHECK_DISPOSE].include?(code) ? { evidence: BusinessEngine::CountEvidenceStore.source } : {}
     end
 
+    # 현재 인증 모드 ("legacy" 또는 "user").
     def self.auth_mode = Rails.configuration.x.wms.auth_mode
 
-    # legacy: the existing lambda. user: a fresh policy object; a missing principal is a programming error.
+    # legacy: 기존 람다를 그대로 쓴다. user: 새 정책 객체를 만든다. principal 이 없으면 프로그래밍 오류다.
     def self.authorize_for(principal, action)
       return AccessPolicy.authorizer if auth_mode == "legacy"
       unless principal.is_a?(Principal)
-        Ops.system_fault(trace: nil, action: action, error: ArgumentError.new("no principal")) # a caller bug, not a refusal
+        Ops.system_fault(trace: nil, action: action, error: ArgumentError.new("no principal")) # 호출자의 버그이지 거절이 아니다
         raise BusinessEngine::Error, "DENIED"
       end
 
       ExecutionPolicy.new(principal: principal, action: action, channel: principal.channel)
     end
 
+    # 정책이 승인 재검증(verify_approval!)을 제공하면 엔진의 approval: 인자로 전달할 해시를 만든다.
     def self.approval_for(policy)
       policy.respond_to?(:verify_approval!) ? { approval: policy.method(:verify_approval!) } : {}
     end
 
+    # 블록을 실행하되 BUSY 오류면 최대 MAX_ATTEMPTS 회까지 점점 길게 기다리며 재시도한다.
+    # BUSY 가 아닌 오류나 시도 횟수를 다 쓴 BUSY 는 그대로 다시 발생시킨다.
     def self.with_busy_retry(trace: nil, action: nil)
       attempts = 0
       begin

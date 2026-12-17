@@ -1,49 +1,78 @@
 module Wms
-  # The one place that turns engine failures into an HTTP status and a reason code (E4).
-  # Codes come from BusinessEngine::Error#message (receipt path read from
-  # app/prj001/lib/{business_engine,receipt_document}.rb). A code that is not listed is still a
-  # business rejection by the engine, so it answers 422 with its code and is logged for review.
+  # 엔진 실패를 HTTP 상태 코드와 사유 코드로 변환하는 유일한 장소 (E4).
+  # 코드는 BusinessEngine::Error#message 에서 가져온다
+  # (입고 경로는 app/prj001/lib/{business_engine,receipt_document}.rb 에서 확인).
+  # 목록에 없는 코드도 엔진의 업무 거절이므로, 코드를 그대로 담아 422 로 응답하고 검토용으로 로그를 남긴다.
   module ErrorMapper
+    # status: HTTP 상태, code: 호출자에게 내려줄 사유 코드, line_no: 오류가 난 라인 번호(없으면 nil)
     Result = Struct.new(:status, :code, :line_no)
 
+    # 엔진 사유 코드 => HTTP 상태 매핑 표.
     STATUS = {
-      # Request shape or value errors
+      # 요청 형식 또는 값 오류 (400)
       "FIELDS" => 400, "KEY" => 400, "LINES" => 400, "ID" => 400, "PRECISION" => 400,
       "QTY" => 400, "DATE" => 400, "RANGE" => 400,
-      # Not allowed for this caller
+      # 이 호출자에게 허용되지 않음 (403)
       "DENIED" => 403,
-      # Unknown reference
+      # 문서 경로 (P09-02): 참조가 다른 창고/화주 쌍에 속함 (제안: 403)
+      "SCOPE" => 403, "DOC_NO" => 400, "LINE_FIELDS" => 400,
+      # 알 수 없는 참조 (404)
       "NOT_FOUND" => 404,
-      # Same key or source seen before, or state changed underneath
+      # 같은 키나 출처가 이전에 이미 처리되었거나, 도중에 상태가 바뀜 (409)
       "REQUEST_CONFLICT" => 409, "EVENT_CONFLICT" => 409, "DUPLICATE_EVENT" => 409,
       "INCOMPLETE" => 409, "STALE_SCOPE" => 409,
-      # Business rule rejections
+      # 업무 규칙 위반으로 거절 (422)
       "BASIS" => 422, "INACTIVE" => 422, "MIXED_PLAN" => 422, "PASS_LIMIT" => 422,
-      "CUSTODY" => 422, "DOCUMENT_SCOPE" => 422, "CTRL_MISSING" => 422,
+      "CUSTODY" => 422, "DOCUMENT_SCOPE" => 422,
+      "PLAN_REQUIRED" => 422, "DOCK" => 422, "LOT" => 422, "PRODUCT_MISMATCH" => 422, "PLAN_LIMIT" => 422,
+      "INSPECTION_LIMIT" => 422, "FAIL_LIMIT" => 422, "CTRL_MISSING" => 422,
       "UNKNOWN_PRODUCT" => 422, "PERIOD_MISMATCH" => 422, "PERIOD_MISSING" => 422,
       "PERIOD_AMBIGUOUS" => 422, "CLOSED" => 422,
-      # Server side faults (setup or programming errors, not the caller's input)
+      # 서버 측 결함 (설정 또는 프로그래밍 오류이며 호출자의 입력 탓이 아님, 500)
       "OUTER_TRANSACTION" => 500, "UNSUPPORTED_LAB_DATABASE" => 500, "DOCUMENT_SCHEMA" => 500,
       "DB_ERROR" => 500, "RESULT" => 500
     }.freeze
 
-    # The engine's own consistency checks (verify steps, master data faults). They are not the
-    # caller's mistake and their names are internal, so answer 500 with one fixed code and keep the
-    # original in the error log.
+    # 엔진 자체의 정합성 검사(verify 단계, 마스터 데이터 결함)에서 나오는 코드.
+    # 호출자의 실수가 아니고 이름도 내부용이므로, 고정된 코드 하나로 500 을 응답하고
+    # 원래 코드는 에러 로그에만 남긴다.
     INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE DESTINATION INVALID_LEG LEGS MOVEMENT_ONLY
-                  OUTPUT OUTPUT_ID STALE_BALANCE].freeze
+                  OUTPUT OUTPUT_ID STALE_BALANCE
+                  RETURN_BALANCE PROFILE DOCUMENT TYPE HEADER WRITE_CONTRACT UNKNOWN_CODE UNAPPROVED ACTION].freeze
+    # 내부 정합성 오류를 호출자에게 알릴 때 쓰는 고정 코드.
     INTERNAL_CODE = "ENGINE_INVARIANT".freeze
 
-    # D18: engine codes that are faults of the system (database, setup, internal checks), not business answers.
+    # D18: 업무 응답이 아니라 시스템의 결함(데이터베이스, 설정, 내부 검사)인 엔진 코드인지 판별한다.
+    # INTERNAL 목록에 있거나 매핑된 상태가 500 이상이면 true.
     def self.system_code?(code) = INTERNAL.include?(code) || STATUS.fetch(code, 0) >= 500
 
-    # D20: in user mode a source already used by another request key answers one outward code, whether the stored
-    # content is the same (DUPLICATE_EVENT) or different (EVENT_CONFLICT). The caller then cannot probe what another
-    # request contained. The internal code stays in the log and in the ops business-rejection event. legacy keeps both.
+    # D20: user 모드에서는, 다른 요청 키가 이미 사용한 출처(source)에 대해 저장된 내용이 같든(DUPLICATE_EVENT)
+    # 다르든(EVENT_CONFLICT) 외부에는 하나의 코드만 응답한다. 그러면 호출자가 다른 요청의 내용을 추측해 볼 수 없다.
+    # 내부 코드는 로그와 운영의 업무 거절 이벤트에 남는다. legacy 모드는 두 코드를 그대로 유지한다.
     SOURCE_CONFLICT = %w[DUPLICATE_EVENT EVENT_CONFLICT].freeze
     SOURCE_CONFLICT_CODE = "SOURCE_CONFLICT".freeze
 
+    # P09-02 (제안): 문서 테이블의 유일성 규칙만 업무상 중복(409)으로 본다.
+    # 그 외의 유니크 위반은 데이터베이스 결함으로 취급한다.
+    # SQLite 는 컬럼 이름(표현식 인덱스는 인덱스 이름)을 메시지에 담아 알려 준다.
+    DOCUMENT_UNIQUE = [
+      /UNIQUE constraint failed: inbound_order\.warehouse_id, inbound_order\.owner_id, inbound_order\.doc_no/,
+      /UNIQUE constraint failed: arrival\.warehouse_id, arrival\.doc_no/,
+      /UNIQUE constraint failed: index 'uk_inspection_active'/,
+      /UNIQUE constraint failed: inspection\.arrival_line_id, inspection\.portion_no, inspection\.revision_no/
+    ].freeze
+    # 문서 중복을 호출자에게 알릴 때 쓰는 고정 코드.
+    DOCUMENT_CONFLICT_CODE = "DOCUMENT_CONFLICT".freeze
+
+    # 오류가 문서 테이블의 업무 유일성 규칙 위반(RecordNotUnique)인지 판별한다.
+    def self.document_conflict?(error)
+      error.is_a?(ActiveRecord::RecordNotUnique) && DOCUMENT_UNIQUE.any? { |pattern| pattern.match?(error.message.to_s) }
+    end
+
+    # 예외를 Result(status, code, line_no) 로 변환한다.
+    # mode: 인증 모드 ("user" 또는 "legacy"). 기본값은 서버 설정을 따른다.
     def self.call(error, mode: Rails.configuration.x.wms.auth_mode)
+      # BUSY 는 어떤 예외 종류든 503 으로 응답한다 (호출자가 잠시 후 다시 시도할 수 있음).
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
 
       case error
@@ -51,12 +80,13 @@ module Wms
         code = error.message
         if mode == "user" && SOURCE_CONFLICT.include?(code)
           Rails.logger.info("[wms] source conflict (internal #{code})")
-          return Result.new(409, SOURCE_CONFLICT_CODE, nil) # no line_no, params or existing id
+          return Result.new(409, SOURCE_CONFLICT_CODE, nil) # line_no, 파라미터, 기존 id 는 노출하지 않음
         end
         if INTERNAL.include?(code)
           Rails.logger.error("[wms] engine consistency check failed: #{code}")
           return Result.new(500, INTERNAL_CODE, nil)
         end
+        # 표에 없는 코드는 엔진의 업무 거절로 보고 422 로 응답하되, 검토할 수 있게 경고 로그를 남긴다.
         status = STATUS.fetch(code) do
           Rails.logger.warn("[wms] unmapped engine reason #{code.inspect}, answering 422")
           422
@@ -64,7 +94,9 @@ module Wms
         Result.new(status, code, error.respond_to?(:line_no) ? error.line_no : nil)
       when ActiveRecord::RecordNotFound
         Result.new(404, "NOT_FOUND", nil)
-      else # StatementInvalid, RecordInvalid: a database fault that is not BUSY
+      when ActiveRecord::RecordNotUnique
+        document_conflict?(error) ? Result.new(409, DOCUMENT_CONFLICT_CODE, nil) : Result.new(500, "DB_ERROR", nil)
+      else # StatementInvalid, RecordInvalid: BUSY 가 아닌 데이터베이스 결함
         Result.new(500, "DB_ERROR", nil)
       end
     end

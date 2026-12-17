@@ -23,9 +23,9 @@ ruby bin/rails server
  "lines": [{"arrival_line_id": 1, "inspection_id": 1, "confirmed_qty": 30}]}
 ```
 
-The ids above are placeholders. A receipt needs an arrival line and a passed inspection, and this app has
-no API to create them yet (later P09 steps). `test/support/wms_test_database.rb#prepare_receipt_basis`
-shows how to register them through the engine's own documents.
+The ids above are placeholders. A receipt needs an arrival line and a passed inspection: create them with
+`POST /api/v1/inbound-orders`, `/arrivals` and `/inbound-inspections` (P09-02, see Rules). The older tests'
+`test/support/wms_test_database.rb#prepare_receipt_basis` registers them through the engine's own documents instead.
 
 The lab master data opens only business day 2026-12-15, so a request on another day answers 422 `PERIOD_MISMATCH`.
 
@@ -49,5 +49,6 @@ cd ..\prj001 ; ruby bin/check.rb                     # the project's one "done" 
 - Duplicate source (D20): in `user` mode, `POST /api/v1/receipts` answers 409 `{"error":{"code":"SOURCE_CONFLICT"}}` when another request key already used the same `source_id`, whether the stored content was the same or different. No `line_no`, params or existing id is added. The engine's own `DUPLICATE_EVENT` / `EVENT_CONFLICT` stay in the ops log (`wms.business_rejection` event). `legacy` mode keeps both codes.
 - Request key (D21): the client creates and stores `request_key` **before the first submit** and sends the same key, `source_id` and body again after a lost response (UUID v4 is recommended, an existing ERP key stays valid; no format is enforced and the server never makes a new key per call). For one key the server applies the replay rule first: no origin evidence, another user or a lost grant -> 403; the originator with the same body -> the stored result (200); the originator with a changed body -> 409 `REQUEST_CONFLICT`.
 - Refusal records (D18/D19): only permission or duty refusals write an `AUTH_AUDIT` `DENIED` row (one per refused attempt, after the business transaction ended). Business failures and system faults go to the ops log (`wms.business_rejection`, `wms.system_fault`); a failed refusal-audit write raises the `wms.alarm` event `DENIED_AUDIT_WRITE_FAILED` and keeps the original refusal. Connecting these events to a real alerting channel is an operations task and is not done here.
+- P09-02 document paths (POST only, command fixed by path on the server): `/api/v1/inbound-orders` INBOUND_REGISTER, `/api/v1/arrivals` ARRIVAL_REGISTER, `/api/v1/inbound-inspections` INSPECTION_REGISTER, `/api/v1/custody-returns` CUSTODY_RETURN. legacy mode allows them through `AccessPolicy::ALLOWED_CODES`; user mode needs INBOUND (plan, arrival, inspection) or RETURNER (return) on the exact pair. A null `inbound_line_id` answers 422 `PLAN_REQUIRED`, another pair's reference 403 `SCOPE`, a duplicate document number or active inspection portion 409 `DOCUMENT_CONFLICT` (proposals of the API contract, to be confirmed). Contract: `docs/20-spec/PRJ-001-P09-02-API.md`, result: `docs/50-results/PRJ-001-P09-02-result.md`.
 - The production identity verifier is not decided; only `Wms::Auth::TestVerifier` (test environment) exists. Until one is configured, user mode answers 503 `AUTH_NOT_CONFIGURED`.
 - Existing SQLite files: `ruby ../prj001/bin/auth_upgrade.rb --check|--apply DBFILE` (backup first, see the AUTH-04 task).

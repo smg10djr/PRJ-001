@@ -4,6 +4,11 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :receipts, only: :create # 반입확정 (RECEIPT_CONFIRM)
+      # P09-02: four fixed document commands. The command name is fixed per path on the server (no dynamic route).
+      post "inbound-orders", to: "inbound_orders#create"           # INBOUND_REGISTER
+      post "arrivals", to: "arrivals#create"                       # ARRIVAL_REGISTER
+      post "inbound-inspections", to: "inbound_inspections#create" # INSPECTION_REGISTER
+      post "custody-returns", to: "custody_returns#create"         # CUSTODY_RETURN
     end
   end
 end

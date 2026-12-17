@@ -2,8 +2,10 @@ require "digest"
 require "json"
 
 module Wms
-  # D2: the role table lives in code. A grant row stores only the role name.
+  # D2: 역할 표는 코드에 둔다. 권한 부여(grant) 행에는 역할 이름만 저장한다.
   module Roles
+    # 역할 이름 => 해당 역할이 수행할 수 있는 동작 코드 목록.
+    # "CHECK_DISPOSE:MISSING" 처럼 ":" 이 붙은 코드는 세부 구분(처분 종류)별로 권한을 나눈 것이다.
     MAP = {
       "INBOUND" => %w[INBOUND_REGISTER ARRIVAL_REGISTER INSPECTION_REGISTER], "RECEIVER" => %w[RECEIPT_CONFIRM],
       "RETURNER" => %w[CUSTODY_RETURN], "COUNTER" => %w[EVIDENCE_REGISTER], "SUPERVISOR" => %w[EVIDENCE_APPROVE],
@@ -11,10 +13,14 @@ module Wms
       "LOSS_EXECUTOR" => %w[CHECK_DISPOSE:MISSING], "VIEWER" => %w[STOCK_READ],
       "AUDITOR" => %w[LEDGER_READ AUDIT_READ], "USER_ADMIN" => %w[USER_ADMIN]
     }.freeze
+    # 정책 버전: 역할 표(MAP)의 JSON 해시 앞 12자리로 만든다.
+    # 역할 표가 바뀌면 버전이 자동으로 바뀌므로, 감사 행을 보면 어느 정책으로 판정했는지 알 수 있다.
     POLICY_VERSION = ("auth-v1:" + Digest::SHA256.hexdigest(JSON.generate(MAP))[0, 12]).freeze
 
+    # 주어진 동작(action)을 수행할 수 있는 역할 이름 목록을 반환한다.
     def self.roles_for(action) = MAP.select { |_role, actions| actions.include?(action) }.keys
 
+    # name 이 정의된 역할인지 확인한다.
     def self.role?(name) = MAP.key?(name)
   end
 end
