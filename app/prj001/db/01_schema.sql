@@ -107,9 +107,12 @@ create index ix_event_cmd on work_event(command_id);
 create index ix_event_orig on work_event(original_event_id);
 create view v_stock_balance as select slice_id,on_hand_qty,allocated_qty,updated_at from stock_slice;
 create view v_hold_sum as select slice_id,sum(hold_qty) hold_qty from stock_hold where released_at is null group by slice_id;
+create view v_count_block as
+ select slice_id,hold_id from stock_hold where released_at is null and hold_reason='PICK_SHORTAGE';
 create view v_availability as
  select c.warehouse_id,c.owner_id,c.product_id,
  round(coalesce(sum(case when l.location_type='STORAGE' and s.stock_status='AVAILABLE'
+ and not exists (select 1 from v_count_block b where b.slice_id=s.slice_id)
  then s.on_hand_qty-s.allocated_qty-coalesce(h.hold_qty,0) else 0 end),0)-c.unalloc_reserved_qty,3) as raw_available
  from stock_avail_ctrl c left join stock_slice s on (s.warehouse_id=c.warehouse_id and s.owner_id=c.owner_id and s.product_id=c.product_id)
  left join location l on l.location_id=s.location_id left join v_hold_sum h on h.slice_id=s.slice_id

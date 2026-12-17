@@ -42,7 +42,10 @@ module BusinessEngine
           @task.owner_id==@scope[:owner_id] && %w[READY IN_PROGRESS].include?(@task.status) &&
           @missing.slice_id==@line.from_slice_id &&
           %w[READY IN_PROGRESS].include?(@line.status) && outstanding(@line)==@qty,"SHORT_BASIS")
-        @alternative=alternative(@slices.fetch(@missing.slice_id))
+        source=@slices.fetch(@missing.slice_id)
+        require_clear(source.id)
+        @excluded=source.on_hand_qty-source.allocated_qty-StockHold.where(slice_id:source.id,released_at:nil).sum(:hold_qty)
+        @alternative=alternative(source)
         @slices[@alternative.id]=@alternative if @alternative
       end
       @before=@slices.transform_values(&:on_hand_qty)
@@ -94,23 +97,25 @@ module BusinessEngine
     def deallocate(args)
       row=assigned(@i["commitment_id"])
       guard(pending(row).sum{|l| outstanding(l)}<=row.open_qty-@qty,"TASK_ASSIGNED")
+      @expected_available-=@qty if blocked_ids.where(slice_id:row.slice_id).exists?
       adjust(row,@slices.fetch(row.slice_id),-@qty)
       @response["commitment_id"]=adjust(@pool,nil,@qty).id
     end
 
     # A single different storage location must cover the whole shortage.
     def alternative(source)
-      return nil if @prior<@qty
+      return nil if @prior-@excluded<@qty
       storage=Location.where(warehouse_id:source.warehouse_id,location_type:"STORAGE").select(:location_id)
       StockSlice.where(**@scope,lot_id:source.lot_id,stock_status:"AVAILABLE",location_id:storage)
-        .where.not(location_id:source.location_id).order(:slice_id).lock.detect do |s|
-          held=StockHold.where(slice_id:s.id,released_at:nil).sum(:hold_qty)
-          s.on_hand_qty-s.allocated_qty-held>=@qty
-        end
+        .where.not(location_id:source.location_id).where.not(slice_id:blocked_ids)
+        .joins("LEFT JOIN v_hold_sum h ON h.slice_id=stock_slice.slice_id")
+        .where("round(on_hand_qty-allocated_qty-coalesce(h.hold_qty,0),3)>=?", @qty.to_f)
+        .order(:slice_id).lock.first
     end
 
     def pick_shortage(args)
       source=@slices.fetch(@missing.slice_id)
+      @expected_available-=@excluded
       cancel_task(@line)
       adjust(@missing,source,-@qty)
       # The suspect units never become free stock outside this transaction.
@@ -120,6 +125,7 @@ module BusinessEngine
       @slice=source
       check_hold_history
       @response.merge!("hold_id"=>hold.id,"short_qty"=>@qty.to_s("F"))
+      @response["reservation_deficit"]=[-@expected_available,BigDecimal("0")].max.to_s("F")
       if @alternative
         target=@claims.find_by(slice_id:@alternative.id)
         guard(!target || target.commitment_stage=="ALLOCATED","STAGE")
@@ -159,6 +165,7 @@ module BusinessEngine
       dest=@slices[@i["slice_id"]]
       guard(dest && dest.stock_status=="AVAILABLE" && dest.lot_id==source.lot_id &&
         Location.find(dest.location_id).location_type=="STORAGE","RETURN_DESTINATION")
+      require_clear(dest.id)
       checks=OutboundCheck.where(commitment_id:picked.id,status:"ACTIVE").order(:check_id).lock
       cancelled=[]
       checks.each do |check|
@@ -206,7 +213,7 @@ module BusinessEngine
       guard(@order.reload.issued_qty==@issued && @issued==ShipmentLine.where(outbound_line_id:@order.id).sum(:ship_qty) &&
         @claims.sum(:open_qty)==@expected_open &&
         @issued+@order.cancelled_qty+@expected_open<=@order.request_qty,"ORDER_LIMIT")
-      guard(available==@expected_available && available>=0,"AVAILABILITY_DRIFT")
+      guard(available==@expected_available,"AVAILABILITY_DRIFT")
     end
 
     def verify

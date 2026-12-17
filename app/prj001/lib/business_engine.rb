@@ -367,10 +367,12 @@ module BusinessEngine
     end
 
     def check_allocate(args)
+      require_clear(@target.id)
       guard(args.values_at("outbound_line_id","slice_id")==[@order.outbound_line_id,@target.slice_id],"ORDER")
       q=args.fetch("qty")
       guard(@pool && @pool.open_qty >= q && @ctrl.unalloc_reserved_qty >= q,"POOL")
-      Rules.check!("AVAILABLE", available:@prior, needed:0)
+      # Allocation converts existing reservations. Enforce physical capacity even in deficit.
+      guard(@prior>=0 || blocked_ids.where(slice_id:StockSlice.where(**@scope).select(:slice_id)).exists?,"AVAILABLE")
       guard(@target.stock_status=="AVAILABLE" && Location.find(@target.location_id).location_type=="STORAGE","NOT_STORAGE")
       guard(!@assigned || @assigned.commitment_stage=="ALLOCATED","STAGE")
       held=StockHold.where(slice_id:@target.slice_id,released_at:nil).sum(:hold_qty)

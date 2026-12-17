@@ -92,7 +92,7 @@ class OutboundPolicyTest < Minitest::Test
     pick(70)
     result=shortage
     assert_equal "AWAITING_DECISION",result["state"]
-    assert_equal [70,10,10,0,10],[StockCommitment.sum(:open_qty),StockHold.sum(:hold_qty),free,
+    assert_equal [70,10,0,0,10],[StockCommitment.sum(:open_qty),StockHold.sum(:hold_qty),free,
       OutboundLine.first.cancelled_qty,WarehouseTaskLine.find(task_id).cancelled_qty]
     assert_equal result,shortage
     reject("CLAIM_LIMIT"){command("PICK_SHORTAGE","S2",task_line_id:task_id,short_qty:10)}
@@ -206,6 +206,12 @@ class OutboundPolicyTest < Minitest::Test
     pick("79.875")
     r=command("PICK_SHORTAGE","F",task_line_id:task_id,short_qty:"0.125")
     assert_equal "0.125",r["short_qty"]
+    reject("COUNT_REQUIRED"){command("PICK_RETURN","unsafe",commitment_id:StockCommitment.find_by!(commitment_stage:"PICKED").id,slice_id:2,return_qty:"79.875")}
+    assert_equal 0,free
+    clean
+  end
+
+  def fractional_after_count
     command("PICK_RETURN","FR",commitment_id:StockCommitment.find_by!(commitment_stage:"PICKED").id,
       slice_id:2,return_qty:"79.875")
     command("OUTBOUND_CANCEL","FC",cancel_qty:80)
@@ -263,4 +269,17 @@ class OutboundPolicyTest < Minitest::Test
     end
     assert_equal "ACTIVE",OutboundCheck.first.status
   end
+
+  def test_ex8_03a_block_existing_pick_and_general_release
+    @lab.run(11)
+    a,b=@lab.task("PICK",claim_id,[70,10],"split",2,3)["line_ids"]
+    @lab.step(13,task_line_id:a,pick_qty:60)
+    h=command("PICK_SHORTAGE","s",task_line_id:a,short_qty:10)
+    assert_equal 0,free
+    reject("COUNT_REQUIRED"){@lab.step(17,task_line_id:b,pick_qty:10)}
+    reject("COUNT_REQUIRED"){command("STOCK_ALLOCATE","blocked",slice_id:2,allocate_qty:1)}
+    reject("COUNT_REQUIRED"){@lab.issue("RELEASE_HOLD",{request_key:"unsafe",source_id:"unsafe",effective_date:DAY,hold_id:h["hold_id"]})}
+    clean
+  end
+
 end

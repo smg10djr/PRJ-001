@@ -29,6 +29,14 @@ module BusinessEngine
     include Custody
     private
 
+    def blocked_ids
+      StockHold.where(hold_reason:"PICK_SHORTAGE",released_at:nil).select(:slice_id)
+    end
+
+    def require_clear(id)
+      guard(!blocked_ids.where(slice_id:id).exists?,"COUNT_REQUIRED")
+    end
+
     def hold_scope
       id=@i["slice_id"] || StockHold.find(@i.fetch("hold_id")).slice_id
       s=StockSlice.find(id)
@@ -72,6 +80,8 @@ module BusinessEngine
 
     def hold_stock(args)
       guard(args.fetch("slice_id")==@slice.id,"SCOPE")
+      require_clear(@slice.id)
+      guard(args.fetch("hold_reason")!="PICK_SHORTAGE","RESERVED_REASON")
       @delta=args.fetch("qty")
       Rules.check!("FREE_QTY",on_hand:@slice.on_hand_qty,allocated:@slice.allocated_qty,held:@held,qty:@delta)
       Rules.check!("AVAILABLE",available:@prior,needed:@delta)
@@ -82,6 +92,7 @@ module BusinessEngine
     def release_hold(args)
       guard(args.fetch("hold_id")==@hold.id,"SCOPE")
       guard(@hold.released_at.nil?,"ALREADY_RELEASED")
+      guard(@hold.hold_reason!="PICK_SHORTAGE","COUNT_REQUIRED")
       opened=WorkEvent.find_by!(hold_id:@hold.id,event_type:"HOLD")
       guard(@day>=opened.effective_date,"RELEASE_DATE")
       @delta= -@hold.hold_qty
@@ -101,7 +112,7 @@ module BusinessEngine
 
     def verify_hold
       guard(@slice.reload.values_at(:on_hand_qty,:allocated_qty)==@balances,"PHYSICAL_CHANGE")
-      guard(active_held==@held+@delta && available==@prior-@delta,"AVAILABILITY_DRIFT")
+      guard(active_held==@held+@delta && available==@prior-(blocked_ids.where(slice_id:@slice.id).exists? ? 0 : @delta),"AVAILABILITY_DRIFT")
       guard(!StockLedger.exists?(event_id:@event.id) && !VStockCommitmentTxn.exists?(event_id:@event.id),"HOLD_POSTING")
       check_hold_history
     end
