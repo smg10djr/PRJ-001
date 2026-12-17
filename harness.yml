@@ -25,4 +25,11 @@
 #     fast: false
 #     watch: ["app/wms/app/", "app/wms/config/", "app/wms/lib/", "app/wms/test/"]
 #     env: { RAILS_ENV: test }
-suites: []
+suites:
+  - id: rails
+    label: P09 Rails API tests (E1~E5), SQLite only
+    dir: app/wms
+    command: ["ruby", "bin/rails", "test"]
+    fast: false
+    watch: ["app/wms/app/", "app/wms/config/", "app/wms/lib/", "app/wms/test/"]
+    env: { RAILS_ENV: test }

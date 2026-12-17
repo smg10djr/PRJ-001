@@ -1,0 +1,26 @@
+# SQLite only (ADR-DEV-002). Prototype and demo use, not a concurrency or performance verdict (E5).
+#
+# The engine writes with its own transactions. Rails 8.0.2's SQLite adapter starts them with
+# BEGIN IMMEDIATE (default_transaction_mode) so a second writer waits for `timeout` ms instead of
+# failing on a read-to-write upgrade. Both values are set explicitly so they show up in review.
+# PRAGMA defaults of the adapter (WAL, synchronous=NORMAL, foreign_keys=ON) are recorded in
+# docs/50-results/PRJ-001-P09-01-result.md.
+default: &default
+  adapter: sqlite3
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  timeout: 5000
+  default_transaction_mode: immediate
+
+development:
+  <<: *default
+  database: storage/development.sqlite3
+
+# Tests build a fresh database file per test under tmp/test_dbs (test/support/wms_test_database.rb).
+test:
+  <<: *default
+  database: storage/test.sqlite3
+
+# Not prepared in P09-01. Set the path and review E5 before any shared use.
+production:
+  <<: *default
+  database: storage/production.sqlite3
