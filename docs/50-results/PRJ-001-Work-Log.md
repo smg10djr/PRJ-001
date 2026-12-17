@@ -2,6 +2,14 @@
 
 작업별로 새로 결정한 내용, 확인한 근거와 남은 일을 기록한다. 승인 범위는 각 ADR을 따른다.
 
+## 2026-12-17 · P09-01 Rails 8 앱 골격과 반입확정 API
+
+- 사용자가 계획(범위, 기본값)을 승인해 [P09-01 작업서](../40-tasks/PRJ-001-P09-01.md)를 `approved`로 기록했다. P09 작업서(draft)의 범위와 다른 API는 승인하지 않았다. 엔진 소스·DDL·`approved.json`·CI 워크플로는 바꾸지 않았다.
+- 새 브랜치 `p09/rails-skeleton-receipt-api`에 Rails 8.0.2 앱 `app/wms`와 `POST /api/v1/receipts`를 만들었다. 엔진이 `activerecord 8.0.2`로 고정돼 Rails도 8.0.2로 고정했다. DB는 Rails 마이그레이션 없이 엔진 DDL로 만든다.
+- 시험 중 `load_defaults`가 바꾸는 Active Record 설정(`partial_inserts` 등)이 엔진 DDL과 충돌함을 발견해 엔진이 검증된 값으로 되돌리고 시험으로 고정했다. 상세 비교표와 SQLite 설정 기록은 [결과](PRJ-001-P09-01-result.md).
+- `harness.yml`에 `rails` 시험 묶음을 등록했다. `bin/check.rb` 9단계 통과(Rails 46건, 검증 183개). PostgreSQL 동시성, 실제 인증·역할 검사, 화면은 미검증이거나 범위 밖이다. 인증·권한은 환경변수 기반 자리표시다.
+- 개발과 별개의 검토자가 읽기 전용으로 검토했다. Critical·High는 없었고, 엔진과 앱의 공유 gem 버전 차이(`bigdecimal` 등)를 고정으로 해소했으며 내부 정합성 오류 응답, 다중 줄·마감·source_id 시험 공백을 보완했다. 서버 업무일의 자정 경계 정책, 같은 `source_id`에 키를 잃은 클라이언트에게 원 결과를 알릴지는 미결정이다.
+
 ## 2026-12-17 · Claude Code 개발 하네스 2단계 (CI·스킬·서브에이전트)
 
 - 사용자 요청으로 하네스 4~6단계를 추가했다. 업무 소스, 설계서, DDL은 바꾸지 않았다.

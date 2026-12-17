@@ -57,4 +57,28 @@ class Wms::EngineGatewayTest < ActiveSupport::TestCase
 
     assert_equal [%i[authorize business_day]], calls.map { |_, _, keys| keys }
   end
+
+  test "E1 a business_day inside the input never replaces the server's" do
+    seen = nil
+    engine = lambda do |_code, _input, **options|
+      seen = options
+      {}
+    end
+    BusinessEngine::Executor.stub(:call, engine) do
+      Wms::EngineGateway.receipt_confirm(INPUT.merge(business_day: "2000-01-01", "business_day" => "2000-01-01"))
+    end
+
+    assert_equal BUSINESS_DAY, seen[:business_day]
+  end
+
+  test "the default business day is today's date in Seoul, also just after local midnight" do
+    configure_wms(business_day_provider: @saved_wms_config.fetch(:business_day_provider))
+
+    travel_to Time.utc(2026, 12, 15, 16, 0, 0) do # 2026-12-16 01:00 in Seoul
+      assert_equal "2026-12-16", Wms::BusinessDay.current
+    end
+    travel_to Time.utc(2026, 12, 15, 14, 59, 0) do # 2026-12-15 23:59 in Seoul
+      assert_equal "2026-12-15", Wms::BusinessDay.current
+    end
+  end
 end

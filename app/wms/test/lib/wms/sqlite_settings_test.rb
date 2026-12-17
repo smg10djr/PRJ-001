@@ -57,6 +57,12 @@ class Wms::SqliteSettingsTest < ActiveSupport::TestCase
     assert_not setting.call(:belongs_to_required_by_default)
   end
 
+  # Timestamps are stored in UTC like the engine's own runs. The app only reads dates in Seoul.
+  test "storage stays UTC while the application zone is Seoul" do
+    assert_equal :utc, ActiveRecord.default_timezone
+    assert_equal "Seoul", Time.zone.name
+  end
+
   test "strict strings are off, as in the engine's own tests" do
     assert_equal "abc", ActiveRecord::Base.connection.select_value(%(SELECT "abc"))
   end

@@ -101,6 +101,10 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 [시험 기준](PRJ-001-P06.md) · [실행 결과](../50-results/PRJ-001-P06-result.md) · 기존 143건과 신규 8건 통과. EX8-09는 승인 전 차이 등록까지 검증했다.
 
+## P09-01 · Rails 8 앱 골격과 반입확정 API 완료 (브랜치)
+
+[작업서](PRJ-001-P09-01.md) · [결과](../50-results/PRJ-001-P09-01-result.md) · Rails 8.0.2 `app/wms`와 `POST /api/v1/receipts` 1개, E1~E5 시험(46건)과 SQLite 설정 기록, 독립 검토 반영. `bin/check.rb` 9단계 통과. 브랜치 `p09/rails-skeleton-receipt-api`는 main에 병합하지 않았다. PostgreSQL 동시성, 실제 인증, 화면, 나머지 API는 미완료다.
+
 ## 다음 작업 제안 — P09 최소 API·조회 화면
 
 SQLite에서 정상·예외 시나리오를 API로 연결하고 업무 오류와 감사 이력을 확인한다. P07~08의 PostgreSQL 검증은 전환 단계에 진행한다. 엔진 연결 규칙 E1~E5와 시작 전 결정은 [P09 작업 문서](PRJ-001-P09.md)를 따른다.

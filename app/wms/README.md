@@ -11,7 +11,7 @@ Prototype and demo only. SQLite results say nothing about PostgreSQL locking or 
 bundle install
 ruby bin/rails wms:db:setup_lab          # empty development DB from app/prj001/db/*.sql (lab master data included)
 
-$env:WMS_API_TOKEN      = "choose-a-secret"   # without it every API call is refused (503)
+$env:WMS_API_TOKEN      = "a-secret-of-16+chars"   # shorter than 16 characters or unset: every API call is refused (503)
 $env:WMS_ALLOWED_SCOPES = "1:1"               # warehouse:owner pairs, without it every call is denied (403)
 ruby bin/rails server
 ```

@@ -7,7 +7,7 @@ require "fileutils"
 module WmsTestDatabase
   extend ActiveSupport::Concern
 
-  TOKEN = "test-token".freeze
+  TOKEN = "test-token-0123456789".freeze # long enough for Api::BaseController::MIN_TOKEN_LENGTH
   BUSINESS_DAY = "2026-12-15".freeze # the day 03_masters.sql opens
   ENGINE_ALLOW = ->(_code, scope) { scope[:warehouse_id] == 1 && scope[:owner_id] == 1 }
   INVARIANT_VIEWS = %w[v_invariant_errors v_restriction_errors v_inbound_errors v_ship_errors].freeze
@@ -60,14 +60,24 @@ module WmsTestDatabase
 
   # Registers plan -> arrival -> inspection and returns the ids a receipt confirmation needs.
   def prepare_receipt_basis(tag, arrived_qty:, pass_qty: arrived_qty)
-    plan = engine_issue("INBOUND_REGISTER", "P#{tag}", [{ product_id: 1, plan_base_qty: arrived_qty }], doc_no: "P#{tag}")
+    prepare_receipt_bases(tag, [arrived_qty], pass_qty: pass_qty).first
+  end
+
+  # One inbound order with one plan line per quantity (product 1), arrived and fully inspected.
+  # Returns one {arrival_line_id:, inspection_id:} per line, in order.
+  def prepare_receipt_bases(tag, arrived_quantities, pass_qty: nil)
+    plan = engine_issue("INBOUND_REGISTER", "P#{tag}",
+                        arrived_quantities.map { |q| { product_id: 1, plan_base_qty: q } }, doc_no: "P#{tag}")
     arrival = engine_issue("ARRIVAL_REGISTER", "A#{tag}",
-                           [{ inbound_line_id: plan.first, actual_product_id: 1, lot_id: nil, arrived_base_qty: arrived_qty }],
-                           doc_no: "A#{tag}", dock_location_id: 1)
+                           arrived_quantities.each_with_index.map do |q, i|
+                             { inbound_line_id: plan[i], actual_product_id: 1, lot_id: nil, arrived_base_qty: q }
+                           end, doc_no: "A#{tag}", dock_location_id: 1)
     inspection = engine_issue("INSPECTION_REGISTER", "I#{tag}",
-                              [{ arrival_line_id: arrival.first, portion_no: 1, pass_qty: pass_qty,
-                                 fail_qty: arrived_qty - pass_qty }])
-    { arrival_line_id: arrival.first, inspection_id: inspection.first }
+                              arrived_quantities.each_with_index.map do |q, i|
+                                passed = pass_qty || q
+                                { arrival_line_id: arrival[i], portion_no: 1, pass_qty: passed, fail_qty: q - passed }
+                              end)
+    arrival.zip(inspection).map { |a, i| { arrival_line_id: a, inspection_id: i } }
   end
 
   def receipt_body(key, lines, source_id: key, effective_date: BUSINESS_DAY)

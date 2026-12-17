@@ -7,7 +7,8 @@ module Wms
     def self.busy?(error)
       depth = 0
       while error && depth < MAX_DEPTH
-        return true if error.is_a?(SQLite3::BusyException)
+        # Rails 8.0.2 translates SQLite BUSY into StatementTimeout and keeps the original as cause.
+        return true if error.is_a?(SQLite3::BusyException) || error.is_a?(ActiveRecord::StatementTimeout)
 
         error = error.cause
         depth += 1

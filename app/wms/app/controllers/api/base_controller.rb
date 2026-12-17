@@ -1,27 +1,39 @@
 module Api
-  # JSON API base. Failure responses always look like {"error": {"code": "...", "line_no": n}}.
+  # JSON API base. Failure responses look like {"error": {"code": "...", "line_no": n}}.
+  # Known limit: a body that is not valid UTF-8 is refused by Rails itself before this controller
+  # runs, with its standard 400 page (HTML). Everything that reaches the controller is JSON.
   class BaseController < ActionController::API
     # The body is read as-is so that value types reach the engine unchanged (it checks them).
     wrap_parameters false
 
+    MIN_TOKEN_LENGTH = 16
+    MAX_BODY_BYTES = 1.megabyte
+
     before_action :authenticate!
+    before_action :limit_body_size!
 
     rescue_from BusinessEngine::Error,
                 ActiveRecord::RecordNotFound,
                 ActiveRecord::StatementInvalid,
                 ActiveRecord::RecordInvalid, with: :render_engine_failure
-
     private
 
-    # Fail closed: without a configured token every call is refused.
+    # Fail closed: without a usable token every call is refused. A blank or short token counts as
+    # not configured. Placeholder for the real authentication, which is decided later.
     def authenticate!
       expected = Rails.configuration.x.wms.api_token.to_s
-      return render_error(503, "AUTH_NOT_CONFIGURED") if expected.empty?
+      return render_error(503, "AUTH_NOT_CONFIGURED") if expected.strip.length < MIN_TOKEN_LENGTH
 
       given = request.authorization.to_s[/\ABearer (.+)\z/, 1].to_s
       same = ActiveSupport::SecurityUtils.secure_compare(Digest::SHA256.hexdigest(given),
                                                          Digest::SHA256.hexdigest(expected))
       render_error(401, "UNAUTHORIZED") unless same
+    end
+
+    # Checked from the declared length, before the body is read. Documents are limited to 100 lines
+    # by the engine, so a larger body is never a valid request.
+    def limit_body_size!
+      render_error(413, "PAYLOAD_TOO_LARGE") if request.content_length.to_i > MAX_BODY_BYTES
     end
 
     def render_engine_failure(error)

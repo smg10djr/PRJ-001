@@ -226,4 +226,122 @@ class Api::V1::ReceiptsTest < ActionDispatch::IntegrationTest
     assert_equal "PRECISION", error_code
     assert_equal 1, response.parsed_body.dig("error", "line_no")
   end
+
+  # --- documents with several lines (found by the independent review) --------------------------
+
+  test "a two line document confirms both lines in one receipt" do
+    first, second = prepare_receipt_bases("M1", [40, 25])
+    post_receipt(receipt_body("R-M", [first.merge(confirmed_qty: 30), second.merge(confirmed_qty: 25)]))
+
+    assert_response :ok
+    assert_equal [1, 2], response.parsed_body["lines"].map { |l| l["line_no"] }
+    assert_equal [1, 1, 2, 2, 2], business_counts
+    assert_equal 55, BusinessEngine::StockSlice.sum(:on_hand_qty)
+    assert_invariants_clean
+  end
+
+  test "when line 2 fails nothing of line 1 is kept" do
+    first, second = prepare_receipt_bases("M2", [40, 25])
+    before = table_snapshot
+
+    post_receipt(receipt_body("R-M", [first.merge(confirmed_qty: 30), second.merge(confirmed_qty: 26)]))
+
+    assert_response :unprocessable_entity
+    assert_equal "PASS_LIMIT", error_code
+    assert_equal 2, response.parsed_body.dig("error", "line_no")
+    assert_equal before, table_snapshot
+  end
+
+  test "a passed inspection cannot be confirmed beyond its quantity across documents" do
+    basis = prepare_receipt_basis("U1", arrived_qty: 40)
+    post_receipt(receipt_body("R-U1", [basis.merge(confirmed_qty: 30)]))
+    assert_response :ok
+
+    post_receipt(receipt_body("R-U2", [basis.merge(confirmed_qty: 11)])) # 30 + 11 > 40
+    assert_response :unprocessable_entity
+    assert_equal "PASS_LIMIT", error_code
+
+    post_receipt(receipt_body("R-U3", [basis.merge(confirmed_qty: 10)])) # 30 + 10 = 40
+    assert_response :ok
+    assert_equal 40, BusinessEngine::StockSlice.sum(:on_hand_qty)
+  end
+
+  test "the same source_id under another request_key is refused, never applied twice" do
+    body = confirmed_body("R-S1")
+    post_receipt(body)
+    before = table_snapshot
+
+    post_receipt(body.merge(request_key: "R-S2")) # same content
+    assert_response :conflict
+    assert_equal "DUPLICATE_EVENT", error_code
+
+    changed = body.merge(request_key: "R-S3", lines: [body[:lines].first.merge(confirmed_qty: 31)])
+    post_receipt(changed) # different content
+    assert_response :conflict
+    assert_equal "EVENT_CONFLICT", error_code
+    assert_equal before, table_snapshot
+  end
+
+  test "101 lines are refused and 0 lines too" do
+    line = { arrival_line_id: 1, inspection_id: 1, confirmed_qty: 1 }
+    post_receipt(receipt_body("R-L", Array.new(101) { line }))
+    assert_response :bad_request
+    assert_equal "LINES", error_code
+
+    post_receipt(receipt_body("R-L0", []))
+    assert_response :bad_request
+    assert_equal "LINES", error_code
+  end
+
+  # --- business day -----------------------------------------------------------------------------
+
+  test "a future effective date is refused and a closed period only replays the old request" do
+    # The engine's own registration also needs an open period, so prepare every document first.
+    body = confirmed_body("R-D1")
+    future = confirmed_body("R-D2", tag: "X3").merge(effective_date: "2026-12-20")
+    late = confirmed_body("R-D3", tag: "X4")
+
+    post_receipt(body)
+    first = response.parsed_body
+
+    post_receipt(future)
+    assert_response :unprocessable_entity
+    assert_equal "PERIOD_MISMATCH", error_code
+
+    BusinessEngine::BePeriod.where(business_day: BUSINESS_DAY).update_all(status: "CLOSED")
+    before = table_snapshot
+    post_receipt(late)
+    assert_response :unprocessable_entity
+    assert_equal "CLOSED", error_code
+    assert_equal before, table_snapshot
+
+    post_receipt(body) # same request_key as before the closing
+    assert_response :ok
+    assert_equal first, response.parsed_body
+  end
+
+  # --- request edges ----------------------------------------------------------------------------
+
+  test "a body over 1 MB is refused before the engine is called" do
+    BusinessEngine::Executor.stub(:call, ->(*, **) { flunk "the engine must not be called" }) do
+      post_receipt(nil, raw: "x" * (Api::BaseController::MAX_BODY_BYTES + 1))
+    end
+    assert_response :content_too_large
+    assert_equal "PAYLOAD_TOO_LARGE", error_code
+  end
+
+  # Rails itself answers before the controller (HTML 400), so only the status is part of the contract.
+  test "a body that is not valid UTF-8 is refused with 400 and changes nothing" do
+    before = table_snapshot
+    post_receipt(nil, raw: "{\"request_key\": \"\xFF\xFE\"}".b)
+    assert_response :bad_request
+    assert_equal before, table_snapshot
+  end
+
+  test "a token shorter than the minimum counts as not configured" do
+    configure_wms(api_token: "short")
+    post_receipt(confirmed_body, token: "short")
+    assert_response :service_unavailable
+    assert_equal "AUTH_NOT_CONFIGURED", error_code
+  end
 end

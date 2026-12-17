@@ -27,12 +27,23 @@ module Wms
       "DB_ERROR" => 500, "RESULT" => 500
     }.freeze
 
+    # The engine's own consistency checks (verify steps, master data faults). They are not the
+    # caller's mistake and their names are internal, so answer 500 with one fixed code and keep the
+    # original in the error log.
+    INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE DESTINATION INVALID_LEG LEGS MOVEMENT_ONLY
+                  OUTPUT OUTPUT_ID STALE_BALANCE].freeze
+    INTERNAL_CODE = "ENGINE_INVARIANT".freeze
+
     def self.call(error)
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
 
       case error
       when BusinessEngine::Error
         code = error.message
+        if INTERNAL.include?(code)
+          Rails.logger.error("[wms] engine consistency check failed: #{code}")
+          return Result.new(500, INTERNAL_CODE, nil)
+        end
         status = STATUS.fetch(code) do
           Rails.logger.warn("[wms] unmapped engine reason #{code.inspect}, answering 422")
           422

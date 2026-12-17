@@ -15,6 +15,32 @@ class Wms::ErrorMapperTest < ActiveSupport::TestCase
     end
   end
 
+  test "the engine's own consistency failures answer 500 with one fixed code" do
+    Wms::ErrorMapper::INTERNAL.each do |code|
+      result = map(BusinessEngine::Error.new(code))
+      assert_equal [500, "ENGINE_INVARIANT"], [result.status, result.code], code
+    end
+  end
+
+  # Every reason the receipt document itself can raise must be listed, so a new reason added to
+  # the engine cannot silently fall through to the default.
+  test "every reason in receipt_document.rb is mapped" do
+    source = File.read(Rails.root.join("..", "prj001", "lib", "receipt_document.rb"), encoding: "UTF-8")
+    codes = source.lines.flat_map do |line|
+      if line.include?("guard(")
+        [line[/"([A-Z][A-Z_]+)"\)\s*(?:if .*)?\z/, 1]]
+      elsif line.include?("raise ")
+        line.scan(/"([A-Z][A-Z_]+)"/).flatten
+      else
+        []
+      end
+    end.compact.uniq
+
+    assert_operator codes.size, :>=, 15, "the scan should find the reasons (found #{codes.inspect})"
+    unmapped = codes - Wms::ErrorMapper::STATUS.keys - Wms::ErrorMapper::INTERNAL
+    assert_empty unmapped
+  end
+
   test "a reason that is not listed is still a 422 with its own code" do
     result = map(BusinessEngine::Error.new("SOMETHING_NEW"))
     assert_equal [422, "SOMETHING_NEW"], [result.status, result.code]

@@ -11,8 +11,21 @@ gem "puma", ">= 5.0"
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
+# The engine tests (app/prj001) pass on exactly these versions of shared gems (see
+# app/prj001/Gemfile.lock). BigDecimal does all quantity math, so run the engine on the versions
+# it was verified with. Keep these in step with the engine lock; raise them only together.
+gem "base64", "0.2.0"
+gem "benchmark", "0.4.0"
+gem "bigdecimal", "3.1.5"
+gem "concurrent-ruby", "1.3.5"
+gem "connection_pool", "2.5.3"
+gem "drb", "2.2.0"
+gem "i18n", "1.14.7"
+gem "timeout", "0.4.1"
+gem "uri", "0.13.3"
+
 group :development, :test do
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
   # Same as app/prj001/Gemfile (Rails 8.0 test runner needs minitest 5).
-  gem "minitest", "~> 5.25"
+  gem "minitest", "5.25.5"
 end
