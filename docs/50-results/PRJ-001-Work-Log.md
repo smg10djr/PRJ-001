@@ -2,6 +2,11 @@
 
 작업별로 새로 결정한 내용, 확인한 근거와 남은 일을 기록한다. 승인 범위는 각 ADR을 따른다.
 
+## 2026-12-17 · 재고 엔진 구조도와 스키마 ERD
+
+- 사용자 요청: Excalidraw는 내부 구조도에 쓰고, 전체 ERD는 DDL에서 자동 생성한다. [내부 구조도](../25-model/PRJ-001-Engine-Structure.md) 3장(명령 처리 흐름, 핵심 테이블 관계, Rails·엔진·검증 연결)을 `.excalidraw`·SVG·PNG로, [SQLite 스키마 ERD](../25-model/PRJ-001-SQLite-Schema-ERD.md)를 Mermaid로 추가했다.
+- 재생성: `python3 tools/engine_diagrams.py`, `python3 tools/schema_erd.py` (`--check`로 DDL과 문서 일치 확인). DDL은 읽기만 하며 업무 소스·DDL·설계 결정 변경은 없다. Mermaid 4개 블록은 mermaid 11로 렌더링해 확인했다.
+
 ## 2026-12-17 · 개발 현황 대조 및 작업 분담
 
 - [676d5c7 검증](PRJ-001-Status-676d5c7.md)에서 SQLite 엔진 184건과 Rails 46건을 확인했다. [분담 계획](../40-tasks/PRJ-001-Next-Plan.md)에 증빙 필수화 영향 조사와 권한 설계 병행을 제안했다. 신규 승인과 소스 변경은 없다.
