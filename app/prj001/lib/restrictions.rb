@@ -98,12 +98,12 @@ module BusinessEngine
       @delta= -@hold.hold_qty
     end
 
-    def record_hold_event(args)
+    def record_hold_event(args,kind:@kind,source:@source)
       guard(args.fetch("hold_id")==@hold.id,"HOLD_LINK")
-      @event=WorkEvent.create!(event_id:uid,command_id:args.fetch("command_id"),source_key:@source,
-        payload_hash:@event_hash,effective_date:@day,event_type:@kind,hold_id:@hold.id,
+      @event=WorkEvent.create!(event_id:uid,command_id:args.fetch("command_id"),source_key:source,
+        payload_hash:@event_hash,effective_date:@day,event_type:kind,hold_id:@hold.id,
         hold_qty_delta:@delta,posted_at:Time.current)
-      if @kind=="RELEASE_HOLD"
+      if kind=="RELEASE_HOLD"
         changed=StockHold.where(hold_id:@hold.id,released_at:nil).update_all(released_at:@event.reload.posted_at)
         guard(changed==1,"STALE_HOLD")
       end
@@ -115,6 +115,53 @@ module BusinessEngine
       guard(active_held==@held+@delta && available==@prior-(blocked_ids.where(slice_id:@slice.id).exists? ? 0 : @delta),"AVAILABILITY_DRIFT")
       guard(!StockLedger.exists?(event_id:@event.id) && !VStockCommitmentTxn.exists?(event_id:@event.id),"HOLD_POSTING")
       check_hold_history
+    end
+  end
+end
+
+module BusinessEngine
+  class CountResolution < Executor
+    private
+
+    def scope = hold_scope
+
+    def lock_resources
+      @hold=StockHold.find(@i.fetch("hold_id"))
+      @slice=StockSlice.lock.find_by!(**@scope,slice_id:@hold.slice_id)
+      @hold.lock!
+      guard(@hold.hold_reason=="PICK_SHORTAGE" && !@hold.released_at,"NOT_OPEN_SHORTAGE")
+      check_hold_history
+      @prior=available
+      @before={@slice.id=>@slice.on_hand_qty}
+      @loss=@slice.on_hand_qty-@qty
+      guard(@loss.between?(0,@hold.hold_qty),"COUNT_VARIANCE")
+      @event_hash=@hash
+      collision if WorkEvent.exists?(source_key:@source)
+    end
+
+    def resolve_count(args)
+      @actor=approved_actor("book_qty"=>@slice.on_hand_qty.to_s("F"),"slice_id"=>@slice.id)
+      @delta= -@hold.hold_qty
+      record_hold_event({"command_id"=>@cmd.id,"hold_id"=>@hold.id},
+        kind:"RELEASE_HOLD",source:"#{@source}:RELEASE")
+      return if @loss.zero?
+      @event=WorkEvent.create!(event_id:uid,command_id:@cmd.id,source_key:"#{@source}:LOSS",
+        payload_hash:@hash,effective_date:@day,event_type:"ADJUST_OUT")
+      @legs=[[@slice,-@loss]]
+      post(args.merge("event_id"=>@event.id))
+    end
+
+    def verify
+      @slice.reload
+      check_hold_history
+      guard(@slice.on_hand_qty==@qty && @hold.reload.released_at &&
+        StockLedger.where(slice_id:@slice.id).sum(:on_hand_delta)==@qty &&
+        available==@prior+@qty-@slice.allocated_qty-active_held,"COUNT_DRIFT")
+    end
+
+    def run_steps(plan)
+      super.merge(@i.slice("hold_id","evidence_id","counted_qty"),
+        "manager_id"=>@actor,"loss_qty"=>@loss.to_s("F"))
     end
   end
 end

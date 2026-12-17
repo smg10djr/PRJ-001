@@ -208,10 +208,7 @@ class OutboundPolicyTest < Minitest::Test
     assert_equal "0.125",r["short_qty"]
     reject("COUNT_REQUIRED"){command("PICK_RETURN","unsafe",commitment_id:StockCommitment.find_by!(commitment_stage:"PICKED").id,slice_id:2,return_qty:"79.875")}
     assert_equal 0,free
-    clean
-  end
-
-  def fractional_after_count
+    count_stock(r["hold_id"],"10",key:"FCNT")
     command("PICK_RETURN","FR",commitment_id:StockCommitment.find_by!(commitment_stage:"PICKED").id,
       slice_id:2,return_qty:"79.875")
     command("OUTBOUND_CANCEL","FC",cancel_qty:80)
@@ -279,6 +276,36 @@ class OutboundPolicyTest < Minitest::Test
     reject("COUNT_REQUIRED"){@lab.step(17,task_line_id:b,pick_qty:10)}
     reject("COUNT_REQUIRED"){command("STOCK_ALLOCATE","blocked",slice_id:2,allocate_qty:1)}
     reject("COUNT_REQUIRED"){@lab.issue("RELEASE_HOLD",{request_key:"unsafe",source_id:"unsafe",effective_date:DAY,hold_id:h["hold_id"]})}
+    clean
+  end
+
+
+  MANAGER=->(code,scope,input){7 if scope==K && input["evidence_id"]==19}
+  def count_stock(id,qty,key:"COUNT",approval:MANAGER)
+    Executor.call("SHORTAGE_COUNT",{request_key:key,source_id:key,effective_date:DAY,
+      hold_id:id,evidence_id:19,counted_qty:qty},authorize:ALLOW,approval:approval)
+  end
+
+  def test_ex8_03b_loss
+    @lab.run(12)
+    pick(70)
+    id=shortage["hold_id"]
+    reject("MANAGER_REQUIRED"){count_stock(id,10,approval:nil)}
+    reject("COUNT_VARIANCE"){count_stock(id,9)}
+    hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?('INSERT INTO "stock_ledger"')}
+    reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){count_stock(id,10)}}
+    r=count_stock(id,10)
+    assert_equal r,count_stock(id,10)
+    assert_equal [10,10,1],[free,StockSlice.find(2).on_hand_qty,WorkEvent.where(event_type:"ADJUST_OUT").count]
+    reject("NOT_OPEN_SHORTAGE"){count_stock(id,10,key:"twice")}
+    clean
+  end
+
+  def test_ex8_03b_found
+    @lab.run(12)
+    pick(70)
+    count_stock(shortage["hold_id"],20)
+    assert_equal [20,0],[free,WorkEvent.where(event_type:"ADJUST_OUT").count]
     clean
   end
 

@@ -2,6 +2,7 @@ module BusinessEngine
   class Plan
     # event, input types, mandatory action order, public output types
     FLOWS = {
+      "SHORTAGE_COUNT"=>["SHORTAGE_COUNT",%w[hold_id evidence_id counted_qty],%w[CREATE_EVENT APPLY_SHORTAGE_COUNT],%w[event_id]],
       "STOCK_UNRESERVE"=>["UNRESERVE",%w[outbound_line_id release_qty],%w[CREATE_EVENT APPLY_UNRESERVE],%w[event_id]],
       "STOCK_DEALLOCATE"=>["DEALLOCATE",%w[outbound_line_id commitment_id release_qty],%w[CREATE_EVENT APPLY_DEALLOCATE],%w[event_id]],
       "PICK_SHORTAGE"=>["PICK_SHORTAGE",%w[outbound_line_id task_line_id short_qty],%w[CREATE_EVENT APPLY_PICK_SHORTAGE],%w[event_id]],
@@ -24,6 +25,7 @@ module BusinessEngine
     }.freeze
     # handler, typed arguments, typed outputs
     ACTIONS = {
+      "APPLY_SHORTAGE_COUNT"=>[:resolve_count,%w[event_id qty],[]],
       "APPLY_UNRESERVE"=>[:unreserve,%w[event_id qty],[]],
       "APPLY_DEALLOCATE"=>[:deallocate,%w[event_id qty],[]],
       "APPLY_PICK_SHORTAGE"=>[:pick_shortage,%w[event_id qty],[]],

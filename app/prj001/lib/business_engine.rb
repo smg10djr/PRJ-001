@@ -31,13 +31,25 @@ module BusinessEngine
   end
 
   class Executor
-    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil)
+    attr_writer :approval
+
+    # The server verifies actor, evidence, scope and normalized facts.
+    def approved_actor(facts={})
+      actor=@approval&.call(@code,@scope.dup.freeze,@i.deep_dup.merge(facts).freeze)
+      guard(actor.is_a?(Integer) && actor.positive?,"MANAGER_REQUIRED")
+      actor
+    end
+
+    def self.call(code, input, authorize:, business_day: nil, partial_policy: nil, approval: nil)
       if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
         return ReceiptDocument.new.run(code,input,authorize,business_day)
       end
       return Documents.new.run(code,input,authorize,business_day) if Documents::MANIFEST.key?(code)
       engine=OutboundChanges::CODES.include?(code) ? OutboundChanges : Executor
-      engine.new.run(code, input, authorize, business_day, partial_policy)
+      engine=CountResolution if code=="SHORTAGE_COUNT"
+      instance=engine.new
+      instance.approval=approval
+      instance.run(code, input, authorize, business_day, partial_policy)
     end
 
     # Receipt batches report every document. Other scenarios retain fail-fast behavior.
@@ -71,7 +83,7 @@ module BusinessEngine
         val = @i[fields.last]
         guard((val.is_a?(String) || val.is_a?(Integer)) && /\A\d{1,12}(\.\d{1,3})?\z/.match?(val.to_s), "PRECISION")
         @qty = BigDecimal(val.to_s)
-        guard(@qty.positive?, "QTY")
+        guard(@qty.positive? || fields.last=="counted_qty", "QTY")
         @i[fields.last] = @qty.to_s("F")
       end
       @day = parse_day(@i["effective_date"])
@@ -306,7 +318,7 @@ module BusinessEngine
       elsif %w[PICK SHIP PICK_RETURN].include?(@kind)
         guard(!on_hand_delta.zero? && on_hand_delta==commitment_delta, "DUAL_DELTA")
       else
-        guard(%w[RECEIPT PUTAWAY].include?(@kind) && !on_hand_delta.zero? &&
+        guard(%w[RECEIPT PUTAWAY SHORTAGE_COUNT].include?(@kind) && !on_hand_delta.zero? &&
           commitment_delta.zero? && commitment_id.nil?, "MOVEMENT_ONLY")
       end
       unless commitment_delta.zero?
