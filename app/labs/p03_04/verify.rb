@@ -27,7 +27,12 @@ class DailyAudit
     install_lab_tables
     @lab.run(14)
     WorkEvent.update_all(effective_date:D1,posted_at:"2026-12-14 18:00:00")
-    close_day(D1,CLOSED_AT)
+    BePeriod.create!(business_day:D1,status:"CLOSED")
+    close_day(D1,CLOSED_AT,initial:true)
+    @lab.define_singleton_method(:issue) do |code,input|
+      BusinessEngine::Executor.call(code,input,business_day:DailyAudit::D2,
+        authorize: ->(_,s){s[:warehouse_id]==1 && s[:owner_id]==1 && s.fetch(:product_id,1)==1})
+    end
     @lab.run(19)
     @lab.results[20]=@lab.execute_step(20)
     @lab.compare_step(20)
@@ -57,9 +62,9 @@ class DailyAudit
   def ex007_cases
     base=stock_digest
     probe("normal",["OK",[]])
-    probe("baseline_missing",["MISMATCH",["S2:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=2")
-    probe("baseline_missing_zero",["MISMATCH",["S1:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=1")
-    probe("commit_baseline_missing",["MISMATCH",["C2:BASELINE_MISSING"]],"DELETE FROM lab_close_commit WHERE commitment_id=#{@c2}")
+    probe("baseline_missing",["BASELINE_STALE",["S2:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=2")
+    probe("baseline_missing_zero",["BASELINE_STALE",["S1:BASELINE_MISSING"]],"DELETE FROM lab_close_slice WHERE slice_id=1")
+    probe("commit_baseline_missing",["BASELINE_STALE",["C2:BASELINE_MISSING"]],"DELETE FROM lab_close_commit WHERE commitment_id=#{@c2}")
     probe("close_missing",["CLOSE_MISSING",[]],"DELETE FROM lab_close")
     probe("late_posting",["BASELINE_STALE",["S2:LATE_POSTING"]]){ lab_event(-1,D1,"2026-12-15 10:00:00",[[2,1]]) }
     probe("wrong_day",["BASELINE_STALE",["S3:LATE_POSTING","C2:LATE_POSTING"]],
@@ -98,7 +103,8 @@ class DailyAudit
         SELECT -s.slice_id,g.j,s.slice_id,CASE WHEN g.j=1 THEN s.on_hand_qty WHEN g.j%2=0 THEN 1 ELSE -1 END
         FROM stock_slice s CROSS JOIN g WHERE s.on_hand_qty>0;
     SQL
-    close_day(D1,CLOSED_AT)
+    BePeriod.create!(business_day:D1,status:"CLOSED")
+    close_day(D1,CLOSED_AT,initial:true)
     newk=n/20
     @db.raw_connection.execute_batch(<<~SQL)
       -- D2: receipt and issue on every non-zero key.
@@ -181,7 +187,7 @@ class DailyAudit
       raise "isolation #{got.inspect}" unless res[:status]=="BASELINE_STALE" && got==want
       raw=candidates("SLICE",D2,D1,round:false).map(&:first).map(&:to_i)
       raise "fraction without rounding #{raw.inspect}" unless raw.include?(fr)
-      register(D2,res,"2026-12-16 09:00:00")
+      register(D2,res,"2026-12-16 09:00:00",request_key:"EX8-09")
       row=@db.select_rows("SELECT opening,day_delta,expected,actual,cause,status,approved_by FROM lab_discrepancy WHERE key_id=#{ex}").first
       raise "EX8-09 #{row.inspect}" unless row.map{|v| v.is_a?(Float) ? v.round(3) : v}==[100,20,120.0,115,"MISMATCH","OPEN",nil]
       raise "register changed stock" unless stock_digest==before
@@ -198,7 +204,7 @@ class DailyAudit
     raise "clean scale" unless reconcile(D2,D1)[:status]=="OK" && per_key_loop.zero? && cumulative_set.zero?
     scale_isolation if n==10_000 && hist==11
     t=[median_ms(reps){candidates("SLICE",D2,D1)},median_ms(reps){candidates("SLICE",D2,D1,scope: :changed)},
-       median_ms(reps){day_fingerprint(D1)},median_ms(reps){reconcile(D2,D1)},
+       median_ms(reps){signatures(D1,only_day:true)},median_ms(reps){reconcile(D2,D1)},
        median_ms(reps){per_key_loop},median_ms(reps){cumulative_set}]
     puts "| %s | %s | %s | %s | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f |" % [n+@newk,hist,legs,day,*t]
   end
@@ -219,4 +225,4 @@ class DailyAudit
   end
 end
 
-DailyAudit.new.run
+DailyAudit.new.run if $PROGRAM_NAME==__FILE__
