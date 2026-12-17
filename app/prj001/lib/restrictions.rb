@@ -140,13 +140,8 @@ module BusinessEngine
     end
 
     def resolve_count(args)
-      # Legacy path (no evidence source wired): approval callback only. With an evidence source, or for a number
-      # that is registered count evidence, the evidence must verify and is consumed against the parent event.
-      @actor=if @evidence || CountEvidenceStore.registered?(@i["evidence_id"])
-        verify_count_evidence
-      else
-        approved_actor("book_qty"=>@slice.on_hand_qty.to_s("F"),"slice_id"=>@slice.id)
-      end
+      # ADR-DEV-011: registered, approved, stored evidence is mandatory. There is no approval-only path.
+      @actor=verify_count_evidence
       @delta= -@hold.hold_qty
       record_hold_event({"command_id"=>@cmd.id,"hold_id"=>@hold.id},
         kind:"RELEASE_HOLD",source:"#{@source}:RELEASE")
@@ -160,11 +155,7 @@ module BusinessEngine
     # ADR-DEV-010: parent event (SHORTAGE_COUNT) is captured before RELEASE_HOLD/ADJUST_OUT replace @event.
     def verify_count_evidence
       id=@i.fetch("evidence_id")
-      raw=@evidence&.call(id,@scope.dup.freeze)
-      guard(raw.respond_to?(:to_h) && !raw.to_h.empty?,"EVIDENCE_REQUIRED")
-      ev=raw.to_h.symbolize_keys
-      guard(ev[:evidence_id]==id && ev[:kind]=="COUNT","EVIDENCE_REQUIRED")
-      guard(!ev[:persistent] || ev[:purpose]=="SHORTAGE_COUNT","EVIDENCE_PURPOSE")
+      ev=stored_count_evidence("SHORTAGE_COUNT")
       guard(ev[:status]!="CONSUMED","EVIDENCE_USED")
       guard(ev[:status]=="APPROVED","EVIDENCE_STATE")
       guard(!CheckAction.where(evidence_id:id).exists?,"EVIDENCE_USED")
@@ -177,12 +168,10 @@ module BusinessEngine
       guard(ev[:approver_id].is_a?(Integer) && ev[:approver_id].positive?,"MANAGER_REQUIRED")
       actor=approved_actor("evidence_id"=>id,"approver_id"=>ev[:approver_id],"slice_id"=>@slice.id)
       guard(actor==ev[:approver_id],"MANAGER_REQUIRED")
-      if ev[:persistent]
-        guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
-        CountEvidenceStore.consume!(id,purpose:"SHORTAGE_COUNT",event_id:@event.id,command_id:@cmd.id,
-          event_type:@event.event_type,slice_id:@slice.id,approver_id:actor,hold_id:@hold.id,check_id:nil,
-          loss_milli:(@loss*1000).to_i,counted_milli:ev[:counted_milli])
-      end
+      guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
+      CountEvidenceStore.consume!(id,purpose:"SHORTAGE_COUNT",event_id:@event.id,command_id:@cmd.id,
+        event_type:@event.event_type,slice_id:@slice.id,approver_id:actor,hold_id:@hold.id,check_id:nil,
+        loss_milli:(@loss*1000).to_i,counted_milli:ev[:counted_milli])
       actor
     end
 

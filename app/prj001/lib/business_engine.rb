@@ -40,6 +40,30 @@ module BusinessEngine
       actor
     end
 
+    # ADR-DEV-011: count evidence is accepted only when the server's source answers with a persistent row that also
+    # exists, with identical content, in COUNT_EVIDENCE (read inside this transaction). The `persistent` flag and the
+    # source answer alone are never trusted. No source, no answer, a lookup error or a forged answer all refuse.
+    # Database errors (for example SQLite BUSY) are not turned into a refusal so the caller can retry the same key.
+    def stored_count_evidence(purpose)
+      id=@i.fetch("evidence_id")
+      raw=begin
+        @evidence&.call(id,@scope.dup.freeze)
+      rescue Error, ActiveRecord::ActiveRecordError
+        raise
+      rescue StandardError
+        nil
+      end
+      guard(raw.respond_to?(:to_h) && !raw.to_h.empty?,"EVIDENCE_REQUIRED")
+      ev=raw.to_h.symbolize_keys
+      guard(ev[:evidence_id]==id && ev[:kind]=="COUNT" && ev[:persistent]==true,"EVIDENCE_REQUIRED")
+      guard(ev[:purpose]==purpose,"EVIDENCE_PURPOSE")
+      stored=CountEvidenceStore.lookup(id)
+      guard(stored,"EVIDENCE_REQUIRED")
+      guard(stored[:purpose]==purpose,"EVIDENCE_PURPOSE")
+      guard(ev==stored,"EVIDENCE_REQUIRED")
+      stored
+    end
+
     def self.call(code, input, authorize:, business_day: nil, partial_policy: nil, approval: nil, evidence: nil)
       if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
         return ReceiptDocument.new.run(code,input,authorize,business_day)

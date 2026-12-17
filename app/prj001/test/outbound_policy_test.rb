@@ -10,6 +10,7 @@ class OutboundPolicyTest < Minitest::Test
   PARTIAL=->(s,id){s[:owner_id]==1 && id>0}
   def setup
     boot_lab
+    sql("15_count_evidence")   # ADR-DEV-011: SHORTAGE_COUNT and MISSING succeed only on stored, approved evidence
   end
   def teardown
     refresh_models
@@ -280,16 +281,32 @@ class OutboundPolicyTest < Minitest::Test
   end
 
 
-  MANAGER=->(code,scope,input){7 if scope==K && input["evidence_id"]==19}
-  def count_stock(id,qty,key:"COUNT",approval:MANAGER)
+  # Server-side doubles: the permission service and the approval callback. No real user/role model exists yet.
+  PERM=->(action,actor,scope){actor==7 && scope[:owner_id]==1}
+  MANAGER=->(code,scope,input){7 if scope==K && (input["evidence_id"]==19 || input["approver_id"]==7)}   # 19: PASS/DAMAGE approval number
+  Store=CountEvidenceStore
+  # Registers and approves stored evidence once per hold and observed quantity (resends reuse the same number).
+  # Call it before a `reject` block: registering inside the block would change the snapshot it compares.
+  def count_ready(hold,observed)
+    @count_ids||={}
+    @count_ids[[hold,observed.to_s]]||=begin
+      id=Store.register(purpose:"SHORTAGE_COUNT",issuer:"CNT",source_ref:"H#{hold}Q#{observed}",hold_id:hold,
+        counted_qty:observed,counted_by:5)
+      Store.approve(id,approver_id:7,permission:PERM)
+    end
+  end
+  # `observed` is the quantity of the stored evidence; it differs from `qty` only when a request is meant to be out of range
+  # (an observation above the book quantity cannot be registered at all).
+  def count_stock(id,qty,key:"COUNT",approval:MANAGER,observed:qty,evidence:Store.source)
     Executor.call("SHORTAGE_COUNT",{request_key:key,source_id:key,effective_date:DAY,
-      hold_id:id,evidence_id:19,counted_qty:qty},authorize:ALLOW,approval:approval)
+      hold_id:id,evidence_id:count_ready(id,observed),counted_qty:qty},authorize:ALLOW,approval:approval,evidence:evidence)
   end
 
   def test_ex8_03b_loss
     @lab.run(12)
     pick(70)
     id=shortage["hold_id"]
+    count_ready(id,10); count_ready(id,9)
     reject("MANAGER_REQUIRED"){count_stock(id,10,approval:nil)}
     reject("COUNT_VARIANCE"){count_stock(id,9)}
     hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?('INSERT INTO "stock_ledger"')}
@@ -340,8 +357,7 @@ class OutboundPolicyTest < Minitest::Test
     assert_equal [10,50],[free,VCheckRemaining.find(@check).fail_qty]
     dispose("DAMAGE",20)
     dispose("WRONG_PICK",20)
-    @evidence={}; count_evidence(31,qty:"10")
-    missing(10)
+    missing(10,count_evidence)                          # observed after the other dispositions: remainder 10, none found
     assert_equal [30,20,80,0,0],[free,StockSlice.find_by!(stock_status:"DAMAGED").on_hand_qty,
       StockSlice.sum(:on_hand_qty),StockCommitment.find(@picked).open_qty,VCheckRemaining.find(@check).fail_qty]
     reject("FAIL_LIMIT"){dispose("PASS",1)}
@@ -552,26 +568,30 @@ class OutboundPolicyTest < Minitest::Test
     clean
   end
 
-  # ---- P06-B / ADR-DEV-009 R04 (C plan): MISSING needs verified count evidence, consumed exactly once ----
-  # The evidence source is a test double for the server-side `evidence:` callback. No persistent evidence
-  # store exists in the schema yet (separate design); these tests do NOT prove a real count-system linkage.
+  # ---- P06-B / ADR-DEV-009 R04, ADR-DEV-011: MISSING needs stored, approved count evidence, consumed exactly once ----
+  # The evidence is registered and approved in COUNT_EVIDENCE and read through CountEvidenceStore.source. Test doubles
+  # are used only to inject refusals (no source, lookup failure, forged or non-persistent answers).
   APPROVER=->(code,scope,input){7 if scope==K && input["approver_id"]==7}
-  def missing_check(shipped: false)
+  UNREGISTERED=424242
+  def missing_check(shipped: false,pass_qty: 45,fail_qty: 5)
     @lab.run(13)
     @picked=@lab.results[13]["commitment_id"]
     @check=@lab.issue("OUTBOUND_CHECK",{request_key:"qc",warehouse_id:1,owner_id:1,
-      lines:[{commitment_id:@picked,pass_qty:45,fail_qty:5}]})["line_ids"].first
+      lines:[{commitment_id:@picked,pass_qty:pass_qty,fail_qty:fail_qty}]})["line_ids"].first
     command("SHIP_CONFIRM","good",commitment_id:@picked,ship_qty:45) if shipped
-    @evidence={}
+    @n=0
   end
-  # Count evidence as the server would assemble it from its own count record, bound to the failed check.
-  def count_evidence(id=31,**over)
-    @evidence[id]={evidence_id:id,kind:"COUNT",status:"APPROVED",warehouse_id:1,owner_id:1,product_id:1,
-      lot_id:1,location_id:3,slice_id:3,outbound_line_id:order_id,commitment_id:@picked,check_id:@check,
-      qty:"5",approver_id:7,ledger_mark:StockLedger.where(slice_id:3).maximum(:event_id)}.merge(over)
+  # Counted quantity is what was physically found; the approved loss is the failed remainder minus it.
+  def count_evidence(found=0,approve: true)
+    id=Store.register(purpose:"MISSING",issuer:"CNT",source_ref:"M#{@n=(@n||0)+1}",check_id:@check,counted_qty:found,counted_by:5)
+    approve ? Store.approve(id,approver_id:7,permission:PERM) : id
   end
-  def missing(q,id=31,key:"M#{id}",approval:APPROVER,source: :server)
-    source=->(eid,scope){@evidence[eid]} if source==:server
+  def tamper(id,set)
+    @db.execute("PRAGMA foreign_keys=OFF"); @db.execute("UPDATE count_evidence SET #{set} WHERE evidence_id=#{id}")
+    @db.execute("PRAGMA foreign_keys=ON")
+  end
+  def missing(q,id,key:"M#{id}",approval:APPROVER,source: :server)
+    source=Store.source if source==:server
     Executor.call("CHECK_DISPOSE",{request_key:key,source_id:key,effective_date:DAY,outbound_line_id:order_id,
       check_id:@check,evidence_id:id,disposition:"MISSING",dispose_qty:q},
       authorize:ALLOW,approval:approval,evidence:source)
@@ -579,14 +599,16 @@ class OutboundPolicyTest < Minitest::Test
 
   def test_ex8_12a_no_valid_evidence_no_deduction
     missing_check
-    count_evidence(32,status:"PENDING"); count_evidence(33,status:"CANCELLED"); count_evidence(31)
-    reject("EVIDENCE_REQUIRED"){missing(5,31,source:nil)}              # approver number only (old behaviour)
-    reject("EVIDENCE_REQUIRED"){missing(5,31,source:->(*){7})}         # a bare number is not evidence
-    reject("EVIDENCE_REQUIRED"){missing(5,99)}                         # nonexistent
-    reject("EVIDENCE_STATE"){missing(5,32)}                            # unapproved
-    reject("EVIDENCE_STATE"){missing(5,33)}                            # cancelled
-    reject("MANAGER_REQUIRED"){missing(5,31,approval:nil)}             # no authority
-    reject("MANAGER_REQUIRED"){missing(5,31,approval:->(*){8})}        # authority is a different person
+    pending=count_evidence(approve:false)
+    cancelled=count_evidence; Store.cancel(cancelled,actor_id:7,permission:PERM)
+    ok=count_evidence
+    reject("EVIDENCE_REQUIRED"){missing(5,ok,source:nil)}                    # approver number only (old behaviour)
+    reject("EVIDENCE_REQUIRED"){missing(5,ok,source:->(*){7})}               # a bare number is not evidence
+    reject("EVIDENCE_REQUIRED"){missing(5,UNREGISTERED)}                     # nonexistent
+    reject("EVIDENCE_STATE"){missing(5,pending)}                             # unapproved
+    reject("EVIDENCE_STATE"){missing(5,cancelled)}                           # cancelled
+    reject("MANAGER_REQUIRED"){missing(5,ok,approval:nil)}                   # no authority
+    reject("MANAGER_REQUIRED"){missing(5,ok,approval:->(*){8})}              # authority is a different person
     assert_equal [50,50,5],[StockSlice.find(3).on_hand_qty,StockCommitment.find(@picked).open_qty,
       VCheckRemaining.find(@check).fail_qty]
     assert_equal 0,CheckAction.where(action:"MISSING").count
@@ -595,92 +617,92 @@ class OutboundPolicyTest < Minitest::Test
 
   def test_ex8_12b_evidence_must_match_target
     missing_check
-    {"owner"=>{owner_id:2},"product"=>{product_id:2},"lot"=>{lot_id:9},"location"=>{location_id:2},
-     "slice"=>{slice_id:2},"order line"=>{outbound_line_id:0},"commitment"=>{commitment_id:0},
-     "check"=>{check_id:0}}.each_with_index do |(name,over),i|
-      count_evidence(40+i,**over)
-      reject("EVIDENCE_SCOPE"){missing(5,40+i)}
+    tampered=[]
+    {"owner"=>"owner_id=2","product"=>"product_id=2","lot"=>"lot_id=9","location"=>"location_id=2",
+     "slice"=>"slice_id=2","order line"=>"outbound_line_id=0","commitment"=>"commitment_id=0",
+     "check"=>"check_id=0"}.each do |name,set|
+      id=count_evidence; tampered << id; tamper(id,set)
+      reject("EVIDENCE_SCOPE"){missing(5,id)}
     end
-    count_evidence(50,qty:"4"); reject("EVIDENCE_QTY"){missing(5,50)}          # request above evidence
-    count_evidence(51,qty:"5.001"); reject("EVIDENCE_QTY"){missing(5,51)}      # request below evidence
-    count_evidence(52,qty:"5.001"); reject("FAIL_LIMIT"){missing("5.001",52)}  # over the failed remainder by 0.001
-    count_evidence(53); reject("FAIL_LIMIT"){missing("5.001",53)}
-    count_evidence(54,ledger_mark:0); reject("EVIDENCE_STALE"){missing(5,54)}
-    count_evidence(55)                                                         # valid when taken ...
+    four=count_evidence(1); reject("EVIDENCE_QTY"){missing(5,four)}            # request above the approved loss (4)
+    reject("EVIDENCE_QTY"){missing(3,four,key:"below")}
+    reject("EVIDENCE_QTY"){missing("4.001",four,key:"above001")}               # 0.001 above the approved loss
+    reject("EVIDENCE_QTY"){missing("3.999",four,key:"below001")}               # 0.001 below it                        # request below it
+    zero=count_evidence; reject("FAIL_LIMIT"){missing("5.001",zero)}           # over the failed remainder by 0.001
+    stale=count_evidence; tamper(stale,"ledger_mark=(SELECT min(event_id) FROM work_event)")
+    reject("EVIDENCE_STALE"){missing(5,stale)}
+    moved=count_evidence                                                       # valid when taken ...
     command("SHIP_CONFIRM","later",commitment_id:@picked,ship_qty:10)          # ... stock moved afterwards
-    reject("EVIDENCE_STALE"){missing(5,55)}
+    reject("EVIDENCE_STALE"){missing(5,moved)}
     assert_equal 0,CheckAction.where(action:"MISSING").count
+    @db.execute("DELETE FROM count_evidence WHERE evidence_id IN (#{(tampered+[stale]).join(',')})")   # tampered copies violate FKs on purpose
     clean
   end
 
   def test_ex8_12c_valid_evidence_deducts_once
     missing_check
-    count_evidence
-    r=missing(5)
+    id=count_evidence
+    r=missing(5,id)
     assert_equal [45,45,0,45],[StockSlice.find(3).on_hand_qty,StockCommitment.find(@picked).open_qty,
       VCheckRemaining.find(@check).fail_qty,VCheckRemaining.find(@check).pass_qty]
     assert_equal [5,5],[WorkEvent.find(r["event_id"]).then{|e| StockLedger.where(event_id:e.id).sum(:on_hand_delta).abs},
       @db.select_value("select qty from v_shortage_status where reason='MISSING'").to_i]
     assert_equal [0],[WorkEvent.where(event_type:"ADJUST_OUT").count]       # CHECK_DISPOSE already deducts
-    assert_equal [31,7],CheckAction.find_by!(action:"MISSING").values_at(:evidence_id,:manager_id)
+    assert_equal [id,7],CheckAction.find_by!(action:"MISSING").values_at(:evidence_id,:manager_id)
+    assert_equal ["CONSUMED",r["event_id"]],@db.select_one("select status,consumed_event_id from count_evidence where evidence_id=#{id}").values
     clean
   end
 
   def test_ex8_12c_after_shipment_keeps_shipment
     missing_check(shipped: true)
-    count_evidence
-    missing(5)
+    missing(5,count_evidence)                                               # observed after the shipment
     assert_equal [0,0,45],[StockSlice.find(3).on_hand_qty,StockCommitment.find(@picked).open_qty,ShipmentLine.sum(:ship_qty)]
     clean
   end
 
   def test_ex8_12d_reuse_and_resend
     missing_check
-    count_evidence
-    first=missing(5)
+    id=count_evidence
+    first=missing(5,id)
     before=snapshot
-    assert_equal first,missing(5)                                   # same key and content: old response
+    assert_equal first,missing(5,id)                                # same key and content: old response
     assert_equal before,snapshot
-    reject("REQUEST_CONFLICT"){missing(4,31)}                       # same key, different content
-    reject("FAIL_LIMIT"){missing(5,31,key:"OTHER")}                 # new key: nothing left to dispose (reuse test below)
+    reject("REQUEST_CONFLICT"){missing(4,id)}                       # same key, different content
+    reject("FAIL_LIMIT"){missing(5,id,key:"OTHER")}                 # new key: nothing left to dispose (reuse test below)
     assert_equal 1,CheckAction.where(action:"MISSING").count
     clean
   end
 
   def test_ex8_12d_evidence_reuse_with_failed_remainder_left
-    @lab.run(13)
-    @picked=@lab.results[13]["commitment_id"]
-    @check=@lab.issue("OUTBOUND_CHECK",{request_key:"qc",warehouse_id:1,owner_id:1,
-      lines:[{commitment_id:@picked,pass_qty:40,fail_qty:10}]})["line_ids"].first
-    @evidence={}
-    count_evidence(31)
-    missing(5,31,key:"first")
-    count_evidence(31)                                  # same evidence presented again, remainder 5 is enough
-    reject("EVIDENCE_USED"){missing(5,31,key:"second")}
-    count_evidence(32)
-    missing(5,32,key:"third")                           # separate evidence per disposed quantity
+    missing_check(pass_qty:40,fail_qty:10)
+    first=count_evidence(5)                             # book 10, found 5 => loss 5
+    missing(5,first,key:"first")
+    reject("EVIDENCE_USED"){missing(5,first,key:"second")}   # same evidence presented again, remainder 5 is enough
+    second=count_evidence(0)                            # re-observed after the first disposition: remainder 5, none found
+    missing(5,second,key:"third")                       # separate evidence per disposed quantity
     assert_equal [40,0],[StockSlice.find(3).on_hand_qty,VCheckRemaining.find(@check).fail_qty]
     clean
   end
 
   def test_ex8_12e_fault_after_evidence_and_after_ledger_rolls_back
     missing_check
-    count_evidence
+    id=count_evidence
     ['INSERT INTO "check_action"','INSERT INTO "stock_ledger"'].each do |sql_text|
       hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?(sql_text)}
-      reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){missing(5)}}
-      assert_equal 0,CheckAction.where(evidence_id:31).count
+      reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){missing(5,id)}}
+      assert_equal 0,CheckAction.where(evidence_id:id).count
       assert_equal [50,5],[StockSlice.find(3).on_hand_qty,VCheckRemaining.find(@check).fail_qty]
     end
-    missing(5)                                          # same evidence is still usable, deducts once
-    assert_equal [45,1],[StockSlice.find(3).on_hand_qty,CheckAction.where(evidence_id:31).count]
+    missing(5,id)                                       # same evidence is still usable, deducts once
+    assert_equal [45,1],[StockSlice.find(3).on_hand_qty,CheckAction.where(evidence_id:id).count]
     clean
   end
 
   def test_ex8_11d_count_variance_and_recount_release
     r=under_count
+    count_ready(r["hold_id"],0)
     reject("COUNT_VARIANCE"){count_stock(r["hold_id"],0,key:"C0")}
-    reject("COUNT_VARIANCE"){count_stock(r["hold_id"],21,key:"C21")}
+    reject("COUNT_VARIANCE"){count_stock(r["hold_id"],21,key:"C21",observed:0)}
     line=receipt_ten("D")
     reject("COUNT_REQUIRED"){putaway_task(line,[10],"TD",[2])}
     assert_equal [20,0],[StockSlice.find(2).on_hand_qty,free]

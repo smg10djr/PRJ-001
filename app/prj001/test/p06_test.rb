@@ -12,7 +12,8 @@ class P06Test < Minitest::Test
   DAY="2026-12-15"
   NEXT_DAY="2026-12-16"
   ACCESS=->(_,s){s[:warehouse_id]==1 && s[:owner_id]==1 && s.fetch(:product_id,1)==1}
-  APPROVE=->(_,s,f){ 7 if ACCESS.call(nil,s) && f["evidence_id"]==19 }
+  # PASS/DAMAGE dispositions still use the plain approval number 19; count evidence carries its stored approver (7).
+  APPROVE=->(_,s,f){ 7 if ACCESS.call(nil,s) && (f["evidence_id"]==19 || f["approver_id"]==7) }
 
   def setup
     @day=DAY
@@ -70,7 +71,7 @@ class P06Test < Minitest::Test
 
   def run_cmd(code,key,**fields)
     Executor.call(code,{request_key:key,source_id:key,effective_date:@day}.merge(fields),
-      authorize:ACCESS,business_day:@day,approval:APPROVE)
+      authorize:ACCESS,business_day:@day,approval:APPROVE,evidence:BusinessEngine::CountEvidenceStore.source)
   end
 
   def order(key)
@@ -111,7 +112,11 @@ class P06Test < Minitest::Test
     shortage=run_cmd("PICK_SHORTAGE","short",outbound_line_id:line,task_line_id:task,short_qty:10)
     verify_stock(90,70,0,0)
     run_cmd("SHORTAGE_ASSIGN","owner",outbound_line_id:line,case_id:shortage["case_id"],assignee_id:7)
-    run_cmd("SHORTAGE_COUNT","count",hold_id:shortage["hold_id"],counted_qty:10,evidence_id:19)
+    count_id=BusinessEngine::CountEvidenceStore.register(purpose:"SHORTAGE_COUNT",issuer:"CNT",source_ref:"P06-02",
+      hold_id:shortage["hold_id"],counted_qty:10,counted_by:5)
+    BusinessEngine::CountEvidenceStore.approve(count_id,approver_id:7,permission:PERM)
+    run_cmd("SHORTAGE_COUNT","count",hold_id:shortage["hold_id"],counted_qty:10,evidence_id:count_id)
+    assert_equal "CONSUMED",evidence_status(count_id)["status"]
     verify_stock(80,70,10,0)
     run_cmd("STOCK_RESERVE","reserve",outbound_line_id:line,reserve_qty:10)
     alloc=run_cmd("STOCK_ALLOCATE","allocate",outbound_line_id:line,slice_id:2,allocate_qty:10)
@@ -289,31 +294,31 @@ class P06Test < Minitest::Test
   end
 
   # ---- P06-B: the same count evidence requested from two connections is consumed once ----
-  # The evidence source is a test double of the server-side callback (no persistent evidence store yet).
+  # ADR-DEV-011: the evidence is stored and approved in COUNT_EVIDENCE and read through CountEvidenceStore.source.
   def missing_setup
     @lab.run(13)
     line=@lab.results[9]["line_ids"].first
     picked=@lab.results[13]["commitment_id"]
     chk=check("qc",picked,40,10)
-    ev={evidence_id:31,kind:"COUNT",status:"APPROVED",warehouse_id:1,owner_id:1,product_id:1,lot_id:1,location_id:3,
-      slice_id:3,outbound_line_id:line,commitment_id:picked,check_id:chk,qty:"5",approver_id:7,
-      ledger_mark:StockLedger.where(slice_id:3).maximum(:event_id)}
+    store=BusinessEngine::CountEvidenceStore
+    id=store.register(purpose:"MISSING",issuer:"CNT",source_ref:"M09",check_id:chk,counted_qty:5,counted_by:5)   # book 10, found 5
+    store.approve(id,approver_id:7,permission:PERM)
     cmd=->(key) do
       Executor.call("CHECK_DISPOSE",{request_key:key,source_id:key,effective_date:@day,outbound_line_id:line,
-        check_id:chk,evidence_id:31,disposition:"MISSING",dispose_qty:5},authorize:ACCESS,business_day:@day,
-        approval:->(_,s,f){7 if f["approver_id"]==7},evidence:->(id,_){ev if id==31})
+        check_id:chk,evidence_id:id,disposition:"MISSING",dispose_qty:5},authorize:ACCESS,business_day:@day,
+        approval:->(_,s,f){7 if f["approver_id"]==7},evidence:store.source)
     end
-    [cmd,chk]
+    [cmd,chk,id]
   end
 
   def test_09_same_evidence_two_requests_consumed_once
-    cmd,chk=missing_setup
+    cmd,chk,id=missing_setup
     first=-> {cmd.call("A")}
     second=-> {cmd.call("B")}
     result=collide(first,second)
     refused("EVIDENCE_USED",&second)                                # after A commits: B is refused, not applied twice
     assert_equal result,first.call                                  # resend of A returns the first answer
-    assert_equal [[31,5]],CheckAction.where(action:"MISSING").pluck(:evidence_id,:qty)
+    assert_equal [[id,5]],CheckAction.where(action:"MISSING").pluck(:evidence_id,:qty)
     assert_equal [45,5],[StockSlice.find(3).on_hand_qty,VCheckRemaining.find(chk).fail_qty]
     %w[v_invariant_errors v_ship_errors v_inbound_errors v_restriction_errors].each do |view|
       assert_empty @db.select_rows("SELECT * FROM #{view}"),view
@@ -321,11 +326,11 @@ class P06Test < Minitest::Test
   end
 
   def test_10_same_request_retried_during_collision_returns_first_result
-    cmd,chk=missing_setup
+    cmd,chk,id=missing_setup
     same=-> {cmd.call("A")}
     result=collide(same,same)                                       # the second attempt hits SQLite BUSY
     assert_equal result,same.call                                   # explicit retry after commit: replay
-    assert_equal 1,CheckAction.where(action:"MISSING",evidence_id:31).count
+    assert_equal 1,CheckAction.where(action:"MISSING",evidence_id:id).count
     assert_equal 45,StockSlice.find(3).on_hand_qty
   end
   # ---- P06-B-02: stored evidence (COUNT_EVIDENCE) under two real connections. SQLite write contention only. ----
@@ -373,5 +378,50 @@ class P06Test < Minitest::Test
     BusinessEngine::CountEvidenceStore.cancel(id,actor_id:7,permission:PERM)
     refused("EVIDENCE_STATE"){cmd.call("A")}
     assert_equal 50,StockSlice.find(3).on_hand_qty
+  end
+
+  # ---- ADR-DEV-011 / SC-03b: SHORTAGE_COUNT on stored evidence under two real connections ----
+  def shortage_stored_setup
+    @lab.run(12)
+    line=@lab.results[9]["line_ids"].first
+    task=@lab.results[12]["line_ids"].first
+    @lab.step(13,task_line_id:task,pick_qty:70)
+    hold=run_cmd("PICK_SHORTAGE","short",outbound_line_id:line,task_line_id:task,short_qty:10)["hold_id"]
+    store=BusinessEngine::CountEvidenceStore
+    id=store.register(purpose:"SHORTAGE_COUNT",issuer:"CNT",source_ref:"P06-14",hold_id:hold,counted_qty:10,counted_by:5)
+    store.approve(id,approver_id:7,permission:PERM)
+    cmd=->(key){run_cmd("SHORTAGE_COUNT",key,hold_id:hold,counted_qty:10,evidence_id:id)}
+    [cmd,id,hold]
+  end
+
+  def test_14_shortage_count_two_commands_consume_once
+    cmd,id,hold=shortage_stored_setup
+    first=-> {cmd.call("A")}
+    second=-> {cmd.call("B")}
+    result=collide(first,second)
+    refused("NOT_OPEN_SHORTAGE",&second)                            # the hold is closed once A committed
+    assert_equal result,first.call                                  # resend of A returns the first answer
+    row=evidence_status(id)
+    assert_equal ["CONSUMED",result["event_id"]],row.values_at("status","consumed_event_id")
+    assert_equal "SHORTAGE_COUNT",WorkEvent.find(row["consumed_event_id"]).event_type
+    assert_equal [10,1],[StockSlice.find(2).on_hand_qty,WorkEvent.where(event_type:"ADJUST_OUT").count]
+    assert_equal 1,@db.select_value("select count(*) from count_evidence where status='CONSUMED'").to_i
+  end
+
+  def test_15_shortage_count_cancel_racing_consumption_cannot_overwrite
+    cmd,id,hold=shortage_stored_setup
+    first=-> {cmd.call("A")}
+    cancel=-> {BusinessEngine::CountEvidenceStore.cancel(id,actor_id:7,permission:PERM)}
+    result=collide(first,cancel)
+    refused("EVIDENCE_STATE",&cancel)
+    assert_equal "CONSUMED",evidence_status(id)["status"]
+    assert_equal result,first.call
+  end
+
+  def test_16_shortage_count_cancel_first_blocks_consumption
+    cmd,id,hold=shortage_stored_setup
+    BusinessEngine::CountEvidenceStore.cancel(id,actor_id:7,permission:PERM)
+    refused("EVIDENCE_STATE"){cmd.call("A")}
+    assert_equal [20,"CANCELLED"],[StockSlice.find(2).on_hand_qty,evidence_status(id)["status"]]
   end
 end

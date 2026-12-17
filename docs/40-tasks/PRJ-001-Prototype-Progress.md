@@ -131,7 +131,7 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P06-B-02 · 실사 증빙 저장과 단일 소비
 
-[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 통합 ERD V2.4에 증빙을 반영했다. `SHORTAGE_COUNT`와 MISSING 필수화는 승인 후 구현 대기, AUTH-01 D1~D5는 승인됐다. 실제 연동은 미구현이며 PostgreSQL 재검증은 P07이다.
+[ADR-DEV-010](../30-decisions/ADR-DEV-010-Count-Evidence.md) · [결과](../50-results/PRJ-001-P06-B-02-result.md) · [필수화 결과](../50-results/PRJ-001-P06-B-02-SC-result.md). `count_evidence` 표와 조건부 소비를 SQLite에 구현했다. 통합 ERD V2.4에 증빙을 반영했다. `SHORTAGE_COUNT`·`MISSING` 저장 증빙 필수화를 구현했다(엔진 194건·Rails 46건 SQLite 통과). AUTH-01 D1~D5는 승인됐다. 실제 권한 연동은 미구현이어서 P06-B-02는 부분 완료이고 PostgreSQL 재검증은 P07이다.
 
 ## 후속 작업 제안 — P09 최소 API·조회 화면
 

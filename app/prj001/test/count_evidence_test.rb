@@ -305,4 +305,120 @@ class CountEvidenceTest < Minitest::Test
     assert_equal [15,"CONSUMED"],[StockSlice.find(2).on_hand_qty,ev_row(id)["status"]]
     clean
   end
+
+  # --- ADR-DEV-011: registered and approved stored evidence is mandatory (SHORTAGE_COUNT and MISSING) --------
+  ANY_APPROVER=->(*){7}   # an approval callback that would have approved the old, evidence-less path
+  UNREGISTERED=424242
+
+  def stored_double(id,**over) = ->(*){Store.lookup(id)&.merge(over)}
+
+  def test_sc01a_shortage_count_needs_a_wired_registered_number
+    shortage_setup
+    ok=approved_count(20)
+    reject("EVIDENCE_REQUIRED"){count(UNREGISTERED,20,evidence:nil,approval:ANY_APPROVER)}     # not wired, not registered
+    reject("EVIDENCE_REQUIRED"){count(ok,20,evidence:nil,approval:ANY_APPROVER)}               # registered, not wired
+    reject("EVIDENCE_REQUIRED"){count(UNREGISTERED,20,approval:ANY_APPROVER)}                  # wired, not registered
+    reject("EVIDENCE_REQUIRED"){count(ok,20,evidence:->(*){nil},approval:ANY_APPROVER)}
+    reject("EVIDENCE_REQUIRED"){count(ok,20,evidence:->(*){{}},approval:ANY_APPROVER)}
+    reject("EVIDENCE_REQUIRED"){count(ok,20,evidence:->(*){raise "lookup down"},approval:ANY_APPROVER)}
+    assert_equal [20,"APPROVED"],[StockSlice.find(2).on_hand_qty,ev_row(ok)["status"]]
+    count(ok,20)
+    clean
+  end
+
+  def test_sc01b_shortage_count_forged_or_unusable_evidence
+    shortage_setup
+    ok=approved_count(20)
+    pending=reg_count(20)
+    cancelled=approved_count(20); Store.cancel(cancelled,actor_id:7,permission:PERM)
+    stored=Store.lookup(ok)
+    reject("EVIDENCE_REQUIRED"){count(ok,20,evidence:stored_double(ok,persistent:false))}                # copy of a real row, not persistent
+    reject("EVIDENCE_REQUIRED"){count(UNREGISTERED,20,evidence:->(*){stored.merge(evidence_id:UNREGISTERED)})}  # persistent flag, no row
+    reject("EVIDENCE_PURPOSE"){count(ok,20,evidence:stored_double(ok,purpose:"MISSING"))}                # forged purpose
+    reject("EVIDENCE_REQUIRED"){count(ok,20,evidence:stored_double(ok,approver_id:8))}                   # forged approver
+    reject("EVIDENCE_REQUIRED"){count(pending,20,evidence:stored_double(pending,status:"APPROVED",approver_id:7,
+      approved_loss_milli:10000,qty:"10"))}                                                              # forged state
+    reject("EVIDENCE_STATE"){count(pending,20)}
+    reject("EVIDENCE_STATE"){count(cancelled,20)}
+    reject("MANAGER_REQUIRED"){count(ok,20,approval:->(*){8})}
+    reject("MANAGER_REQUIRED"){count(ok,20,approval:nil)}
+    assert_equal ["APPROVED",20],[ev_row(ok)["status"],StockSlice.find(2).on_hand_qty]
+    count(ok,20)
+    clean
+  end
+
+  def test_sc01c_shortage_count_scope_and_position_checks
+    shortage_setup
+    copies={}
+    {"owner"=>"owner_id=2","lot"=>"lot_id=NULL","location"=>"location_id=1"}.each do |name,set|
+      copies[name]=approved_count(20)
+      @db.execute("PRAGMA foreign_keys=OFF"); @db.execute("UPDATE count_evidence SET #{set} WHERE evidence_id=#{copies[name]}")
+      @db.execute("PRAGMA foreign_keys=ON")
+      reject("EVIDENCE_SCOPE"){count(copies[name],20,key:"T#{name}")}
+    end
+    stale=approved_count(20)
+    @db.execute("UPDATE count_evidence SET ledger_mark=(SELECT min(event_id) FROM work_event) WHERE evidence_id=#{stale}")
+    reject("EVIDENCE_STALE"){count(stale,20,key:"Tstale")}
+    @db.execute("DELETE FROM count_evidence WHERE evidence_id IN (#{(copies.values+[stale]).join(',')})")
+    count(approved_count(20),20)
+    clean
+  end
+
+  def test_sc02_valid_evidence_does_not_override_range_rejection
+    shortage_setup
+    zero=approved_count(0)                                    # book 20 - counted 0 = 20 > hold 10
+    reject("COUNT_VARIANCE"){count(zero,0,key:"zero")}
+    ten=approved_count(10)
+    reject("COUNT_VARIANCE"){count(ten,9,key:"nine")}         # valid evidence, request differs and is out of range
+    reject("COUNT_VARIANCE"){count(ten,21,key:"high")}
+    assert_equal ["APPROVED","APPROVED"],[ev_row(zero)["status"],ev_row(ten)["status"]]
+    count(ten,10)
+    assert_equal [10,"CONSUMED"],[StockSlice.find(2).on_hand_qty,ev_row(ten)["status"]]
+    clean
+  end
+
+  def test_sc03_resend_replays_without_evidence_and_keeps_permission_check
+    shortage_setup
+    id=approved_count(15)
+    first=count(id,15)
+    before=snapshot
+    assert_equal first,count(id,15,evidence:nil,approval:nil)       # replay needs no callbacks and consumes nothing
+    assert_equal before,snapshot
+    reject("REQUEST_CONFLICT"){count(id,16)}
+    denied=->(*){false}
+    reject("DENIED"){Executor.call("SHORTAGE_COUNT",{request_key:"C#{id}",source_id:"C#{id}",effective_date:DAY,hold_id:@hold,
+      evidence_id:id,counted_qty:15},authorize:denied,approval:APPROVER,evidence:@src)}
+    @db.execute("UPDATE command_receipt SET result_data=NULL WHERE request_key='C#{id}'")
+    reject("INCOMPLETE"){count(id,15)}
+    clean
+  end
+
+  def test_me01_missing_rejects_unwired_unregistered_and_forged_evidence
+    missing_setup
+    ok=approved_missing
+    stored=Store.lookup(ok)
+    reject("EVIDENCE_REQUIRED"){missing(5,UNREGISTERED,evidence:nil,approval:ANY_APPROVER)}
+    reject("EVIDENCE_REQUIRED"){missing(5,ok,evidence:nil,approval:ANY_APPROVER)}
+    reject("EVIDENCE_REQUIRED"){missing(5,UNREGISTERED,approval:ANY_APPROVER)}
+    reject("EVIDENCE_REQUIRED"){missing(5,ok,evidence:->(*){raise "lookup down"})}
+    reject("EVIDENCE_REQUIRED"){missing(5,ok,evidence:stored_double(ok,persistent:false))}
+    reject("EVIDENCE_REQUIRED"){missing(5,UNREGISTERED,evidence:->(*){stored.merge(evidence_id:UNREGISTERED)})}
+    reject("EVIDENCE_PURPOSE"){missing(5,ok,evidence:stored_double(ok,purpose:"SHORTAGE_COUNT"))}
+    reject("EVIDENCE_REQUIRED"){missing(5,ok,evidence:stored_double(ok,qty:"4",approved_loss_milli:4000))}
+    assert_equal [50,0],[StockSlice.find(3).on_hand_qty,CheckAction.where(action:"MISSING").count]
+    missing(5,ok)
+    clean
+  end
+
+  def test_me02_missing_second_evidence_after_remainder_changed
+    missing_setup(fail_qty: 10)
+    a=approved_missing(5)
+    missing(5,a)
+    reject("EVIDENCE_USED"){missing(5,a,key:"again")}
+    b=approved_missing(0)                                     # re-observed: remaining 5, none found
+    missing(5,b,key:"second")
+    assert_equal [40,0],[StockSlice.find(3).on_hand_qty,VCheckRemaining.find(@check).fail_qty]
+    assert_equal [["CONSUMED"],["CONSUMED"]],[[ev_row(a)["status"]],[ev_row(b)["status"]]]
+    clean
+  end
 end

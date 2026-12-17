@@ -7,7 +7,7 @@ Dir.chdir(File.expand_path("..",__dir__)) do
            ../labs/p03_04/integrity_test.rb ../labs/review_p05_chatgpt/recheck.rb test/p06_test.rb]
   tests.each do |file|
     puts "Running #{file}"
-    abort "FAIL #{file}" unless system(RbConfig.ruby,file,"--seed","1234")
+    abort "FAIL #{file}" unless system(RbConfig.ruby,"-Eutf-8:utf-8","-rbundler/setup",file,"--seed","1234")
   end
   puts "PASS P06 SQLite (#{tests.size} groups)"
 end

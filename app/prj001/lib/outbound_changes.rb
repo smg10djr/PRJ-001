@@ -285,11 +285,7 @@ module BusinessEngine
     def verify_missing_evidence(check,picked)
       id=@i.fetch("evidence_id")
       stage=@slices.fetch(picked.slice_id)
-      raw=@evidence&.call(id,@scope.dup.freeze)
-      guard(raw.respond_to?(:to_h) && !raw.to_h.empty?,"EVIDENCE_REQUIRED")
-      ev=raw.to_h.symbolize_keys
-      guard(ev[:evidence_id]==id && ev[:kind]=="COUNT","EVIDENCE_REQUIRED")
-      guard(!ev[:persistent] || ev[:purpose]=="MISSING","EVIDENCE_PURPOSE")
+      ev=stored_count_evidence("MISSING")
       guard(ev[:status]!="CONSUMED","EVIDENCE_USED")
       guard(ev[:status]=="APPROVED","EVIDENCE_STATE")
       guard(!CheckAction.where(evidence_id:id).exists?,"EVIDENCE_USED")   # any earlier disposition counts as use
@@ -298,18 +294,16 @@ module BusinessEngine
         ev[:outbound_line_id]==@order.id && ev[:commitment_id]==picked.id && ev[:check_id]==check.id,"EVIDENCE_SCOPE")
       guard(ev[:ledger_mark]==StockLedger.where(slice_id:stage.id).maximum(:event_id),"EVIDENCE_STALE")
       # A PASS disposition lowers the failed remainder without a ledger event, so the book quantity is re-checked.
-      guard(!ev[:persistent] || ev[:book_milli]==(BigDecimal(VCheckRemaining.find(check.id).fail_qty.to_s)*1000).to_i,"EVIDENCE_QTY")
+      guard(ev[:book_milli]==(BigDecimal(VCheckRemaining.find(check.id).fail_qty.to_s)*1000).to_i,"EVIDENCE_QTY")
       guard(ev[:qty].to_s.match?(/\A\d{1,12}(\.\d{1,3})?\z/) && BigDecimal(ev[:qty].to_s)==@qty,"EVIDENCE_QTY")
       guard(ev[:approver_id].is_a?(Integer) && ev[:approver_id].positive?,"MANAGER_REQUIRED")
       actor=approved_actor("evidence_id"=>id,"approver_id"=>ev[:approver_id],"slice_id"=>stage.id)
       guard(actor==ev[:approver_id],"MANAGER_REQUIRED")
-      if ev[:persistent]
-        # ADR-DEV-010: stored evidence is consumed by one conditional UPDATE in this transaction, before any ledger write.
-        guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
-        CountEvidenceStore.consume!(id,purpose:"MISSING",event_id:@event.id,command_id:@cmd.id,event_type:@event.event_type,
-          slice_id:stage.id,approver_id:actor,hold_id:nil,check_id:check.id,
-          loss_milli:(@qty*1000).to_i,counted_milli:ev[:counted_milli])
-      end
+      # ADR-DEV-010/011: stored evidence is consumed by one conditional UPDATE in this transaction, before any ledger write.
+      guard(!CountEvidenceStore.legacy_use?(id,except_command:@cmd.id),"EVIDENCE_USED")
+      CountEvidenceStore.consume!(id,purpose:"MISSING",event_id:@event.id,command_id:@cmd.id,event_type:@event.event_type,
+        slice_id:stage.id,approver_id:actor,hold_id:nil,check_id:check.id,
+        loss_milli:(@qty*1000).to_i,counted_milli:ev[:counted_milli])
       actor
     end
 
