@@ -1,17 +1,17 @@
 ---
 project: PRJ-001
 id: P09-03-tests
-status: draft
+status: ready
 date: 2026-12-18
 revised: 2026-12-18 (PR 18 독립 검토 반영: IN03-14·16·36 정정, IN03-41~45 추가)
 baseline: 827c033
 database: SQLite
 ---
-# P09-03 · 시험표 IN03 (초안)
+# P09-03 · 시험표 IN03
 
 [작업서](PRJ-001-P09-03.md) · [API 계약 초안](../20-spec/PRJ-001-P09-03-API.md) · [P09-02 시험표(형식 참고)](PRJ-001-P09-02-tests.md)
 
-2026-12-18 · **구현 전 설계 초안이며 시험은 아직 없다.** 모든 기대값은 [API 계약](../20-spec/PRJ-001-P09-03-API.md)의 추천안(Q1-A, Q2-A, Q3-A, Q4-A, Q5-C, Q6-B, Q7-A, Q8-A, Q9-A, Q10-A, Q11-A, Q12-A)을 전제로 쓴 것이다. 질문 답이 다르면 해당 행을 먼저 고친다(행의 "질문"열). 기존 시험과 중복 집계하지 않는다. 서비스 수준 시험(`evidence_service_test.rb`, `refusal_audit_test.rb`)이 이미 검증한 규칙은 HTTP로 다시 확인하되 서비스 시험을 대체하지 않는다.
+2026-12-18 · **구현 전이며 시험은 아직 없다.** 모든 기대값은 [API 계약](../20-spec/PRJ-001-P09-03-API.md)의 추천안(Q1-A, Q2-A, Q3-A, Q4-A, Q5-C, Q6-B, Q7-A, Q8-A, Q9-A, Q10-A, Q11-A, Q12-A)이며 사용자가 그대로 승인했다([ADR-DEV-017](../30-decisions/ADR-DEV-017-P09-03-Evidence-API.md)). 기존 시험과 중복 집계하지 않는다. 서비스 수준 시험(`evidence_service_test.rb`, `refusal_audit_test.rb`)이 이미 검증한 규칙은 HTTP로 다시 확인하되 서비스 시험을 대체하지 않는다.
 
 ## 준비
 
