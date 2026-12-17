@@ -14,6 +14,15 @@ Rails.application.configure do
   # Object answering verify(token). Not decided for production (out of scope); nil means every user-mode call is 503.
   config.x.wms.verifier = nil
 
+  # AUTH-04 D17. External identity pairs [issuer, subject] that hold global account authority (ACCOUNT_ADMIN).
+  # JSON array in the environment, never committed. Missing or malformed means no global operation is allowed.
+  config.x.wms.account_admins = begin
+    parsed = JSON.parse(ENV.fetch("WMS_ACCOUNT_ADMINS", "[]"))
+    parsed.is_a?(Array) ? parsed : []
+  rescue JSON::ParserError
+    []
+  end
+
   # Bearer token for /api. Empty means every API call is refused (fail closed).
   config.x.wms.api_token = ENV.fetch("WMS_API_TOKEN", "")
 

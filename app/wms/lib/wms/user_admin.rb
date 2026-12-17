@@ -1,13 +1,16 @@
 module Wms
-  # D11, D12. Account and grant administration. Each method is one transaction; the actor must be an ACTIVE
-  # user holding USER_ADMIN. Time is the server's (Wms::Clock). Rows are only inserted or conditionally updated.
+  # D11, D12, D17. Account and grant administration. Each method is one transaction and re-checks the actor inside it.
+  #   global (GlobalAuthority, ACCOUNT_ADMIN): create_user!, disable!, enable!, any grant on any pair, USER_ADMIN grants.
+  #   USER_ADMIN only: general-role grant!/revoke! on its own exact (warehouse, owner) pair; nothing else.
+  #   nobody: self administration, ACCOUNT_ADMIN as a stored role.
+  # Time is the server's (Wms::Clock). Rows are only inserted or conditionally updated.
   module UserAdmin
     RESERVED_ISSUER = "urn:wms:bootstrap".freeze
 
     class << self
       def create_user!(actor, issuer:, subject:)
         tx do
-          require_admin!(actor)
+          require_global!(actor)
           raise ServiceError, "FIELDS" unless [issuer, subject].all? { |v| v.is_a?(String) && !v.strip.empty? }
           raise ServiceError, "RESERVED" if issuer == RESERVED_ISSUER
 
@@ -22,8 +25,9 @@ module Wms
 
       def grant!(actor, user_id:, warehouse_id:, owner_id:, role:)
         tx do
+          raise ServiceError, "RESERVED_ROLE" if role == "ACCOUNT_ADMIN"
           raise ServiceError, "ROLE" unless Roles.role?(role)
-          require_admin!(actor, warehouse_id, owner_id)
+          require_admin!(actor, warehouse_id, owner_id, role)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
           raise ServiceError, "USER_STATE" unless Grants.active_user?(user_id)
 
@@ -42,7 +46,7 @@ module Wms
         tx do
           grant = Sql.one("SELECT * FROM scope_grant WHERE grant_id=?", grant_id)
           raise ServiceError, "NOT_FOUND" unless grant
-          require_admin!(actor, grant[:warehouse_id], grant[:owner_id])
+          require_admin!(actor, grant[:warehouse_id], grant[:owner_id], grant[:role_code])
           raise ServiceError, "SELF_ADMIN" if actor == grant[:user_id]
 
           revoke_row!(grant, actor)
@@ -52,10 +56,12 @@ module Wms
 
       def disable!(actor, user_id:)
         tx do
-          require_admin!(actor)
+          require_global!(actor)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
           target = Grants.user(user_id)
           raise ServiceError, "NOT_FOUND" unless target
+          # The last global administrator cannot be lost here: the actor is itself an ACTIVE global administrator
+          # and self-disable is refused, so at least the actor remains.
           now = Clock.now_ms
           changed = Sql.run("UPDATE wms_user SET status='DISABLED', disabled_at=? WHERE user_id=? AND status='ACTIVE'",
                             [now, target[:created_at]].max, user_id)
@@ -71,7 +77,7 @@ module Wms
       # Re-enabling never revives a grant (D11).
       def enable!(actor, user_id:)
         tx do
-          require_admin!(actor)
+          require_global!(actor)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
           target = Grants.user(user_id)
           raise ServiceError, "NOT_FOUND" unless target
@@ -89,12 +95,17 @@ module Wms
 
       def tx(&block) = ActiveRecord::Base.transaction(&block)
 
-      def require_admin!(actor, warehouse_id = nil, owner_id = nil)
-        ok = if warehouse_id
-          Grants.open_for(actor, warehouse_id, owner_id, "USER_ADMIN").any?
-        else
-          Grants.any_open?(actor, "USER_ADMIN")
-        end
+      # Account-level work: global authority only. A USER_ADMIN grant, on any pair, never counts here.
+      def require_global!(actor)
+        raise ServiceError, "DENIED" unless GlobalAuthority.account_admin?(actor)
+      end
+
+      # Grant work on one exact pair. Global authority may touch any pair and any general role; a USER_ADMIN holder
+      # only the pair it holds and never the USER_ADMIN role itself. An empty set of grants never qualifies anyone.
+      def require_admin!(actor, warehouse_id, owner_id, role)
+        return if GlobalAuthority.account_admin?(actor)
+
+        ok = role != "USER_ADMIN" && Grants.open_for(actor, warehouse_id, owner_id, "USER_ADMIN").any?
         raise ServiceError, "DENIED" unless ok
       end
 

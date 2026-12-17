@@ -10,7 +10,8 @@ module AuthSupport
   def setup_auth!
     @auth_secret = SecureRandom.hex(32)
     @verifier = Wms::Auth::TestVerifier.new(secret: @auth_secret, issuer: ISSUER, audience: AUDIENCE)
-    configure_wms(auth_mode: "user", verifier: @verifier)
+    # D17: the bootstrap administrator is also the configured global account authority (stand-in for the server setting).
+    configure_wms(auth_mode: "user", verifier: @verifier, account_admins: [[ISSUER, "admin"]])
     result = Wms::Bootstrap.call(issuer: ISSUER, subject: "admin", scopes: [[1, 1], [1, 2]])
     @admin = result.admin_user_id
     @users = { "admin" => @admin }
