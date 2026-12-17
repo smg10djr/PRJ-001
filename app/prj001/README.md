@@ -2,6 +2,12 @@
 
 **현재 개발 DB는 SQLite이며 프로토타입 이후 PostgreSQL로 전환한다.** [DB 결정](../../docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)이 이전 배포 문서의 DB 지시보다 우선한다. 원본을 보존할 수 있도록 별도 폴더에서 실행한다. Obsidian에서는 압축을 해제한 폴더를 열면 설계와 결과를 함께 볼 수 있다.
 
+## P04 다건 반입확정
+
+[입력과 재처리 예시](../../docs/40-tasks/PRJ-001-P04.md) · [시험 결과](../../docs/50-results/PRJ-001-P04-result.md)
+
+RECEIPT_CONFIRM의 call은 기존 단건과 lines 배열을 모두 지원한다. 이 시나리오의 batch는 실패한 전표 이후에도 계속 처리하므로 반환 배열에서 전표별 status를 확인한다. 독립 시험은 `bundle exec ruby test/receipt_document_test.rb --seed 1234`로 실행한다. 기본 a7_test.rb에도 포함된다.
+
 ## 독립 실행
 
 Ruby 3.3, Bundler와 Gemfile의 의존성이 필요하다. Windows에서는 run.cmd를 사용한다. 잠금 파일은 Linux에서 생성했다. Windows의 Bundler가 플랫폼을 찾지 못하면 해당 PC에서 아래 명령으로 현재 플랫폼을 추가한 후 설치한다.

@@ -32,13 +32,17 @@ module BusinessEngine
 
   class Executor
     def self.call(code, input, authorize:, business_day: nil)
+      if code=="RECEIPT_CONFIRM" && input.is_a?(Hash) && (input.key?(:lines) || input.key?("lines"))
+        return ReceiptDocument.new.run(code,input,authorize,business_day)
+      end
       return Documents.new.run(code,input,authorize,business_day) if Documents::MANIFEST.key?(code)
       new.run(code, input, authorize, business_day)
     end
 
-    # Each item is an independent command. Fail fast, replay by stable keys.
+    # Receipt batches report every document. Other scenarios retain fail-fast behavior.
     def self.batch(code, items, authorize:, business_day: nil)
       raise Error, "BATCH_SIZE" unless items.is_a?(Array) && (1..100).cover?(items.size)
+      return ReceiptDocument.process(items,authorize,business_day) if code=="RECEIPT_CONFIRM"
       items.map { |input| call(code, input, authorize:authorize, business_day:business_day) }
     end
 
@@ -49,6 +53,7 @@ module BusinessEngine
       @kind, fields = Plan::FLOWS.fetch(code)
       @rights = %w[RESERVE ALLOCATE].include?(@kind)
       names = plan.fetch("inputs")
+      guard(input.is_a?(Hash),"FIELDS")
       @i = input.stringify_keys
       guard(input.size == names.size && @i.keys.sort == names.sort, "FIELDS")
       %w[request_key source_id].each { |k| guard(/\A[A-Za-z0-9_-]{1,100}\z/.match?(@i[k].to_s) && @i[k].is_a?(String), "KEY") }
@@ -145,25 +150,7 @@ module BusinessEngine
         next replay(existing) if existing
         @cmd = CommandReceipt.create!(**@key, command_id: uid, payload_hash: @hash)
         ensure_open_period!(@day)
-        @ctrl = StockAvailCtrl.lock.find_by!(@scope)
-        lock_resources
-        guard(scope == @scope, "STALE_SCOPE")
-        values = @i.transform_keys { |k| "input.#{k}" }
-        values["input.#{plan["inputs"].last}"] = @qty if @qty
-        values["system.command_id"] = @cmd.command_id
-        plan.fetch("steps").each do |step|
-          handler, _, outputs = Plan::ACTIONS.fetch(step["action"])
-          args = step.fetch("bind").transform_values { |ref| values.fetch(ref) }.freeze
-          returned = send(handler, args)
-          next if outputs.empty?
-          guard(returned.is_a?(Hash) && returned.keys.sort == outputs.sort, "OUTPUT")
-          returned.each do |key,value|
-            guard(value.is_a?(Numeric) && value.positive? && value.to_i == value, "OUTPUT_ID")
-            values["#{step["id"]}.#{key}"] = value.to_i
-          end
-        end
-        verify
-        result = plan["result"].transform_values { |ref| values.fetch(ref) }
+        result = apply_plan(plan)
         result.merge!("scenario"=>@code, "version"=>plan["version"])
         guard(CommandReceipt.where(command_id: @cmd.command_id, result_data: nil)
           .update_all(result_data: JSON.generate(result)) == 1, "RESULT")
@@ -175,6 +162,32 @@ module BusinessEngine
       return replay(existing) if existing
       collision if @event_hash && WorkEvent.exists?(source_key: @source)
       raise
+    end
+
+    def apply_plan(plan)
+      @ctrl = StockAvailCtrl.lock.find_by!(@scope)
+      lock_resources
+      guard(scope == @scope, "STALE_SCOPE")
+      run_steps(plan)
+    end
+
+    def run_steps(plan)
+      values = @i.transform_keys { |k| "input.#{k}" }
+      values["input.#{plan["inputs"].last}"] = @qty if @qty
+      values["system.command_id"] = @cmd.command_id
+      plan.fetch("steps").each do |step|
+        handler, _, outputs = Plan::ACTIONS.fetch(step["action"])
+        args = step.fetch("bind").transform_values { |ref| values.fetch(ref) }.freeze
+        returned = send(handler, args)
+        next if outputs.empty?
+        guard(returned.is_a?(Hash) && returned.keys.sort == outputs.sort, "OUTPUT")
+        returned.each do |key,value|
+          guard(value.is_a?(Numeric) && value.positive? && value.to_i == value, "OUTPUT_ID")
+          values["#{step["id"]}.#{key}"] = value.to_i
+        end
+      end
+      verify
+      plan["result"].transform_values { |ref| values.fetch(ref) }
     end
 
     def lock_resources
@@ -255,12 +268,12 @@ module BusinessEngine
     end
 
     def create_receipt(_args)
-      @doc = Receipt.create!(receipt_id: uid, warehouse_id: @a.warehouse_id, owner_id: @a.owner_id, status: "CONFIRMED")
+      @doc ||= Receipt.create!(receipt_id: uid, warehouse_id: @a.warehouse_id, owner_id: @a.owner_id, status: "CONFIRMED")
       {"receipt_id"=>@doc.receipt_id}
     end
 
     def create_line(args)
-      @rl = ReceiptLine.create!(receipt_line_id: uid, receipt_id: args.fetch("receipt_id"), line_no: 1,
+      @rl = ReceiptLine.create!(receipt_line_id: uid, receipt_id: args.fetch("receipt_id"), line_no: @line_no || 1,
         arrival_line_id: @a.arrival_line_id, inspection_id: @inspection.inspection_id, slice_id: @to.slice_id,
         event_id: args.fetch("event_id"), confirmed_qty: args.fetch("qty"))
       {"receipt_line_id"=>@rl.receipt_line_id}
@@ -421,3 +434,4 @@ require_relative "task_actions"
 require_relative "shipping"
 require_relative "restrictions"
 require_relative "restrictions"
+require_relative "receipt_document"
