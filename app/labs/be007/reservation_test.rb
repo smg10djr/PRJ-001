@@ -28,7 +28,9 @@ class ReservationTest < Minitest::Test
   end
 
   def teardown
+    raw=@db.raw_connection
     ActiveRecord::Base.connection_pool.disconnect!
+    raw.close unless raw.closed? # Windows: disconnect! can leave the handle open after BusyException
     FileUtils.remove_entry(@dir)
   end
 
