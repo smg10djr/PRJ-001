@@ -79,6 +79,41 @@ ruby bin/check.rb --only pg_engine,pg_rails
 
 실행 기록(2026-12-18, 이 PC, PostgreSQL 19.0 포트 5433, pg gem 1.7.1, Ruby 3.4.8, 모두 `ruby bin/check.rb --only pg_engine,pg_rails`): ① P07-B 병합 전 코드: pg_engine 12건 179단언, pg_rails 5건 43단언 통과, 시험 뒤 임시 DB 0개(P07-A 결과서 16.15 값과 같음). ② **P07-B 병합 뒤 main**: pg_engine 21건 421단언, pg_rails 5건 43단언, 실패·오류·건너뜀 0(기대값과 같고, PG-01·PG-02가 PostgreSQL 19에서 통과). ②의 임시 DB 잔여는 확인하지 않았다. 이것은 단일 세션 확인이며 경합·교착(P07-C)은 판정하지 않는다.
 
+### 4.2 데이터를 직접 보고 싶을 때 (수동 확인용 DB)
+
+시험은 DB를 만들어 데이터를 넣고 검사한 뒤 지우므로 끝난 뒤에는 볼 수 없다. EX-007 20단계를 넣은 DB를 남겨 직접 조회하려면 [app/labs/pg_manual/load_ex007.rb](../../app/labs/pg_manual/load_ex007.rb)를 쓴다. 시험이 아니며 시험 코드·DDL·엔진은 바꾸지 않고, 시험이 쓰는 적재·EX-007 실행 코드를 그대로 재사용한다. 만드는 DB 이름은 `prj001_manual`로 시작해야 하고 다른 이름의 DB는 만들거나 지우지 않는다.
+
+```powershell
+# app/prj001 (4.1의 DATABASE_URL 설정 뒤)
+$env:BUNDLE_GEMFILE="../wms/Gemfile"; $env:BUNDLE_WITH="postgresql"
+ruby -Eutf-8:utf-8 -rbundler/setup ../labs/pg_manual/load_ex007.rb              # prj001_manual 생성, STEP 01~20
+ruby -Eutf-8:utf-8 -rbundler/setup ../labs/pg_manual/load_ex007.rb --steps 5    # 중간 단계까지만(이미 있으면 --recreate 함께)
+ruby -Eutf-8:utf-8 -rbundler/setup ../labs/pg_manual/load_ex007.rb --drop       # 다 보고 나면 삭제
+```
+
+성공하면 `사건 11, 원장 14, 오류 뷰 합계 0`과 `표 28개 / 행 78`이 출력된다(20단계 기준). 같은 이름의 DB가 있으면 만들지 않고 멈춘다(`--recreate`로 지우고 다시 만들기).
+
+접속해서 보는 방법(psql 또는 pgAdmin, DB 이름 `prj001_manual`):
+
+```powershell
+$env:PGCLIENTENCODING="UTF8"   # 한글 출력이 깨지면
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -p 5433 -U postgres -d prj001_manual
+```
+
+```sql
+SELECT event_id, event_type, effective_date FROM work_event ORDER BY event_id;      -- 사건 11건
+SELECT event_id, leg_no, slice_id, commitment_id, on_hand_delta, commitment_delta
+  FROM stock_ledger ORDER BY event_id, leg_no;                                      -- 원장 14행
+SELECT slice_id, product_id, location_id, stock_status, on_hand_qty, allocated_qty
+  FROM stock_slice ORDER BY slice_id;                                               -- 현재량
+SELECT * FROM v_availability;                                                       -- 가용량(최종 10)
+SELECT count(*) FROM v_invariant_errors;                                            -- 0이어야 정상
+```
+
+20단계 결과: 사건 유형은 RECEIPT → PUTAWAY ×2 → RESERVE → ALLOCATE → PICK → SHIP → HOLD → PICK → SHIP → RELEASE_HOLD 순이고, 최종 보유·가용 10이다. 데이터베이스에는 표가 36개(EX-007 문서의 28개 업무 표 외에 실습·권한 표 포함)가 있으므로 전체 표 개수는 28이 아닐 수 있다.
+
+검증: 2026-12-18 PostgreSQL 19.0 임시 서버(별도 포트, 시험 뒤 삭제)에서 위 명령과 조회를 실행했다(기본 20단계 사건 11·원장 14·28표 78행·오류 뷰 0, `--steps 5`, 이미 있을 때 중단, `prj001_manual` 아닌 이름 거부, `--drop` 확인). 사용자 PC의 5433 서버에서는 아직 실행하지 않았다.
+
 ## 5. 결과를 읽는 규칙
 
 - SQLite 통과는 PostgreSQL 잠금·동시성·성능의 통과가 아니다([ADR-DEV-002](../30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)).
