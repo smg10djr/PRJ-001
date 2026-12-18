@@ -1,0 +1,75 @@
+---
+status: study
+updated: 2026-12-18
+---
+# ERPNext와 PRJ-001의 재고 모델 비교
+
+[지식 지도](../index.md) · [물리 ERD](../../25-model/PRJ-001-Physical-ERD-21021bd.md) · [EX-007 행 추적](../../50-results/PRJ-001-EX-007-Row-Trace.md) · [REF-001 검토 기록](../../50-results/PRJ-001-REF-001-result.md)
+
+**현재고 한 행으로 어떤 질문에 답할 수 있는가?** ERPNext v15의 Bin은 한 창고에 특정 상품이 몇 개 있는지 집계한다. PRJ-001 A7 V2.6의 STOCK_SLICE는 그중 어느 화주의 어떤 로트를 어느 위치에서 출고할 수 있는지 판단하는 기초가 된다. 두 모델을 비교할 때는 먼저 같은 범위의 수량을 맞춘다.
+
+## 현재고 한 행의 의미
+
+| 관점 | ERPNext | PRJ-001 |
+|---|---|---|
+| 업무상 유일한 조합 | Bin의 item_code + warehouse | 창고·화주·상품·위치·LOT·재고상태. 구획은 slice_id로 참조 |
+| 실물 | actual_qty | on_hand_qty |
+| 예약과 할당 | Bin의 reserved_qty와 reserved_stock은 별도 필드. Stock Reservation Entry에 원문서와 예약·출하량 기록 | STOCK_COMMITMENT의 미할당 예약과 구획별 allocated_qty를 구별 |
+| 계획과 평가 | ordered_qty, planned_qty, projected_qty, valuation_rate, stock_value | STOCK_SLICE에는 이 필드가 없다. ERP 확장 검토 대상으로 둔다 |
+
+[Bin 필드](https://github.com/frappe/erpnext/blob/cd8b39d3787f17594137fa5a09a24ccd09989d6a/erpnext/stock/doctype/bin/bin.json) · [상품·창고 유일성 제약](https://github.com/frappe/erpnext/blob/cd8b39d3787f17594137fa5a09a24ccd09989d6a/erpnext/stock/doctype/bin/bin.py) · [예약 필드](https://github.com/frappe/erpnext/blob/cd8b39d3787f17594137fa5a09a24ccd09989d6a/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json) · [재고구획](../데이터모델/재고구획.md) · [재고예약](../데이터모델/재고예약.md)
+
+예를 들어 W01의 P001이 모두 정상 상태이고 ERPNext에서 W01을 하나의 Warehouse로 매핑한다고 가정한다.
+
+| 화주 | 위치 | LOT | 보유량 |
+|---|---|---|---:|
+| A | A-01 | L01 | 30 |
+| A | A-02 | L01 | 20 |
+| A | A-02 | L02 | 10 |
+| B | A-03 | L03 | 40 |
+
+네 구획의 합계 100개를 Bin 한 행과 비교할 수 있다. 그러나 화주 A의 L01 출고 요청에는 최대 50개만 후보가 된다. 실제 가용량을 구하려면 예약·할당·보류도 확인해야 한다. ERPNext에서 위치를 하위 창고로 분리하면 비교할 Bin의 범위도 달라진다. Bin에 없는 속성만으로 ERPNext 전체의 지원 여부를 판단할 수 없다.
+
+## 업무 문서에서 원장까지
+
+ERPNext의 [StockController](https://github.com/frappe/erpnext/blob/cd8b39d3787f17594137fa5a09a24ccd09989d6a/erpnext/controllers/stock_controller.py)는 make_sl_entries를 통해 [공통 수불 처리](https://github.com/frappe/erpnext/blob/cd8b39d3787f17594137fa5a09a24ccd09989d6a/erpnext/stock/stock_ledger.py)를 호출한다. [Stock Ledger Entry](https://github.com/frappe/erpnext/blob/cd8b39d3787f17594137fa5a09a24ccd09989d6a/erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.json)의 voucher_type, voucher_no, voucher_detail_no로 원문서를 추적한다. actual_qty는 해당 수불의 증감량이고 qty_after_transaction은 처리 후 잔량이다. Bin의 actual_qty와 의미가 다르다.
+
+PRJ-001의 반입확정 사례는 명령 1009 → 업무사건 1010 → 원장 (1010, 1) → 재고구획 1로 추적한다. 아래는 **조사할 업무 대응 관계**다. 문서와 사건은 일대일 관계로 가정하지 않는다.
+
+| 업무 | ERPNext 조사 대상 | PRJ-001 추적 대상 |
+|---|---|---|
+| 입고와 출하 | Purchase Receipt, Delivery Note | 반입확정상세, 반출확정 및 검수 사용 내역 |
+| 이동·피킹 | Stock Entry, Pick List | 물류작업상세, WORK_EVENT, STOCK_LEDGER |
+| 예약 | Stock Reservation Entry | STOCK_COMMITMENT, STOCK_LEDGER |
+| 실사·조정 | Stock Reconciliation | 실사 증빙, 조정 사건과 원장 |
+| 중복·보류·가용 통제 | 각 문서 처리 경로에서 별도 확인 | COMMAND_RECEIPT, STOCK_HOLD, STOCK_AVAIL_CTRL |
+
+## EX-007에서 비교할 수량
+
+[원본 21개 시점](../../50-results/PRJ-001-EX-007-Row-Trace.md)을 유지한다. 아래 값은 PRJ-001을 기준으로 세운 기대값이며 ERPNext 실측은 남아 있다.
+
+| STEP | 업무 | 대조할 결과 |
+|---|---|---|
+| 00–05 | 예정·도착 100, 합격 90, 불량 10 반송 | 인수 후 보유 90. 미인수 반송으로 재차 차감하지 않는다. |
+| 06–08 | 적치 60 + 30 | 위치가 바뀌어도 총보유 90 |
+| 09–11 | 지시·예약·할당 80 | 예약 후 가용 10. 할당 전환 후에도 10 |
+| 12–15 | 피킹 50, 검수 50, 출하 30 | 출하 후 총보유 60, 검수 잔량 20 |
+| 16–19 | 보류 5, 피킹·검수 30, 출하 50 | 검수 잔량 20과 신규 30 사용. 총보유 10 |
+| 20 | 보류 5 해제 | 총보유 10, 가용 10 |
+
+각 시점의 원문서 상세 키, INSERT·UPDATE 행, 수불 증감, 보유·가용량과 커밋 경계를 기록한다. 대응 단계가 없으면 대체 처리와 차이를 적는다. 최종 수량이 같아도 중간에 예약이 이중 차감되거나 검수 잔량이 재사용되면 실패다.
+
+## 후속 조사 순서
+
+| REF | 조사 범위 | 산출물 |
+|---|---|---|
+| 001–004 | 001 아키텍처, 002 ERD 역설계, 003 상품·창고·화주·위치·LOT, 004 현재고·원장 | DocType 관계, PK·UK·FK와 논리 참조 구분, 수량 대응표 |
+| 005–009 | 005 반입, 006 반출, 007 예약·할당·피킹, 008 이동·보류·해제, 009 실사·조정 | EX-007 행 추적과 별도 예외 사례 |
+| 010–012 | 010 취소·소급, 011 잠금·멱등성, 012 인증·권한 | 역처리, 중복 요청, 롤백, 경합 및 권한 시험 |
+| 013–016 | 013 평가·회계, 014 구매·판매·생산, 015 성능, 016 개선안 | ERP 확장 경계, 현재고 500만·일수불 100만 목표 시험, 설계 유지·변경 근거 |
+
+우선 GitHub에서 정의와 처리 코드를 읽는다. 전체 관계 추출 시 ERPNext와 Frappe를 PRJ-001 밖에 별도 체크아웃하고 버전과 커밋을 기록한다. 물리 제약, 트랜잭션과 성능은 설치된 DB에서 검증한다. SQLite 결과로 PostgreSQL 행 잠금 성능을 추정하지 않는다.
+
+분담 제안은 Claude Code가 추출·실행과 증적 수집을 맡고 ChatGPT가 모델과 기대값을 독립 검토하는 방식이다. 설계 변경은 사용자 승인 후 별도 과제로 다룬다. 기본 WMS 개발 순서는 유지한다.
+
+[시나리오엔진](시나리오엔진.md) · [동시성제어](동시성제어.md) · [재고수불원장](../데이터모델/재고수불원장.md)
