@@ -9,13 +9,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#142](https://github.com/smg10djr/PRJ-001/actions/runs/50363509039) · [611c626](https://github.com/smg10djr/PRJ-001/commit/611c6260e75e744d7e38daef28152b47cd8aacf7) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 진행 중** [#144](https://github.com/smg10djr/PRJ-001/actions/runs/50364525954) · [3eee949](https://github.com/smg10djr/PRJ-001/commit/3eee949738e643453bb6b7de5f4959a060c76b53) · 전체 건수 미확인
 
-SQLite 성공 497건 · PostgreSQL 16 성공 66건
+SQLite 진행 중 · PostgreSQL 16 진행 중
 
 - [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
-- main 변경 · [611c626](https://github.com/smg10djr/PRJ-001/commit/611c6260e75e744d7e38daef28152b47cd8aacf7) docs(PM-03)  공통 작업 종료 규칙과 위키 과제별 기록 정비 · [9b0fdf6](https://github.com/smg10djr/PRJ-001/commit/9b0fdf6234187dec6a77ce1e18622738f5b2c12d) fix(PM-02)  CI 로그의 ANSI 문자 처리와 건수 집계 복구
+- main 변경 · [3eee949](https://github.com/smg10djr/PRJ-001/commit/3eee949738e643453bb6b7de5f4959a060c76b53) chore(PM-02  PM-04)  위키 30분 갱신 및 오전 8시 일일 보고 기록 · [4e04bfb](https://github.com/smg10djr/PRJ-001/commit/4e04bfbe27d882c9de13d0069bb19c04df3c8c16) docs(P08)  PQ2 A안 승인 반영  일 통합원장 신규 100만 행 기준 확정
 
 <!-- PM-02 END -->
 
