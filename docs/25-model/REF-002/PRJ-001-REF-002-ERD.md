@@ -4,7 +4,7 @@ updated: 2026-12-18
 ---
 # REF-002 · ERPNext v15 재고 논리 ERD
 
-[위키 비교](../../wiki/아키텍처/ERPNext비교.md) · [72개 정의와 원본](catalog.md) · [필드 1,880개](fields.csv) · [관계 669개](relations.csv) · [검증과 재현](../../50-results/PRJ-001-REF-002-result.md)
+[완료 보고서](../../50-results/PRJ-001-REF-002-Summary.md) · [위키 비교](../../wiki/아키텍처/ERPNext비교.md) · [72개 정의와 원본](catalog.md) · [필드 1,880개](fields.csv) · [관계 669개](relations.csv) · [검증과 재현](../../50-results/PRJ-001-REF-002-result.md)
 
 **현재고에서 원장을 찾을 때 Bin의 ID로 조인할 수 없다.** Bin과 Stock Ledger Entry는 각각 상품과 창고를 참조한다. 특정 로트의 흐름은 원장의 묶음과 상세를 따라가야 한다. PRJ-001에서는 [재고구획과 원장](../PRJ-001-Physical-ERD-21021bd.md)을 구획 식별자로 연결한다.
 

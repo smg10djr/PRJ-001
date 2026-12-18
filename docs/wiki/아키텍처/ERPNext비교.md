@@ -10,7 +10,7 @@ updated: 2026-12-18
 
 ## REF-002 역설계 결과
 
-[논리 ERD 4개](../../25-model/REF-002/PRJ-001-REF-002-ERD.md) · [DocType 72개](../../25-model/REF-002/catalog.md) · [필드 목록](../../25-model/REF-002/fields.csv) · [관계 목록](../../25-model/REF-002/relations.csv) · [재현 방법](../../50-results/PRJ-001-REF-002-result.md)
+[완료 보고서](../../50-results/PRJ-001-REF-002-Summary.md) · [논리 ERD 4개](../../25-model/REF-002/PRJ-001-REF-002-ERD.md) · [DocType 72개](../../25-model/REF-002/catalog.md) · [필드 목록](../../25-model/REF-002/fields.csv) · [관계 목록](../../25-model/REF-002/relations.csv) · [재현 방법](../../50-results/PRJ-001-REF-002-result.md)
 
 Stock 모듈은 일반 문서 37개, 자식 30개, Single 5개로 구성된다. Bin과 Stock Ledger Entry는 상품과 창고를 각각 참조한다. 원장에 Bin ID가 없으므로 상품·창고별 집계와 개별 로트 추적 경로를 구분한다. 예약과 일련번호·로트 묶음은 같은 자식 정의를 사용하므로 상세 조회 시 부모 종류와 필드도 확인한다.
 
