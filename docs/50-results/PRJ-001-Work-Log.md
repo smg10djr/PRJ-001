@@ -318,3 +318,4 @@
 - 기준 실행: `bin/check.rb` 10단계 PASS(rails 222건), `inbound.py check` PASS. psql 없음(PostgreSQL 미설치). PostgreSQL 동작은 전부 미실행 가설.
 - 발견(코드 읽기, 미실행): CI 템플릿만 켜면 SQLite 시험이 통과해 오탐이 된다. `count_evidence.rb:127` 스칼라 `max`, `16_auth.sql:72` 불리언 덧셈 등 PostgreSQL에서 실패할 구문. `next_user_id` 경합. `lock` 호출 42줄은 SQLite에서 실행된 적이 없다.
 - 미결: 독립 설계 검토, 사용자 질문 답변, 병합 결정.
+- 승인(2026-12-18): 사용자가 P07 Q1~Q22를 추천안대로 승인했다. [ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md)에 기록. 문서 draft 유지, 구현(P07-A) 착수와 병합은 별도 지시.

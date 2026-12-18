@@ -57,3 +57,7 @@ PR 18 독립 검토 결과를 [API 계약](../20-spec/PRJ-001-P09-03-API.md)·[�
 ## [2026-12-18] design | P07 PostgreSQL 이식·동시성 설계 초안
 
 브랜치 p07-design에서 [이식 설계](../20-spec/PRJ-001-P07-PostgreSQL.md)·[작업서](../40-tasks/PRJ-001-P07.md)·[시험 계획](../40-tasks/PRJ-001-P07-tests.md)을 draft로 작성했다(문서만, 코드·DDL·CI 불변, PostgreSQL 미실행). [동시성제어](아키텍처/동시성제어.md)·[트랜잭션](아키텍처/트랜잭션.md)·[로드맵](프로젝트관리/로드맵.md)·[미결사항](프로젝트관리/미결사항.md)·[개발현황](프로젝트관리/개발현황.md)을 갱신했다.
+
+## [2026-12-18] decision | P07 질문 Q1~Q22 승인
+
+사용자가 "추천대로"라 답해 [ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md)로 기록했다(PostgreSQL 16, READ COMMITTED, 공용 시퀀스, `db_pg/`, 업무일 `FOR UPDATE` 유지 등). 문서 상태는 draft 유지, 구현 착수는 별도 지시. [미결사항](프로젝트관리/미결사항.md)·[로드맵](프로젝트관리/로드맵.md) 갱신.
