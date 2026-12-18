@@ -122,7 +122,7 @@ class SqlMeasurementTest < Minitest::Test
   def test_sv_t01_14_masking
     @meter.run(0)
     assert_equal "SELECT ?, ?", MeasuredFullLab.template("SELECT 'private''token', 123456")
-    assert_equal "[REDACTED]", MeasuredFullLab.template("SELECT $$private$$")
+    assert_equal "[REDACTED]", MeasuredFullLab.template("SELECT $tag1$private$tag1$")
     refute @meter.events.any? { |r| r.key?(:binds) || r.key?(:type_casted_binds) }
   end
 end

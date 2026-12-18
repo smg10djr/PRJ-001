@@ -53,7 +53,7 @@ class MeasuredFullLab < FullLab
   # The EX-007 adapters use ordinary single-quoted literals and placeholders.
   # Suppress the whole statement for unsupported quoting or comment syntax.
   def self.template(sql)
-    return "[REDACTED]" if sql.match?(/--|\/\*|\\|\$[a-z_]*\$|`|\[/i)
+    return "[REDACTED]" if sql.match?(/--|\/\*|\\|\$(?:[a-z_][a-z0-9_]*)?\$|`|\[/i)
     masked = sql.gsub(/'(?:''|[^'])*'/, "?")
     return "[REDACTED]" if masked.include?("'")
     masked.gsub(/\b\d+(?:\.\d+)?\b/, "?").gsub(/\s+/, " ").strip
