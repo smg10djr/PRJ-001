@@ -3,8 +3,8 @@ project: PRJ-001
 id: TEST-GUIDE
 status: draft
 date: 2026-12-18
-baseline: e459b36
-database: SQLite 실행 방법 + PostgreSQL 계획(미실행)
+baseline: e539e04
+database: SQLite 실행 방법 + PostgreSQL 단일 세션(결과서 기준)
 ---
 # 시험 실행 가이드 (반입 → 반출)
 
@@ -44,9 +44,18 @@ EX-007 20단계는 예정·도착·검수 → 반입확정 → 분할 적치 →
 
 `app/wms`에서 `ruby bin/rails test`(222건, 6195단언)를 실행한다. 이 시험은 E2에 따라 transactional tests를 끈 SQLite 시험이다. HTTP API는 반입 쪽(수령·예정·도착·검수·반송)과 실사 증빙까지만 있다. **반출 HTTP API는 아직 없으므로** 반출은 엔진 시험(2절)으로만 확인한다.
 
-## 4. PostgreSQL
+## 4. PostgreSQL (P07-A 병합 후, 단일 세션만)
 
-현재 이 PC에는 `psql`이 없고 PostgreSQL 시험은 한 건도 실행하지 않았다. 순서는 [P07 작업서](PRJ-001-P07.md)의 P07-A(이식) → B(EX-007 대조, PG-01) → C(경합 PG-04~12) → D(복구·CI)다. 계획한 PG-01~21은 [시험 계획](PRJ-001-P07-tests.md)에 있고, 실행은 이식 구현을 지시한 뒤에 한다([ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md)).
+P07-A([결과서](../50-results/PRJ-001-P07-A-result.md))로 엔진·Rails가 PostgreSQL 16에서 시작하고 EX-007 입력의 반입→반출을 처리한다. 실행하려면 PostgreSQL 16 슈퍼유저 접속, `app/wms`의 `BUNDLE_WITH=postgresql bundle install`(pg gem)이 필요하다.
+
+```
+# app/prj001
+DATABASE_URL=postgres://<user>@<host>:<port>/<관리용 DB> ruby bin/check.rb
+```
+
+`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)이며, **이 PC에서 직접 실행한 것은 아니다**(psql 없음, 결과서 값을 읽은 것).
+
+아직 판정하지 않은 것: 여러 세션 경합·교착·마감 대기(P07-C), EX-007 28표 78행 대조(P07-B), 연결 끊김 복구와 CI(P07-D), 처리량(P08). 계획은 [P07 시험 계획](PRJ-001-P07-tests.md) PG-01~21, 순서는 [작업서](PRJ-001-P07.md)에 있다.
 
 ## 5. 결과를 읽는 규칙
 
