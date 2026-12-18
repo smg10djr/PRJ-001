@@ -140,6 +140,18 @@ class Pg03SchemaTest < Minitest::Test
     assert_empty @db.select_rows("SELECT * FROM v_auth_errors WHERE error IN ('ORIGIN_EVIDENCE_MISMATCH')")
   end
 
+  # P07-A review L4: the engine refuses SQLite older than 3.39 (IS NOT DISTINCT FROM) and accepts PostgreSQL.
+  def test_04_sqlite_minimum_version_guard
+    ref = sqlite_ref
+    assert_operator ref.database_version, :>=, BusinessEngine::SQLITE_MIN_VERSION
+    assert BusinessEngine.lab_database?(ref)
+    assert BusinessEngine.lab_database?(@db)
+    old = Struct.new(:adapter_name, :database_version)
+    refute BusinessEngine.lab_database?(old.new("SQLite", ActiveRecord::ConnectionAdapters::AbstractAdapter::Version.new("3.38.5")))
+    assert BusinessEngine.lab_database?(old.new("SQLite", ActiveRecord::ConnectionAdapters::AbstractAdapter::Version.new("3.39.0")))
+    refute BusinessEngine.lab_database?(old.new("Mysql2", ActiveRecord::ConnectionAdapters::AbstractAdapter::Version.new("8.0.0")))
+  end
+
   # ⑦ sequence: first value 1000 like SQLite, and the design 4.2 migration step puts the next number above every
   # stored number, including rows imported with explicit ids.
   def test_07_sequence_floor

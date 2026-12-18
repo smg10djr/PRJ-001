@@ -12,6 +12,14 @@ module BusinessEngine
   class Error < StandardError; end
   # 엔진을 실행할 수 있는 데이터베이스 어댑터(ADR-DEV-002, ADR-DEV-018). SQLite 는 기능 확인용, PostgreSQL 은 P07 이식 대상이다.
   LAB_ADAPTERS = %w[SQLite PostgreSQL].freeze
+  # SQLite 최소 버전. count_evidence.rb 의 IS NOT DISTINCT FROM(P07 M1)은 SQLite 3.39 부터 쓸 수 있다(P07-A 검토 L4).
+  SQLITE_MIN_VERSION = "3.39.0"
+
+  # 엔진을 실행할 수 있는 연결인지 확인한다. 허용 어댑터이고, SQLite 이면 최소 버전 이상이어야 한다.
+  def self.lab_database?(db)
+    return false unless LAB_ADAPTERS.include?(db.adapter_name)
+    db.adapter_name != "SQLite" || db.database_version >= SQLITE_MIN_VERSION
+  end
 
   # 공용 번호 공간(lab_seq)에서 새 번호 하나를 발급한다(ADR-DEV-018 Q4). SQLite 는 기존 표 방식 그대로이고,
   # PostgreSQL 은 시퀀스(db_pg/00_sequences.sql)를 쓴다. 롤백된 요청의 번호는 어느 쪽에서도 다시 쓰지 않는다.
@@ -140,7 +148,7 @@ module BusinessEngine
       @receipt = code == "RECEIPT_CONFIRM"
       @db = ActiveRecord::Base.connection
       guard(!@db.transaction_open?, "OUTER_TRANSACTION")
-      guard(LAB_ADAPTERS.include?(@db.adapter_name), "UNSUPPORTED_LAB_DATABASE")
+      guard(BusinessEngine.lab_database?(@db), "UNSUPPORTED_LAB_DATABASE")
       ActiveRecord::Base.uncached do
         @scope = scope
         guard(@policy.call(code, @scope.dup.freeze) == true, "DENIED")

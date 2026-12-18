@@ -56,9 +56,9 @@ P07-A([결과서](../50-results/PRJ-001-P07-A-result.md))로 엔진·Rails가 Po
 DATABASE_URL=postgres://<user>@<host>:<port>/<관리용 DB> ruby bin/check.rb
 ```
 
-`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)이며, **이 PC에서 직접 실행한 것은 아니다**(psql 없음, 결과서 값을 읽은 것).
+`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)이며, **이 PC에서 직접 실행한 것은 아니다**(psql 없음, 결과서 값을 읽은 것). P07-B([결과서](../50-results/PRJ-001-P07-B-result.md), 브랜치 p07-b)에서 PG-01·PG-02가 더해져 pg_engine은 21건 421단언이 된다(클라우드 실행). PostgreSQL 묶음만 돌릴 때는 `ruby bin/check.rb --only pg_engine,pg_rails`이며, 이때 `DATABASE_URL`이 없으면 SKIP이 아니라 FAIL이다. GitHub CI도 PR마다 `bin/check.rb (SQLite)`와 `bin/check.rb (PostgreSQL 16)`을 따로 돌린다.
 
-아직 판정하지 않은 것: 여러 세션 경합·교착·마감 대기(P07-C), EX-007 28표 78행 대조(P07-B), 연결 끊김 복구와 CI(P07-D), 처리량(P08). 계획은 [P07 시험 계획](PRJ-001-P07-tests.md) PG-01~21, 순서는 [작업서](PRJ-001-P07.md)에 있다.
+아직 판정하지 않은 것: 여러 세션 경합·교착·마감 대기(P07-C), 연결 끊김 복구(P07-D), 처리량(P08). EX-007 28표 78행 PostgreSQL 대조와 CI PostgreSQL 작업은 P07-B에서 했다. 계획은 [P07 시험 계획](PRJ-001-P07-tests.md) PG-01~21, 순서는 [작업서](PRJ-001-P07.md)에 있다.
 
 ## 5. 결과를 읽는 규칙
 

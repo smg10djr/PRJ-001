@@ -73,6 +73,11 @@ abort "no step matches --only #{only.join(',')} (see --list)" if steps.empty?
 lang = ENV["LANG"].to_s.empty? ? "C.UTF-8" : ENV["LANG"] # sqlite3 gem rejects Korean SQL comments under LANG=C
 results = steps.map do |s|
   if s.requires_env && ENV[s.requires_env].to_s.empty?
+    # A suite named with --only must run: CI's PostgreSQL job fails here instead of passing on a skip (P07-B, L2).
+    if only
+      puts format("%-4s %-12s %5s  %s", "FAIL", s.id, "-", "#{s.requires_env} not set but --only asked for #{s.id}")
+      next [s, false]
+    end
     puts format("%-4s %-12s %5s  %s", "SKIP", s.id, "-", "#{s.requires_env} not set: #{s.label} NOT run")
     next [s, :skip]
   end
@@ -101,14 +106,18 @@ end
 failed = results.select { |_, ok| ok == false }.map { |s, _| s.id }
 skipped = results.select { |_, ok| ok == :skip }.map { |s, _| s.id }
 pg_ran = results.select { |s, ok| s.requires_env && ok == true }.map { |s, _| s.id }
+sqlite_ran = results.select { |s, ok| !s.requires_env && ok == true }.map { |s, _| s.id }
 puts "-" * 60
 if failed.empty?
   ran = results.size - skipped.size
-  note = if pg_ran.empty?
-    "SQLite only: PostgreSQL locking/concurrency is not verified."
-  else
-    "SQLite steps and PostgreSQL suites (#{pg_ran.join(', ')}) passed; PostgreSQL multi-session concurrency (P07-C) is not verified."
-  end
+  # P07-A review L1: name only what actually ran (with --only the SQLite steps may not have run).
+  parts = []
+  parts << "SQLite steps (#{sqlite_ran.join(', ')}) passed" unless sqlite_ran.empty?
+  parts << "PostgreSQL suites (#{pg_ran.join(', ')}) passed" unless pg_ran.empty?
+  note = parts.join("; ") + ". " +
+         (pg_ran.empty? ? "PostgreSQL not run: PostgreSQL locking/concurrency is not verified." :
+                          "PostgreSQL multi-session concurrency (P07-C) is not verified.")
+  note += " SQLite steps did not run." if sqlite_ran.empty?
   puts "CHECK PASS (#{ran} steps#{fast ? ', fast' : ''}#{skipped.empty? ? '' : ", skipped: #{skipped.join(', ')}"}). #{note}"
 else
   puts "CHECK FAIL: #{failed.join(', ')}"

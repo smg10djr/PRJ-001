@@ -335,3 +335,11 @@
 - 미검증: 다중 세션 경합(P07-C), EX-007 대조(P07-B), 연결 끊김 복구·CI(P07-D), Windows pg gem. 결과: [P07-A 결과](PRJ-001-P07-A-result.md).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·log.md 갱신.
 - 시험 방법 정리(2026-12-18): 사용자 요청으로 반입→반출 시험 실행법을 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md)와 Wiki [시험 방법](../wiki/프로젝트관리/테스트방법.md)에 정리했다. 기존 시험의 명령만 적었고 코드·DDL·시험은 불변. PostgreSQL 시험은 미실행.
+
+## 2026-12-18 · P07-B PostgreSQL EX-007 대조·검토 Low 4건·PostgreSQL CI (브랜치 p07-b)
+
+- 승인: P07-A 독립 검토(병합 가능, Low 4건)에 사용자가 "추천대로". 실행: PR 26 병합(main e539e04), CI PostgreSQL 작업 앞당김, P07-B와 Low 4건 처리. P07-B PR 28은 병합하지 않음. 지시 기록: [P07-B-prompt](../40-tasks/PRJ-001-P07-B-prompt.md).
+- 구현(2ae164e): PG-01(PostgreSQL·SQLite EX-007 대조), PG-02(정밀도), L1 완료 문구, L2 CI `bin/check.rb (PostgreSQL 16)` 작업과 `--only` 누락 FAIL, L3 날짜 시각 관측, L4 `lab_database?`(SQLite 3.39 이상).
+- 검증: SQLite `bin/check.rb` 10단계 PASS(기대값 불변). `DATABASE_URL` 지정 12단계 PASS(pg_engine 21건 421단언, pg_rails 5건 43단언). PG-01 28표 78행·단계 요약·응답 일치, 불일치 0. CI SQLite·PostgreSQL 16 작업 모두 통과. `inbound.py check` PASS.
+- 미결: L3 CHECK 재도입(Q16 재결정 필요). 미검증: 경합(P07-C), PG-13 복구(P07-D), Windows pg gem. 결과: [P07-B 결과](PRJ-001-P07-B-result.md).
+- Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·log.md 갱신.

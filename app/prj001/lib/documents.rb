@@ -78,7 +78,7 @@ module BusinessEngine
       guard(@policy.call(code,@scope)==true,"DENIED")
       @db=ActiveRecord::Base.connection
       guard(!@db.transaction_open?,"OUTER_TRANSACTION")
-      guard(LAB_ADAPTERS.include?(@db.adapter_name), "UNSUPPORTED_LAB_DATABASE")
+      guard(BusinessEngine.lab_database?(@db), "UNSUPPORTED_LAB_DATABASE")
       @key={source_system:"WMS",request_key:@i["request_key"]}
       @hash=digest([code,@plan["version"],@i])
       ActiveRecord::Base.uncached { transact(code) }
