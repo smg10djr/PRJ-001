@@ -5,7 +5,13 @@ status: draft
 date: 2026-12-19
 scope: SV-04 변경분 대사의 변경 포착·최소 객체·작업자 규칙·허용 지연·복귀·차단 방향 (ADR-DEV-019 후속)
 ---
-# 변경분 대사는 엔진 트랜잭션 안 변경 등록을 주 경로로 하고, 최소 4표와 기존 검산 유지 조건으로 병행 실행을 준비한다
+# SV-04 기존 이력을 직접 읽는 대사로 방향 변경
+
+**2026-12-19 최신 결정** 사용자는 별도 변경 대상 관리 없이 WORK_EVENT·STOCK_LEDGER 이력을 직접 조회하도록 결정했다. 프로토타입에서 별도 선점 표도 제외하는 단일 배치를 우선 검토한다. [변경안과 재현 결과](../50-results/PRJ-001-SV-04-History-Reconciliation.md)를 우선 적용한다. 검증이 완료된 마감 경계부터 다시 읽으며 마지막 사건 번호만으로 자르지 않는다. 기존 실시간 검산을 유지한다. 영구 표 신설과 엔진 변경은 승인되지 않았다.
+
+## 이전 4표 제안 보존
+
+아래는 변경 전 검토 기록이다. D1~D3의 명단·선점, D5의 명단 기반 산정, D6의 선점 관련 조건 및 부록 A는 현행 구현 지시에서 제외한다. 마감 기준과 불일치 정책은 새 방식에서 재검토한다.
 
 [SV-03 결과](../50-results/PRJ-001-SV-03-result.md) 13·14절 · [SV 작업서](../40-tasks/PRJ-001-SQL-Verification-Plan.md) SV-04 · [ADR-DEV-019](ADR-DEV-019-SQL-Verification.md) · [ADR-DEV-021](ADR-DEV-021-Stale-Scope-Recheck.md) · [ADR-DEV-005](ADR-DEV-005-Quantity-Rounding.md) · [ADR-DEV-003 POL-09](ADR-DEV-003-WMS-Policies.md) · [SQL 원칙](../20-spec/PRJ-001-SQL-Principles.md) · [지시 기록](../40-tasks/PRJ-001-ADR-DEV-022-prompt.md)
 

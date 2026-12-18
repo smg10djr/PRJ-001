@@ -2,6 +2,8 @@
 
 ## 프로젝트 종합 현황판
 
+[GitHub가 처음이라면 · 현황판과 일일 보고의 개발 과정 보기](아키텍처/GitHub-PM-01-04.md)
+
 **다음 작업은 P08 설계 보완과 SV-05 출하 측정입니다.**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
 
 [단계별 현황과 담당 업무](프로젝트관리/개발현황.md) · [승인할 사항](프로젝트관리/미결사항.md) · [로드맵](프로젝트관리/로드맵.md) · [열린 PR](https://github.com/smg10djr/PRJ-001/pulls) · [최근 커밋](https://github.com/smg10djr/PRJ-001/commits/main/)
@@ -9,15 +11,17 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#142](https://github.com/smg10djr/PRJ-001/actions/runs/50363509039) · [611c626](https://github.com/smg10djr/PRJ-001/commit/611c6260e75e744d7e38daef28152b47cd8aacf7) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#147](https://github.com/smg10djr/PRJ-001/actions/runs/50367530649) · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
+- [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#49](https://github.com/smg10djr/PRJ-001/pull/49) SV-05  PostgreSQL 검증 구조 측정과 감축 판단 자료 (독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
-- main 변경 · [611c626](https://github.com/smg10djr/PRJ-001/commit/611c6260e75e744d7e38daef28152b47cd8aacf7) docs(PM-03)  공통 작업 종료 규칙과 위키 과제별 기록 정비 · [9b0fdf6](https://github.com/smg10djr/PRJ-001/commit/9b0fdf6234187dec6a77ce1e18622738f5b2c12d) fix(PM-02)  CI 로그의 ANSI 문자 처리와 건수 집계 복구
+- main 변경 · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) docs(SV-04)  변경분 대사 4표 EX-007 단계별 시뮬레이션과 SQLite 재현 · [d4595cc](https://github.com/smg10djr/PRJ-001/commit/d4595cc646e85fe538a6db827841f026db542860) docs(PM-ARCH-01)  GitHub 입문과 PM-01~04 아키텍처 대화 보존
 
 <!-- PM-02 END -->
+
+**갱신 시각** · main CI 종료 후와 매시 23분·53분에 확인합니다. [PM-04 일일 보고](../50-results/PRJ-001-PM-04-result.md)는 매일 오전 8시(한국 시간)에 제공됩니다.
 
 실행 건수는 두 DB의 수치가 있는 시험 합계입니다. EX-007·불변식 단계와 생략한 스위트는 제외합니다. [집계 기준](../50-results/PRJ-001-PM-02-result.md) · [갱신 이력](https://github.com/smg10djr/PRJ-001/actions/workflows/pm02.yml)
 
@@ -29,7 +33,7 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 |---|---|---|
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
-| [SV-04 변경분 대사](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) | ⚪ 설계 초안 | 측정 후 영구 테이블과 엔진 변경 별도 승인 |
+| [SV-04 이력 직접 대사](../50-results/PRJ-001-SV-04-History-Reconciliation.md) | 🟡 SQLite 모형 확인 | 단일 배치와 마감 경계 검증 |
 | [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
 
 **성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.
@@ -80,6 +84,8 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 - [업무이벤트](데이터모델/업무이벤트.md) — 명령·사건·원장 행을 구분하는 기준
 
 ## 아키텍처
+
+- [GitHub 입문과 PM-01~04 아키텍처](아키텍처/GitHub-PM-01-04.md) — Spring Batch와 비교한 자동 시험, 위키 집계, 일일 보고의 구성과 코드
 
 - [ERPNext와 PRJ-001 비교](아키텍처/ERPNext비교.md) — 현재고·원장·예약 ERD와 EX-007 검증 계획 (REF-001~016)
 
