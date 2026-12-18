@@ -1,17 +1,18 @@
 module BusinessEngine
-  # ADR-DEV-014 D9. The object that arrives in the `authorize:` slot is a per-request policy. The engine knows
-  # neither role names nor identity authorities. resource is :command (COMMAND_RECEIPT) or :document (BE_DOC_REQUEST).
+  # ADR-DEV-014 D9. `authorize:` 자리로 들어오는 객체는 요청마다 만든 정책(policy)이다.
+  # 엔진은 역할 이름도 신원 기관도 모른다. resource 는 :command(COMMAND_RECEIPT) 또는 :document(BE_DOC_REQUEST).
   module ExecutionPolicy
+    # 정책 객체가 반드시 가져야 하는 훅 5개.
     HOOKS = %i[call begin_attempt! authorize_replay! record_replay! record_success!].freeze
 
-    # Called once at the entry of Executor.call. A bare lambda becomes Legacy; anything else must be a full policy.
+    # Executor.call 진입 때 한 번 부른다. 훅을 모두 가진 객체는 그대로 쓰고, 단순 람다는 Legacy 로 감싸며, 그 외는 POLICY 오류다.
     def self.wrap(authorize)
       return authorize if HOOKS.all? { |m| authorize.respond_to?(m) }
       raise Error, "POLICY" unless authorize.is_a?(Proc)
       Legacy.new(authorize)
     end
 
-    # Existing lambda tests and legacy (shared token) mode only. No extra checks and no audit.
+    # 기존 람다 시험과 legacy(공용 토큰) 모드 전용. 추가 검사도 감사 기록도 하지 않는다.
     class Legacy
       def initialize(fn) = @fn = fn
       def call(code, scope) = @fn.call(code, scope)

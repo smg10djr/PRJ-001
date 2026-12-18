@@ -1,7 +1,8 @@
 module BusinessEngine
-  # One command and receipt header. Each ordered line uses the approved
-  # RECEIPT_CONFIRM plan, with its own event, custody movement and ledger leg.
+  # 명령 하나와 입고(receipt) 헤더 하나를 만든다. 각 줄은 승인된 RECEIPT_CONFIRM 계획서를 따르며,
+  # 줄마다 자기 사건, 보관 이동, 원장 한 줄을 갖는다.
   class ReceiptDocument < Executor
+    # 오류가 난 줄 번호(line_no)를 함께 전달하는 오류.
     class LineError < Error
       attr_reader :line_no
       def initialize(reason,number)
@@ -10,6 +11,7 @@ module BusinessEngine
       end
     end
 
+    # 문서 여러 건을 하나씩 처리하고 건별 결과(성공/실패, 오류 코드, 줄 번호)를 모두 돌려준다. 바깥 트랜잭션이 있으면 거부한다(E2).
     def self.process(items,authorize,business_day)
       authorize=ExecutionPolicy.wrap(authorize)
       raise Error,"OUTER_TRANSACTION" if ActiveRecord::Base.connection.transaction_open?
@@ -29,8 +31,10 @@ module BusinessEngine
       end
     end
 
+    # 정책 훅에 넘길 실행 범위(창고·화주) 목록.
     def execution_scopes = @scopes.uniq
 
+    # 입고 확정 한 건을 실행한다: 입력 형식 검사(키, 줄 수 1~100, 번호, 수량 정밀도) → 범위·권한 확인 → 같은 문서 범위 확인 → 계획서 실행.
     def run(code,input,authorize,business_day=nil)
       @policy=ExecutionPolicy.wrap(authorize)
       @code=code
@@ -77,6 +81,7 @@ module BusinessEngine
 
     private
 
+    # 입력이 정확히 허용된 키만 가진 해시인지 확인하고 그 키만 돌려준다(FIELDS).
     def fields(value,names)
       guard(value.is_a?(Hash) && value.size==names.size,"FIELDS")
       h=value.stringify_keys
@@ -84,6 +89,7 @@ module BusinessEngine
       h.slice(*names)
     end
 
+    # 블록에서 난 오류에 줄 번호를 붙여 LineError 로 다시 던진다.
     def at_line(number)
       yield
     rescue Error => e
@@ -91,15 +97,16 @@ module BusinessEngine
     rescue ActiveRecord::RecordNotFound
       raise LineError.new("NOT_FOUND",number)
     rescue ActiveRecord::StatementInvalid,ActiveRecord::RecordInvalid
-      # Escape the transaction immediately. Never continue on a failed write.
+      # 쓰기 실패는 즉시 트랜잭션을 빠져나가며, 실패한 쓰기 뒤로 계속 진행하지 않는다.
       raise LineError.new("DB_ERROR",number)
     end
 
+    # 입고 줄을 순서대로 처리한다. 상품 가용 제어를 번호 순으로 잠그고, 같은 원천이 이미 있으면 내용이 같은지(DUPLICATE_EVENT)/다른지(EVENT_CONFLICT)로 거절한다.
     def apply_plan(plan)
       @scopes.uniq.sort_by{|s| s.fetch(:product_id)}.each do |s|
         guard(StockAvailCtrl.lock.find_by(s),"CTRL_MISSING")
       end
-      # Detect changed later lines even when the first line is identical.
+      # 첫 줄이 같아도 뒤쪽 줄이 바뀐 요청을 알아내기 위해 문서 전체 해시를 비교한다.
       if (prior=WorkEvent.find_by(source_key:@base_source))
         original=CommandReceipt.find(prior.command_id)
         raise Error, (original.payload_hash==@hash ? "DUPLICATE_EVENT" : "EVENT_CONFLICT")
@@ -111,7 +118,7 @@ module BusinessEngine
           @i=row
           @scope=@scopes[index]
           @qty=BigDecimal(row.fetch("confirmed_qty"))
-          # The first source also prevents resubmission via the flat API.
+          # 첫 줄의 원천 키는 문서 원천 키와 같아, 평면(단건) API 로 같은 입고를 다시 보내는 것도 막는다.
           @source=index.zero? ? @base_source : "#{@base_source}:#{@line_no}"
           lock_resources
           guard(scope==@scope,"STALE_SCOPE")
@@ -121,6 +128,7 @@ module BusinessEngine
       {"receipt_id"=>@doc.id,"lines"=>results}
     end
 
+    # 문서 전체 사전 검사: 도착·검수 근거 일치(BASIS), 검수 활성(INACTIVE), 계획 출처 혼합 금지(MIXED_PLAN), 검수 합격 한도(PASS_LIMIT), 도착 보관 잔량(CUSTODY).
     def check_totals
       arrivals=ArrivalLine.where(arrival_line_id:@rows.map{|r| r["arrival_line_id"]}.uniq)
         .order(:arrival_line_id).lock.index_by(&:id)
