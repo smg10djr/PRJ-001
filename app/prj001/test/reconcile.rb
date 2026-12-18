@@ -13,11 +13,20 @@ module Reconcile
       StockAvailCtrl.first.unalloc_reserved_qty,remain[0]||0,remain[1]||0,OutboundLine.sum(:issued_qty),*tasks]
     want=(@summary[n].drop(2)+@summary[21+n].drop(1)).map{|v|Integer(v)}
     raise "STEP #{n}: #{values.inspect} != #{want.inspect}" unless values==want && values.size==19
-    %w[v_invariant_errors v_ship_errors v_restriction_errors v_inbound_errors].each do |view|
-      raise "STEP #{n} #{view}" unless ActiveRecord::Base.connection.select_value("SELECT COUNT(*) FROM #{view}").to_i.zero?
-    end
     @checks ||= File.read(File.join(__dir__,"../db/14_event_checks.sql")).gsub(/--.*$/,"").split(";").map(&:strip).reject(&:empty?)
+    # SV-02: 오류 뷰 v_invariant_errors는 같은 시점(사이에 쓰기 없음)에 COUNT와 진단 SQL(select *)로 두 번 읽혔다.
+    # 진단 SQL이 14_event_checks.sql에 있으면 그 결과 한 번으로 판정하고 행을 오류 메시지에 싣는다. 없으면 COUNT로 읽는다.
+    shared=@checks.index{|sql| sql.gsub(/\s+/," ").casecmp?("select * from v_invariant_errors")}
+    %w[v_invariant_errors v_ship_errors v_restriction_errors v_inbound_errors].each do |view|
+      if view=="v_invariant_errors" && shared
+        rows=ActiveRecord::Base.connection.select_rows(@checks[shared])
+        raise "STEP #{n} #{view}: #{rows.first(5).inspect}" unless rows.empty?
+      else
+        raise "STEP #{n} #{view}" unless ActiveRecord::Base.connection.select_value("SELECT COUNT(*) FROM #{view}").to_i.zero?
+      end
+    end
     @checks.each_with_index do |sql,i|
+      next if i==shared # 위에서 같은 SQL을 이미 평가했다. 번호(A7 check N)는 파일 순서를 유지한다.
       raise "STEP #{n} A7 check #{i+1}" unless ActiveRecord::Base.connection.select_rows(sql).empty?
     end
     @trace << [n,@summary[n][1],*values.map(&:to_i)]
