@@ -360,3 +360,9 @@
 - 검증: SQLite `bin/check.rb` 10단계 PASS(rails 225건, 기존 기대값 불변). `DATABASE_URL` 지정 12단계 PASS(pg_engine 46건 675단언, pg_rails 20건 170단언). 엔진 PG-13 30회·Rails PG 10회 반복 동일. 변경 전 `busy.rb`로 Rails PG-13 3건 실패, `FOR SHARE` 제거 시 L-2 실패, 분류 제거 시 L-1 2건 실패 확인. `inbound.py check` PASS.
 - 미검증: 서버 강제 종료·WAL 복구·백업 복원(운영 준비), 처리량·마감 기아(P08), HTTP PG-09, 선택 시험, Windows pg gem. 결과: [P07-D 결과](PRJ-001-P07-D-result.md).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.
+
+## 2026-12-18 · P07-D 병합·P08 설계 초안 지시문
+
+- 승인: PR 37 독립 검토(병합 가능, Low 1건)에 사용자가 "추천대로" → PR 37 병합(main 7688be9), Low(`ConnectionNotEstablished` 재시도 범위)는 미결사항에 P08 이후 결정으로 기록. 이어서 다음 단계로 "1번"(P08 설계 초안) 선택.
+- 산출: [P08-design-prompt](../40-tasks/PRJ-001-P08-design-prompt.md)(문서만: 업무일 잠금 세 방식 처리량 비교, C-3 검산 비용, 쌍별 감사 인덱스, 연결 끊김 재시도 low, 사용자 질문). P07-D "병합 전" 문구 정리. 코드·DDL·CI 불변.
+- Wiki: 운영지침·지식 지도 참조. 개발현황·로드맵·동시성제어·시험 방법·log.md 갱신.
