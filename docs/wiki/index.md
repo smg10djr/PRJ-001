@@ -26,6 +26,8 @@
 
 ## 데이터모델
 
+**ERPNext 비교 REF-007~016** · [10개 과제별 요약과 상세 보고서](아키텍처/ERPNext비교.md) · [개선 순서](../50-results/PRJ-001-REF-016-result.md) · [재현 코드](../50-results/PRJ-001-REF-007-016-checks.md)
+
 - [REF-004 · 현재고와 재고수불원장 심층 비교](../50-results/PRJ-001-REF-004-result.md) · [화면 답변 원문](../50-results/PRJ-001-REF-004-Summary.md) — EX-007 수량 복원, 누락 검출과 대용량 조회 실험
 
 - [REF-003 · 상품·창고·화주·보관위치·LOT 비교](../50-results/PRJ-001-REF-003-result.md) — 다화주 할당과 가용량 SQLite 시험 12건
