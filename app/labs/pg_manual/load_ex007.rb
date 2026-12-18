@@ -66,7 +66,8 @@ else
   lab = FullLab.new.run(steps)
 end
 c = ActiveRecord::Base.connection
-puts "DB #{name}: EX-007 STEP 01~#{steps} 적용 완료"
+range = steps.zero? ? "0" : "01~#{steps}"
+puts "DB #{name}: EX-007 STEP #{range} 적용 완료"
 puts "  사건 #{c.select_value('SELECT count(*) FROM work_event')}, 원장 #{c.select_value('SELECT count(*) FROM stock_ledger')}, " \
      "오류 뷰 합계 #{PgSupport::INVARIANT_VIEWS.sum { |v| c.select_value("SELECT count(*) FROM #{v}").to_i }}"
 puts "  표 #{lab.tables.size}개 / 행 #{lab.tables.values.sum}" if lab.tables
