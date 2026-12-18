@@ -77,12 +77,19 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
     assert_not Wms::ErrorMapper.document_conflict?(ActiveRecord::StatementInvalid.new("UNIQUE constraint failed: arrival.warehouse_id, arrival.doc_no"))
   end
 
+  # P09-03 adds exactly four fixed evidence routes (three POST, one GET). The exact inventory is still asserted, and the
+  # only dynamic segment allowed is the evidence id of the two fixed approve and cancel paths: no segment picks a command.
+  EVIDENCE_ROUTES = [["POST", "/api/v1/count-evidences"], ["POST", "/api/v1/count-evidences/:id/approve"],
+                     ["POST", "/api/v1/count-evidences/:id/cancel"], ["GET", "/api/v1/audit-events"]].freeze
+
   test "IN02-11 exactly four new POST routes exist; no other verb, no dynamic command or action path" do
     routes = Rails.application.routes.routes.map { |r| [r.verb, r.path.spec.to_s.sub("(.:format)", "")] }
     api = routes.select { |_v, path| path.start_with?("/api") }
     assert_equal [["POST", "/api/v1/receipts"], ["POST", "/api/v1/inbound-orders"], ["POST", "/api/v1/arrivals"],
-                  ["POST", "/api/v1/inbound-inspections"], ["POST", "/api/v1/custody-returns"]].sort, api.sort
-    assert api.none? { |_v, path| path.include?(":") || path.include?("*") }, "no dynamic segment may pick a command"
+                  ["POST", "/api/v1/inbound-inspections"], ["POST", "/api/v1/custody-returns"], *EVIDENCE_ROUTES].sort, api.sort
+    assert api.none? { |_v, path| path.include?("*") }, "no wildcard route"
+    assert_equal [["POST", "/api/v1/count-evidences/:id/approve"], ["POST", "/api/v1/count-evidences/:id/cancel"]],
+                 api.select { |_v, path| path.include?(":") }.sort, "no dynamic segment may pick a command"
     controllers = { "/api/v1/inbound-orders" => Api::V1::InboundOrdersController, "/api/v1/arrivals" => Api::V1::ArrivalsController,
                     "/api/v1/inbound-inspections" => Api::V1::InboundInspectionsController,
                     "/api/v1/custody-returns" => Api::V1::CustodyReturnsController }

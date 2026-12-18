@@ -51,7 +51,7 @@ database: SQLite
 |IN03-14|hal(X의 다른 역할)이 등록·승인·취소, bob이 등록·취소, alice가 승인, dina가 등록. 모두 X에 존재하는 대상|403 `DENIED`. `auth_audit` DENIED 정확히 1행(`reason_code` `NO_GRANT`, 쌍 X, 증빙이 이미 있으면 그 id). `count_evidence` 변화 0. hal은 SUPERVISOR·CANCELLER가 어느 쌍에도 없지만 서비스 전 사전 검사가 없으므로 404가 아니라 403이다(M2)|Q5|
 |IN03-15|fox가 자기가 등록한 증빙을 승인|403 `SELF_APPROVAL`. DENIED 1행(`SELF_APPROVAL`). 상태 PENDING 유지, `approved_by` NULL|-|
 |IN03-16|gus(Y의 모든 역할)와 eve(부여 없음)가 X에 존재하는 보류·증빙에 대해 등록·승인·취소|그 쌍에 아무 권한이 없으므로 404 `NOT_FOUND`(Q5-C). DENIED 감사 1행(`NO_GRANT`, 쌍 X)은 남는다. 응답은 없는 id와 바이트 단위로 같다. Q5-A면 403 `DENIED`|Q5|
-|IN03-17|권한 회수·사용자 중지 뒤 승인 시도, 같은 사용자의 다음 요청|403 `DENIED`(회수), 403 `FORBIDDEN`(중지). 이미 PENDING 증빙은 그대로|-|
+|IN03-17|권한 회수·사용자 중지 뒤 승인 시도, 같은 사용자의 다음 요청|권한 회수 후 다른 역할이 남으면 403 `DENIED`, 역할이 없으면 404 `NOT_FOUND`(8.1절, DENIED 감사 1행은 남음). 사용자 중지는 403 `FORBIDDEN`. 이미 PENDING 증빙은 그대로|-|
 |IN03-18|감사 조회: eve(부여 없음), alice(COUNTER만), Y의 dina가 아닌 사용자가 X 조회, 존재하지 않는 쌍(99:99)|모두 403 `DENIED`로 **같은 응답**(쌍 존재 여부 구분 없음). DENIED 감사 행(`AUDIT_READ`)은 실제 쌍일 때만 쌍을 기록, 없는 쌍은 쌍 NULL(Q8-A). 응답에 행 없음|Q1·Q8|
 |IN03-19|user 모드가 아닌 legacy 모드로 네 경로 호출|403 `FORBIDDEN`. 업무 행·감사 행 변화 0. 공용 토큰으로는 어떤 증빙도 만들 수 없음|Q4|
 
