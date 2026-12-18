@@ -1,0 +1,187 @@
+---
+id: ADR-DEV-022
+project: PRJ-001
+status: draft
+date: 2026-12-19
+scope: SV-04 변경분 대사의 변경 포착·최소 객체·작업자 규칙·허용 지연·복귀·차단 방향 (ADR-DEV-019 후속)
+---
+# 변경분 대사는 엔진 트랜잭션 안 변경 등록을 주 경로로 하고, 최소 4표와 기존 검산 유지 조건으로 병행 실행을 준비한다
+
+[SV-03 결과](../50-results/PRJ-001-SV-03-result.md) 13·14절 · [SV 작업서](../40-tasks/PRJ-001-SQL-Verification-Plan.md) SV-04 · [ADR-DEV-019](ADR-DEV-019-SQL-Verification.md) · [ADR-DEV-021](ADR-DEV-021-Stale-Scope-Recheck.md) · [ADR-DEV-005](ADR-DEV-005-Quantity-Rounding.md) · [ADR-DEV-003 POL-09](ADR-DEV-003-WMS-Policies.md) · [SQL 원칙](../20-spec/PRJ-001-SQL-Principles.md) · [지시 기록](../40-tasks/PRJ-001-ADR-DEV-022-prompt.md)
+
+## 배경
+
+SV-03(PR 45, main 876b3c3)은 `app/labs/sql_verification/`의 `lab_` 객체로 변경 등록·선점·기준점·차이 기록을 실험하고 SV-04로 넘길 사용자 질문 7건을 남겼다. 핵심 근거는 다음과 같다.
+
+| 근거 | 내용 | 출처 |
+|---|---|---|
+| 원장 번호 이후 읽기(후보 a) | 두 세션 역순 커밋에서 먼저 번호를 받은 명령의 키를 영구히 놓쳤다(PostgreSQL) | SV-03 §5, SV-T05-01 |
+| 같은 트랜잭션 등록(후보 b) | 역순 커밋·같은 키 동시 변경에서 누락·이중 처리 0. 업무 21단계 SQL 737→748(+11, 재고 변경 `:command`당 1건, +1.5%) | §5, §8 |
+| 대사 읽기량 | 변경 키 20개 대사 1회 SQL 5건·읽은 행 386. 전수 재합산은 140,072행(구획 1만) → 1,400,073행(10만) | §8 |
+| 놓치는 것 | 목록 밖 키 변조, 기준일 이전 재작성(R1·R4·R5)은 전수만 잡음. 같은 사건 안 상쇄 leg는 두 검사 모두 놓침. 구획 `allocated_qty`·`stock_avail_ctrl` 변조는 오류 뷰만 잡음 | §6 |
+| 등록 위치 | 실험은 정책 훅 `record_success!`(`business_engine.rb:269`)를 빌렸다. 정책 객체를 넘기지 않는 호출은 등록을 조용히 건너뛴다 | §13 질문 1 |
+
+2026-12-19 02:39 KST 사용자가 SV-03 결과서 13절 질문 7건에 "추천대로"라고 답했다. **이 답은 방향 승인이다.** 아래 "별도 승인 대상"은 이 ADR이 승인돼도 만들거나 바꾸지 않는다. 이 문서는 그 방향을 받아 SV-04 물리 설계 초안으로 쓴 것이며 `status: draft`다. 본문 승인은 독립 검토 뒤 사용자가 따로 한다.
+
+## 결정 (방향, 사용자 "추천대로" 2026-12-19)
+
+### D1. 변경 포착: 엔진 트랜잭션 안 등록(A)을 주 경로로 한다
+
+1. 재고를 바꾸는 명령은 같은 트랜잭션에서 바뀐 키(구획, 예약, 보류 대상 구획)를 변경 명단에 한 번씩 등록한다. 등록 실패는 업무 명령 전체 롤백이다(SV-T04-10과 같은 성질).
+2. 등록 위치는 **엔진 트랜잭션 안**이다. 후보 지점은 `BusinessEngine::Engine#execute`에서 결과 저장(`RESULT` 가드) 뒤, `@policy.record_success!` 앞이다. 앱 정책 객체(`Wms::ExecutionPolicy`)나 legacy Proc에 맡기지 않는다. 등록 키는 실행한 사건의 원장 leg와 보류 변경에서 엔진이 직접 계산한다.
+3. 원장 번호 이후 읽기(B)는 역순 커밋 누락으로 **기각**한다.
+4. PostgreSQL xmin 기반 점검(D, 실험의 c′)은 독립 전수 검증 쪽 **보조 점검 후보**로만 검토한다. 단독 포착 방식(C)으로 쓰지 않는다(PostgreSQL 전용, 가장 오래 열린 트랜잭션만큼 지연, xid 순환 한계).
+5. 규칙: **"재고 변경은 `:command` 자원 경로로만 한다."** 현재 `documents.rb`의 `:document` 경로는 재고를 바꾸지 않는다. 쓰기 대상 목록(`Documents::CATALOG`)에 재고 표가 없고, SV-03 §9에서 EX-007 범위로 확인했다. 구현 단계에서 `:document` 경로가 재고 표를 바꾸면 실패하는 시험을 둔다. ADR 문구와 시험이 함께 규칙을 지킨다.
+6. 같은 사건 안 상쇄 leg 진단 SQL ①(반대 부호 leg 쌍)과 ②(사건 종류별 leg 계약 대조)는 영구 객체 없이 SV-05에서 측정한 뒤 독립 전수 검증 편입을 판단한다. ③(전표 수량 대조)은 사건 종류별 전표 대응표가 생긴 뒤 다시 본다.
+
+### D2. 최소 추가 객체는 4표, 대상 통제는 불일치 OPEN 행으로 표시한다
+
+기존 `WORK_EVENT`·`STOCK_LEDGER`는 커밋 순서와 완료 표시를 담지 못해 재사용하지 않는다. 기존 업무 표에 컬럼을 넣는 안은 변경 범위가 커서 채택하지 않는다.
+
+| 표 | 역할 | 키·인덱스(초안) |
+|---|---|---|
+| `STOCK_CHANGE` | 변경 명단. 명령이 바꾼 키 한 행 | PK `change_id`(IDENTITY). `UNIQUE(command_id,key_type,key_id)`. 부분 인덱스 `(key_type,key_id) WHERE done_at IS NULL` |
+| `STOCK_CHECK_CLAIM` | 담당 배정(선점). 키당 1행, 만료 시각·시도 횟수 | PK `(key_type,key_id)` |
+| `STOCK_BASELINE` | 확인된 잔액. 키당 마지막으로 검증된 수량과 기준일 | PK `(key_type,key_id)` |
+| `STOCK_DISCREPANCY` | 불일치 장부. 기대·실제·차이·근거·지문·상태 | PK `discrepancy_id`(IDENTITY). 부분 유일 `(key_type,key_id) WHERE status='OPEN'` |
+
+별도 통제 표(5번째)는 두지 않는다. "대상 통제 중"은 해당 키의 `STOCK_DISCREPANCY` OPEN 행 존재로 판단한다. DDL 초안은 부록 A다.
+
+### D3. 담당 배정 규칙
+
+- 선점 순서는 `(key_type,key_id)` 오름차순, 한 번에 100키(교착 방지).
+- 선점 만료는 5분. 만료된 선점은 다른 작업자가 가져간다. 완료·실패 저장은 선점이 아직 내 것이고 만료 전일 때만 성공한다(펜싱, SV-T05-03과 `t05_own_expired_lease_cannot_complete`).
+- 같은 키가 5회 실패하면 `STUCK` 불일치로 올려 사람이 처리한다.
+- 읽은 변경 행만 완료로 표시한다. 처리 중 새로 들어온 같은 키 행은 다음 회차에 남는다(워터마크 없음).
+
+### D4. 확인된 잔액(기준점)은 마감된 업무일 기준으로만 만든다
+
+- 기준점은 `be_period.status='CLOSED'`인 업무일 경계에서만 만든다. 마감된 날에는 효력일이 그 이하인 새 사건이 생기지 않으므로 기준이 흔들리지 않는다.
+- 기준점 생성은 전수 누적 검산이 통과한 키에 한해 한 문장으로 한다(P03-04 `save_close`와 같은 조건). 그 뒤 효력일의 변경은 변경 명단에 쌓인다.
+- 남은 확인: 기준점 생성 중 열린 업무일 명령과의 겹침(P08 업무일 잠금 방식과 함께), 기준점 세대 교체 주기. 구현 전 시험으로 확인한다.
+
+### D5. 허용 지연: 시작값 15분 대사, 30분 경보 (업무 한도 확정 대기)
+
+- 시작값: 변경 커밋 뒤 15분 이내 대사, 가장 오래된 미처리 변경 행이 30분을 넘으면 경보.
+- **업무상 한도는 사용자 확정 대기다.** 근거 규모: 일 100만 건이면 분당 약 700건, 15분이면 명단에 최대 약 1만 건이 쌓인다. 실제 처리 여유는 SV-05에서 측정한다.
+
+### D6. 기존 실시간 검산 유지와 복귀 조건
+
+1. 변경분 대사가 구획 `allocated_qty`와 통제키(`stock_avail_ctrl`)까지 덮기 전에는 엔진 `verify`, STAGE_DRIFT·CLAIM_HISTORY·BALANCE 차단, 오류 뷰(`v_invariant_errors` 등)를 줄이거나 끄지 않는다. 지금은 두 값의 변조를 오류 뷰만 잡는다(SV-03 §6).
+2. 병행 기간에는 기존 판정이 업무 결과를 정하고, 새 판정은 비교 기록만 남긴다(SV 작업서 SV-04).
+3. 대체가 승인된 경로라도 다음 중 하나면 그 경로는 기존 실시간 검산으로 복귀하고 미처리 키와 불일치 기록을 보존한 채 영향 기간을 재대사한다.
+   - ① 가장 오래된 미처리 변경이 허용 지연 초과
+   - ② 담당 배정이 `STUCK`
+   - ③ 독립 전수 검증이 변경 명단에 없던 불일치를 발견(등록 누락 신호)
+
+### D7. 불일치 처리: 자동 기록, 차단은 나중, 해제는 재고관리자 승인
+
+- 불일치는 대사 작업자가 자동으로 `STOCK_DISCREPANCY`에 기록한다. 같은 실행·대상·규칙의 결과는 중복 등록하지 않는다(같은 결과는 재생, 다른 결과는 충돌).
+- 출하·피킹 차단이나 전체 변경 차단은 SV-05 측정과 차단 정책 승인 뒤에 엔진 거절 코드로 연결한다. 그 전에는 표시만 한다.
+- 해제는 재고관리자 승인으로만 한다(POL-09: 불일치 등록 → 원인 분석 → 승인 → 정정 사건 → 재대사 통과). 작업자나 대사 작업자는 원장·현재량을 직접 고치지 않는다.
+
+## 별도 승인 대상 (이 ADR 승인과 무관하게 각각 승인이 필요)
+
+| 항목 | 지금 상태 | 승인 뒤 할 일 |
+|---|---|---|
+| 영구 표 4개와 인덱스(부록 A) | 초안만. `app/prj001/db`, `db_pg`에 넣지 않음 | 물리 설계 승인 → DDL·EX-007 영향 표·복구 SQL 확정 |
+| 엔진 안 변경 등록 코드(D1-2) | 없음. 엔진 소스 불변 | 엔진 변경 승인 → 등록·`:command` 규칙 시험·SQL 수 회귀 |
+| 기존 실시간 검산을 변경분 대사로 대체 | 하지 않음. 현행 검산 유지 | D6-1 충족, SV-05 측정, 경로별 승인 |
+| 차단 연결(D7) | 표시만 | 차단 범위·거절 코드·해제 절차 승인 |
+| 허용 지연 한도 확정(D5) | 시작값만 | 사용자 업무 한도 결정 |
+
+## 바뀌지 않는 것
+
+엔진(`app/prj001/lib`), DDL(`app/prj001/db`, `db_pg`), `app/wms`, CI, `harness.yml`, 기존 시험, `app/labs/p03_04`, `app/labs/sql_verification`. 트리거를 쓰지 않는다(ADR-DEV-004). ADR-DEV-019의 세 단계 구조와 ADR-DEV-021의 STALE_SCOPE 규약은 그대로다.
+
+## 기각한 대안
+
+| 대안 | 기각 이유 |
+|---|---|
+| B 원장 번호 이후 읽기 | 역순 커밋 누락(SV-T05-01 실제 재현) |
+| C xmin 단독 | PostgreSQL 전용, 장기 트랜잭션 하나가 전체 대사를 늦춤, xid 순환·동결 한계 |
+| 정책 객체 훅에 등록 | 정책 객체를 넘기지 않는 호출(legacy Proc, 엔진 직접 호출, 배치)이 등록을 조용히 건너뜀 |
+| 기존 업무 표 컬럼 추가 | 업무 표 변경 범위가 커지고 완료 표시 갱신이 업무 행 잠금과 겹침 |
+| 통제 전용 5번째 표 | OPEN 불일치 행으로 같은 정보를 표현할 수 있음 |
+
+## 경계 / 알려진 결과
+
+- **업무 경로 비용**: 재고 변경 명령마다 INSERT 1건(키 수만큼 행). SQLite EX-007 기준 +1.5%. PostgreSQL 부하 영향은 SV-05·P08에서 측정한다.
+- **놓치는 범위가 남는다**: 변경 명단 밖 직접 변조와 기준일 이전 재작성은 독립 전수 검증만 잡는다. 같은 사건 안 상쇄 leg는 진단 SQL 편입 전까지 어느 검산도 잡지 못한다. 엔진 밖 직접 SQL 변경은 등록되지 않는다(POL-10이 임의 SQL을 금지).
+- **통제키 키 모양**: `stock_avail_ctrl`은 (창고, 화주, 상품) 복합키라 `key_id` 단일 열에 담기지 않는다. 통제키를 대사 대상에 넣는 방법(열 추가 또는 대리키)은 D6-1 충족을 위한 후속 설계 항목이다.
+- **CI**: CI의 PostgreSQL 작업은 `pg_engine,pg_rails`만 실행해 `sv03_pg`가 돌지 않는다(SV-03 Low). SV-04 구현 PR에서 편입 여부를 정한다.
+- **SQLite와 PostgreSQL 차이**: SQLite는 쓰기 직렬이라 역순 커밋이 생기지 않는다. 누락·선점 경합 판정은 PostgreSQL 두 세션 시험으로만 한다. 부분 인덱스는 둘 다 지원한다.
+- 다시 검토할 조건: SV-05에서 등록 비용이나 대사 적체가 기준을 넘을 때, 진단 SQL 오탐이 EX-007 밖에서 나올 때, P08 업무일 잠금 방식이 바뀔 때.
+
+## 부록 A. DDL 초안 (PostgreSQL 16, 적용하지 않음)
+
+번호는 [ADR-DEV-018](ADR-DEV-018-P07-PostgreSQL.md) Q4에 따라 자동 PK 표만 IDENTITY로 둔다. 수량은 `numeric(18,3)`(ADR-DEV-005). SQLite판은 IDENTITY 대신 `INTEGER PRIMARY KEY AUTOINCREMENT`, `timestamptz` 대신 `text`를 쓰고 부분 인덱스 구문은 같다. 키 종류 값은 SV-03 실험과 같은 `SLICE`, `COMMITMENT`, `HOLD`(보류 대상 구획)로 시작하고 통제키는 위 경계 항목에서 정한다.
+
+```sql
+-- 초안: app/prj001/db*, 마이그레이션에 넣지 않는다. 물리 설계 승인 뒤 확정.
+create table stock_change (
+  change_id   bigint generated always as identity primary key,
+  command_id  bigint not null references command_receipt(command_id),
+  key_type    text   not null check (key_type in ('SLICE','COMMITMENT','HOLD')),
+  key_id      bigint not null,
+  captured_at timestamptz not null default current_timestamp,
+  done_at     timestamptz,
+  done_by     text,
+  constraint uk_stock_change unique (command_id, key_type, key_id));
+create index ix_stock_change_pending on stock_change (key_type, key_id) where done_at is null;
+
+create table stock_check_claim (
+  key_type    text not null, key_id bigint not null,
+  claimed_by  text not null,
+  lease_until timestamptz not null,           -- 선점 + 5분
+  attempts    integer not null default 1 check (attempts >= 1),
+  primary key (key_type, key_id));
+
+create table stock_baseline (
+  key_type   text not null, key_id bigint not null,
+  as_of_day  date not null references be_period(business_day),  -- CLOSED 업무일만(작업자가 확인)
+  qty        numeric(18,3) not null,
+  hold_qty   numeric(18,3),                    -- HOLD 키만
+  primary key (key_type, key_id));
+
+create table stock_discrepancy (
+  discrepancy_id bigint generated always as identity primary key,
+  key_type    text not null, key_id bigint not null,
+  base_day    date,
+  cause       text not null,                   -- MISMATCH, BASELINE_MISSING, BASELINE_STALE, STUCK 등
+  expected    numeric(18,3), actual numeric(18,3), delta numeric(18,3),
+  evidence    text,                            -- 근거 사건 번호 목록
+  fingerprint text not null,
+  status      text not null default 'OPEN' check (status in ('OPEN','RESOLVED')),
+  found_at    timestamptz not null default current_timestamp,
+  found_by    text not null,
+  resolved_at timestamptz, resolved_by bigint, resolution_event_id bigint references work_event(event_id));
+create unique index uk_stock_discrepancy_open on stock_discrepancy (key_type, key_id) where status = 'OPEN';
+```
+
+선점 SQL 골격(SV-03 `lab_claim`과 같은 규칙):
+
+```sql
+insert into stock_check_claim (key_type, key_id, claimed_by, lease_until)
+select key_type, key_id, :worker, now() + interval '5 minutes'
+  from (select distinct key_type, key_id from stock_change where done_at is null
+        order by key_type, key_id limit 100) k
+on conflict (key_type, key_id) do update
+   set claimed_by = excluded.claimed_by, lease_until = excluded.lease_until,
+       attempts = stock_check_claim.attempts + 1
+ where stock_check_claim.lease_until < now();
+```
+
+복구: 네 표는 업무 표를 참조만 하고 업무 표가 이 표를 참조하지 않는다. 대사를 멈추면 업무는 기존 실시간 검산으로 계속된다. 표 삭제는 역순(`stock_discrepancy`, `stock_baseline`, `stock_check_claim`, `stock_change`)으로 한다. 마이그레이션·복구 SQL 확정본은 물리 설계 승인 뒤 작성한다.
+
+## 부록 B. 사용자 질문과 답 (SV-03 결과서 13절)
+
+| # | 질문 | 답(2026-12-19 "추천대로") | 이 ADR |
+|---|---|---|---|
+| 1 | 변경 포착 방식 | A를 엔진 안에, D 보조 검토, B 기각, `:command` 규칙은 ADR·시험, 진단 ①② SV-05 측정 | D1 |
+| 2 | 기존 표 재사용·최소 객체 | 새 표 4개, 차단 표시는 불일치 OPEN 행 | D2, 부록 A |
+| 3 | 선점 순서·만료·재시도 | 번호순 100개, 5분 만료, 5회 실패 시 STUCK | D3 |
+| 4 | 최초 기준점 | 마감된 업무일 기준으로만 | D4 |
+| 5 | 허용 지연 | 15분 대사, 30분 경보(시작값, 업무 한도 확정 대기) | D5 |
+| 6 | 기존 검산 복귀 | 할당량·통제키를 덮기 전 기존 검산 유지, 복귀 조건 ①②③ | D6 |
+| 7 | 차단·해제 권한 | 자동 기록, 차단은 SV-05 뒤, 해제는 재고관리자 승인 | D7 |

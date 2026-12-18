@@ -176,3 +176,7 @@ SV-01 계측 구현 및 독립 검토 대기. PostgreSQL 구간별 건수가 기
 ## 2026-12-18 · SV-03
 
 변경분 대사 실험(app/labs/sql_verification, lab_ 객체만) 완료, 독립 검토 대기. 변경 포착 후보 a·b·c 비교, SV-T04 13건·SV-T05 12건·SV-T06 시나리오 재현, PostgreSQL 두 세션 판정, SV-04 사용자 질문 7건. 영구 표·엔진 변경 없음. [결과](../50-results/PRJ-001-SV-03-result.md)
+
+## 2026-12-19 · SV-04 설계 초안
+
+SV-03 질문 7건 "추천대로"를 받아 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 초안과 SV 작업서 SV-04 절을 보강했다. 문서만 변경했고 영구 표·엔진·검산 대체·차단은 별도 승인 대기다.
