@@ -93,3 +93,7 @@ PR 26(P07-A)을 병합(e539e04)하고 브랜치 p07-b(코드 2ae164e)에서 PG-0
 ## [2026-12-18] update | PostgreSQL 수동 확인용 DB 스크립트
 
 사용자 요청으로 EX-007 데이터가 든 DB를 남겨 직접 조회하는 [app/labs/pg_manual/load_ex007.rb](../../app/labs/pg_manual/load_ex007.rb)를 추가하고 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.2에 절차를 적었다. 시험 코드·DDL·엔진 불변, 별도 임시 PostgreSQL 19 서버에서 검증. 사용자 서버 실행은 미확인.
+
+## [2026-12-18] update | 수동 확인용 DB 스크립트 로컬 실행 결과 반영
+
+[시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.2의 검증 문구를 이 PC의 PostgreSQL 19(포트 5433) 실행 결과(사건 11·원장 14·28표 78행·오류 뷰 0)로 고쳤다. 문서만 변경.
