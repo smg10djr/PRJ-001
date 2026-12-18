@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#145](https://github.com/smg10djr/PRJ-001/actions/runs/50365433750) · [3de93cb](https://github.com/smg10djr/PRJ-001/commit/3de93cbc815e69fb53a21fbf6859170bf96c04a2) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 진행 중** [#147](https://github.com/smg10djr/PRJ-001/actions/runs/50367530649) · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) · 전체 건수 미확인
 
-SQLite 성공 497건 · PostgreSQL 16 성공 66건
+SQLite 진행 중 · PostgreSQL 16 진행 중
 
-- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
+- [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#49](https://github.com/smg10djr/PRJ-001/pull/49) SV-05  PostgreSQL 검증 구조 측정과 감축 판단 자료 (독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
-- main 변경 · [3de93cb](https://github.com/smg10djr/PRJ-001/commit/3de93cbc815e69fb53a21fbf6859170bf96c04a2) docs(SV-04)  대사 모델 독립 검토  EX-007 재현과 승인 범위를 위키에 기록 · [3eee949](https://github.com/smg10djr/PRJ-001/commit/3eee949738e643453bb6b7de5f4959a060c76b53) chore(PM-02  PM-04)  위키 30분 갱신 및 오전 8시 일일 보고 기록
+- main 변경 · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) docs(SV-04)  변경분 대사 4표 EX-007 단계별 시뮬레이션과 SQLite 재현 · [d4595cc](https://github.com/smg10djr/PRJ-001/commit/d4595cc646e85fe538a6db827841f026db542860) docs(PM-ARCH-01)  GitHub 입문과 PM-01~04 아키텍처 대화 보존
 
 <!-- PM-02 END -->
 
