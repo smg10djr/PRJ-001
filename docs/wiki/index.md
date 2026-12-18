@@ -6,6 +6,23 @@
 
 [단계별 현황과 담당 업무](프로젝트관리/개발현황.md) · [승인할 사항](프로젝트관리/미결사항.md) · [로드맵](프로젝트관리/로드맵.md) · [열린 PR](https://github.com/smg10djr/PRJ-001/pulls) · [최근 커밋](https://github.com/smg10djr/PRJ-001/commits/main/)
 
+<!-- PM-02 START -->
+### GitHub 자동 집계
+
+**main CI 성공** [#139](https://github.com/smg10djr/PRJ-001/actions/runs/50360513190) · [811ee7e](https://github.com/smg10djr/PRJ-001/commit/811ee7ef308d0740cb7a5ec2b11864d4a4690fc1) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+
+SQLite 성공 497건 · PostgreSQL 16 성공 66건
+
+- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
+- 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
+- main 변경 · [811ee7e](https://github.com/smg10djr/PRJ-001/commit/811ee7ef308d0740cb7a5ec2b11864d4a4690fc1) docs(PM-01)  위키 첫 화면에 프로젝트 종합 현황판과 main CI 연결 · [b6a93db](https://github.com/smg10djr/PRJ-001/commit/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494) docs(P08)  대용량 성능 설계 독립 검토 001 및 위키 연결
+
+<!-- PM-02 END -->
+
+실행 건수는 두 DB의 수치가 있는 시험 합계입니다. EX-007·불변식 단계와 생략한 스위트는 제외합니다. [집계 기준](../50-results/PRJ-001-PM-02-result.md) · [갱신 이력](https://github.com/smg10djr/PRJ-001/actions/workflows/pm02.yml)
+
+### 업무별 판단과 다음 작업
+
 | 과제 | 확인한 상태 | 다음 확인 사항 |
 |---|---|---|
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
@@ -15,7 +32,7 @@
 
 **성능 목표** 현재고 500만 건 · 일 물리 수불 100만 건 이상. 목표 규모의 통과 기록은 아직 없습니다.
 
-표는 2026-12-19 [main b6a93db](https://github.com/smg10djr/PRJ-001/commit/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494...main)
+업무별 판단 표는 2026-12-19 [main b6a93db](https://github.com/smg10djr/PRJ-001/commit/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494...main)
 
 ---
 
