@@ -362,3 +362,13 @@
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.
 
 - EX-007 엔진 SQL 분석도(2026-12-18): `load_ex007.rb --log-sql` 로그(STEP 0~20, PostgreSQL 19 로컬)를 [Excalidraw 분석도](PRJ-001-EX-007-SQL-Trace.excalidraw)로 요약했고 보기용 [PNG](PRJ-001-EX-007-SQL-Trace.png)를 함께 넣었다. 값은 로그에서 센 것(문서 경로 SQL 17~26개, 명령 경로 34~77개, 피킹 77·76개, 검산 단계당 22개, 이벤트 11·원장 14행). 코드·DDL·시험 불변. Wiki: 시나리오엔진 근거 링크와 log.md 갱신. 로그 원본은 Git 제외.
+
+## 2026-12-18 · P08 대용량·처리량 측정 설계 초안 (브랜치 p08-design)
+
+- 요청: P08 설계 초안만 작성(문서 3개, 모두 draft). DDL·엔진·Rails 코드·기존 시험·harness.yml·CI·측정 코드·부하 실행은 이번 범위가 아니다.
+- 산출: [측정 설계](../20-spec/PRJ-001-P08-Performance.md), [작업서](../40-tasks/PRJ-001-P08.md)(P08-A 생성기·기준선, B 잠금 세 방식 비교, C 검산·감사 조회 비용, D 연결 관측과 결과 평가), [측정 계획](../40-tasks/PRJ-001-P08-tests.md)(PF-01~13). 사용자 질문 PQ1~PQ15와 추천안, 별도 승인 필요 변경 11개(10절)를 적었다.
+- 기준선(실행): SQLite `bin/check.rb` 10단계 PASS(rails 225건 6208단언). 이 PC의 PostgreSQL 19(포트 5433)에서 `--only pg_engine,pg_rails` PASS(pg_engine 46건 675단언, pg_rails 20건 170단언). `inbound.py check` PASS. 서버 설정은 기본값(`shared_buffers` 128MB)이라 측정 해석에 한계가 있다.
+- 코드 읽기 결과: ③의 명령 측은 ②와 같고(마감 세션의 표 수준 잠금만 다름) 측정만을 위해서는 엔진 변경이 필요 없어 보인다(작업 지시의 전제와 다름, PQ6). `ConnectionTimeoutError`는 `ConnectionNotEstablished`의 하위 클래스(Active Record 8.0.2 소스)라 풀 고갈도 3회 재시도 뒤 503 `BUSY`가 된다.
+- 판단 보류: 합격선, 규모 정의, 환경, 생성 방식, 기본값 변경 기준, C-3 대안 착수, 감사 인덱스, 하네스·CI 편입은 모두 사용자 질문이다. 승인 문서의 상태는 바꾸지 않았다.
+- 미검증: 모든 PostgreSQL 처리량·지연·실행계획 서술은 측정 전 가설이다. SQLite 수치(C-3, P05 R06)는 출처로만 인용했다.
+- Wiki: 운영지침·지식 지도 참조. 로드맵·개발현황·미결사항·동시성제어·log.md 갱신.

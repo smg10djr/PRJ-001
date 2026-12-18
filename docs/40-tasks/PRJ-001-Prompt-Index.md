@@ -29,6 +29,7 @@ date: 2026-12-18
 |12-18 13:20|P07-B EX-007 PostgreSQL 대조 + 검토 Low 4건 + PostgreSQL CI 앞당김(클라우드 스레드, 사용자 "추천대로")|[P07-B-prompt](PRJ-001-P07-B-prompt.md)(지시 기록)|브랜치 p07-b(코드 2ae164e), [P07-B 결과](../50-results/PRJ-001-P07-B-result.md), PR 28 독립 검토 병합 가능(Low 2건) → 사용자 "추천대로"로 병합(main 6955cdc)|
 |12-18 13:50|P07-C 두 세션 경합 + 검토 L-1·L-2 + L3 종결(클라우드 스레드, 사용자 "추천대로", 14:06 Q6·Q18·Q19 파일 목록 "세 곳 모두 진행")|[P07-C-prompt](PRJ-001-P07-C-prompt.md)(지시 기록)|브랜치 p07-c(시험 c4b69c6, 코드 344ab7d), [P07-C 결과](../50-results/PRJ-001-P07-C-result.md), PR 32 독립 검토 병합 가능(Low 2건) → 사용자 "추천대로"로 병합(main 816bffd)|
 |12-18 14:39|P07-D PG-13 연결 끊김 복구 + PG-01 재실행 + 검토 L-1·L-2 + 마감 기아 대안 P08 기록 + PG-09 (b) 계획 정정(클라우드 스레드, 사용자 "추천대로")|[P07-D-prompt](PRJ-001-P07-D-prompt.md)(지시 기록)|브랜치 p07-d, [P07-D 결과](../50-results/PRJ-001-P07-D-result.md), PR 생성·독립 검토 대기(병합하지 않음)|
+|12-18 15:30|P08 대용량·처리량 측정 설계 초안(업무일 잠금 세 방식, C-3, 쌍별 감사 인덱스, 연결 끊김 재시도 low, 질문 목록)|지시문 원문은 브랜치 `p08-design-prompt`(P08-design-prompt.md, 이 브랜치에는 없음)|브랜치 p08-design, [측정 설계](../20-spec/PRJ-001-P08-Performance.md)·[작업서](PRJ-001-P08.md)·[측정 계획](PRJ-001-P08-tests.md) draft, 측정 PF 13개·질문 PQ15개, 미병합·독립 설계 검토 대기|
 
 ## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
 
