@@ -114,6 +114,22 @@ SELECT count(*) FROM v_invariant_errors;                                        
 
 검증: 2026-12-18 PostgreSQL 19.0 임시 서버(별도 포트, 시험 뒤 삭제)에서 위 명령과 조회를 실행했다(기본 20단계 사건 11·원장 14·28표 78행·오류 뷰 0, `--steps 5`, 이미 있을 때 중단, `prj001_manual` 아닌 이름 거부, `--drop` 확인). 같은 날 이 PC의 PostgreSQL 19(포트 5433)에서도 실행해 사건 11·원장 14·28표 78행·오류 뷰 0, 사건 유형 순서와 최종 가용 10을 확인했다. 이 DB는 확인용으로 남겨 두었으며 다 본 뒤 `--drop`으로 지운다.
 
+### 4.3 엔진이 실행한 SQL 보기 (`--log-sql`)
+
+엔진 구조를 보려면 단계마다 어떤 SQL이 어떤 순서로 나가는지 보는 것이 가장 빠르다. 4.2 스크립트에 `--log-sql`을 주면 그 DB를 만드는 동안 실행된 SQL을 파일로 남긴다(이미 있는 DB는 `--recreate`와 함께).
+
+```powershell
+ruby -Eutf-8:utf-8 -rbundler/setup ../labs/pg_manual/load_ex007.rb --recreate --log-sql
+ruby -Eutf-8:utf-8 -rbundler/setup ../labs/pg_manual/load_ex007.rb --recreate --steps 4 --log-sql C:\temp\sql.log   # 파일 지정
+```
+
+- 기본 파일: `app/labs/pg_manual/out/ex007_sql_<DB>.log`(`out/`은 Git에서 제외된다).
+- 형식: `-- STEP n` 머리글 아래에 `[소요 ms] SQL`이 한 줄씩, 바인드 값은 다음 줄 `--   바인드: [...]`. 스키마 조회와 `SHOW`는 뺀다. STEP 0은 준비 단계의 검산 조회다.
+- 출력 끝에 단계별 SQL 수가 나온다(20단계 기준 STEP 13이 99개로 가장 많다).
+- 읽는 요령: 엔진 한 번 호출은 `BEGIN` → `command_receipt` 조회·INSERT → `be_period ... FOR UPDATE` → 대상 행 잠금(`stock_avail_ctrl`, `stock_slice` 등) → 검증 조회 → `work_event`·업무 표·`stock_ledger` INSERT → `UPDATE stock_slice` → 검산(합계 조회) → `UPDATE command_receipt SET result_data` → `COMMIT` 순이다. STEP 4(반입확정)에서 확인했다. 이 순서는 [동시성제어](../wiki/아키텍처/동시성제어.md)의 잠금 순서와 같이 읽는다.
+- 서버 쪽 로그로 보려면 DB만 지정해 켠다: `ALTER DATABASE prj001_manual SET log_statement='all'`(끄기: `RESET log_statement`). 로그는 `C:\Program Files\PostgreSQL\19\data\log\`에 쌓이고 한국어 서버에서는 `명령 구문:`으로 표시된다. 어느 단계의 SQL인지는 구분되지 않아 구조 파악에는 `--log-sql`이 낫다.
+- 검증: 2026-12-18 임시 PostgreSQL 19 서버에서 기본 파일, `--steps 3`과 경로 지정, 로그 없이 실행(회귀), `--drop`을 확인했다(20단계 SQL 22·39·47·…·92개, 사건 11·원장 14·28표 78행·오류 뷰 0). 사용자 PC의 5433 서버에서는 아직 실행하지 않았다.
+
 ## 5. 결과를 읽는 규칙
 
 - SQLite 통과는 PostgreSQL 잠금·동시성·성능의 통과가 아니다([ADR-DEV-002](../30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)).
