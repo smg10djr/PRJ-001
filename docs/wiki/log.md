@@ -105,3 +105,7 @@ PR 28(P07-B)을 병합(6955cdc)하고 브랜치 p07-c에서 두 세션 시험 32
 ## [2026-12-18] update | 수동 확인용 스크립트 --log-sql
 
 사용자 요청으로 [load_ex007.rb](../../app/labs/pg_manual/load_ex007.rb)에 `--log-sql`(단계별 엔진 SQL 기록)을 추가하고 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.3에 읽는 법을 적었다. 시험 코드·DDL·엔진 불변, 임시 PostgreSQL 19 서버에서 검증, 사용자 서버는 미실행.
+
+## [2026-12-18] update | PostgreSQL 접속 설정(pgpass.conf)과 P07-C 뒤 시험 결과
+
+[시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.1에 `pgpass.conf` 절차(기존 파일 확인·덮어쓰기 금지, URL 비밀번호 우선 주의)와 P07-C 병합 뒤 실행 기록(pg_engine 42건 626단언, pg_rails 16건 129단언)을 더했다. 문서만 변경. PG-13 복구와 P08 처리량은 미판정.
