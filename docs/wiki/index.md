@@ -2,6 +2,8 @@
 
 ## 프로젝트 종합 현황판
 
+[GitHub가 처음이라면 · 현황판과 일일 보고의 개발 과정 보기](아키텍처/GitHub-PM-01-04.md)
+
 **다음 작업은 P08 설계 보완과 SV-05 출하 측정입니다.**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
 
 [단계별 현황과 담당 업무](프로젝트관리/개발현황.md) · [승인할 사항](프로젝트관리/미결사항.md) · [로드맵](프로젝트관리/로드맵.md) · [열린 PR](https://github.com/smg10djr/PRJ-001/pulls) · [최근 커밋](https://github.com/smg10djr/PRJ-001/commits/main/)
@@ -82,6 +84,8 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 - [업무이벤트](데이터모델/업무이벤트.md) — 명령·사건·원장 행을 구분하는 기준
 
 ## 아키텍처
+
+- [GitHub 입문과 PM-01~04 아키텍처](아키텍처/GitHub-PM-01-04.md) — Spring Batch와 비교한 자동 시험, 위키 집계, 일일 보고의 구성과 코드
 
 - [ERPNext와 PRJ-001 비교](아키텍처/ERPNext비교.md) — 현재고·원장·예약 ERD와 EX-007 검증 계획 (REF-001~016)
 
