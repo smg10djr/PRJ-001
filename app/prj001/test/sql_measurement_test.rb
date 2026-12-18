@@ -125,4 +125,19 @@ class SqlMeasurementTest < Minitest::Test
     assert_equal "[REDACTED]", MeasuredFullLab.template("SELECT $tag1$private$tag1$")
     refute @meter.events.any? { |r| r.key?(:binds) || r.key?(:type_casted_binds) }
   end
+
+  # SV-T01-15: 세이브포인트 롤백은 TX를 닫지 않고, COMMIT 뒤에는 업무 SQL이 없다(PRE는 순수 BEGIN 전 조회).
+  def test_sv_t01_15_transaction_boundaries
+    refute MeasuredFullLab.transaction_end?("ROLLBACK TO SAVEPOINT active_record_1")
+    refute MeasuredFullLab.transaction_end?("RELEASE SAVEPOINT active_record_1")
+    %w[COMMIT ROLLBACK END].each { |sql| assert MeasuredFullLab.transaction_end?(sql), sql }
+    @meter.run
+    @meter.events.group_by { |r| r[:step] }.each do |n, rows|
+      business = rows.reject { |r| %w[CHECK FINAL].include?(r[:phase]) }
+      next if business.empty?
+      assert_equal "BEGIN", business.find { |r| r[:phase] == "TX" }[:kind], "STEP #{n}"
+      assert_equal "TX", business.last[:phase], "STEP #{n}: business SQL after COMMIT"
+      assert_equal "COMMIT", business.last[:kind], "STEP #{n}"
+    end
+  end
 end

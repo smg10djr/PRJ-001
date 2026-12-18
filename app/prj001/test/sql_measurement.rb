@@ -47,8 +47,11 @@ class MeasuredFullLab < FullLab
     @events << {run: run_id, step: @step, scenario: @summary.fetch(@step)[1],
                 sequence: events.size + 1, phase: @phase, kind: kind, ms: ms,
                 sql: sql, success: !payload[:exception] && !payload[:exception_object]}
-    @phase = "PRE" if @phase == "TX" && %w[COMMIT ROLLBACK].include?(kind)
+    @phase = "PRE" if @phase == "TX" && self.class.transaction_end?(raw)
   end
+
+  # COMMIT, END, ROLLBACK만 트랜잭션 종료다. ROLLBACK TO SAVEPOINT는 TX 안에 남는다.
+  def self.transaction_end?(raw) = raw.match?(/\A\s*(?:COMMIT|END|ROLLBACK)\b(?!\s+TO\b)/i)
 
   # The EX-007 adapters use ordinary single-quoted literals and placeholders.
   # Suppress the whole statement for unsupported quoting or comment syntax.
