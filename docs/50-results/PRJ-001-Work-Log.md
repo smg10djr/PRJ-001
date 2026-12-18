@@ -398,3 +398,11 @@ EX-007 업무·시험 SQL 분리를 구현하고 PostgreSQL 1,214건을 재측�
 ## 2026-12-18 · SV-02
 
 시험 검산의 v_invariant_errors 같은 시점 중복 조회를 한 번으로 줄여 CHECK SQL을 462건에서 441건(전체 1,214→1,193건)으로 줄였다. 엔진·DDL·기존 검산은 바꾸지 않았다. 출하 경로의 쓰기 없는 반복은 STALE_SCOPE 방어라 유지했다. SV-T02-01~06·SV-T03 통과. [결과](PRJ-001-SV-02-result.md)
+
+## 2026-12-18 · SV-02 병합·ADR-DEV-021 STALE_SCOPE 초안 (브랜치 stale-scope-adr)
+
+- 승인: PR 42(SV-02) 독립 검토(병합 가능, 결함 없음)에 사용자가 "추천대로" → CI 두 작업 통과 확인 뒤 PR 42 병합(main 297536f), STALE_SCOPE ADR 초안 작성. 초안 PR은 병합하지 않음. 지시 기록: [ADR-DEV-021-prompt](../40-tasks/PRJ-001-ADR-DEV-021-prompt.md).
+- 산출(제안, 미승인): [ADR-DEV-021](../30-decisions/ADR-DEV-021-Stale-Scope-Recheck.md) draft. `dup_scan.rb --pg`(PostgreSQL 16, 클라우드)를 다시 돌려 17건을 위치별로 나눴다. STALE_SCOPE 재확인 12건(작업 8, 출하 2, 반입확정 도착 머리 1, 보류 해제 1), 보류·해제 검산 도우미 중복 5건. 원천 행 선잠금(R1)은 교착 위험으로, 재확인만 제거(R2)는 거절 코드 변화와 작업 경로 보호 상실로 기각. 질문 Q1~Q3.
+- 발견(코드 읽기): 엔진에 범위 열을 바꾸는 코드가 없어 STALE_SCOPE는 엔진 밖 변경에만 발동하며, 발동 시험이 없다.
+- 변경 없음: 엔진, DDL, 시험, Rails. SV-03 관련 파일은 건드리지 않음.
+- Wiki: 운영지침·지식 지도 참조. 동시성제어·미결사항·log.md 갱신.
