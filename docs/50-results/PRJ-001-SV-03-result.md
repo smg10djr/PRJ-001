@@ -295,4 +295,4 @@ check와 기록 확인 결과는 §16.1에 둔다.
 | `ruby ../labs/p03_04/verify.rb`, `integrity_test.rb` | verify 정상 종료, integrity 9 runs/35 assertions PASS |
 | `py -3 tools/inbound.py check` | PASS 11 sources / 8 entities |
 
-기존 시험 건수는 시작 전과 같다. 한 가지 차이: `pg_engine`의 assertion 수가 이전 실행(675)보다 3 적은 672로 나왔다(runs 46 동일, 실패 0). 이번 변경은 pg_engine 시험을 건드리지 않았고 같은 코드의 반복 실행에서 나온 차이라 시험 내 재시도·시간 의존 분기의 영향으로 추정하지만 원인은 확인하지 않았다(미확인). CI 결과는 푸시 뒤 PR에서 확인한다.
+기존 시험 건수는 시작 전과 같다. 한 가지 차이: `pg_engine`의 assertion 수가 이전 실행(675)보다 3 적은 672로 나왔다(runs 46 동일, 실패 0). PG-11(b) 교착 시험에서 PostgreSQL이 중단시키는 세션이 실행마다 달라, 엔진 세션이 중단되면 단언 3개가 더 실행되고 시험 세션이 중단되면 빠진다. 시험은 누가 중단될지 단언하지 않도록 설계되어 있어 결함이 아니다(독립 검토에서 6회 반복 모두 675 확인, 사용자 PC 실행은 672). CI 결과는 푸시 뒤 PR에서 확인한다.

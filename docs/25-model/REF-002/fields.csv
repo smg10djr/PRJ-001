@@ -1,0 +1,1881 @@
+doctype,fieldname,type,reqd,unique,target_or_selector
+Batch,disabled,Check,0,0,
+Batch,batch_id,Data,1,1,
+Batch,item,Link,1,0,Item
+Batch,image,Attach Image,0,0,
+Batch,parent_batch,Link,0,0,Batch
+Batch,manufacturing_date,Date,0,0,
+Batch,column_break_3,Column Break,0,0,
+Batch,expiry_date,Date,0,0,
+Batch,source,Section Break,0,0,
+Batch,supplier,Link,0,0,Supplier
+Batch,column_break_9,Column Break,0,0,
+Batch,reference_doctype,Link,0,0,DocType
+Batch,reference_name,Dynamic Link,0,0,reference_doctype
+Batch,section_break_7,Section Break,0,0,
+Batch,description,Small Text,0,0,
+Batch,sb_disabled,Section Break,0,0,
+Batch,sb_batch,Section Break,0,0,
+Batch,item_name,Data,0,0,
+Batch,batch_qty,Float,0,0,
+Batch,stock_uom,Link,0,0,UOM
+Batch,manufacturing_section,Section Break,0,0,
+Batch,qty_to_produce,Float,0,0,
+Batch,column_break_23,Column Break,0,0,
+Batch,produced_qty,Float,0,0,
+Batch,column_break_24,Column Break,0,0,
+Batch,use_batchwise_valuation,Check,0,0,
+Batch,allow_negative_stock_for_batch,Check,0,0,
+Bin,warehouse,Link,1,0,Warehouse
+Bin,item_code,Link,1,0,Item
+Bin,reserved_qty,Float,0,0,
+Bin,actual_qty,Float,0,0,
+Bin,ordered_qty,Float,0,0,
+Bin,indented_qty,Float,0,0,
+Bin,planned_qty,Float,0,0,
+Bin,projected_qty,Float,0,0,
+Bin,reserved_qty_for_production,Float,0,0,
+Bin,reserved_qty_for_sub_contract,Float,0,0,
+Bin,stock_uom,Link,0,0,UOM
+Bin,valuation_rate,Float,0,0,
+Bin,stock_value,Float,0,0,
+Bin,reserved_qty_for_production_plan,Float,0,0,
+Bin,section_break_stag,Section Break,0,0,
+Bin,column_break_yreo,Column Break,0,0,
+Bin,column_break_xn5j,Column Break,0,0,
+Bin,section_break_pmrs,Section Break,0,0,
+Bin,column_break_0slj,Column Break,0,0,
+Bin,reserved_stock,Float,0,0,
+Closing Stock Balance,naming_series,Select,0,0,
+Closing Stock Balance,company,Link,0,0,Company
+Closing Stock Balance,status,Select,0,0,
+Closing Stock Balance,column_break_p0s0,Column Break,0,0,
+Closing Stock Balance,from_date,Date,0,0,
+Closing Stock Balance,to_date,Date,0,0,
+Closing Stock Balance,filters_section,Section Break,0,0,
+Closing Stock Balance,item_code,Link,0,0,Item
+Closing Stock Balance,item_group,Link,0,0,Item Group
+Closing Stock Balance,column_break_rm5w,Column Break,0,0,
+Closing Stock Balance,warehouse,Link,0,0,Warehouse
+Closing Stock Balance,warehouse_type,Link,0,0,Warehouse Type
+Closing Stock Balance,amended_from,Link,0,0,Closing Stock Balance
+Closing Stock Balance,include_uom,Link,0,0,UOM
+Customs Tariff Number,tariff_number,Data,1,1,
+Customs Tariff Number,description,Data,0,0,
+Delivery Note,title,Data,0,0,
+Delivery Note,naming_series,Select,1,0,
+Delivery Note,customer,Link,1,0,Customer
+Delivery Note,customer_name,Data,0,0,
+Delivery Note,column_break1,Column Break,0,0,
+Delivery Note,amended_from,Link,0,0,Delivery Note
+Delivery Note,company,Link,1,0,Company
+Delivery Note,posting_date,Date,1,0,
+Delivery Note,posting_time,Time,1,0,
+Delivery Note,set_posting_time,Check,0,0,
+Delivery Note,is_return,Check,0,0,
+Delivery Note,issue_credit_note,Check,0,0,
+Delivery Note,return_against,Link,0,0,Delivery Note
+Delivery Note,customer_po_details,Section Break,0,0,
+Delivery Note,po_no,Small Text,0,0,
+Delivery Note,column_break_17,Column Break,0,0,
+Delivery Note,po_date,Date,0,0,
+Delivery Note,contact_info,Section Break,0,0,
+Delivery Note,shipping_address_name,Link,0,0,Address
+Delivery Note,shipping_address,Small Text,0,0,
+Delivery Note,contact_person,Link,0,0,Contact
+Delivery Note,contact_display,Small Text,0,0,
+Delivery Note,contact_mobile,Small Text,0,0,
+Delivery Note,contact_email,Data,0,0,
+Delivery Note,col_break21,Column Break,0,0,
+Delivery Note,customer_address,Link,0,0,Address
+Delivery Note,tax_id,Data,0,0,
+Delivery Note,address_display,Small Text,0,0,
+Delivery Note,company_address,Link,0,0,Address
+Delivery Note,company_address_display,Small Text,0,0,
+Delivery Note,currency_and_price_list,Section Break,0,0,
+Delivery Note,currency,Link,1,0,Currency
+Delivery Note,conversion_rate,Float,1,0,
+Delivery Note,col_break23,Column Break,0,0,
+Delivery Note,selling_price_list,Link,1,0,Price List
+Delivery Note,price_list_currency,Link,1,0,Currency
+Delivery Note,plc_conversion_rate,Float,1,0,
+Delivery Note,ignore_pricing_rule,Check,0,0,
+Delivery Note,set_warehouse,Link,0,0,Warehouse
+Delivery Note,col_break_warehouse,Column Break,0,0,
+Delivery Note,items_section,Section Break,0,0,
+Delivery Note,scan_barcode,Data,0,0,
+Delivery Note,items,Table,1,0,Delivery Note Item
+Delivery Note,pricing_rule_details,Section Break,0,0,
+Delivery Note,pricing_rules,Table,0,0,Pricing Rule Detail
+Delivery Note,packing_list,Section Break,0,0,
+Delivery Note,packed_items,Table,0,0,Packed Item
+Delivery Note,product_bundle_help,HTML,0,0,
+Delivery Note,section_break_31,Section Break,0,0,
+Delivery Note,total_qty,Float,0,0,
+Delivery Note,base_total,Currency,0,0,
+Delivery Note,base_net_total,Currency,0,0,
+Delivery Note,column_break_33,Column Break,0,0,
+Delivery Note,total,Currency,0,0,
+Delivery Note,net_total,Currency,0,0,
+Delivery Note,total_net_weight,Float,0,0,
+Delivery Note,taxes_section,Section Break,0,0,
+Delivery Note,tax_category,Link,0,0,Tax Category
+Delivery Note,column_break_39,Column Break,0,0,
+Delivery Note,shipping_rule,Link,0,0,Shipping Rule
+Delivery Note,section_break_41,Section Break,0,0,
+Delivery Note,taxes_and_charges,Link,0,0,Sales Taxes and Charges Template
+Delivery Note,taxes,Table,0,0,Sales Taxes and Charges
+Delivery Note,sec_tax_breakup,Section Break,0,0,
+Delivery Note,other_charges_calculation,Text Editor,0,0,
+Delivery Note,section_break_44,Section Break,0,0,
+Delivery Note,base_total_taxes_and_charges,Currency,0,0,
+Delivery Note,column_break_47,Column Break,0,0,
+Delivery Note,total_taxes_and_charges,Currency,0,0,
+Delivery Note,section_break_49,Section Break,0,0,
+Delivery Note,apply_discount_on,Select,0,0,
+Delivery Note,base_discount_amount,Currency,0,0,
+Delivery Note,column_break_51,Column Break,0,0,
+Delivery Note,additional_discount_percentage,Float,0,0,
+Delivery Note,discount_amount,Currency,0,0,
+Delivery Note,totals,Section Break,0,0,
+Delivery Note,base_grand_total,Currency,0,0,
+Delivery Note,base_rounding_adjustment,Currency,0,0,
+Delivery Note,base_rounded_total,Currency,0,0,
+Delivery Note,base_in_words,Data,0,0,
+Delivery Note,column_break3,Column Break,0,0,
+Delivery Note,grand_total,Currency,0,0,
+Delivery Note,rounding_adjustment,Currency,0,0,
+Delivery Note,rounded_total,Currency,0,0,
+Delivery Note,in_words,Data,0,0,
+Delivery Note,tc_name,Link,0,0,Terms and Conditions
+Delivery Note,terms,Text Editor,0,0,
+Delivery Note,transporter_info,Section Break,0,0,
+Delivery Note,transporter,Link,0,0,Supplier
+Delivery Note,driver,Link,0,0,Driver
+Delivery Note,lr_no,Data,0,0,
+Delivery Note,vehicle_no,Data,0,0,
+Delivery Note,col_break34,Column Break,0,0,
+Delivery Note,transporter_name,Data,0,0,
+Delivery Note,driver_name,Data,0,0,
+Delivery Note,lr_date,Date,0,0,
+Delivery Note,more_info,Section Break,0,0,
+Delivery Note,project,Link,0,0,Project
+Delivery Note,campaign,Link,0,0,Campaign
+Delivery Note,source,Link,0,0,Lead Source
+Delivery Note,column_break5,Column Break,0,0,
+Delivery Note,per_billed,Percent,0,0,
+Delivery Note,customer_group,Link,0,0,Customer Group
+Delivery Note,territory,Link,0,0,Territory
+Delivery Note,printing_details,Section Break,0,0,
+Delivery Note,letter_head,Link,0,0,Letter Head
+Delivery Note,select_print_heading,Link,0,0,Print Heading
+Delivery Note,language,Data,0,0,
+Delivery Note,column_break_88,Column Break,0,0,
+Delivery Note,print_without_amount,Check,0,0,
+Delivery Note,group_same_items,Check,0,0,
+Delivery Note,section_break_83,Section Break,0,0,
+Delivery Note,status,Select,1,0,
+Delivery Note,per_installed,Percent,0,0,
+Delivery Note,installation_status,Select,0,0,
+Delivery Note,column_break_89,Column Break,0,0,
+Delivery Note,excise_page,Data,0,0,
+Delivery Note,instructions,Text,0,0,
+Delivery Note,subscription_section,Section Break,0,0,
+Delivery Note,auto_repeat,Link,0,0,Auto Repeat
+Delivery Note,sales_team_section_break,Section Break,0,0,
+Delivery Note,sales_partner,Link,0,0,Sales Partner
+Delivery Note,column_break7,Column Break,0,0,
+Delivery Note,commission_rate,Float,0,0,
+Delivery Note,total_commission,Currency,0,0,
+Delivery Note,section_break1,Section Break,0,0,
+Delivery Note,sales_team,Table,0,0,Sales Team
+Delivery Note,is_internal_customer,Check,0,0,
+Delivery Note,inter_company_reference,Link,0,0,Purchase Receipt
+Delivery Note,per_returned,Percent,0,0,
+Delivery Note,set_target_warehouse,Link,0,0,Warehouse
+Delivery Note,represents_company,Link,0,0,Company
+Delivery Note,disable_rounded_total,Check,0,0,
+Delivery Note,dispatch_address_name,Link,0,0,Address
+Delivery Note,dispatch_address,Small Text,0,0,
+Delivery Note,amount_eligible_for_commission,Currency,0,0,
+Delivery Note,accounting_dimensions_section,Section Break,0,0,
+Delivery Note,cost_center,Link,0,0,Cost Center
+Delivery Note,dimension_col_break,Column Break,0,0,
+Delivery Note,address_and_contact_tab,Tab Break,0,0,
+Delivery Note,terms_tab,Tab Break,0,0,
+Delivery Note,more_info_tab,Tab Break,0,0,
+Delivery Note,connections_tab,Tab Break,0,0,
+Delivery Note,column_break_10,Column Break,0,0,
+Delivery Note,section_break_30,Section Break,0,0,
+Delivery Note,column_break_35,Column Break,0,0,
+Delivery Note,column_break_43,Column Break,0,0,
+Delivery Note,shipping_address_section,Section Break,0,0,
+Delivery Note,column_break_95,Column Break,0,0,
+Delivery Note,company_address_section,Section Break,0,0,
+Delivery Note,column_break_101,Column Break,0,0,
+Delivery Note,column_break_112,Column Break,0,0,
+Delivery Note,column_break_18,Column Break,0,0,
+Delivery Note,incoterm,Link,0,0,Incoterm
+Delivery Note,named_place,Data,0,0,
+Delivery Note,company_contact_person,Link,0,0,Contact
+Delivery Note,last_scanned_warehouse,Data,0,0,
+Delivery Note Item,barcode,Data,0,0,
+Delivery Note Item,item_code,Link,1,0,Item
+Delivery Note Item,item_name,Data,1,0,
+Delivery Note Item,col_break1,Column Break,0,0,
+Delivery Note Item,customer_item_code,Data,0,0,
+Delivery Note Item,section_break_6,Section Break,0,0,
+Delivery Note Item,description,Text Editor,0,0,
+Delivery Note Item,image,Attach,0,0,
+Delivery Note Item,image_view,Image,0,0,
+Delivery Note Item,quantity_and_rate,Section Break,0,0,
+Delivery Note Item,qty,Float,1,0,
+Delivery Note Item,stock_uom,Link,1,0,UOM
+Delivery Note Item,col_break2,Column Break,0,0,
+Delivery Note Item,uom,Link,1,0,UOM
+Delivery Note Item,conversion_factor,Float,1,0,
+Delivery Note Item,stock_qty,Float,0,0,
+Delivery Note Item,section_break_17,Section Break,0,0,
+Delivery Note Item,price_list_rate,Currency,0,0,
+Delivery Note Item,base_price_list_rate,Currency,0,0,
+Delivery Note Item,discount_and_margin,Section Break,0,0,
+Delivery Note Item,margin_type,Select,0,0,
+Delivery Note Item,margin_rate_or_amount,Float,0,0,
+Delivery Note Item,rate_with_margin,Currency,0,0,
+Delivery Note Item,column_break_19,Column Break,0,0,
+Delivery Note Item,discount_percentage,Float,0,0,
+Delivery Note Item,discount_amount,Currency,0,0,
+Delivery Note Item,base_rate_with_margin,Currency,0,0,
+Delivery Note Item,section_break_1,Section Break,0,0,
+Delivery Note Item,rate,Currency,0,0,
+Delivery Note Item,amount,Currency,0,0,
+Delivery Note Item,col_break3,Column Break,0,0,
+Delivery Note Item,base_rate,Currency,0,0,
+Delivery Note Item,base_amount,Currency,0,0,
+Delivery Note Item,pricing_rules,Small Text,0,0,
+Delivery Note Item,is_free_item,Check,0,0,
+Delivery Note Item,section_break_25,Section Break,0,0,
+Delivery Note Item,net_rate,Currency,0,0,
+Delivery Note Item,net_amount,Currency,0,0,
+Delivery Note Item,column_break_28,Column Break,0,0,
+Delivery Note Item,base_net_rate,Currency,0,0,
+Delivery Note Item,base_net_amount,Currency,0,0,
+Delivery Note Item,item_weight_details,Section Break,0,0,
+Delivery Note Item,weight_per_unit,Float,0,0,
+Delivery Note Item,total_weight,Float,0,0,
+Delivery Note Item,column_break_21,Column Break,0,0,
+Delivery Note Item,weight_uom,Link,0,0,UOM
+Delivery Note Item,warehouse_and_reference,Section Break,0,0,
+Delivery Note Item,warehouse,Link,0,0,Warehouse
+Delivery Note Item,target_warehouse,Link,0,0,Warehouse
+Delivery Note Item,quality_inspection,Link,0,0,Quality Inspection
+Delivery Note Item,section_break_40,Section Break,0,0,
+Delivery Note Item,actual_qty,Float,0,0,
+Delivery Note Item,actual_batch_qty,Float,0,0,
+Delivery Note Item,item_group,Link,0,0,Item Group
+Delivery Note Item,brand,Link,0,0,Brand
+Delivery Note Item,item_tax_rate,Small Text,0,0,
+Delivery Note Item,col_break4,Column Break,0,0,
+Delivery Note Item,expense_account,Link,0,0,Account
+Delivery Note Item,item_tax_template,Link,0,0,Item Tax Template
+Delivery Note Item,cost_center,Link,0,0,Cost Center
+Delivery Note Item,allow_zero_valuation_rate,Check,0,0,
+Delivery Note Item,against_sales_order,Link,0,0,Sales Order
+Delivery Note Item,against_sales_invoice,Link,0,0,Sales Invoice
+Delivery Note Item,so_detail,Data,0,0,
+Delivery Note Item,si_detail,Data,0,0,
+Delivery Note Item,installed_qty,Float,0,0,
+Delivery Note Item,billed_amt,Currency,0,0,
+Delivery Note Item,page_break,Check,0,0,
+Delivery Note Item,accounting_details_section,Section Break,0,0,
+Delivery Note Item,section_break_72,Section Break,0,0,
+Delivery Note Item,image_section,Section Break,0,0,
+Delivery Note Item,column_break_71,Column Break,0,0,
+Delivery Note Item,accounting_dimensions_section,Section Break,0,0,
+Delivery Note Item,dimension_col_break,Column Break,0,0,
+Delivery Note Item,project,Link,0,0,Project
+Delivery Note Item,dn_detail,Data,0,0,
+Delivery Note Item,stock_qty_sec_break,Section Break,0,0,
+Delivery Note Item,stock_qty_col_break,Column Break,0,0,
+Delivery Note Item,returned_qty,Float,0,0,
+Delivery Note Item,incoming_rate,Currency,0,0,
+Delivery Note Item,stock_uom_rate,Currency,0,0,
+Delivery Note Item,grant_commission,Check,0,0,
+Delivery Note Item,pick_list_item,Data,0,0,
+Delivery Note Item,internal_transfer_section,Section Break,0,0,
+Delivery Note Item,purchase_order,Link,0,0,Purchase Order
+Delivery Note Item,column_break_82,Column Break,0,0,
+Delivery Note Item,purchase_order_item,Data,0,0,
+Delivery Note Item,has_item_scanned,Check,0,0,
+Delivery Note Item,material_request,Link,0,0,Material Request
+Delivery Note Item,material_request_item,Data,0,0,
+Delivery Note Item,column_break_atna,Column Break,0,0,
+Delivery Note Item,received_qty,Float,0,0,
+Delivery Note Item,packed_qty,Float,0,0,
+Delivery Note Item,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Delivery Note Item,pick_serial_and_batch,Button,0,0,
+Delivery Note Item,available_qty_section,Section Break,0,0,
+Delivery Note Item,column_break_eaoe,Column Break,0,0,
+Delivery Note Item,serial_no,Text,0,0,
+Delivery Note Item,batch_no,Link,0,0,Batch
+Delivery Note Item,use_serial_batch_fields,Check,0,0,
+Delivery Note Item,section_break_qyjv,Section Break,0,0,
+Delivery Note Item,column_break_rxvc,Column Break,0,0,
+Delivery Note Item,distributed_discount_amount,Currency,0,0,
+Delivery Note Item,mapped_additional_discount_amount,Currency,0,0,
+Delivery Note Item,company_total_stock,Float,0,0,
+Delivery Note Item,section_break_kejd,Section Break,0,0,
+Delivery Note Item,column_break_fguf,Column Break,0,0,
+Delivery Note Item,against_pick_list,Link,0,0,Pick List
+Delivery Settings,sb_dispatch,Section Break,0,0,
+Delivery Settings,dispatch_template,Link,0,0,Email Template
+Delivery Settings,dispatch_attachment,Link,0,0,Print Format
+Delivery Settings,send_with_attachment,Check,0,0,
+Delivery Settings,cb_delivery,Column Break,0,0,
+Delivery Settings,stop_delay,Int,0,0,
+Delivery Stop,customer,Link,0,0,Customer
+Delivery Stop,address,Link,1,0,Address
+Delivery Stop,locked,Check,0,0,
+Delivery Stop,column_break_6,Column Break,0,0,
+Delivery Stop,customer_address,Small Text,0,0,
+Delivery Stop,visited,Check,0,0,
+Delivery Stop,order_information_section,Section Break,0,0,
+Delivery Stop,delivery_note,Link,0,0,Delivery Note
+Delivery Stop,cb_order,Column Break,0,0,
+Delivery Stop,grand_total,Currency,0,0,
+Delivery Stop,section_break_7,Section Break,0,0,
+Delivery Stop,contact,Link,0,0,Contact
+Delivery Stop,email_sent_to,Data,0,0,
+Delivery Stop,column_break_7,Column Break,0,0,
+Delivery Stop,customer_contact,Small Text,0,0,
+Delivery Stop,section_break_9,Section Break,0,0,
+Delivery Stop,distance,Float,0,0,
+Delivery Stop,estimated_arrival,Datetime,0,0,
+Delivery Stop,lat,Float,0,0,
+Delivery Stop,column_break_19,Column Break,0,0,
+Delivery Stop,uom,Link,0,0,UOM
+Delivery Stop,lng,Float,0,0,
+Delivery Stop,more_information_section,Section Break,0,0,
+Delivery Stop,details,Text Editor,0,0,
+Delivery Trip,naming_series,Select,0,0,
+Delivery Trip,company,Link,1,0,Company
+Delivery Trip,column_break_2,Column Break,0,0,
+Delivery Trip,email_notification_sent,Check,0,0,
+Delivery Trip,section_break_3,Section Break,0,0,
+Delivery Trip,driver,Link,0,0,Driver
+Delivery Trip,driver_name,Data,0,0,
+Delivery Trip,total_distance,Float,0,0,
+Delivery Trip,uom,Link,0,0,UOM
+Delivery Trip,column_break_4,Column Break,0,0,
+Delivery Trip,vehicle,Link,1,0,Vehicle
+Delivery Trip,departure_time,Datetime,1,0,
+Delivery Trip,delivery_service_stops,Section Break,0,0,
+Delivery Trip,delivery_stops,Table,1,0,Delivery Stop
+Delivery Trip,calculate_arrival_time,Button,0,0,
+Delivery Trip,optimize_route,Button,0,0,
+Delivery Trip,section_break_15,Section Break,0,0,
+Delivery Trip,status,Select,0,0,
+Delivery Trip,cb_more_info,Column Break,0,0,
+Delivery Trip,amended_from,Link,0,0,Delivery Trip
+Delivery Trip,driver_address,Link,0,0,Address
+Delivery Trip,driver_email,Data,0,0,
+Delivery Trip,employee,Link,0,0,Employee
+Inventory Dimension,dimension_details_tab,Tab Break,0,0,
+Inventory Dimension,reference_document,Link,1,0,DocType
+Inventory Dimension,dimension_name,Data,1,1,
+Inventory Dimension,applicable_for_documents_tab,Tab Break,0,0,
+Inventory Dimension,document_type,Link,0,0,DocType
+Inventory Dimension,column_break_9,Column Break,0,0,
+Inventory Dimension,istable,Check,0,0,
+Inventory Dimension,condition,Code,0,0,
+Inventory Dimension,apply_to_all_doctypes,Check,0,0,
+Inventory Dimension,target_fieldname,Data,0,0,
+Inventory Dimension,source_fieldname,Data,0,0,
+Inventory Dimension,field_mapping_section,Section Break,0,0,
+Inventory Dimension,type_of_transaction,Select,0,0,
+Inventory Dimension,html_19,HTML,0,0,
+Inventory Dimension,applicable_condition_example_section,Column Break,0,0,
+Inventory Dimension,column_break_4,Column Break,0,0,
+Inventory Dimension,fetch_from_parent,Select,0,0,
+Inventory Dimension,column_break_13,Section Break,0,0,
+Inventory Dimension,conditional_rule_examples_section,Section Break,0,0,
+Inventory Dimension,mandatory_depends_on,Small Text,0,0,
+Inventory Dimension,conditional_mandatory_section,Section Break,0,0,
+Inventory Dimension,reqd,Check,0,0,
+Inventory Dimension,column_break_niy2u,Column Break,0,0,
+Inventory Dimension,validate_negative_stock,Check,0,0,
+Item,naming_series,Select,0,0,
+Item,item_code,Data,1,1,
+Item,variant_of,Link,0,0,Item
+Item,item_name,Data,0,0,
+Item,item_group,Link,1,0,Item Group
+Item,stock_uom,Link,1,0,UOM
+Item,column_break0,Column Break,0,0,
+Item,disabled,Check,0,0,
+Item,allow_alternative_item,Check,0,0,
+Item,is_stock_item,Check,0,0,
+Item,include_item_in_manufacturing,Check,0,0,
+Item,opening_stock,Float,0,0,
+Item,valuation_rate,Currency,0,0,
+Item,standard_rate,Currency,0,0,
+Item,is_fixed_asset,Check,0,0,
+Item,asset_category,Link,0,0,Asset Category
+Item,asset_naming_series,Select,0,0,
+Item,image,Attach Image,0,0,
+Item,section_break_11,Section Break,0,0,
+Item,brand,Link,0,0,Brand
+Item,description,Text Editor,0,0,
+Item,sb_barcodes,Section Break,0,0,
+Item,barcodes,Table,0,0,Item Barcode
+Item,inventory_section,Tab Break,0,0,
+Item,shelf_life_in_days,Int,0,0,
+Item,end_of_life,Date,0,0,
+Item,default_material_request_type,Select,0,0,
+Item,valuation_method,Select,0,0,
+Item,column_break1,Column Break,0,0,
+Item,warranty_period,Data,0,0,
+Item,weight_per_unit,Float,0,0,
+Item,weight_uom,Link,0,0,UOM
+Item,reorder_section,Section Break,0,0,
+Item,reorder_levels,Table,0,0,Item Reorder
+Item,unit_of_measure_conversion,Section Break,0,0,
+Item,uoms,Table,0,0,UOM Conversion Detail
+Item,serial_nos_and_batches,Section Break,0,0,
+Item,has_batch_no,Check,0,0,
+Item,create_new_batch,Check,0,0,
+Item,batch_number_series,Data,0,0,
+Item,has_expiry_date,Check,0,0,
+Item,retain_sample,Check,0,0,
+Item,sample_quantity,Int,0,0,
+Item,column_break_37,Column Break,0,0,
+Item,has_serial_no,Check,0,0,
+Item,serial_no_series,Data,0,0,
+Item,variants_section,Tab Break,0,0,
+Item,has_variants,Check,0,0,
+Item,variant_based_on,Select,0,0,
+Item,attributes,Table,0,0,Item Variant Attribute
+Item,item_defaults,Table,0,0,Item Default
+Item,is_purchase_item,Check,0,0,
+Item,purchase_uom,Link,0,0,UOM
+Item,min_order_qty,Float,0,0,
+Item,safety_stock,Float,0,0,
+Item,purchase_details_cb,Column Break,0,0,
+Item,lead_time_days,Int,0,0,
+Item,last_purchase_rate,Float,0,0,
+Item,is_customer_provided_item,Check,0,0,
+Item,customer,Link,0,0,Customer
+Item,supplier_details,Section Break,0,0,
+Item,delivered_by_supplier,Check,0,0,
+Item,column_break2,Column Break,0,0,
+Item,supplier_items,Table,0,0,Item Supplier
+Item,foreign_trade_details,Section Break,0,0,
+Item,country_of_origin,Link,0,0,Country
+Item,column_break_59,Column Break,0,0,
+Item,customs_tariff_number,Link,0,0,Customs Tariff Number
+Item,sales_details,Tab Break,0,0,
+Item,sales_uom,Link,0,0,UOM
+Item,is_sales_item,Check,0,0,
+Item,column_break3,Column Break,0,0,
+Item,max_discount,Float,0,0,
+Item,enable_deferred_revenue,Check,0,0,
+Item,no_of_months,Int,0,0,
+Item,enable_deferred_expense,Check,0,0,
+Item,no_of_months_exp,Int,0,0,
+Item,customer_details,Section Break,0,0,
+Item,customer_items,Table,0,0,Item Customer Detail
+Item,item_tax_section_break,Tab Break,0,0,
+Item,taxes,Table,0,0,Item Tax
+Item,inspection_required_before_purchase,Check,0,0,
+Item,inspection_required_before_delivery,Check,0,0,
+Item,quality_inspection_template,Link,0,0,Quality Inspection Template
+Item,manufacturing,Tab Break,0,0,
+Item,default_bom,Link,0,0,BOM
+Item,is_sub_contracted_item,Check,0,0,
+Item,column_break_74,Column Break,0,0,
+Item,customer_code,Small Text,0,0,
+Item,total_projected_qty,Float,0,0,
+Item,over_delivery_receipt_allowance,Float,0,0,
+Item,over_billing_allowance,Float,0,0,
+Item,auto_create_assets,Check,0,0,
+Item,default_item_manufacturer,Link,0,0,Manufacturer
+Item,default_manufacturer_part_no,Data,0,0,
+Item,grant_commission,Check,0,0,
+Item,is_grouped_asset,Check,0,0,
+Item,allow_negative_stock,Check,0,0,
+Item,inventory_settings_section,Section Break,0,0,
+Item,purchasing_tab,Tab Break,0,0,
+Item,quality_tab,Tab Break,0,0,
+Item,details,Tab Break,0,0,
+Item,dashboard_tab,Tab Break,0,0,
+Item,accounting,Tab Break,0,0,
+Item,column_break_9s9o,Column Break,0,0,
+Item,section_break_avcp,Section Break,0,0,
+Item,deferred_accounting_section,Section Break,0,0,
+Item Alternative,item_code,Link,1,0,Item
+Item Alternative,alternative_item_code,Link,1,0,Item
+Item Alternative,two_way,Check,0,0,
+Item Alternative,column_break_4,Column Break,0,0,
+Item Alternative,item_name,Read Only,0,0,
+Item Alternative,alternative_item_name,Read Only,0,0,
+Item Attribute,attribute_name,Data,1,1,
+Item Attribute,numeric_values,Check,0,0,
+Item Attribute,section_break_4,Section Break,0,0,
+Item Attribute,from_range,Float,0,0,
+Item Attribute,increment,Float,0,0,
+Item Attribute,column_break_8,Column Break,0,0,
+Item Attribute,to_range,Float,0,0,
+Item Attribute,section_break_5,Section Break,0,0,
+Item Attribute,item_attribute_values,Table,0,0,Item Attribute Value
+Item Attribute,column_break_vbik,Column Break,0,0,
+Item Attribute,disabled,Check,0,0,
+Item Attribute Value,attribute_value,Data,1,0,
+Item Attribute Value,abbr,Data,1,0,
+Item Barcode,barcode,Data,1,1,
+Item Barcode,barcode_type,Select,0,0,
+Item Barcode,uom,Link,0,0,UOM
+Item Customer Detail,customer_name,Link,0,0,Customer
+Item Customer Detail,customer_group,Link,0,0,Customer Group
+Item Customer Detail,ref_code,Data,1,0,
+Item Default,company,Link,1,0,Company
+Item Default,default_warehouse,Link,0,0,Warehouse
+Item Default,column_break_3,Column Break,0,0,
+Item Default,default_price_list,Link,0,0,Price List
+Item Default,purchase_defaults,Section Break,0,0,
+Item Default,buying_cost_center,Link,0,0,Cost Center
+Item Default,default_supplier,Link,0,0,Supplier
+Item Default,column_break_8,Column Break,0,0,
+Item Default,expense_account,Link,0,0,Account
+Item Default,selling_defaults,Section Break,0,0,
+Item Default,selling_cost_center,Link,0,0,Cost Center
+Item Default,column_break_12,Column Break,0,0,
+Item Default,income_account,Link,0,0,Account
+Item Default,default_discount_account,Link,0,0,Account
+Item Default,default_provisional_account,Link,0,0,Account
+Item Default,deferred_accounting_defaults_section,Section Break,0,0,
+Item Default,deferred_expense_account,Link,0,0,Account
+Item Default,deferred_revenue_account,Link,0,0,Account
+Item Default,column_break_kwad,Column Break,0,0,
+Item Manufacturer,manufacturer,Link,1,0,Manufacturer
+Item Manufacturer,manufacturer_part_no,Data,1,0,
+Item Manufacturer,item_code,Link,1,0,Item
+Item Manufacturer,item_name,Data,0,0,
+Item Manufacturer,column_break_3,Column Break,0,0,
+Item Manufacturer,description,Small Text,0,0,
+Item Manufacturer,is_default,Check,0,0,
+Item Price,item_code,Link,1,0,Item
+Item Price,uom,Link,1,0,UOM
+Item Price,packing_unit,Int,0,0,
+Item Price,column_break_17,Column Break,0,0,
+Item Price,item_name,Data,0,0,
+Item Price,brand,Link,0,0,Brand
+Item Price,item_description,Text Editor,0,0,
+Item Price,price_list_details,Section Break,0,0,
+Item Price,price_list,Link,1,0,Price List
+Item Price,customer,Link,0,0,Customer
+Item Price,supplier,Link,0,0,Supplier
+Item Price,column_break_3,Column Break,0,0,
+Item Price,buying,Check,0,0,
+Item Price,selling,Check,0,0,
+Item Price,item_details,Section Break,0,0,
+Item Price,currency,Link,0,0,Currency
+Item Price,col_br_1,Column Break,0,0,
+Item Price,price_list_rate,Currency,1,0,
+Item Price,section_break_15,Section Break,0,0,
+Item Price,valid_from,Date,0,0,
+Item Price,lead_time_days,Int,0,0,
+Item Price,column_break_18,Column Break,0,0,
+Item Price,valid_upto,Date,0,0,
+Item Price,section_break_24,Section Break,0,0,
+Item Price,note,Text,0,0,
+Item Price,reference,Data,0,0,
+Item Price,batch_no,Link,0,0,Batch
+Item Quality Inspection Parameter,specification,Link,1,0,Quality Inspection Parameter
+Item Quality Inspection Parameter,value,Data,0,0,
+Item Quality Inspection Parameter,column_break_3,Column Break,0,0,
+Item Quality Inspection Parameter,acceptance_formula,Code,0,0,
+Item Quality Inspection Parameter,formula_based_criteria,Check,0,0,
+Item Quality Inspection Parameter,min_value,Float,0,0,
+Item Quality Inspection Parameter,max_value,Float,0,0,
+Item Quality Inspection Parameter,numeric,Check,0,0,
+Item Quality Inspection Parameter,parameter_group,Link,0,0,Quality Inspection Parameter Group
+Item Reorder,warehouse_group,Link,0,0,Warehouse
+Item Reorder,warehouse,Link,1,0,Warehouse
+Item Reorder,warehouse_reorder_level,Float,0,0,
+Item Reorder,warehouse_reorder_qty,Float,0,0,
+Item Reorder,material_request_type,Select,1,0,
+Item Supplier,supplier,Link,1,0,Supplier
+Item Supplier,supplier_part_no,Data,0,0,
+Item Tax,item_tax_template,Link,1,0,Item Tax Template
+Item Tax,tax_category,Link,0,0,Tax Category
+Item Tax,valid_from,Date,0,0,
+Item Tax,maximum_net_rate,Float,0,0,
+Item Tax,minimum_net_rate,Float,0,0,
+Item Variant,item_attribute,Link,1,0,Item Attribute
+Item Variant,item_attribute_value,Data,1,0,
+Item Variant Attribute,variant_of,Link,0,0,Item
+Item Variant Attribute,attribute,Link,1,0,Item Attribute
+Item Variant Attribute,column_break_2,Column Break,0,0,
+Item Variant Attribute,attribute_value,Data,0,0,
+Item Variant Attribute,numeric_values,Check,0,0,
+Item Variant Attribute,section_break_4,Section Break,0,0,
+Item Variant Attribute,from_range,Float,0,0,
+Item Variant Attribute,increment,Float,0,0,
+Item Variant Attribute,column_break_8,Column Break,0,0,
+Item Variant Attribute,to_range,Float,0,0,
+Item Variant Attribute,disabled,Check,0,0,
+Item Variant Settings,section_break_3,Section Break,0,0,
+Item Variant Settings,do_not_update_variants,Check,0,0,
+Item Variant Settings,allow_rename_attribute_value,Check,0,0,
+Item Variant Settings,copy_fields_to_variant,Section Break,0,0,
+Item Variant Settings,fields,Table,0,0,Variant Field
+Item Website Specification,label,Data,0,0,
+Item Website Specification,description,Text Editor,0,0,
+Landed Cost Item,item_code,Link,1,0,Item
+Landed Cost Item,description,Text Editor,1,0,
+Landed Cost Item,receipt_document_type,Select,0,0,
+Landed Cost Item,receipt_document,Dynamic Link,0,0,receipt_document_type
+Landed Cost Item,col_break2,Column Break,0,0,
+Landed Cost Item,qty,Float,0,0,
+Landed Cost Item,rate,Currency,0,0,
+Landed Cost Item,amount,Currency,1,0,
+Landed Cost Item,applicable_charges,Currency,0,0,
+Landed Cost Item,purchase_receipt_item,Data,0,0,
+Landed Cost Item,cost_center,Link,0,0,Cost Center
+Landed Cost Item,accounting_dimensions_section,Section Break,0,0,
+Landed Cost Item,dimension_col_break,Column Break,0,0,
+Landed Cost Item,is_fixed_asset,Check,0,0,
+Landed Cost Purchase Receipt,receipt_document_type,Select,1,0,
+Landed Cost Purchase Receipt,receipt_document,Dynamic Link,1,0,receipt_document_type
+Landed Cost Purchase Receipt,supplier,Link,0,0,Supplier
+Landed Cost Purchase Receipt,col_break1,Column Break,0,0,
+Landed Cost Purchase Receipt,posting_date,Date,0,0,
+Landed Cost Purchase Receipt,grand_total,Currency,0,0,
+Landed Cost Taxes and Charges,description,Small Text,1,0,
+Landed Cost Taxes and Charges,col_break3,Column Break,0,0,
+Landed Cost Taxes and Charges,amount,Currency,1,0,
+Landed Cost Taxes and Charges,expense_account,Link,0,0,Account
+Landed Cost Taxes and Charges,account_currency,Link,0,0,Currency
+Landed Cost Taxes and Charges,exchange_rate,Float,0,0,
+Landed Cost Taxes and Charges,base_amount,Currency,0,0,
+Landed Cost Taxes and Charges,has_corrective_cost,Check,0,0,
+Landed Cost Taxes and Charges,has_operating_cost,Check,0,0,
+Landed Cost Taxes and Charges,operation_id,Data,0,0,
+Landed Cost Taxes and Charges,qty,Float,0,0,
+Landed Cost Taxes and Charges,subcontracting_order_cost,Data,0,0,
+Landed Cost Voucher,naming_series,Select,1,0,
+Landed Cost Voucher,company,Link,1,0,Company
+Landed Cost Voucher,purchase_receipts,Table,1,0,Landed Cost Purchase Receipt
+Landed Cost Voucher,purchase_receipt_items,Section Break,0,0,
+Landed Cost Voucher,get_items_from_purchase_receipts,Button,0,0,
+Landed Cost Voucher,items,Table,1,0,Landed Cost Item
+Landed Cost Voucher,sec_break1,Section Break,0,0,
+Landed Cost Voucher,taxes,Table,1,0,Landed Cost Taxes and Charges
+Landed Cost Voucher,section_break_9,Section Break,0,0,
+Landed Cost Voucher,total_taxes_and_charges,Currency,1,0,
+Landed Cost Voucher,col_break1,Column Break,0,0,
+Landed Cost Voucher,distribute_charges_based_on,Select,1,0,
+Landed Cost Voucher,amended_from,Link,0,0,Landed Cost Voucher
+Landed Cost Voucher,sec_break2,Section Break,0,0,
+Landed Cost Voucher,landed_cost_help,HTML,0,0,
+Landed Cost Voucher,column_break_2,Column Break,0,0,
+Landed Cost Voucher,posting_date,Date,1,0,
+Landed Cost Voucher,section_break_5,Section Break,0,0,
+Manufacturer,short_name,Data,1,1,
+Manufacturer,full_name,Data,0,0,
+Manufacturer,website,Data,0,0,
+Manufacturer,country,Link,0,0,Country
+Manufacturer,logo,Attach Image,0,0,
+Manufacturer,notes,Small Text,0,0,
+Manufacturer,address_contacts,Section Break,0,0,
+Manufacturer,address_html,HTML,0,0,
+Manufacturer,column_break_8,Column Break,0,0,
+Manufacturer,contact_html,HTML,0,0,
+Manufacturer,section_break_10,Section Break,0,0,
+Material Request,type_section,Section Break,0,0,
+Material Request,naming_series,Select,1,0,
+Material Request,title,Data,0,0,
+Material Request,material_request_type,Select,1,0,
+Material Request,customer,Link,0,0,Customer
+Material Request,column_break_2,Column Break,0,0,
+Material Request,schedule_date,Date,0,0,
+Material Request,company,Link,1,0,Company
+Material Request,amended_from,Link,0,0,Material Request
+Material Request,items_section,Section Break,0,0,
+Material Request,scan_barcode,Data,0,0,
+Material Request,items,Table,1,0,Material Request Item
+Material Request,transaction_date,Date,1,0,
+Material Request,column_break2,Column Break,0,0,
+Material Request,status,Select,0,0,
+Material Request,per_ordered,Percent,0,0,
+Material Request,per_received,Percent,0,0,
+Material Request,printing_details,Section Break,0,0,
+Material Request,letter_head,Link,0,0,Letter Head
+Material Request,select_print_heading,Link,0,0,Print Heading
+Material Request,terms_section_break,Section Break,0,0,
+Material Request,tc_name,Link,0,0,Terms and Conditions
+Material Request,terms,Text Editor,0,0,
+Material Request,reference,Section Break,0,0,
+Material Request,job_card,Link,0,0,Job Card
+Material Request,warehouse_section,Section Break,0,0,
+Material Request,set_warehouse,Link,0,0,Warehouse
+Material Request,column_break5,Column Break,0,0,
+Material Request,set_from_warehouse,Link,0,0,Warehouse
+Material Request,transfer_status,Select,0,0,
+Material Request,work_order,Link,0,0,Work Order
+Material Request,terms_tab,Tab Break,0,0,
+Material Request,more_info_tab,Tab Break,0,0,
+Material Request,connections_tab,Tab Break,0,0,
+Material Request,status_section,Section Break,0,0,
+Material Request,column_break_31,Column Break,0,0,
+Material Request,column_break_35,Column Break,0,0,
+Material Request,buying_price_list,Link,0,0,Price List
+Material Request,last_scanned_warehouse,Data,0,0,
+Material Request Item,item_code,Link,1,0,Item
+Material Request Item,col_break1,Column Break,0,0,
+Material Request Item,item_name,Data,0,0,
+Material Request Item,section_break_4,Section Break,0,0,
+Material Request Item,description,Text Editor,0,0,
+Material Request Item,image,Attach Image,0,0,
+Material Request Item,quantity_and_warehouse,Section Break,0,0,
+Material Request Item,qty,Float,1,0,
+Material Request Item,uom,Link,1,0,UOM
+Material Request Item,conversion_factor,Float,1,0,
+Material Request Item,stock_uom,Link,1,0,UOM
+Material Request Item,warehouse,Link,0,0,Warehouse
+Material Request Item,col_break2,Column Break,0,0,
+Material Request Item,schedule_date,Date,1,0,
+Material Request Item,rate,Currency,0,0,
+Material Request Item,amount,Currency,0,0,
+Material Request Item,stock_qty,Float,0,0,
+Material Request Item,more_info,Section Break,0,0,
+Material Request Item,item_group,Link,0,0,Item Group
+Material Request Item,brand,Link,0,0,Brand
+Material Request Item,lead_time_date,Date,0,0,
+Material Request Item,sales_order,Link,0,0,Sales Order
+Material Request Item,sales_order_item,Data,0,0,
+Material Request Item,project,Link,0,0,Project
+Material Request Item,production_plan,Link,0,0,Production Plan
+Material Request Item,material_request_plan_item,Data,0,0,
+Material Request Item,col_break3,Column Break,0,0,
+Material Request Item,min_order_qty,Float,0,0,
+Material Request Item,projected_qty,Float,0,0,
+Material Request Item,actual_qty,Float,0,0,
+Material Request Item,ordered_qty,Float,0,0,
+Material Request Item,expense_account,Link,0,0,Account
+Material Request Item,cost_center,Link,0,0,Cost Center
+Material Request Item,page_break,Check,0,0,
+Material Request Item,received_qty,Float,0,0,
+Material Request Item,accounting_dimensions_section,Section Break,0,0,
+Material Request Item,dimension_col_break,Column Break,0,0,
+Material Request Item,manufacture_details,Section Break,0,0,
+Material Request Item,manufacturer,Link,0,0,Manufacturer
+Material Request Item,column_break_12,Column Break,0,0,
+Material Request Item,manufacturer_part_no,Data,0,0,
+Material Request Item,rate_and_amount_section_break,Section Break,0,0,
+Material Request Item,col_break4,Column Break,0,0,
+Material Request Item,from_warehouse,Link,0,0,Warehouse
+Material Request Item,bom_no,Link,0,0,BOM
+Material Request Item,section_break_46,Section Break,0,0,
+Material Request Item,col_break_mfg,Column Break,0,0,
+Material Request Item,qty_info_sec_break,Section Break,0,0,
+Material Request Item,qty_info_col_break,Column Break,0,0,
+Material Request Item,job_card_item,Data,0,0,
+Material Request Item,accounting_details_section,Section Break,0,0,
+Material Request Item,column_break_glru,Column Break,0,0,
+Material Request Item,wip_composite_asset,Link,0,0,Asset
+Material Request Item,price_list_rate,Currency,0,0,
+Packed Item,parent_item,Link,0,0,Item
+Packed Item,item_code,Link,0,0,Item
+Packed Item,item_name,Data,0,0,
+Packed Item,column_break_5,Column Break,0,0,
+Packed Item,description,Text Editor,0,0,
+Packed Item,section_break_6,Section Break,0,0,
+Packed Item,warehouse,Link,0,0,Warehouse
+Packed Item,target_warehouse,Link,0,0,Warehouse
+Packed Item,column_break_9,Column Break,0,0,
+Packed Item,qty,Float,0,0,
+Packed Item,section_break_9,Section Break,0,0,
+Packed Item,serial_no,Text,0,0,
+Packed Item,column_break_11,Column Break,0,0,
+Packed Item,batch_no,Link,0,0,Batch
+Packed Item,section_break_13,Section Break,0,0,
+Packed Item,actual_qty,Float,0,0,
+Packed Item,projected_qty,Float,0,0,
+Packed Item,column_break_16,Column Break,0,0,
+Packed Item,uom,Link,0,0,UOM
+Packed Item,page_break,Check,0,0,
+Packed Item,prevdoc_doctype,Data,0,0,
+Packed Item,parent_detail_docname,Data,0,0,
+Packed Item,actual_batch_qty,Float,0,0,
+Packed Item,incoming_rate,Currency,0,0,
+Packed Item,conversion_factor,Float,0,0,
+Packed Item,rate,Currency,0,0,
+Packed Item,ordered_qty,Float,0,0,
+Packed Item,picked_qty,Float,0,0,
+Packed Item,packed_qty,Float,0,0,
+Packed Item,received_qty,Float,0,0,
+Packed Item,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Packed Item,pick_serial_and_batch,Button,0,0,
+Packed Item,use_serial_batch_fields,Check,0,0,
+Packed Item,section_break_bgys,Section Break,0,0,
+Packed Item,column_break_qlha,Column Break,0,0,
+Packed Item,delivered_by_supplier,Check,0,0,
+Packing Slip,packing_slip_details,Section Break,0,0,
+Packing Slip,column_break0,Column Break,0,0,
+Packing Slip,delivery_note,Link,1,0,Delivery Note
+Packing Slip,column_break1,Column Break,0,0,
+Packing Slip,naming_series,Select,1,0,
+Packing Slip,section_break0,Section Break,0,0,
+Packing Slip,column_break2,Column Break,0,0,
+Packing Slip,from_case_no,Int,1,0,
+Packing Slip,column_break3,Column Break,0,0,
+Packing Slip,to_case_no,Int,0,0,
+Packing Slip,package_item_details,Section Break,0,0,
+Packing Slip,items,Table,1,0,Packing Slip Item
+Packing Slip,package_weight_details,Section Break,0,0,
+Packing Slip,net_weight_pkg,Float,0,0,
+Packing Slip,net_weight_uom,Link,0,0,UOM
+Packing Slip,column_break4,Column Break,0,0,
+Packing Slip,gross_weight_pkg,Float,0,0,
+Packing Slip,gross_weight_uom,Link,0,0,UOM
+Packing Slip,letter_head_details,Section Break,0,0,
+Packing Slip,letter_head,Link,0,0,Letter Head
+Packing Slip,misc_details,Section Break,0,0,
+Packing Slip,amended_from,Link,0,0,Packing Slip
+Packing Slip Item,item_code,Link,1,0,Item
+Packing Slip Item,column_break_2,Column Break,0,0,
+Packing Slip Item,item_name,Data,0,0,
+Packing Slip Item,batch_no,Link,0,0,Batch
+Packing Slip Item,desc_section,Section Break,0,0,
+Packing Slip Item,description,Text Editor,0,0,
+Packing Slip Item,quantity_section,Section Break,0,0,
+Packing Slip Item,qty,Float,1,0,
+Packing Slip Item,net_weight,Float,0,0,
+Packing Slip Item,column_break_10,Column Break,0,0,
+Packing Slip Item,stock_uom,Link,0,0,UOM
+Packing Slip Item,weight_uom,Link,0,0,UOM
+Packing Slip Item,page_break,Check,0,0,
+Packing Slip Item,dn_detail,Data,0,0,
+Packing Slip Item,pi_detail,Data,0,0,
+Pick List,company,Link,1,0,Company
+Pick List,column_break_4,Column Break,0,0,
+Pick List,section_break_6,Section Break,0,0,
+Pick List,parent_warehouse,Link,0,0,Warehouse
+Pick List,customer,Link,0,0,Customer
+Pick List,work_order,Link,0,0,Work Order
+Pick List,locations,Table,0,0,Pick List Item
+Pick List,for_qty,Float,0,0,
+Pick List,amended_from,Link,0,0,Pick List
+Pick List,purpose,Select,0,0,
+Pick List,material_request,Link,0,0,Material Request
+Pick List,get_item_locations,Button,0,0,
+Pick List,naming_series,Select,1,0,
+Pick List,print_settings_section,Section Break,0,0,
+Pick List,group_same_items,Check,0,0,
+Pick List,section_break_15,Section Break,0,0,
+Pick List,scan_barcode,Data,0,0,
+Pick List,column_break_13,Column Break,0,0,
+Pick List,scan_mode,Check,0,0,
+Pick List,prompt_qty,Check,0,0,
+Pick List,customer_name,Data,0,0,
+Pick List,status,Select,1,0,
+Pick List,consider_rejected_warehouses,Check,0,0,
+Pick List,pick_manually,Check,0,0,
+Pick List,ignore_pricing_rule,Check,0,0,
+Pick List,status_section,Section Break,0,0,
+Pick List,delivery_status,Select,0,0,
+Pick List,per_delivered,Percent,0,0,
+Pick List,column_break_qyam,Column Break,0,0,
+Pick List Item,qty,Float,1,0,
+Pick List Item,picked_qty,Float,0,0,
+Pick List Item,warehouse,Link,0,0,Warehouse
+Pick List Item,item_name,Data,0,0,
+Pick List Item,description,Text,0,0,
+Pick List Item,serial_no,Small Text,0,0,
+Pick List Item,batch_no,Link,0,0,Batch
+Pick List Item,column_break_2,Column Break,0,0,
+Pick List Item,section_break_5,Section Break,0,0,
+Pick List Item,stock_uom,Link,0,0,UOM
+Pick List Item,column_break_11,Column Break,0,0,
+Pick List Item,uom,Link,0,0,UOM
+Pick List Item,conversion_factor,Float,0,0,
+Pick List Item,stock_qty,Float,0,0,
+Pick List Item,item_code,Link,1,0,Item
+Pick List Item,quantity_section,Section Break,0,0,
+Pick List Item,column_break_15,Section Break,0,0,
+Pick List Item,sales_order,Link,0,0,Sales Order
+Pick List Item,sales_order_item,Data,0,0,
+Pick List Item,serial_no_and_batch_section,Section Break,0,0,
+Pick List Item,column_break_20,Column Break,0,0,
+Pick List Item,material_request,Link,0,0,Material Request
+Pick List Item,material_request_item,Data,0,0,
+Pick List Item,item_group,Data,0,0,
+Pick List Item,product_bundle_item,Data,0,0,
+Pick List Item,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Pick List Item,pick_serial_and_batch,Button,0,0,
+Pick List Item,stock_reserved_qty,Float,0,0,
+Pick List Item,use_serial_batch_fields,Check,0,0,
+Pick List Item,section_break_ecxc,Section Break,0,0,
+Pick List Item,column_break_belw,Column Break,0,0,
+Pick List Item,delivered_qty,Float,0,0,
+Pick List Item,transferred_qty,Float,0,0,
+Pick List Item,available_quantity_section,Section Break,0,0,
+Pick List Item,actual_qty,Float,0,0,
+Pick List Item,column_break_kyek,Column Break,0,0,
+Pick List Item,company_total_stock,Float,0,0,
+Price List,enabled,Check,0,0,
+Price List,sb_1,Section Break,0,0,
+Price List,price_list_name,Data,1,1,
+Price List,currency,Link,1,0,Currency
+Price List,buying,Check,0,0,
+Price List,selling,Check,0,0,
+Price List,price_not_uom_dependent,Check,0,0,
+Price List,column_break_3,Column Break,0,0,
+Price List,countries,Table,0,0,Price List Country
+Price List Country,country,Link,1,0,Country
+Purchase Receipt,supplier_section,Section Break,0,0,
+Purchase Receipt,column_break0,Column Break,0,0,
+Purchase Receipt,title,Data,0,0,
+Purchase Receipt,naming_series,Select,1,0,
+Purchase Receipt,supplier,Link,1,0,Supplier
+Purchase Receipt,supplier_name,Data,0,0,
+Purchase Receipt,supplier_delivery_note,Data,0,0,
+Purchase Receipt,column_break1,Column Break,0,0,
+Purchase Receipt,posting_date,Date,1,0,
+Purchase Receipt,posting_time,Time,1,0,
+Purchase Receipt,set_posting_time,Check,0,0,
+Purchase Receipt,company,Link,1,0,Company
+Purchase Receipt,is_return,Check,0,0,
+Purchase Receipt,return_against,Link,0,0,Purchase Receipt
+Purchase Receipt,section_addresses,Section Break,0,0,
+Purchase Receipt,supplier_address,Link,0,0,Address
+Purchase Receipt,contact_person,Link,0,0,Contact
+Purchase Receipt,address_display,Small Text,0,0,
+Purchase Receipt,contact_display,Small Text,0,0,
+Purchase Receipt,contact_mobile,Small Text,0,0,
+Purchase Receipt,contact_email,Small Text,0,0,
+Purchase Receipt,col_break_address,Column Break,0,0,
+Purchase Receipt,shipping_address,Link,0,0,Address
+Purchase Receipt,shipping_address_display,Small Text,0,0,
+Purchase Receipt,currency_and_price_list,Section Break,0,0,
+Purchase Receipt,currency,Link,1,0,Currency
+Purchase Receipt,conversion_rate,Float,1,0,
+Purchase Receipt,use_transaction_date_exchange_rate,Check,0,0,
+Purchase Receipt,column_break2,Column Break,0,0,
+Purchase Receipt,buying_price_list,Link,0,0,Price List
+Purchase Receipt,price_list_currency,Link,0,0,Currency
+Purchase Receipt,plc_conversion_rate,Float,0,0,
+Purchase Receipt,ignore_pricing_rule,Check,0,0,
+Purchase Receipt,sec_warehouse,Section Break,0,0,
+Purchase Receipt,set_warehouse,Link,0,0,Warehouse
+Purchase Receipt,rejected_warehouse,Link,0,0,Warehouse
+Purchase Receipt,col_break_warehouse,Column Break,0,0,
+Purchase Receipt,is_subcontracted,Check,0,0,
+Purchase Receipt,supplier_warehouse,Link,0,0,Warehouse
+Purchase Receipt,items_section,Section Break,0,0,
+Purchase Receipt,items,Table,1,0,Purchase Receipt Item
+Purchase Receipt,pricing_rule_details,Section Break,0,0,
+Purchase Receipt,pricing_rules,Table,0,0,Pricing Rule Detail
+Purchase Receipt,get_current_stock,Button,0,0,
+Purchase Receipt,raw_material_details,Section Break,0,0,
+Purchase Receipt,supplied_items,Table,0,0,Purchase Receipt Item Supplied
+Purchase Receipt,section_break0,Section Break,0,0,
+Purchase Receipt,total_qty,Float,0,0,
+Purchase Receipt,base_total,Currency,0,0,
+Purchase Receipt,base_net_total,Currency,1,0,
+Purchase Receipt,column_break_27,Column Break,0,0,
+Purchase Receipt,total,Currency,0,0,
+Purchase Receipt,net_total,Currency,0,0,
+Purchase Receipt,total_net_weight,Float,0,0,
+Purchase Receipt,taxes_charges_section,Section Break,0,0,
+Purchase Receipt,tax_category,Link,0,0,Tax Category
+Purchase Receipt,shipping_col,Column Break,0,0,
+Purchase Receipt,shipping_rule,Link,0,0,Shipping Rule
+Purchase Receipt,taxes_section,Section Break,0,0,
+Purchase Receipt,taxes_and_charges,Link,0,0,Purchase Taxes and Charges Template
+Purchase Receipt,taxes,Table,0,0,Purchase Taxes and Charges
+Purchase Receipt,sec_tax_breakup,Section Break,0,0,
+Purchase Receipt,other_charges_calculation,Text Editor,0,0,
+Purchase Receipt,totals,Section Break,0,0,
+Purchase Receipt,base_taxes_and_charges_added,Currency,0,0,
+Purchase Receipt,base_taxes_and_charges_deducted,Currency,0,0,
+Purchase Receipt,base_total_taxes_and_charges,Currency,0,0,
+Purchase Receipt,column_break3,Column Break,0,0,
+Purchase Receipt,taxes_and_charges_added,Currency,0,0,
+Purchase Receipt,taxes_and_charges_deducted,Currency,0,0,
+Purchase Receipt,total_taxes_and_charges,Currency,0,0,
+Purchase Receipt,section_break_42,Section Break,0,0,
+Purchase Receipt,apply_discount_on,Select,0,0,
+Purchase Receipt,base_discount_amount,Currency,0,0,
+Purchase Receipt,column_break_44,Column Break,0,0,
+Purchase Receipt,additional_discount_percentage,Float,0,0,
+Purchase Receipt,discount_amount,Currency,0,0,
+Purchase Receipt,section_break_46,Section Break,0,0,
+Purchase Receipt,base_grand_total,Currency,0,0,
+Purchase Receipt,base_rounding_adjustment,Currency,0,0,
+Purchase Receipt,base_in_words,Data,0,0,
+Purchase Receipt,base_rounded_total,Currency,0,0,
+Purchase Receipt,column_break_50,Column Break,0,0,
+Purchase Receipt,grand_total,Currency,0,0,
+Purchase Receipt,rounding_adjustment,Currency,0,0,
+Purchase Receipt,rounded_total,Currency,0,0,
+Purchase Receipt,in_words,Data,0,0,
+Purchase Receipt,disable_rounded_total,Check,0,0,
+Purchase Receipt,tc_name,Link,0,0,Terms and Conditions
+Purchase Receipt,terms,Text Editor,0,0,
+Purchase Receipt,status,Select,1,0,
+Purchase Receipt,amended_from,Link,0,0,Purchase Receipt
+Purchase Receipt,range,Data,0,0,
+Purchase Receipt,column_break4,Column Break,0,0,
+Purchase Receipt,project,Link,0,0,Project
+Purchase Receipt,per_billed,Percent,0,0,
+Purchase Receipt,subscription_detail,Section Break,0,0,
+Purchase Receipt,auto_repeat,Link,0,0,Auto Repeat
+Purchase Receipt,printing_settings,Section Break,0,0,
+Purchase Receipt,letter_head,Link,0,0,Letter Head
+Purchase Receipt,select_print_heading,Link,0,0,Print Heading
+Purchase Receipt,language,Data,0,0,
+Purchase Receipt,group_same_items,Check,0,0,
+Purchase Receipt,column_break_97,Column Break,0,0,
+Purchase Receipt,other_details,HTML,0,0,
+Purchase Receipt,instructions,Small Text,0,0,
+Purchase Receipt,remarks,Small Text,0,0,
+Purchase Receipt,transporter_info,Section Break,0,0,
+Purchase Receipt,transporter_name,Data,0,0,
+Purchase Receipt,column_break5,Column Break,0,0,
+Purchase Receipt,lr_no,Data,0,0,
+Purchase Receipt,lr_date,Date,0,0,
+Purchase Receipt,is_internal_supplier,Check,0,0,
+Purchase Receipt,inter_company_reference,Link,0,0,Delivery Note
+Purchase Receipt,scan_barcode,Data,0,0,
+Purchase Receipt,billing_address,Link,0,0,Address
+Purchase Receipt,billing_address_display,Small Text,0,0,
+Purchase Receipt,apply_putaway_rule,Check,0,0,
+Purchase Receipt,per_returned,Percent,0,0,
+Purchase Receipt,set_from_warehouse,Link,0,0,Warehouse
+Purchase Receipt,represents_company,Link,0,0,Company
+Purchase Receipt,accounting_dimensions_section,Section Break,0,0,
+Purchase Receipt,cost_center,Link,0,0,Cost Center
+Purchase Receipt,dimension_col_break,Column Break,0,0,
+Purchase Receipt,is_old_subcontracting_flow,Check,0,0,
+Purchase Receipt,address_and_contact_tab,Tab Break,0,0,
+Purchase Receipt,terms_tab,Tab Break,0,0,
+Purchase Receipt,more_info_tab,Tab Break,0,0,
+Purchase Receipt,connections_tab,Tab Break,0,0,
+Purchase Receipt,column_break_12,Column Break,0,0,
+Purchase Receipt,column_break_31,Column Break,0,0,
+Purchase Receipt,column_break_43,Column Break,0,0,
+Purchase Receipt,column_break_53,Column Break,0,0,
+Purchase Receipt,section_break_98,Section Break,0,0,
+Purchase Receipt,billing_address_section,Section Break,0,0,
+Purchase Receipt,status_section,Section Break,0,0,
+Purchase Receipt,additional_info_section,Section Break,0,0,
+Purchase Receipt,column_break_131,Column Break,0,0,
+Purchase Receipt,column_break_100,Column Break,0,0,
+Purchase Receipt,column_break_104,Column Break,0,0,
+Purchase Receipt,incoterm,Link,0,0,Incoterm
+Purchase Receipt,named_place,Data,0,0,
+Purchase Receipt,subcontracting_receipt,Link,0,0,Subcontracting Receipt
+Purchase Receipt,tax_withholding_net_total,Currency,0,0,
+Purchase Receipt,base_tax_withholding_net_total,Currency,0,0,
+Purchase Receipt,dispatch_address,Link,0,0,Address
+Purchase Receipt,dispatch_address_display,Text Editor,0,0,
+Purchase Receipt,last_scanned_warehouse,Data,0,0,
+Purchase Receipt Item,barcode,Data,0,0,
+Purchase Receipt Item,section_break_2,Section Break,0,0,
+Purchase Receipt Item,item_code,Link,1,0,Item
+Purchase Receipt Item,supplier_part_no,Data,0,0,
+Purchase Receipt Item,column_break_2,Column Break,0,0,
+Purchase Receipt Item,item_name,Data,1,0,
+Purchase Receipt Item,section_break_4,Section Break,0,0,
+Purchase Receipt Item,description,Text Editor,0,0,
+Purchase Receipt Item,image,Attach,0,0,
+Purchase Receipt Item,image_view,Image,0,0,
+Purchase Receipt Item,received_and_accepted,Section Break,0,0,
+Purchase Receipt Item,received_qty,Float,1,0,
+Purchase Receipt Item,qty,Float,0,0,
+Purchase Receipt Item,rejected_qty,Float,0,0,
+Purchase Receipt Item,col_break2,Column Break,0,0,
+Purchase Receipt Item,uom,Link,1,0,UOM
+Purchase Receipt Item,stock_uom,Link,1,0,UOM
+Purchase Receipt Item,conversion_factor,Float,1,0,
+Purchase Receipt Item,retain_sample,Check,0,0,
+Purchase Receipt Item,sample_quantity,Int,0,0,
+Purchase Receipt Item,rate_and_amount,Section Break,0,0,
+Purchase Receipt Item,price_list_rate,Currency,0,0,
+Purchase Receipt Item,discount_percentage,Percent,0,0,
+Purchase Receipt Item,discount_amount,Currency,0,0,
+Purchase Receipt Item,col_break3,Column Break,0,0,
+Purchase Receipt Item,base_price_list_rate,Currency,0,0,
+Purchase Receipt Item,sec_break1,Section Break,0,0,
+Purchase Receipt Item,rate,Currency,0,0,
+Purchase Receipt Item,amount,Currency,0,0,
+Purchase Receipt Item,col_break4,Column Break,0,0,
+Purchase Receipt Item,base_rate,Currency,1,0,
+Purchase Receipt Item,base_amount,Currency,0,0,
+Purchase Receipt Item,pricing_rules,Small Text,0,0,
+Purchase Receipt Item,is_free_item,Check,0,0,
+Purchase Receipt Item,section_break_29,Section Break,0,0,
+Purchase Receipt Item,net_rate,Currency,0,0,
+Purchase Receipt Item,net_amount,Currency,0,0,
+Purchase Receipt Item,column_break_32,Column Break,0,0,
+Purchase Receipt Item,base_net_rate,Currency,0,0,
+Purchase Receipt Item,base_net_amount,Currency,0,0,
+Purchase Receipt Item,item_weight_details,Section Break,0,0,
+Purchase Receipt Item,weight_per_unit,Float,0,0,
+Purchase Receipt Item,total_weight,Float,0,0,
+Purchase Receipt Item,column_break_41,Column Break,0,0,
+Purchase Receipt Item,weight_uom,Link,0,0,UOM
+Purchase Receipt Item,warehouse_and_reference,Section Break,0,0,
+Purchase Receipt Item,warehouse,Link,0,0,Warehouse
+Purchase Receipt Item,rejected_warehouse,Link,0,0,Warehouse
+Purchase Receipt Item,quality_inspection,Link,0,0,Quality Inspection
+Purchase Receipt Item,column_break_40,Column Break,0,0,
+Purchase Receipt Item,is_fixed_asset,Check,0,0,
+Purchase Receipt Item,purchase_order,Link,0,0,Purchase Order
+Purchase Receipt Item,schedule_date,Date,0,0,
+Purchase Receipt Item,stock_qty,Float,0,0,
+Purchase Receipt Item,section_break_45,Section Break,0,0,
+Purchase Receipt Item,item_tax_template,Link,0,0,Item Tax Template
+Purchase Receipt Item,project,Link,0,0,Project
+Purchase Receipt Item,cost_center,Link,0,0,Cost Center
+Purchase Receipt Item,purchase_order_item,Data,0,0,
+Purchase Receipt Item,col_break5,Column Break,0,0,
+Purchase Receipt Item,allow_zero_valuation_rate,Check,0,0,
+Purchase Receipt Item,bom,Link,0,0,BOM
+Purchase Receipt Item,include_exploded_items,Check,0,0,
+Purchase Receipt Item,billed_amt,Currency,0,0,
+Purchase Receipt Item,landed_cost_voucher_amount,Currency,0,0,
+Purchase Receipt Item,brand,Link,0,0,Brand
+Purchase Receipt Item,item_group,Link,0,0,Item Group
+Purchase Receipt Item,rm_supp_cost,Currency,0,0,
+Purchase Receipt Item,item_tax_amount,Currency,0,0,
+Purchase Receipt Item,valuation_rate,Currency,0,0,
+Purchase Receipt Item,item_tax_rate,Code,0,0,
+Purchase Receipt Item,page_break,Check,0,0,
+Purchase Receipt Item,section_break_80,Section Break,0,0,
+Purchase Receipt Item,material_request,Link,0,0,Material Request
+Purchase Receipt Item,material_request_item,Data,0,0,
+Purchase Receipt Item,expense_account,Link,0,0,Account
+Purchase Receipt Item,accounting_dimensions_section,Section Break,0,0,
+Purchase Receipt Item,dimension_col_break,Column Break,0,0,
+Purchase Receipt Item,manufacture_details,Section Break,0,0,
+Purchase Receipt Item,manufacturer,Link,0,0,Manufacturer
+Purchase Receipt Item,column_break_16,Column Break,0,0,
+Purchase Receipt Item,manufacturer_part_no,Data,0,0,
+Purchase Receipt Item,asset_location,Link,0,0,Location
+Purchase Receipt Item,asset_category,Link,0,0,Asset Category
+Purchase Receipt Item,from_warehouse,Link,0,0,Warehouse
+Purchase Receipt Item,purchase_receipt_item,Data,0,0,
+Purchase Receipt Item,image_column,Column Break,0,0,
+Purchase Receipt Item,putaway_rule,Link,0,0,Putaway Rule
+Purchase Receipt Item,tracking_section,Section Break,0,0,
+Purchase Receipt Item,col_break_tracking_section,Column Break,0,0,
+Purchase Receipt Item,returned_qty,Float,0,0,
+Purchase Receipt Item,received_stock_qty,Float,0,0,
+Purchase Receipt Item,stock_uom_rate,Currency,0,0,
+Purchase Receipt Item,delivery_note_item,Data,0,0,
+Purchase Receipt Item,delivery_note_packed_item,Data,0,0,
+Purchase Receipt Item,discount_and_margin_section,Section Break,0,0,
+Purchase Receipt Item,margin_type,Select,0,0,
+Purchase Receipt Item,margin_rate_or_amount,Float,0,0,
+Purchase Receipt Item,rate_with_margin,Currency,0,0,
+Purchase Receipt Item,column_break_37,Column Break,0,0,
+Purchase Receipt Item,base_rate_with_margin,Currency,0,0,
+Purchase Receipt Item,purchase_invoice,Link,0,0,Purchase Invoice
+Purchase Receipt Item,purchase_invoice_item,Data,0,0,
+Purchase Receipt Item,product_bundle,Link,0,0,Product Bundle
+Purchase Receipt Item,provisional_expense_account,Link,0,0,Account
+Purchase Receipt Item,accounting_details_section,Section Break,0,0,
+Purchase Receipt Item,column_break_102,Column Break,0,0,
+Purchase Receipt Item,has_item_scanned,Check,0,0,
+Purchase Receipt Item,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Purchase Receipt Item,subcontract_bom_section,Section Break,0,0,
+Purchase Receipt Item,serial_no,Text,0,0,
+Purchase Receipt Item,rejected_serial_no,Text,0,0,
+Purchase Receipt Item,batch_no,Link,0,0,Batch
+Purchase Receipt Item,rejected_serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Purchase Receipt Item,add_serial_batch_for_rejected_qty,Button,0,0,
+Purchase Receipt Item,section_break_3vxt,Section Break,0,0,
+Purchase Receipt Item,column_break_tolu,Column Break,0,0,
+Purchase Receipt Item,add_serial_batch_bundle,Button,0,0,
+Purchase Receipt Item,wip_composite_asset,Link,0,0,Asset
+Purchase Receipt Item,sales_order,Link,0,0,Sales Order
+Purchase Receipt Item,sales_order_item,Data,0,0,
+Purchase Receipt Item,subcontracting_receipt_item,Data,0,0,
+Purchase Receipt Item,use_serial_batch_fields,Check,0,0,
+Purchase Receipt Item,apply_tds,Check,0,0,
+Purchase Receipt Item,return_qty_from_rejected_warehouse,Check,0,0,
+Purchase Receipt Item,sales_incoming_rate,Currency,0,0,
+Purchase Receipt Item,distributed_discount_amount,Currency,0,0,
+Purchase Receipt Item,mapped_additional_discount_amount,Currency,0,0,
+Purchase Receipt Item,amount_difference_with_purchase_invoice,Currency,0,0,
+Putaway Rule,item_code,Link,1,0,Item
+Putaway Rule,item_name,Data,0,0,
+Putaway Rule,warehouse,Link,1,0,Warehouse
+Putaway Rule,col_break_capacity,Column Break,0,0,
+Putaway Rule,capacity,Float,1,0,
+Putaway Rule,stock_uom,Link,0,0,UOM
+Putaway Rule,priority,Int,0,0,
+Putaway Rule,company,Link,1,0,Company
+Putaway Rule,disable,Check,0,0,
+Putaway Rule,uom,Link,0,0,UOM
+Putaway Rule,stock_capacity,Float,0,0,
+Putaway Rule,conversion_factor,Float,0,0,
+Quality Inspection,naming_series,Select,1,0,
+Quality Inspection,report_date,Date,1,0,
+Quality Inspection,column_break_4,Column Break,0,0,
+Quality Inspection,inspection_type,Select,1,0,
+Quality Inspection,reference_type,Select,1,0,
+Quality Inspection,reference_name,Dynamic Link,1,0,reference_type
+Quality Inspection,section_break_7,Section Break,0,0,
+Quality Inspection,item_code,Link,1,0,Item
+Quality Inspection,item_serial_no,Link,0,0,Serial No
+Quality Inspection,batch_no,Link,0,0,Batch
+Quality Inspection,sample_size,Float,1,0,
+Quality Inspection,column_break1,Column Break,0,0,
+Quality Inspection,item_name,Data,0,0,
+Quality Inspection,description,Small Text,0,0,
+Quality Inspection,section_break_14,Section Break,0,0,
+Quality Inspection,inspected_by,Link,1,0,User
+Quality Inspection,verified_by,Data,0,0,
+Quality Inspection,bom_no,Link,0,0,BOM
+Quality Inspection,column_break_17,Column Break,0,0,
+Quality Inspection,remarks,Text,0,0,
+Quality Inspection,amended_from,Link,0,0,Quality Inspection
+Quality Inspection,specification_details,Section Break,0,0,
+Quality Inspection,quality_inspection_template,Link,0,0,Quality Inspection Template
+Quality Inspection,readings,Table,0,0,Quality Inspection Reading
+Quality Inspection,status,Select,1,0,
+Quality Inspection,manual_inspection,Check,0,0,
+Quality Inspection,child_row_reference,Data,0,0,
+Quality Inspection,company,Link,0,0,Company
+Quality Inspection,print_settings_section,Section Break,0,0,
+Quality Inspection,letter_head,Link,0,0,Letter Head
+Quality Inspection Parameter,parameter,Data,1,1,
+Quality Inspection Parameter,description,Text Editor,0,0,
+Quality Inspection Parameter,parameter_group,Link,0,0,Quality Inspection Parameter Group
+Quality Inspection Parameter Group,group_name,Data,1,1,
+Quality Inspection Reading,specification,Link,1,0,Quality Inspection Parameter
+Quality Inspection Reading,value,Data,0,0,
+Quality Inspection Reading,reading_1,Data,0,0,
+Quality Inspection Reading,reading_2,Data,0,0,
+Quality Inspection Reading,reading_3,Data,0,0,
+Quality Inspection Reading,reading_4,Data,0,0,
+Quality Inspection Reading,reading_5,Data,0,0,
+Quality Inspection Reading,reading_6,Data,0,0,
+Quality Inspection Reading,reading_7,Data,0,0,
+Quality Inspection Reading,reading_8,Data,0,0,
+Quality Inspection Reading,reading_9,Data,0,0,
+Quality Inspection Reading,reading_10,Data,0,0,
+Quality Inspection Reading,status,Select,0,0,
+Quality Inspection Reading,section_break_3,Section Break,0,0,
+Quality Inspection Reading,column_break_4,Column Break,0,0,
+Quality Inspection Reading,acceptance_formula,Code,0,0,
+Quality Inspection Reading,column_break_10,Column Break,0,0,
+Quality Inspection Reading,column_break_14,Column Break,0,0,
+Quality Inspection Reading,formula_based_criteria,Check,0,0,
+Quality Inspection Reading,min_value,Float,0,0,
+Quality Inspection Reading,max_value,Float,0,0,
+Quality Inspection Reading,reading_value,Data,0,0,
+Quality Inspection Reading,section_break_14,Section Break,0,0,
+Quality Inspection Reading,manual_inspection,Check,0,0,
+Quality Inspection Reading,numeric,Check,0,0,
+Quality Inspection Reading,parameter_group,Link,0,0,Quality Inspection Parameter Group
+Quality Inspection Template,quality_inspection_template_name,Data,1,1,
+Quality Inspection Template,item_quality_inspection_parameter,Table,1,0,Item Quality Inspection Parameter
+Quick Stock Balance,warehouse,Link,1,0,Warehouse
+Quick Stock Balance,item,Link,1,0,Item
+Quick Stock Balance,col_break,Column Break,0,0,
+Quick Stock Balance,item_barcode,Data,0,0,
+Quick Stock Balance,item_name,Data,0,0,
+Quick Stock Balance,item_description,Small Text,0,0,
+Quick Stock Balance,sec_break,Section Break,0,0,
+Quick Stock Balance,qty,Float,0,0,
+Quick Stock Balance,col_break2,Column Break,0,0,
+Quick Stock Balance,value,Currency,0,0,
+Quick Stock Balance,image,Image,0,0,
+Quick Stock Balance,date,Date,1,0,
+Repost Item Valuation,item_code,Link,0,0,Item
+Repost Item Valuation,warehouse,Link,0,0,Warehouse
+Repost Item Valuation,posting_date,Date,1,0,
+Repost Item Valuation,posting_time,Time,0,0,
+Repost Item Valuation,status,Select,0,0,
+Repost Item Valuation,amended_from,Link,0,0,Repost Item Valuation
+Repost Item Valuation,column_break_5,Column Break,0,0,
+Repost Item Valuation,error_section,Section Break,0,0,
+Repost Item Valuation,error_log,Long Text,0,0,
+Repost Item Valuation,company,Link,0,0,Company
+Repost Item Valuation,voucher_type,Link,0,0,DocType
+Repost Item Valuation,voucher_no,Dynamic Link,0,0,voucher_type
+Repost Item Valuation,based_on,Select,1,0,
+Repost Item Valuation,allow_negative_stock,Check,0,0,
+Repost Item Valuation,via_landed_cost_voucher,Check,0,0,
+Repost Item Valuation,allow_zero_rate,Check,0,0,
+Repost Item Valuation,items_to_be_repost,Code,0,0,
+Repost Item Valuation,current_index,Int,0,0,
+Repost Item Valuation,gl_reposting_index,Int,0,0,
+Repost Item Valuation,reposting_info_section,Section Break,0,0,
+Repost Item Valuation,column_break_o1sj,Column Break,0,0,
+Repost Item Valuation,total_reposting_count,Int,0,0,
+Repost Item Valuation,recreate_stock_ledgers,Check,0,0,
+Repost Item Valuation,vouchers_based_on_item_and_warehouse_section,Section Break,0,0,
+Repost Item Valuation,total_vouchers,Int,0,0,
+Repost Item Valuation,column_break_yqwo,Column Break,0,0,
+Repost Item Valuation,vouchers_posted,Int,0,0,
+Repost Item Valuation,reposting_data_file,Attach,0,0,
+Repost Item Valuation,recalculate_valuation_rate,Check,0,0,
+Repost Item Valuation,skip_unchanged_entries,Check,0,0,
+Repost Item Valuation,created_by_scheduler,Check,0,0,
+Serial No,details,Section Break,0,0,
+Serial No,column_break0,Column Break,0,0,
+Serial No,serial_no,Data,1,1,
+Serial No,item_code,Link,1,0,Item
+Serial No,column_break1,Column Break,0,0,
+Serial No,item_name,Data,0,0,
+Serial No,description,Text,0,0,
+Serial No,item_group,Link,0,0,Item Group
+Serial No,brand,Link,0,0,Brand
+Serial No,asset_details,Section Break,0,0,
+Serial No,asset,Link,0,0,Asset
+Serial No,asset_status,Select,0,0,
+Serial No,column_break_24,Column Break,0,0,
+Serial No,location,Link,0,0,Location
+Serial No,employee,Link,0,0,Employee
+Serial No,warranty_amc_details,Section Break,0,0,
+Serial No,column_break6,Column Break,0,0,
+Serial No,maintenance_status,Select,0,0,
+Serial No,warranty_period,Int,0,0,
+Serial No,column_break7,Column Break,0,0,
+Serial No,warranty_expiry_date,Date,0,0,
+Serial No,amc_expiry_date,Date,0,0,
+Serial No,more_info,Section Break,0,0,
+Serial No,company,Link,1,0,Company
+Serial No,work_order,Link,0,0,Work Order
+Serial No,warehouse,Link,0,0,Warehouse
+Serial No,batch_no,Link,0,0,Batch
+Serial No,purchase_rate,Float,0,0,
+Serial No,status,Select,0,0,
+Serial No,column_break_2cmm,Column Break,0,0,
+Serial No,purchase_document_no,Data,0,0,
+Serial No,customer,Link,0,0,Customer
+Serial and Batch Bundle,item_details_tab,Tab Break,0,0,
+Serial and Batch Bundle,company,Link,1,0,Company
+Serial and Batch Bundle,item_group,Link,0,0,Item Group
+Serial and Batch Bundle,has_serial_no,Check,0,0,
+Serial and Batch Bundle,column_break_4,Column Break,0,0,
+Serial and Batch Bundle,item_code,Link,1,0,Item
+Serial and Batch Bundle,item_name,Data,0,0,
+Serial and Batch Bundle,has_batch_no,Check,0,0,
+Serial and Batch Bundle,serial_no_and_batch_no_tab,Section Break,0,0,
+Serial and Batch Bundle,voucher_type,Link,1,0,DocType
+Serial and Batch Bundle,voucher_no,Dynamic Link,0,0,voucher_type
+Serial and Batch Bundle,is_cancelled,Check,0,0,
+Serial and Batch Bundle,amended_from,Link,0,0,Serial and Batch Bundle
+Serial and Batch Bundle,tab_break_12,Tab Break,0,0,
+Serial and Batch Bundle,quantity_and_rate_section,Tab Break,0,0,
+Serial and Batch Bundle,column_break_13,Column Break,0,0,
+Serial and Batch Bundle,avg_rate,Float,0,0,
+Serial and Batch Bundle,total_amount,Float,0,0,
+Serial and Batch Bundle,total_qty,Float,0,0,
+Serial and Batch Bundle,column_break_aouy,Column Break,0,0,
+Serial and Batch Bundle,warehouse,Link,0,0,Warehouse
+Serial and Batch Bundle,type_of_transaction,Select,1,0,
+Serial and Batch Bundle,is_rejected,Check,0,0,
+Serial and Batch Bundle,section_break_wzou,Section Break,0,0,
+Serial and Batch Bundle,voucher_detail_no,Data,0,0,
+Serial and Batch Bundle,entries,Table,1,0,Serial and Batch Entry
+Serial and Batch Bundle,returned_against,Data,0,0,
+Serial and Batch Bundle,naming_series,Select,0,0,
+Serial and Batch Bundle,posting_datetime,Datetime,0,0,
+Serial and Batch Entry,serial_no,Link,0,0,Serial No
+Serial and Batch Entry,batch_no,Link,0,0,Batch
+Serial and Batch Entry,qty,Float,0,0,
+Serial and Batch Entry,warehouse,Link,0,0,Warehouse
+Serial and Batch Entry,column_break_2,Column Break,0,0,
+Serial and Batch Entry,section_break_6,Section Break,0,0,
+Serial and Batch Entry,incoming_rate,Float,0,0,
+Serial and Batch Entry,outgoing_rate,Float,0,0,
+Serial and Batch Entry,column_break_8,Column Break,0,0,
+Serial and Batch Entry,stock_value_difference,Float,0,0,
+Serial and Batch Entry,is_outward,Check,0,0,
+Serial and Batch Entry,stock_queue,Small Text,0,0,
+Serial and Batch Entry,delivered_qty,Float,0,0,
+Serial and Batch Entry,section_break_gmim,Section Break,0,0,
+Serial and Batch Entry,posting_datetime,Datetime,0,0,
+Serial and Batch Entry,voucher_type,Data,0,0,
+Serial and Batch Entry,voucher_no,Data,0,0,
+Serial and Batch Entry,voucher_detail_no,Data,0,0,
+Serial and Batch Entry,type_of_transaction,Data,0,0,
+Serial and Batch Entry,column_break_eykr,Column Break,0,0,
+Serial and Batch Entry,is_cancelled,Check,0,0,
+Serial and Batch Entry,item_code,Link,0,0,Item
+Shipment,heading_pickup_from,Heading,0,0,
+Shipment,pickup_from_type,Select,0,0,
+Shipment,pickup_company,Link,0,0,Company
+Shipment,pickup_customer,Link,0,0,Customer
+Shipment,pickup_supplier,Link,0,0,Supplier
+Shipment,pickup,Data,0,0,
+Shipment,pickup_address_name,Link,1,0,Address
+Shipment,pickup_address,Small Text,0,0,
+Shipment,pickup_contact_name,Link,0,0,Contact
+Shipment,pickup_contact_email,Data,0,0,
+Shipment,pickup_contact,Small Text,0,0,
+Shipment,column_break_2,Column Break,0,0,
+Shipment,heading_delivery_to,Heading,0,0,
+Shipment,delivery_to_type,Select,0,0,
+Shipment,delivery_company,Link,0,0,Company
+Shipment,delivery_customer,Link,0,0,Customer
+Shipment,delivery_supplier,Link,0,0,Supplier
+Shipment,delivery_to,Data,0,0,
+Shipment,delivery_address_name,Link,1,0,Address
+Shipment,delivery_address,Small Text,0,0,
+Shipment,delivery_contact_name,Link,0,0,Contact
+Shipment,delivery_contact_email,Data,0,0,
+Shipment,delivery_contact,Small Text,0,0,
+Shipment,parcels_section,Section Break,0,0,
+Shipment,shipment_parcel,Table,0,0,Shipment Parcel
+Shipment,parcel_template,Link,0,0,Shipment Parcel Template
+Shipment,add_template,Button,0,0,
+Shipment,column_break_28,Column Break,0,0,
+Shipment,shipment_details_section,Section Break,0,0,
+Shipment,pallets,Select,0,0,
+Shipment,value_of_goods,Currency,1,0,
+Shipment,pickup_date,Date,1,0,
+Shipment,pickup_from,Time,1,0,
+Shipment,pickup_to,Time,1,0,
+Shipment,column_break_36,Column Break,0,0,
+Shipment,shipment_type,Select,0,0,
+Shipment,pickup_type,Select,0,0,
+Shipment,description_of_content,Small Text,1,0,
+Shipment,section_break_40,Section Break,0,0,
+Shipment,shipment_information_section,Section Break,0,0,
+Shipment,service_provider,Data,0,0,
+Shipment,shipment_id,Data,0,0,
+Shipment,shipment_amount,Currency,0,0,
+Shipment,status,Select,0,0,
+Shipment,tracking_url,Small Text,0,0,
+Shipment,carrier,Data,0,0,
+Shipment,carrier_service,Data,0,0,
+Shipment,awb_number,Data,0,0,
+Shipment,tracking_status,Select,0,0,
+Shipment,tracking_status_info,Data,0,0,
+Shipment,amended_from,Link,0,0,Shipment
+Shipment,column_break_55,Column Break,0,0,
+Shipment,incoterm,Link,0,0,Incoterm
+Shipment,shipment_delivery_note,Table,0,0,Shipment Delivery Note
+Shipment,pickup_contact_person,Link,0,0,User
+Shipment,total_weight,Float,0,0,
+Shipment Delivery Note,delivery_note,Link,1,0,Delivery Note
+Shipment Delivery Note,grand_total,Currency,0,0,
+Shipment Parcel,length,Float,0,0,
+Shipment Parcel,width,Float,0,0,
+Shipment Parcel,height,Float,0,0,
+Shipment Parcel,weight,Float,1,0,
+Shipment Parcel,count,Int,1,0,
+Shipment Parcel Template,length,Float,1,0,
+Shipment Parcel Template,width,Float,1,0,
+Shipment Parcel Template,height,Float,1,0,
+Shipment Parcel Template,weight,Float,1,0,
+Shipment Parcel Template,parcel_template_name,Data,1,1,
+Stock Entry,naming_series,Select,1,0,
+Stock Entry,stock_entry_type,Link,1,0,Stock Entry Type
+Stock Entry,outgoing_stock_entry,Link,0,0,Stock Entry
+Stock Entry,source_stock_entry,Link,0,0,Stock Entry
+Stock Entry,purpose,Select,0,0,
+Stock Entry,company,Link,1,0,Company
+Stock Entry,work_order,Link,0,0,Work Order
+Stock Entry,purchase_order,Link,0,0,Purchase Order
+Stock Entry,subcontracting_order,Link,0,0,Subcontracting Order
+Stock Entry,delivery_note_no,Link,0,0,Delivery Note
+Stock Entry,sales_invoice_no,Link,0,0,Sales Invoice
+Stock Entry,purchase_receipt_no,Link,0,0,Purchase Receipt
+Stock Entry,col2,Column Break,0,0,
+Stock Entry,posting_date,Date,0,0,
+Stock Entry,posting_time,Time,0,0,
+Stock Entry,set_posting_time,Check,0,0,
+Stock Entry,inspection_required,Check,0,0,
+Stock Entry,from_bom,Check,0,0,
+Stock Entry,bom_no,Link,0,0,BOM
+Stock Entry,fg_completed_qty,Float,0,0,
+Stock Entry,cb1,Column Break,0,0,
+Stock Entry,use_multi_level_bom,Check,0,0,
+Stock Entry,get_items,Button,0,0,
+Stock Entry,from_warehouse,Link,0,0,Warehouse
+Stock Entry,source_warehouse_address,Link,0,0,Address
+Stock Entry,source_address_display,Small Text,0,0,
+Stock Entry,cb0,Column Break,0,0,
+Stock Entry,to_warehouse,Link,0,0,Warehouse
+Stock Entry,target_warehouse_address,Link,0,0,Address
+Stock Entry,target_address_display,Small Text,0,0,
+Stock Entry,sb0,Section Break,0,0,
+Stock Entry,scan_barcode,Data,0,0,
+Stock Entry,items,Table,1,0,Stock Entry Detail
+Stock Entry,get_stock_and_rate,Button,0,0,
+Stock Entry,section_break_19,Section Break,0,0,
+Stock Entry,total_incoming_value,Currency,0,0,
+Stock Entry,column_break_22,Column Break,0,0,
+Stock Entry,total_outgoing_value,Currency,0,0,
+Stock Entry,value_difference,Currency,0,0,
+Stock Entry,additional_costs_section,Tab Break,0,0,
+Stock Entry,additional_costs,Table,0,0,Landed Cost Taxes and Charges
+Stock Entry,total_additional_costs,Currency,0,0,
+Stock Entry,contact_section,Section Break,0,0,
+Stock Entry,supplier,Link,0,0,Supplier
+Stock Entry,supplier_name,Data,0,0,
+Stock Entry,supplier_address,Link,0,0,Address
+Stock Entry,address_display,Small Text,0,0,
+Stock Entry,printing_settings,Section Break,0,0,
+Stock Entry,select_print_heading,Link,0,0,Print Heading
+Stock Entry,letter_head,Link,0,0,Letter Head
+Stock Entry,more_info,Section Break,0,0,
+Stock Entry,is_opening,Select,0,0,
+Stock Entry,project,Link,0,0,Project
+Stock Entry,remarks,Text,0,0,
+Stock Entry,col5,Column Break,0,0,
+Stock Entry,per_transferred,Percent,0,0,
+Stock Entry,total_amount,Currency,0,0,
+Stock Entry,job_card,Link,0,0,Job Card
+Stock Entry,amended_from,Link,0,0,Stock Entry
+Stock Entry,credit_note,Link,0,0,Journal Entry
+Stock Entry,accounting_dimensions_section,Tab Break,0,0,
+Stock Entry,pick_list,Link,0,0,Pick List
+Stock Entry,print_settings_col_break,Column Break,0,0,
+Stock Entry,add_to_transit,Check,0,0,
+Stock Entry,apply_putaway_rule,Check,0,0,
+Stock Entry,is_return,Check,0,0,
+Stock Entry,bom_info_section,Section Break,0,0,
+Stock Entry,section_break_jwgn,Section Break,0,0,
+Stock Entry,other_info_tab,Tab Break,0,0,
+Stock Entry,supplier_info_tab,Tab Break,0,0,
+Stock Entry,stock_entry_details_tab,Tab Break,0,0,
+Stock Entry,section_break_7qsm,Section Break,0,0,
+Stock Entry,process_loss_qty,Float,0,0,
+Stock Entry,column_break_e92r,Column Break,0,0,
+Stock Entry,process_loss_percentage,Percent,0,0,
+Stock Entry,items_section,Section Break,0,0,
+Stock Entry,column_break_eaoa,Column Break,0,0,
+Stock Entry,asset_repair,Link,0,0,Asset Repair
+Stock Entry,tab_connections,Tab Break,0,0,
+Stock Entry,last_scanned_warehouse,Data,0,0,
+Stock Entry,dimension_col_break,Column Break,0,0,
+Stock Entry,cost_center,Link,0,0,Cost Center
+Stock Entry Detail,barcode,Data,0,0,
+Stock Entry Detail,section_break_2,Section Break,0,0,
+Stock Entry Detail,s_warehouse,Link,0,0,Warehouse
+Stock Entry Detail,col_break1,Column Break,0,0,
+Stock Entry Detail,t_warehouse,Link,0,0,Warehouse
+Stock Entry Detail,sec_break1,Section Break,0,0,
+Stock Entry Detail,item_code,Link,1,0,Item
+Stock Entry Detail,col_break2,Column Break,0,0,
+Stock Entry Detail,item_name,Data,0,0,
+Stock Entry Detail,section_break_8,Section Break,0,0,
+Stock Entry Detail,description,Text Editor,0,0,
+Stock Entry Detail,column_break_10,Column Break,0,0,
+Stock Entry Detail,image,Attach,0,0,
+Stock Entry Detail,image_view,Image,0,0,
+Stock Entry Detail,qty,Float,1,0,
+Stock Entry Detail,basic_rate,Currency,0,0,
+Stock Entry Detail,basic_amount,Currency,0,0,
+Stock Entry Detail,additional_cost,Currency,0,0,
+Stock Entry Detail,amount,Currency,0,0,
+Stock Entry Detail,valuation_rate,Currency,0,0,
+Stock Entry Detail,col_break3,Column Break,0,0,
+Stock Entry Detail,uom,Link,1,0,UOM
+Stock Entry Detail,conversion_factor,Float,1,0,
+Stock Entry Detail,stock_uom,Link,1,0,UOM
+Stock Entry Detail,transfer_qty,Float,0,0,
+Stock Entry Detail,retain_sample,Check,0,0,
+Stock Entry Detail,sample_quantity,Int,0,0,
+Stock Entry Detail,serial_no_batch,Section Break,0,0,
+Stock Entry Detail,serial_no,Text,0,0,
+Stock Entry Detail,col_break4,Column Break,0,0,
+Stock Entry Detail,batch_no,Link,0,0,Batch
+Stock Entry Detail,quality_inspection,Link,0,0,Quality Inspection
+Stock Entry Detail,accounting,Section Break,0,0,
+Stock Entry Detail,expense_account,Link,0,0,Account
+Stock Entry Detail,cost_center,Link,0,0,Cost Center
+Stock Entry Detail,more_info,Section Break,0,0,
+Stock Entry Detail,allow_zero_valuation_rate,Check,0,0,
+Stock Entry Detail,actual_qty,Float,0,0,
+Stock Entry Detail,bom_no,Link,0,0,BOM
+Stock Entry Detail,allow_alternative_item,Check,0,0,
+Stock Entry Detail,col_break6,Column Break,0,0,
+Stock Entry Detail,material_request,Link,0,0,Material Request
+Stock Entry Detail,material_request_item,Link,0,0,Material Request Item
+Stock Entry Detail,pick_list_item,Link,0,0,Pick List Item
+Stock Entry Detail,original_item,Link,0,0,Item
+Stock Entry Detail,subcontracted_item,Link,0,0,Item
+Stock Entry Detail,reference_section,Section Break,0,0,
+Stock Entry Detail,against_stock_entry,Link,0,0,Stock Entry
+Stock Entry Detail,ste_detail,Data,0,0,
+Stock Entry Detail,column_break_51,Column Break,0,0,
+Stock Entry Detail,transferred_qty,Float,0,0,
+Stock Entry Detail,accounting_dimensions_section,Section Break,0,0,
+Stock Entry Detail,dimension_col_break,Column Break,0,0,
+Stock Entry Detail,item_group,Data,0,0,
+Stock Entry Detail,reference_purchase_receipt,Link,0,0,Purchase Receipt
+Stock Entry Detail,project,Link,0,0,Project
+Stock Entry Detail,po_detail,Data,0,0,
+Stock Entry Detail,sco_rm_detail,Data,0,0,
+Stock Entry Detail,set_basic_rate_manually,Check,0,0,
+Stock Entry Detail,putaway_rule,Link,0,0,Putaway Rule
+Stock Entry Detail,quantity_section,Section Break,0,0,
+Stock Entry Detail,column_break_20,Column Break,0,0,
+Stock Entry Detail,rates_section,Section Break,0,0,
+Stock Entry Detail,is_scrap_item,Check,0,0,
+Stock Entry Detail,is_finished_item,Check,0,0,
+Stock Entry Detail,job_card_item,Data,0,0,
+Stock Entry Detail,has_item_scanned,Check,0,0,
+Stock Entry Detail,add_serial_batch_bundle,Button,0,0,
+Stock Entry Detail,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Stock Entry Detail,use_serial_batch_fields,Check,0,0,
+Stock Entry Detail,section_break_rdtg,Section Break,0,0,
+Stock Entry Detail,column_break_prps,Column Break,0,0,
+Stock Entry Type,purpose,Select,1,0,
+Stock Entry Type,add_to_transit,Check,0,0,
+Stock Entry Type,is_standard,Check,0,0,
+Stock Ledger Entry,item_code,Link,0,0,Item
+Stock Ledger Entry,serial_no,Long Text,0,0,
+Stock Ledger Entry,batch_no,Data,0,0,
+Stock Ledger Entry,warehouse,Link,0,0,Warehouse
+Stock Ledger Entry,posting_date,Date,0,0,
+Stock Ledger Entry,posting_time,Time,0,0,
+Stock Ledger Entry,voucher_type,Link,0,0,DocType
+Stock Ledger Entry,voucher_no,Dynamic Link,0,0,voucher_type
+Stock Ledger Entry,voucher_detail_no,Data,0,0,
+Stock Ledger Entry,actual_qty,Float,0,0,
+Stock Ledger Entry,incoming_rate,Currency,0,0,
+Stock Ledger Entry,outgoing_rate,Currency,0,0,
+Stock Ledger Entry,stock_uom,Link,0,0,UOM
+Stock Ledger Entry,qty_after_transaction,Float,0,0,
+Stock Ledger Entry,valuation_rate,Currency,0,0,
+Stock Ledger Entry,stock_value,Currency,0,0,
+Stock Ledger Entry,stock_value_difference,Currency,0,0,
+Stock Ledger Entry,stock_queue,Long Text,0,0,
+Stock Ledger Entry,project,Link,0,0,Project
+Stock Ledger Entry,company,Link,0,0,Company
+Stock Ledger Entry,fiscal_year,Data,0,0,
+Stock Ledger Entry,is_cancelled,Check,0,0,
+Stock Ledger Entry,dependant_sle_voucher_detail_no,Data,0,0,
+Stock Ledger Entry,column_break_6,Column Break,0,0,
+Stock Ledger Entry,section_break_11,Section Break,0,0,
+Stock Ledger Entry,column_break_17,Column Break,0,0,
+Stock Ledger Entry,section_break_21,Section Break,0,0,
+Stock Ledger Entry,column_break_26,Column Break,0,0,
+Stock Ledger Entry,recalculate_rate,Check,0,0,
+Stock Ledger Entry,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Stock Ledger Entry,has_batch_no,Check,0,0,
+Stock Ledger Entry,has_serial_no,Check,0,0,
+Stock Ledger Entry,is_adjustment_entry,Check,0,0,
+Stock Ledger Entry,auto_created_serial_and_batch_bundle,Check,0,0,
+Stock Ledger Entry,posting_datetime,Datetime,0,0,
+Stock Reconciliation,naming_series,Select,1,0,
+Stock Reconciliation,company,Link,1,0,Company
+Stock Reconciliation,purpose,Select,1,0,
+Stock Reconciliation,col1,Column Break,0,0,
+Stock Reconciliation,posting_date,Date,1,0,
+Stock Reconciliation,posting_time,Time,1,0,
+Stock Reconciliation,set_posting_time,Check,0,0,
+Stock Reconciliation,sb9,Section Break,0,0,
+Stock Reconciliation,items,Table,1,0,Stock Reconciliation Item
+Stock Reconciliation,section_break_9,Section Break,0,0,
+Stock Reconciliation,expense_account,Link,0,0,Account
+Stock Reconciliation,cost_center,Link,0,0,Cost Center
+Stock Reconciliation,column_break_13,Column Break,0,0,
+Stock Reconciliation,difference_amount,Currency,0,0,
+Stock Reconciliation,amended_from,Link,0,0,Stock Reconciliation
+Stock Reconciliation,accounting_dimensions_section,Section Break,0,0,
+Stock Reconciliation,dimension_col_break,Column Break,0,0,
+Stock Reconciliation,section_break_8,Section Break,0,0,
+Stock Reconciliation,scan_barcode,Data,0,0,
+Stock Reconciliation,scan_mode,Check,0,0,
+Stock Reconciliation,set_warehouse,Link,0,0,Warehouse
+Stock Reconciliation,section_break_22,Section Break,0,0,
+Stock Reconciliation,column_break_12,Column Break,0,0,
+Stock Reconciliation,last_scanned_warehouse,Data,0,0,
+Stock Reconciliation Item,barcode,Data,0,0,
+Stock Reconciliation Item,item_code,Link,1,0,Item
+Stock Reconciliation Item,item_name,Data,0,0,
+Stock Reconciliation Item,warehouse,Link,1,0,Warehouse
+Stock Reconciliation Item,column_break_6,Column Break,0,0,
+Stock Reconciliation Item,qty,Float,0,0,
+Stock Reconciliation Item,stock_uom,Link,0,0,UOM
+Stock Reconciliation Item,valuation_rate,Currency,0,0,
+Stock Reconciliation Item,amount,Currency,0,0,
+Stock Reconciliation Item,serial_no_and_batch_section,Section Break,0,0,
+Stock Reconciliation Item,serial_no,Long Text,0,0,
+Stock Reconciliation Item,column_break_11,Column Break,0,0,
+Stock Reconciliation Item,section_break_3,Section Break,0,0,
+Stock Reconciliation Item,current_qty,Float,0,0,
+Stock Reconciliation Item,current_serial_no,Long Text,0,0,
+Stock Reconciliation Item,column_break_9,Column Break,0,0,
+Stock Reconciliation Item,current_valuation_rate,Currency,0,0,
+Stock Reconciliation Item,current_amount,Currency,0,0,
+Stock Reconciliation Item,section_break_14,Section Break,0,0,
+Stock Reconciliation Item,quantity_difference,Read Only,0,0,
+Stock Reconciliation Item,column_break_16,Column Break,0,0,
+Stock Reconciliation Item,amount_difference,Currency,0,0,
+Stock Reconciliation Item,batch_no,Link,0,0,Batch
+Stock Reconciliation Item,allow_zero_valuation_rate,Check,0,0,
+Stock Reconciliation Item,has_item_scanned,Data,0,0,
+Stock Reconciliation Item,serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Stock Reconciliation Item,current_serial_and_batch_bundle,Link,0,0,Serial and Batch Bundle
+Stock Reconciliation Item,add_serial_batch_bundle,Button,0,0,
+Stock Reconciliation Item,item_group,Link,0,0,Item Group
+Stock Reconciliation Item,use_serial_batch_fields,Check,0,0,
+Stock Reconciliation Item,section_break_lypk,Section Break,0,0,
+Stock Reconciliation Item,column_break_eefq,Column Break,0,0,
+Stock Reconciliation Item,reconcile_all_serial_batch,Check,0,0,
+Stock Reposting Settings,scheduling_section,Section Break,0,0,
+Stock Reposting Settings,start_time,Time,0,0,
+Stock Reposting Settings,end_time,Time,0,0,
+Stock Reposting Settings,limits_dont_apply_on,Select,0,0,
+Stock Reposting Settings,limit_reposting_timeslot,Check,0,0,
+Stock Reposting Settings,item_based_reposting,Check,0,0,
+Stock Reposting Settings,notify_reposting_error_to_role,Link,0,0,Role
+Stock Reposting Settings,errors_notification_section,Section Break,0,0,
+Stock Reposting Settings,do_not_fetch_incoming_rate_from_serial_no,Check,0,0,
+Stock Reposting Settings,auto_reposting_section,Section Break,0,0,
+Stock Reposting Settings,repost_incorrect_valuation_entries,Check,0,0,
+Stock Reservation Entry,item_code,Link,0,0,Item
+Stock Reservation Entry,warehouse,Link,0,0,Warehouse
+Stock Reservation Entry,voucher_type,Select,0,0,
+Stock Reservation Entry,voucher_no,Dynamic Link,0,0,voucher_type
+Stock Reservation Entry,voucher_detail_no,Data,0,0,
+Stock Reservation Entry,stock_uom,Link,0,0,UOM
+Stock Reservation Entry,project,Link,0,0,Project
+Stock Reservation Entry,company,Link,0,0,Company
+Stock Reservation Entry,reserved_qty,Float,0,0,
+Stock Reservation Entry,status,Select,0,0,
+Stock Reservation Entry,delivered_qty,Float,0,0,
+Stock Reservation Entry,amended_from,Link,0,0,Stock Reservation Entry
+Stock Reservation Entry,available_qty,Float,0,0,
+Stock Reservation Entry,voucher_qty,Float,0,0,
+Stock Reservation Entry,column_break_elik,Column Break,0,0,
+Stock Reservation Entry,section_break_xt4m,Section Break,0,0,
+Stock Reservation Entry,column_break_o6ex,Column Break,0,0,
+Stock Reservation Entry,section_break_3vb3,Section Break,0,0,
+Stock Reservation Entry,column_break_jbyr,Column Break,0,0,
+Stock Reservation Entry,has_serial_no,Check,0,0,
+Stock Reservation Entry,has_batch_no,Check,0,0,
+Stock Reservation Entry,sb_entries,Table,0,0,Serial and Batch Entry
+Stock Reservation Entry,serial_and_batch_reservation_section,Section Break,0,0,
+Stock Reservation Entry,reservation_based_on,Select,0,0,
+Stock Reservation Entry,column_break_7dxj,Column Break,0,0,
+Stock Reservation Entry,column_break_grdt,Column Break,0,0,
+Stock Reservation Entry,from_voucher_type,Select,0,0,
+Stock Reservation Entry,from_voucher_detail_no,Data,0,0,
+Stock Reservation Entry,from_voucher_no,Dynamic Link,0,0,from_voucher_type
+Stock Settings,item_naming_by,Select,0,0,
+Stock Settings,item_group,Link,0,0,Item Group
+Stock Settings,stock_uom,Link,0,0,UOM
+Stock Settings,default_warehouse,Link,0,0,Warehouse
+Stock Settings,sample_retention_warehouse,Link,0,0,Warehouse
+Stock Settings,column_break_4,Column Break,0,0,
+Stock Settings,valuation_method,Select,0,0,
+Stock Settings,over_delivery_receipt_allowance,Float,0,0,
+Stock Settings,action_if_quality_inspection_is_not_submitted,Select,0,0,
+Stock Settings,show_barcode_field,Check,0,0,
+Stock Settings,clean_description_html,Check,0,0,
+Stock Settings,section_break_7,Section Break,0,0,
+Stock Settings,auto_insert_price_list_rate_if_missing,Check,0,0,
+Stock Settings,allow_negative_stock,Check,0,0,
+Stock Settings,auto_material_request,Section Break,0,0,
+Stock Settings,auto_indent,Check,0,0,
+Stock Settings,reorder_email_notify,Check,0,0,
+Stock Settings,stock_frozen_upto,Date,0,0,
+Stock Settings,stock_frozen_upto_days,Int,0,0,
+Stock Settings,stock_auth_role,Link,0,0,Role
+Stock Settings,use_naming_series,Check,0,0,
+Stock Settings,naming_series_prefix,Data,0,0,
+Stock Settings,role_allowed_to_create_edit_back_dated_transactions,Link,0,0,Role
+Stock Settings,column_break_26,Column Break,0,0,
+Stock Settings,control_historical_stock_transactions_section,Section Break,0,0,
+Stock Settings,disable_serial_no_and_batch_selector,Check,0,0,
+Stock Settings,role_allowed_to_over_deliver_receive,Link,0,0,Role
+Stock Settings,item_defaults_section,Section Break,0,0,
+Stock Settings,section_break_9,Section Break,0,0,
+Stock Settings,column_break_12,Column Break,0,0,
+Stock Settings,column_break_27,Column Break,0,0,
+Stock Settings,quality_inspection_settings_section,Section Break,0,0,
+Stock Settings,action_if_quality_inspection_is_rejected,Select,0,0,
+Stock Settings,mr_qty_allowance,Float,0,0,
+Stock Settings,update_existing_price_list_rate,Check,0,0,
+Stock Settings,defaults_tab,Tab Break,0,0,
+Stock Settings,stock_validations_tab,Tab Break,0,0,
+Stock Settings,stock_planning_tab,Tab Break,0,0,
+Stock Settings,stock_closing_tab,Tab Break,0,0,
+Stock Settings,serial_and_batch_item_settings_tab,Tab Break,0,0,
+Stock Settings,column_break_23,Column Break,0,0,
+Stock Settings,price_list_defaults_section,Section Break,0,0,
+Stock Settings,column_break_121,Column Break,0,0,
+Stock Settings,stock_reservation_tab,Tab Break,0,0,
+Stock Settings,enable_stock_reservation,Check,0,0,
+Stock Settings,column_break_rx3e,Column Break,0,0,
+Stock Settings,allow_partial_reservation,Check,0,0,
+Stock Settings,column_break_mhzc,Column Break,0,0,
+Stock Settings,pick_serial_and_batch_based_on,Select,0,0,
+Stock Settings,auto_create_serial_and_batch_bundle_for_outward,Check,0,0,
+Stock Settings,auto_reserve_serial_and_batch,Check,0,0,
+Stock Settings,serial_and_batch_reservation_section,Section Break,0,0,
+Stock Settings,conversion_factor_section,Section Break,0,0,
+Stock Settings,column_break_lznj,Column Break,0,0,
+Stock Settings,allow_to_edit_stock_uom_qty_for_sales,Check,0,0,
+Stock Settings,allow_to_edit_stock_uom_qty_for_purchase,Check,0,0,
+Stock Settings,auto_reserve_stock_for_sales_order_on_purchase,Check,0,0,
+Stock Settings,use_serial_batch_fields,Check,0,0,
+Stock Settings,do_not_update_serial_batch_on_creation_of_auto_bundle,Check,0,0,
+Stock Settings,allow_internal_transfer_at_arms_length_price,Check,0,0,
+Stock Settings,do_not_use_batchwise_valuation,Check,0,0,
+Stock Settings,over_picking_allowance,Percent,0,0,
+Stock Settings,allow_existing_serial_no,Check,0,0,
+Stock Settings,serial_and_batch_bundle_section,Section Break,0,0,
+Stock Settings,set_serial_and_batch_bundle_naming_based_on_naming_series,Check,0,0,
+Stock Settings,section_break_gnhq,Section Break,0,0,
+Stock Settings,column_break_wslv,Column Break,0,0,
+Stock Settings,section_break_ylhd,Section Break,0,0,
+Stock Settings,allow_uom_with_conversion_rate_defined_in_item,Check,0,0,
+Stock Settings,quality_tab,Tab Break,0,0,
+Stock Settings,section_break_uiau,Section Break,0,0,
+Stock Settings,allow_to_make_quality_inspection_after_purchase_or_delivery,Check,0,0,
+Stock Settings,update_price_list_based_on,Select,0,0,
+Stock Settings,validate_material_transfer_warehouses,Check,0,0,
+Stock Settings,allow_negative_stock_for_batch,Check,0,0,
+UOM Category,category_name,Data,1,0,
+UOM Conversion Detail,uom,Link,1,0,UOM
+UOM Conversion Detail,conversion_factor,Float,0,0,
+Variant Field,field_name,Autocomplete,1,0,
+Warehouse,warehouse_detail,Section Break,0,0,
+Warehouse,warehouse_name,Data,1,0,
+Warehouse,is_group,Check,0,0,
+Warehouse,company,Link,1,0,Company
+Warehouse,disabled,Check,0,0,
+Warehouse,column_break_4,Column Break,0,0,
+Warehouse,account,Link,0,0,Account
+Warehouse,address_and_contact,Section Break,0,0,
+Warehouse,address_html,HTML,0,0,
+Warehouse,column_break_10,Column Break,0,0,
+Warehouse,contact_html,HTML,0,0,
+Warehouse,warehouse_contact_info,Section Break,0,0,
+Warehouse,email_id,Data,0,0,
+Warehouse,phone_no,Data,0,0,
+Warehouse,mobile_no,Data,0,0,
+Warehouse,column_break0,Column Break,0,0,
+Warehouse,address_line_1,Data,0,0,
+Warehouse,address_line_2,Data,0,0,
+Warehouse,city,Data,0,0,
+Warehouse,state,Data,0,0,
+Warehouse,pin,Data,0,0,
+Warehouse,tree_details,Section Break,0,0,
+Warehouse,parent_warehouse,Link,0,0,Warehouse
+Warehouse,lft,Int,0,0,
+Warehouse,rgt,Int,0,0,
+Warehouse,old_parent,Link,0,0,Warehouse
+Warehouse,warehouse_type,Link,0,0,Warehouse Type
+Warehouse,column_break_3,Section Break,0,0,
+Warehouse,default_in_transit_warehouse,Link,0,0,Warehouse
+Warehouse,transit_section,Section Break,0,0,
+Warehouse,column_break_qajx,Column Break,0,0,
+Warehouse,is_rejected_warehouse,Check,0,0,
+Warehouse Type,description,Small Text,0,0,

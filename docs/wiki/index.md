@@ -10,6 +10,8 @@
 
 ## 업무
 
+**REF-005 · ERPNext와 PRJ-001 반입 비교** · [화면 답변](../50-results/PRJ-001-REF-005-Summary.md) · [상세 보고서와 재현 코드](../50-results/PRJ-001-REF-005-result.md)
+
 **EX-007 데이터 변화** · [반입과 적치](업무/반입.md#ex-007-데이터-변화) · [반출과 보류](업무/반출.md#ex-007-데이터-변화) · [전체 21개 시점](업무/재고관리.md#ex-007-데이터-변화) · [수불원장](데이터모델/재고수불원장.md#ex-007-데이터-변화)
 
 | 업무 | 주요 판단 | 바로 보는 원본 |
@@ -21,6 +23,12 @@
 | [권한관리](업무/권한관리.md) | 등록·승인·취소·감사 역할 | [권한 정책](../30-decisions/ADR-DEV-013-AUTH-Policy.md) |
 
 ## 데이터모델
+
+- [REF-004 · 현재고와 재고수불원장 심층 비교](../50-results/PRJ-001-REF-004-result.md) · [화면 답변 원문](../50-results/PRJ-001-REF-004-Summary.md) — EX-007 수량 복원, 누락 검출과 대용량 조회 실험
+
+- [REF-003 · 상품·창고·화주·보관위치·LOT 비교](../50-results/PRJ-001-REF-003-result.md) — 다화주 할당과 가용량 SQLite 시험 12건
+
+- [ERPNext 재고 ERD · REF-002](../25-model/REF-002/PRJ-001-REF-002-ERD.md) — [완료 보고서](../50-results/PRJ-001-REF-002-Summary.md) · [DocType 72개](../25-model/REF-002/catalog.md) · [관계 669개](../25-model/REF-002/relations.csv)
 
 [통합 ERD · 37표](../25-model/PRJ-001-Physical-ERD-21021bd.md) · [EX-007 테이블 37개 해설과 단계별 변경 130건](../50-results/PRJ-001-EX-007-Row-Trace.md)
 

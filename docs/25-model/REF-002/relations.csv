@@ -1,0 +1,670 @@
+scope,source,fieldname,type,target_or_selector,reqd
+internal,Batch,item,Link,Item,1
+internal,Batch,parent_batch,Link,Batch,0
+outgoing,Batch,supplier,Link,Supplier,0
+outgoing,Batch,reference_doctype,Link,DocType,0
+dynamic,Batch,reference_name,Dynamic Link,reference_doctype,0
+outgoing,Batch,stock_uom,Link,UOM,0
+internal,Bin,warehouse,Link,Warehouse,1
+internal,Bin,item_code,Link,Item,1
+outgoing,Bin,stock_uom,Link,UOM,0
+outgoing,Closing Stock Balance,company,Link,Company,0
+internal,Closing Stock Balance,item_code,Link,Item,0
+outgoing,Closing Stock Balance,item_group,Link,Item Group,0
+internal,Closing Stock Balance,warehouse,Link,Warehouse,0
+internal,Closing Stock Balance,warehouse_type,Link,Warehouse Type,0
+internal,Closing Stock Balance,amended_from,Link,Closing Stock Balance,0
+outgoing,Closing Stock Balance,include_uom,Link,UOM,0
+outgoing,Delivery Note,customer,Link,Customer,1
+internal,Delivery Note,amended_from,Link,Delivery Note,0
+outgoing,Delivery Note,company,Link,Company,1
+internal,Delivery Note,return_against,Link,Delivery Note,0
+outgoing,Delivery Note,shipping_address_name,Link,Address,0
+outgoing,Delivery Note,contact_person,Link,Contact,0
+outgoing,Delivery Note,customer_address,Link,Address,0
+outgoing,Delivery Note,company_address,Link,Address,0
+outgoing,Delivery Note,currency,Link,Currency,1
+internal,Delivery Note,selling_price_list,Link,Price List,1
+outgoing,Delivery Note,price_list_currency,Link,Currency,1
+internal,Delivery Note,set_warehouse,Link,Warehouse,0
+internal,Delivery Note,items,Table,Delivery Note Item,1
+outgoing,Delivery Note,pricing_rules,Table,Pricing Rule Detail,0
+internal,Delivery Note,packed_items,Table,Packed Item,0
+outgoing,Delivery Note,tax_category,Link,Tax Category,0
+outgoing,Delivery Note,shipping_rule,Link,Shipping Rule,0
+outgoing,Delivery Note,taxes_and_charges,Link,Sales Taxes and Charges Template,0
+outgoing,Delivery Note,taxes,Table,Sales Taxes and Charges,0
+outgoing,Delivery Note,tc_name,Link,Terms and Conditions,0
+outgoing,Delivery Note,transporter,Link,Supplier,0
+outgoing,Delivery Note,driver,Link,Driver,0
+outgoing,Delivery Note,project,Link,Project,0
+outgoing,Delivery Note,campaign,Link,Campaign,0
+outgoing,Delivery Note,source,Link,Lead Source,0
+outgoing,Delivery Note,customer_group,Link,Customer Group,0
+outgoing,Delivery Note,territory,Link,Territory,0
+outgoing,Delivery Note,letter_head,Link,Letter Head,0
+outgoing,Delivery Note,select_print_heading,Link,Print Heading,0
+outgoing,Delivery Note,auto_repeat,Link,Auto Repeat,0
+outgoing,Delivery Note,sales_partner,Link,Sales Partner,0
+outgoing,Delivery Note,sales_team,Table,Sales Team,0
+internal,Delivery Note,inter_company_reference,Link,Purchase Receipt,0
+internal,Delivery Note,set_target_warehouse,Link,Warehouse,0
+outgoing,Delivery Note,represents_company,Link,Company,0
+outgoing,Delivery Note,dispatch_address_name,Link,Address,0
+outgoing,Delivery Note,cost_center,Link,Cost Center,0
+outgoing,Delivery Note,incoterm,Link,Incoterm,0
+outgoing,Delivery Note,company_contact_person,Link,Contact,0
+internal,Delivery Note Item,item_code,Link,Item,1
+outgoing,Delivery Note Item,stock_uom,Link,UOM,1
+outgoing,Delivery Note Item,uom,Link,UOM,1
+outgoing,Delivery Note Item,weight_uom,Link,UOM,0
+internal,Delivery Note Item,warehouse,Link,Warehouse,0
+internal,Delivery Note Item,target_warehouse,Link,Warehouse,0
+internal,Delivery Note Item,quality_inspection,Link,Quality Inspection,0
+outgoing,Delivery Note Item,item_group,Link,Item Group,0
+outgoing,Delivery Note Item,brand,Link,Brand,0
+outgoing,Delivery Note Item,expense_account,Link,Account,0
+outgoing,Delivery Note Item,item_tax_template,Link,Item Tax Template,0
+outgoing,Delivery Note Item,cost_center,Link,Cost Center,0
+outgoing,Delivery Note Item,against_sales_order,Link,Sales Order,0
+outgoing,Delivery Note Item,against_sales_invoice,Link,Sales Invoice,0
+outgoing,Delivery Note Item,project,Link,Project,0
+outgoing,Delivery Note Item,purchase_order,Link,Purchase Order,0
+internal,Delivery Note Item,material_request,Link,Material Request,0
+internal,Delivery Note Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+internal,Delivery Note Item,batch_no,Link,Batch,0
+internal,Delivery Note Item,against_pick_list,Link,Pick List,0
+outgoing,Delivery Settings,dispatch_template,Link,Email Template,0
+outgoing,Delivery Settings,dispatch_attachment,Link,Print Format,0
+outgoing,Delivery Stop,customer,Link,Customer,0
+outgoing,Delivery Stop,address,Link,Address,1
+internal,Delivery Stop,delivery_note,Link,Delivery Note,0
+outgoing,Delivery Stop,contact,Link,Contact,0
+outgoing,Delivery Stop,uom,Link,UOM,0
+outgoing,Delivery Trip,company,Link,Company,1
+outgoing,Delivery Trip,driver,Link,Driver,0
+outgoing,Delivery Trip,uom,Link,UOM,0
+outgoing,Delivery Trip,vehicle,Link,Vehicle,1
+internal,Delivery Trip,delivery_stops,Table,Delivery Stop,1
+internal,Delivery Trip,amended_from,Link,Delivery Trip,0
+outgoing,Delivery Trip,driver_address,Link,Address,0
+outgoing,Delivery Trip,employee,Link,Employee,0
+outgoing,Inventory Dimension,reference_document,Link,DocType,1
+outgoing,Inventory Dimension,document_type,Link,DocType,0
+internal,Item,variant_of,Link,Item,0
+outgoing,Item,item_group,Link,Item Group,1
+outgoing,Item,stock_uom,Link,UOM,1
+outgoing,Item,asset_category,Link,Asset Category,0
+outgoing,Item,brand,Link,Brand,0
+internal,Item,barcodes,Table,Item Barcode,0
+outgoing,Item,weight_uom,Link,UOM,0
+internal,Item,reorder_levels,Table,Item Reorder,0
+internal,Item,uoms,Table,UOM Conversion Detail,0
+internal,Item,attributes,Table,Item Variant Attribute,0
+internal,Item,item_defaults,Table,Item Default,0
+outgoing,Item,purchase_uom,Link,UOM,0
+outgoing,Item,customer,Link,Customer,0
+internal,Item,supplier_items,Table,Item Supplier,0
+outgoing,Item,country_of_origin,Link,Country,0
+internal,Item,customs_tariff_number,Link,Customs Tariff Number,0
+outgoing,Item,sales_uom,Link,UOM,0
+internal,Item,customer_items,Table,Item Customer Detail,0
+internal,Item,taxes,Table,Item Tax,0
+internal,Item,quality_inspection_template,Link,Quality Inspection Template,0
+outgoing,Item,default_bom,Link,BOM,0
+internal,Item,default_item_manufacturer,Link,Manufacturer,0
+internal,Item Alternative,item_code,Link,Item,1
+internal,Item Alternative,alternative_item_code,Link,Item,1
+internal,Item Attribute,item_attribute_values,Table,Item Attribute Value,0
+outgoing,Item Barcode,uom,Link,UOM,0
+outgoing,Item Customer Detail,customer_name,Link,Customer,0
+outgoing,Item Customer Detail,customer_group,Link,Customer Group,0
+outgoing,Item Default,company,Link,Company,1
+internal,Item Default,default_warehouse,Link,Warehouse,0
+internal,Item Default,default_price_list,Link,Price List,0
+outgoing,Item Default,buying_cost_center,Link,Cost Center,0
+outgoing,Item Default,default_supplier,Link,Supplier,0
+outgoing,Item Default,expense_account,Link,Account,0
+outgoing,Item Default,selling_cost_center,Link,Cost Center,0
+outgoing,Item Default,income_account,Link,Account,0
+outgoing,Item Default,default_discount_account,Link,Account,0
+outgoing,Item Default,default_provisional_account,Link,Account,0
+outgoing,Item Default,deferred_expense_account,Link,Account,0
+outgoing,Item Default,deferred_revenue_account,Link,Account,0
+internal,Item Manufacturer,manufacturer,Link,Manufacturer,1
+internal,Item Manufacturer,item_code,Link,Item,1
+internal,Item Price,item_code,Link,Item,1
+outgoing,Item Price,uom,Link,UOM,1
+outgoing,Item Price,brand,Link,Brand,0
+internal,Item Price,price_list,Link,Price List,1
+outgoing,Item Price,customer,Link,Customer,0
+outgoing,Item Price,supplier,Link,Supplier,0
+outgoing,Item Price,currency,Link,Currency,0
+internal,Item Price,batch_no,Link,Batch,0
+internal,Item Quality Inspection Parameter,specification,Link,Quality Inspection Parameter,1
+internal,Item Quality Inspection Parameter,parameter_group,Link,Quality Inspection Parameter Group,0
+internal,Item Reorder,warehouse_group,Link,Warehouse,0
+internal,Item Reorder,warehouse,Link,Warehouse,1
+outgoing,Item Supplier,supplier,Link,Supplier,1
+outgoing,Item Tax,item_tax_template,Link,Item Tax Template,1
+outgoing,Item Tax,tax_category,Link,Tax Category,0
+internal,Item Variant,item_attribute,Link,Item Attribute,1
+internal,Item Variant Attribute,variant_of,Link,Item,0
+internal,Item Variant Attribute,attribute,Link,Item Attribute,1
+internal,Item Variant Settings,fields,Table,Variant Field,0
+internal,Landed Cost Item,item_code,Link,Item,1
+dynamic,Landed Cost Item,receipt_document,Dynamic Link,receipt_document_type,0
+outgoing,Landed Cost Item,cost_center,Link,Cost Center,0
+dynamic,Landed Cost Purchase Receipt,receipt_document,Dynamic Link,receipt_document_type,1
+outgoing,Landed Cost Purchase Receipt,supplier,Link,Supplier,0
+outgoing,Landed Cost Taxes and Charges,expense_account,Link,Account,0
+outgoing,Landed Cost Taxes and Charges,account_currency,Link,Currency,0
+outgoing,Landed Cost Voucher,company,Link,Company,1
+internal,Landed Cost Voucher,purchase_receipts,Table,Landed Cost Purchase Receipt,1
+internal,Landed Cost Voucher,items,Table,Landed Cost Item,1
+internal,Landed Cost Voucher,taxes,Table,Landed Cost Taxes and Charges,1
+internal,Landed Cost Voucher,amended_from,Link,Landed Cost Voucher,0
+outgoing,Manufacturer,country,Link,Country,0
+outgoing,Material Request,customer,Link,Customer,0
+outgoing,Material Request,company,Link,Company,1
+internal,Material Request,amended_from,Link,Material Request,0
+internal,Material Request,items,Table,Material Request Item,1
+outgoing,Material Request,letter_head,Link,Letter Head,0
+outgoing,Material Request,select_print_heading,Link,Print Heading,0
+outgoing,Material Request,tc_name,Link,Terms and Conditions,0
+outgoing,Material Request,job_card,Link,Job Card,0
+internal,Material Request,set_warehouse,Link,Warehouse,0
+internal,Material Request,set_from_warehouse,Link,Warehouse,0
+outgoing,Material Request,work_order,Link,Work Order,0
+internal,Material Request,buying_price_list,Link,Price List,0
+internal,Material Request Item,item_code,Link,Item,1
+outgoing,Material Request Item,uom,Link,UOM,1
+outgoing,Material Request Item,stock_uom,Link,UOM,1
+internal,Material Request Item,warehouse,Link,Warehouse,0
+outgoing,Material Request Item,item_group,Link,Item Group,0
+outgoing,Material Request Item,brand,Link,Brand,0
+outgoing,Material Request Item,sales_order,Link,Sales Order,0
+outgoing,Material Request Item,project,Link,Project,0
+outgoing,Material Request Item,production_plan,Link,Production Plan,0
+outgoing,Material Request Item,expense_account,Link,Account,0
+outgoing,Material Request Item,cost_center,Link,Cost Center,0
+internal,Material Request Item,manufacturer,Link,Manufacturer,0
+internal,Material Request Item,from_warehouse,Link,Warehouse,0
+outgoing,Material Request Item,bom_no,Link,BOM,0
+outgoing,Material Request Item,wip_composite_asset,Link,Asset,0
+internal,Packed Item,parent_item,Link,Item,0
+internal,Packed Item,item_code,Link,Item,0
+internal,Packed Item,warehouse,Link,Warehouse,0
+internal,Packed Item,target_warehouse,Link,Warehouse,0
+internal,Packed Item,batch_no,Link,Batch,0
+outgoing,Packed Item,uom,Link,UOM,0
+internal,Packed Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+internal,Packing Slip,delivery_note,Link,Delivery Note,1
+internal,Packing Slip,items,Table,Packing Slip Item,1
+outgoing,Packing Slip,net_weight_uom,Link,UOM,0
+outgoing,Packing Slip,gross_weight_uom,Link,UOM,0
+outgoing,Packing Slip,letter_head,Link,Letter Head,0
+internal,Packing Slip,amended_from,Link,Packing Slip,0
+internal,Packing Slip Item,item_code,Link,Item,1
+internal,Packing Slip Item,batch_no,Link,Batch,0
+outgoing,Packing Slip Item,stock_uom,Link,UOM,0
+outgoing,Packing Slip Item,weight_uom,Link,UOM,0
+outgoing,Pick List,company,Link,Company,1
+internal,Pick List,parent_warehouse,Link,Warehouse,0
+outgoing,Pick List,customer,Link,Customer,0
+outgoing,Pick List,work_order,Link,Work Order,0
+internal,Pick List,locations,Table,Pick List Item,0
+internal,Pick List,amended_from,Link,Pick List,0
+internal,Pick List,material_request,Link,Material Request,0
+internal,Pick List Item,warehouse,Link,Warehouse,0
+internal,Pick List Item,batch_no,Link,Batch,0
+outgoing,Pick List Item,stock_uom,Link,UOM,0
+outgoing,Pick List Item,uom,Link,UOM,0
+internal,Pick List Item,item_code,Link,Item,1
+outgoing,Pick List Item,sales_order,Link,Sales Order,0
+internal,Pick List Item,material_request,Link,Material Request,0
+internal,Pick List Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+outgoing,Price List,currency,Link,Currency,1
+internal,Price List,countries,Table,Price List Country,0
+outgoing,Price List Country,country,Link,Country,1
+outgoing,Purchase Receipt,supplier,Link,Supplier,1
+outgoing,Purchase Receipt,company,Link,Company,1
+internal,Purchase Receipt,return_against,Link,Purchase Receipt,0
+outgoing,Purchase Receipt,supplier_address,Link,Address,0
+outgoing,Purchase Receipt,contact_person,Link,Contact,0
+outgoing,Purchase Receipt,shipping_address,Link,Address,0
+outgoing,Purchase Receipt,currency,Link,Currency,1
+internal,Purchase Receipt,buying_price_list,Link,Price List,0
+outgoing,Purchase Receipt,price_list_currency,Link,Currency,0
+internal,Purchase Receipt,set_warehouse,Link,Warehouse,0
+internal,Purchase Receipt,rejected_warehouse,Link,Warehouse,0
+internal,Purchase Receipt,supplier_warehouse,Link,Warehouse,0
+internal,Purchase Receipt,items,Table,Purchase Receipt Item,1
+outgoing,Purchase Receipt,pricing_rules,Table,Pricing Rule Detail,0
+outgoing,Purchase Receipt,supplied_items,Table,Purchase Receipt Item Supplied,0
+outgoing,Purchase Receipt,tax_category,Link,Tax Category,0
+outgoing,Purchase Receipt,shipping_rule,Link,Shipping Rule,0
+outgoing,Purchase Receipt,taxes_and_charges,Link,Purchase Taxes and Charges Template,0
+outgoing,Purchase Receipt,taxes,Table,Purchase Taxes and Charges,0
+outgoing,Purchase Receipt,tc_name,Link,Terms and Conditions,0
+internal,Purchase Receipt,amended_from,Link,Purchase Receipt,0
+outgoing,Purchase Receipt,project,Link,Project,0
+outgoing,Purchase Receipt,auto_repeat,Link,Auto Repeat,0
+outgoing,Purchase Receipt,letter_head,Link,Letter Head,0
+outgoing,Purchase Receipt,select_print_heading,Link,Print Heading,0
+internal,Purchase Receipt,inter_company_reference,Link,Delivery Note,0
+outgoing,Purchase Receipt,billing_address,Link,Address,0
+internal,Purchase Receipt,set_from_warehouse,Link,Warehouse,0
+outgoing,Purchase Receipt,represents_company,Link,Company,0
+outgoing,Purchase Receipt,cost_center,Link,Cost Center,0
+outgoing,Purchase Receipt,incoterm,Link,Incoterm,0
+outgoing,Purchase Receipt,subcontracting_receipt,Link,Subcontracting Receipt,0
+outgoing,Purchase Receipt,dispatch_address,Link,Address,0
+internal,Purchase Receipt Item,item_code,Link,Item,1
+outgoing,Purchase Receipt Item,uom,Link,UOM,1
+outgoing,Purchase Receipt Item,stock_uom,Link,UOM,1
+outgoing,Purchase Receipt Item,weight_uom,Link,UOM,0
+internal,Purchase Receipt Item,warehouse,Link,Warehouse,0
+internal,Purchase Receipt Item,rejected_warehouse,Link,Warehouse,0
+internal,Purchase Receipt Item,quality_inspection,Link,Quality Inspection,0
+outgoing,Purchase Receipt Item,purchase_order,Link,Purchase Order,0
+outgoing,Purchase Receipt Item,item_tax_template,Link,Item Tax Template,0
+outgoing,Purchase Receipt Item,project,Link,Project,0
+outgoing,Purchase Receipt Item,cost_center,Link,Cost Center,0
+outgoing,Purchase Receipt Item,bom,Link,BOM,0
+outgoing,Purchase Receipt Item,brand,Link,Brand,0
+outgoing,Purchase Receipt Item,item_group,Link,Item Group,0
+internal,Purchase Receipt Item,material_request,Link,Material Request,0
+outgoing,Purchase Receipt Item,expense_account,Link,Account,0
+internal,Purchase Receipt Item,manufacturer,Link,Manufacturer,0
+outgoing,Purchase Receipt Item,asset_location,Link,Location,0
+outgoing,Purchase Receipt Item,asset_category,Link,Asset Category,0
+internal,Purchase Receipt Item,from_warehouse,Link,Warehouse,0
+internal,Purchase Receipt Item,putaway_rule,Link,Putaway Rule,0
+outgoing,Purchase Receipt Item,purchase_invoice,Link,Purchase Invoice,0
+outgoing,Purchase Receipt Item,product_bundle,Link,Product Bundle,0
+outgoing,Purchase Receipt Item,provisional_expense_account,Link,Account,0
+internal,Purchase Receipt Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+internal,Purchase Receipt Item,batch_no,Link,Batch,0
+internal,Purchase Receipt Item,rejected_serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+outgoing,Purchase Receipt Item,wip_composite_asset,Link,Asset,0
+outgoing,Purchase Receipt Item,sales_order,Link,Sales Order,0
+internal,Putaway Rule,item_code,Link,Item,1
+internal,Putaway Rule,warehouse,Link,Warehouse,1
+outgoing,Putaway Rule,stock_uom,Link,UOM,0
+outgoing,Putaway Rule,company,Link,Company,1
+outgoing,Putaway Rule,uom,Link,UOM,0
+dynamic,Quality Inspection,reference_name,Dynamic Link,reference_type,1
+internal,Quality Inspection,item_code,Link,Item,1
+internal,Quality Inspection,item_serial_no,Link,Serial No,0
+internal,Quality Inspection,batch_no,Link,Batch,0
+outgoing,Quality Inspection,inspected_by,Link,User,1
+outgoing,Quality Inspection,bom_no,Link,BOM,0
+internal,Quality Inspection,amended_from,Link,Quality Inspection,0
+internal,Quality Inspection,quality_inspection_template,Link,Quality Inspection Template,0
+internal,Quality Inspection,readings,Table,Quality Inspection Reading,0
+outgoing,Quality Inspection,company,Link,Company,0
+outgoing,Quality Inspection,letter_head,Link,Letter Head,0
+internal,Quality Inspection Parameter,parameter_group,Link,Quality Inspection Parameter Group,0
+internal,Quality Inspection Reading,specification,Link,Quality Inspection Parameter,1
+internal,Quality Inspection Reading,parameter_group,Link,Quality Inspection Parameter Group,0
+internal,Quality Inspection Template,item_quality_inspection_parameter,Table,Item Quality Inspection Parameter,1
+internal,Quick Stock Balance,warehouse,Link,Warehouse,1
+internal,Quick Stock Balance,item,Link,Item,1
+internal,Repost Item Valuation,item_code,Link,Item,0
+internal,Repost Item Valuation,warehouse,Link,Warehouse,0
+internal,Repost Item Valuation,amended_from,Link,Repost Item Valuation,0
+outgoing,Repost Item Valuation,company,Link,Company,0
+outgoing,Repost Item Valuation,voucher_type,Link,DocType,0
+dynamic,Repost Item Valuation,voucher_no,Dynamic Link,voucher_type,0
+internal,Serial No,item_code,Link,Item,1
+outgoing,Serial No,item_group,Link,Item Group,0
+outgoing,Serial No,brand,Link,Brand,0
+outgoing,Serial No,asset,Link,Asset,0
+outgoing,Serial No,location,Link,Location,0
+outgoing,Serial No,employee,Link,Employee,0
+outgoing,Serial No,company,Link,Company,1
+outgoing,Serial No,work_order,Link,Work Order,0
+internal,Serial No,warehouse,Link,Warehouse,0
+internal,Serial No,batch_no,Link,Batch,0
+outgoing,Serial No,customer,Link,Customer,0
+outgoing,Serial and Batch Bundle,company,Link,Company,1
+outgoing,Serial and Batch Bundle,item_group,Link,Item Group,0
+internal,Serial and Batch Bundle,item_code,Link,Item,1
+outgoing,Serial and Batch Bundle,voucher_type,Link,DocType,1
+dynamic,Serial and Batch Bundle,voucher_no,Dynamic Link,voucher_type,0
+internal,Serial and Batch Bundle,amended_from,Link,Serial and Batch Bundle,0
+internal,Serial and Batch Bundle,warehouse,Link,Warehouse,0
+internal,Serial and Batch Bundle,entries,Table,Serial and Batch Entry,1
+internal,Serial and Batch Entry,serial_no,Link,Serial No,0
+internal,Serial and Batch Entry,batch_no,Link,Batch,0
+internal,Serial and Batch Entry,warehouse,Link,Warehouse,0
+internal,Serial and Batch Entry,item_code,Link,Item,0
+outgoing,Shipment,pickup_company,Link,Company,0
+outgoing,Shipment,pickup_customer,Link,Customer,0
+outgoing,Shipment,pickup_supplier,Link,Supplier,0
+outgoing,Shipment,pickup_address_name,Link,Address,1
+outgoing,Shipment,pickup_contact_name,Link,Contact,0
+outgoing,Shipment,delivery_company,Link,Company,0
+outgoing,Shipment,delivery_customer,Link,Customer,0
+outgoing,Shipment,delivery_supplier,Link,Supplier,0
+outgoing,Shipment,delivery_address_name,Link,Address,1
+outgoing,Shipment,delivery_contact_name,Link,Contact,0
+internal,Shipment,shipment_parcel,Table,Shipment Parcel,0
+internal,Shipment,parcel_template,Link,Shipment Parcel Template,0
+internal,Shipment,amended_from,Link,Shipment,0
+outgoing,Shipment,incoterm,Link,Incoterm,0
+internal,Shipment,shipment_delivery_note,Table,Shipment Delivery Note,0
+outgoing,Shipment,pickup_contact_person,Link,User,0
+internal,Shipment Delivery Note,delivery_note,Link,Delivery Note,1
+internal,Stock Entry,stock_entry_type,Link,Stock Entry Type,1
+internal,Stock Entry,outgoing_stock_entry,Link,Stock Entry,0
+internal,Stock Entry,source_stock_entry,Link,Stock Entry,0
+outgoing,Stock Entry,company,Link,Company,1
+outgoing,Stock Entry,work_order,Link,Work Order,0
+outgoing,Stock Entry,purchase_order,Link,Purchase Order,0
+outgoing,Stock Entry,subcontracting_order,Link,Subcontracting Order,0
+internal,Stock Entry,delivery_note_no,Link,Delivery Note,0
+outgoing,Stock Entry,sales_invoice_no,Link,Sales Invoice,0
+internal,Stock Entry,purchase_receipt_no,Link,Purchase Receipt,0
+outgoing,Stock Entry,bom_no,Link,BOM,0
+internal,Stock Entry,from_warehouse,Link,Warehouse,0
+outgoing,Stock Entry,source_warehouse_address,Link,Address,0
+internal,Stock Entry,to_warehouse,Link,Warehouse,0
+outgoing,Stock Entry,target_warehouse_address,Link,Address,0
+internal,Stock Entry,items,Table,Stock Entry Detail,1
+internal,Stock Entry,additional_costs,Table,Landed Cost Taxes and Charges,0
+outgoing,Stock Entry,supplier,Link,Supplier,0
+outgoing,Stock Entry,supplier_address,Link,Address,0
+outgoing,Stock Entry,select_print_heading,Link,Print Heading,0
+outgoing,Stock Entry,letter_head,Link,Letter Head,0
+outgoing,Stock Entry,project,Link,Project,0
+outgoing,Stock Entry,job_card,Link,Job Card,0
+internal,Stock Entry,amended_from,Link,Stock Entry,0
+outgoing,Stock Entry,credit_note,Link,Journal Entry,0
+internal,Stock Entry,pick_list,Link,Pick List,0
+outgoing,Stock Entry,asset_repair,Link,Asset Repair,0
+outgoing,Stock Entry,cost_center,Link,Cost Center,0
+internal,Stock Entry Detail,s_warehouse,Link,Warehouse,0
+internal,Stock Entry Detail,t_warehouse,Link,Warehouse,0
+internal,Stock Entry Detail,item_code,Link,Item,1
+outgoing,Stock Entry Detail,uom,Link,UOM,1
+outgoing,Stock Entry Detail,stock_uom,Link,UOM,1
+internal,Stock Entry Detail,batch_no,Link,Batch,0
+internal,Stock Entry Detail,quality_inspection,Link,Quality Inspection,0
+outgoing,Stock Entry Detail,expense_account,Link,Account,0
+outgoing,Stock Entry Detail,cost_center,Link,Cost Center,0
+outgoing,Stock Entry Detail,bom_no,Link,BOM,0
+internal,Stock Entry Detail,material_request,Link,Material Request,0
+internal,Stock Entry Detail,material_request_item,Link,Material Request Item,0
+internal,Stock Entry Detail,pick_list_item,Link,Pick List Item,0
+internal,Stock Entry Detail,original_item,Link,Item,0
+internal,Stock Entry Detail,subcontracted_item,Link,Item,0
+internal,Stock Entry Detail,against_stock_entry,Link,Stock Entry,0
+internal,Stock Entry Detail,reference_purchase_receipt,Link,Purchase Receipt,0
+outgoing,Stock Entry Detail,project,Link,Project,0
+internal,Stock Entry Detail,putaway_rule,Link,Putaway Rule,0
+internal,Stock Entry Detail,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+internal,Stock Ledger Entry,item_code,Link,Item,0
+internal,Stock Ledger Entry,warehouse,Link,Warehouse,0
+outgoing,Stock Ledger Entry,voucher_type,Link,DocType,0
+dynamic,Stock Ledger Entry,voucher_no,Dynamic Link,voucher_type,0
+outgoing,Stock Ledger Entry,stock_uom,Link,UOM,0
+outgoing,Stock Ledger Entry,project,Link,Project,0
+outgoing,Stock Ledger Entry,company,Link,Company,0
+internal,Stock Ledger Entry,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+outgoing,Stock Reconciliation,company,Link,Company,1
+internal,Stock Reconciliation,items,Table,Stock Reconciliation Item,1
+outgoing,Stock Reconciliation,expense_account,Link,Account,0
+outgoing,Stock Reconciliation,cost_center,Link,Cost Center,0
+internal,Stock Reconciliation,amended_from,Link,Stock Reconciliation,0
+internal,Stock Reconciliation,set_warehouse,Link,Warehouse,0
+internal,Stock Reconciliation Item,item_code,Link,Item,1
+internal,Stock Reconciliation Item,warehouse,Link,Warehouse,1
+outgoing,Stock Reconciliation Item,stock_uom,Link,UOM,0
+internal,Stock Reconciliation Item,batch_no,Link,Batch,0
+internal,Stock Reconciliation Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+internal,Stock Reconciliation Item,current_serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+outgoing,Stock Reconciliation Item,item_group,Link,Item Group,0
+outgoing,Stock Reposting Settings,notify_reposting_error_to_role,Link,Role,0
+internal,Stock Reservation Entry,item_code,Link,Item,0
+internal,Stock Reservation Entry,warehouse,Link,Warehouse,0
+dynamic,Stock Reservation Entry,voucher_no,Dynamic Link,voucher_type,0
+outgoing,Stock Reservation Entry,stock_uom,Link,UOM,0
+outgoing,Stock Reservation Entry,project,Link,Project,0
+outgoing,Stock Reservation Entry,company,Link,Company,0
+internal,Stock Reservation Entry,amended_from,Link,Stock Reservation Entry,0
+internal,Stock Reservation Entry,sb_entries,Table,Serial and Batch Entry,0
+dynamic,Stock Reservation Entry,from_voucher_no,Dynamic Link,from_voucher_type,0
+outgoing,Stock Settings,item_group,Link,Item Group,0
+outgoing,Stock Settings,stock_uom,Link,UOM,0
+internal,Stock Settings,default_warehouse,Link,Warehouse,0
+internal,Stock Settings,sample_retention_warehouse,Link,Warehouse,0
+outgoing,Stock Settings,stock_auth_role,Link,Role,0
+outgoing,Stock Settings,role_allowed_to_create_edit_back_dated_transactions,Link,Role,0
+outgoing,Stock Settings,role_allowed_to_over_deliver_receive,Link,Role,0
+outgoing,UOM Conversion Detail,uom,Link,UOM,1
+outgoing,Warehouse,company,Link,Company,1
+outgoing,Warehouse,account,Link,Account,0
+internal,Warehouse,parent_warehouse,Link,Warehouse,0
+internal,Warehouse,old_parent,Link,Warehouse,0
+internal,Warehouse,warehouse_type,Link,Warehouse Type,0
+internal,Warehouse,default_in_transit_warehouse,Link,Warehouse,0
+incoming,Asset,item_code,Link,Item,1
+incoming,Asset,purchase_receipt,Link,Purchase Receipt,0
+incoming,Asset Capitalization,target_item_code,Link,Item,0
+incoming,Asset Capitalization,target_batch_no,Link,Batch,0
+incoming,Asset Capitalization Asset Item,item_code,Link,Item,1
+incoming,Asset Capitalization Service Item,item_code,Link,Item,0
+incoming,Asset Capitalization Stock Item,warehouse,Link,Warehouse,1
+incoming,Asset Capitalization Stock Item,batch_no,Link,Batch,0
+incoming,Asset Capitalization Stock Item,item_code,Link,Item,1
+incoming,Asset Capitalization Stock Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Asset Repair Consumed Item,item_code,Link,Item,1
+incoming,Asset Repair Consumed Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Asset Repair Consumed Item,warehouse,Link,Warehouse,1
+incoming,BOM,item,Link,Item,1
+incoming,BOM,quality_inspection_template,Link,Quality Inspection Template,0
+incoming,BOM,buying_price_list,Link,Price List,0
+incoming,BOM Creator,buying_price_list,Link,Price List,0
+incoming,BOM Creator,item_code,Link,Item,1
+incoming,BOM Creator,default_warehouse,Link,Warehouse,0
+incoming,BOM Creator Item,item_code,Link,Item,1
+incoming,BOM Creator Item,fg_item,Link,Item,1
+incoming,BOM Creator Item,source_warehouse,Link,Warehouse,0
+incoming,BOM Explosion Item,item_code,Link,Item,0
+incoming,BOM Explosion Item,source_warehouse,Link,Warehouse,0
+incoming,BOM Item,item_code,Link,Item,1
+incoming,BOM Item,source_warehouse,Link,Warehouse,0
+incoming,BOM Item,original_item,Link,Item,0
+incoming,BOM Scrap Item,item_code,Link,Item,1
+incoming,BOM Website Item,item_code,Link,Item,0
+incoming,Blanket Order Item,item_code,Link,Item,1
+incoming,Brand,brand_defaults,Table,Item Default,0
+incoming,Buying Settings,buying_price_list,Link,Price List,0
+incoming,Company,default_warehouse_for_sales_return,Link,Warehouse,0
+incoming,Company,default_in_transit_warehouse,Link,Warehouse,0
+incoming,Customer,default_price_list,Link,Price List,0
+incoming,Customer Group,default_price_list,Link,Price List,0
+incoming,Import Supplier Invoice,item_code,Link,Item,1
+incoming,Import Supplier Invoice,default_buying_price_list,Link,Price List,1
+incoming,Installation Note Item,item_code,Link,Item,1
+incoming,Installation Note Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Item Group,item_group_defaults,Table,Item Default,0
+incoming,Item Group,taxes,Table,Item Tax,0
+incoming,Job Card,wip_warehouse,Link,Warehouse,1
+incoming,Job Card,production_item,Link,Item,0
+incoming,Job Card,quality_inspection,Link,Quality Inspection,0
+incoming,Job Card,batch_no,Link,Batch,0
+incoming,Job Card,quality_inspection_template,Link,Quality Inspection Template,0
+incoming,Job Card,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Job Card Item,item_code,Link,Item,1
+incoming,Job Card Item,source_warehouse,Link,Warehouse,0
+incoming,Job Card Scrap Item,item_code,Link,Item,1
+incoming,Journal Entry,stock_entry,Link,Stock Entry,0
+incoming,Maintenance Schedule Detail,item_code,Link,Item,0
+incoming,Maintenance Schedule Item,item_code,Link,Item,1
+incoming,Maintenance Schedule Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Maintenance Visit Purpose,item_code,Link,Item,0
+incoming,Maintenance Visit Purpose,serial_no,Link,Serial No,0
+incoming,Manufacturing Settings,default_wip_warehouse,Link,Warehouse,0
+incoming,Manufacturing Settings,default_fg_warehouse,Link,Warehouse,0
+incoming,Manufacturing Settings,default_scrap_warehouse,Link,Warehouse,0
+incoming,Material Request Plan Item,item_code,Link,Item,1
+incoming,Material Request Plan Item,warehouse,Link,Warehouse,1
+incoming,Material Request Plan Item,from_warehouse,Link,Warehouse,0
+incoming,Operation,quality_inspection_template,Link,Quality Inspection Template,0
+incoming,Opportunity Item,item_code,Link,Item,0
+incoming,POS Invoice,selling_price_list,Link,Price List,1
+incoming,POS Invoice,set_warehouse,Link,Warehouse,0
+incoming,POS Invoice,packed_items,Table,Packed Item,0
+incoming,POS Invoice Item,item_code,Link,Item,0
+incoming,POS Invoice Item,warehouse,Link,Warehouse,0
+incoming,POS Invoice Item,target_warehouse,Link,Warehouse,0
+incoming,POS Invoice Item,quality_inspection,Link,Quality Inspection,0
+incoming,POS Invoice Item,batch_no,Link,Batch,0
+incoming,POS Invoice Item,delivery_note,Link,Delivery Note,0
+incoming,POS Invoice Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,POS Profile,selling_price_list,Link,Price List,0
+incoming,POS Profile,warehouse,Link,Warehouse,1
+incoming,Plant Floor,warehouse,Link,Warehouse,0
+incoming,Pricing Rule,warehouse,Link,Warehouse,0
+incoming,Pricing Rule,other_item_code,Link,Item,0
+incoming,Pricing Rule,for_price_list,Link,Price List,0
+incoming,Pricing Rule,free_item,Link,Item,0
+incoming,Pricing Rule Item Code,item_code,Link,Item,0
+incoming,Product Bundle,new_item_code,Link,Item,1
+incoming,Product Bundle Item,item_code,Link,Item,1
+incoming,Production Plan,item_code,Link,Item,0
+incoming,Production Plan,warehouse,Link,Warehouse,0
+incoming,Production Plan,for_warehouse,Link,Warehouse,0
+incoming,Production Plan,sub_assembly_warehouse,Link,Warehouse,0
+incoming,Production Plan Item,item_code,Link,Item,1
+incoming,Production Plan Item,warehouse,Link,Warehouse,0
+incoming,Production Plan Item,material_request,Link,Material Request,0
+incoming,Production Plan Item,product_bundle_item,Link,Item,0
+incoming,Production Plan Material Request,material_request,Link,Material Request,1
+incoming,Production Plan Material Request Warehouse,warehouse,Link,Warehouse,0
+incoming,Production Plan Sub Assembly Item,parent_item_code,Link,Item,0
+incoming,Production Plan Sub Assembly Item,production_item,Link,Item,0
+incoming,Production Plan Sub Assembly Item,fg_warehouse,Link,Warehouse,0
+incoming,Promotional Scheme,other_item_code,Link,Item,0
+incoming,Promotional Scheme Price Discount,for_price_list,Link,Price List,0
+incoming,Promotional Scheme Price Discount,warehouse,Link,Warehouse,0
+incoming,Promotional Scheme Product Discount,free_item,Link,Item,0
+incoming,Promotional Scheme Product Discount,warehouse,Link,Warehouse,0
+incoming,Purchase Invoice,buying_price_list,Link,Price List,0
+incoming,Purchase Invoice,set_warehouse,Link,Warehouse,0
+incoming,Purchase Invoice,rejected_warehouse,Link,Warehouse,0
+incoming,Purchase Invoice,set_from_warehouse,Link,Warehouse,0
+incoming,Purchase Invoice,supplier_warehouse,Link,Warehouse,0
+incoming,Purchase Invoice Item,item_code,Link,Item,0
+incoming,Purchase Invoice Item,warehouse,Link,Warehouse,0
+incoming,Purchase Invoice Item,rejected_warehouse,Link,Warehouse,0
+incoming,Purchase Invoice Item,quality_inspection,Link,Quality Inspection,0
+incoming,Purchase Invoice Item,batch_no,Link,Batch,0
+incoming,Purchase Invoice Item,purchase_receipt,Link,Purchase Receipt,0
+incoming,Purchase Invoice Item,manufacturer,Link,Manufacturer,0
+incoming,Purchase Invoice Item,from_warehouse,Link,Warehouse,0
+incoming,Purchase Invoice Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Purchase Invoice Item,rejected_serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Purchase Invoice Item,material_request,Link,Material Request,0
+incoming,Purchase Order,buying_price_list,Link,Price List,0
+incoming,Purchase Order,set_warehouse,Link,Warehouse,0
+incoming,Purchase Order,supplier_warehouse,Link,Warehouse,0
+incoming,Purchase Order,set_reserve_warehouse,Link,Warehouse,0
+incoming,Purchase Order,set_from_warehouse,Link,Warehouse,0
+incoming,Purchase Order Item,item_code,Link,Item,1
+incoming,Purchase Order Item,warehouse,Link,Warehouse,0
+incoming,Purchase Order Item,material_request,Link,Material Request,0
+incoming,Purchase Order Item,manufacturer,Link,Manufacturer,0
+incoming,Purchase Order Item,fg_item,Link,Item,0
+incoming,Purchase Order Item,from_warehouse,Link,Warehouse,0
+incoming,Purchase Order Item Supplied,main_item_code,Link,Item,0
+incoming,Purchase Order Item Supplied,rm_item_code,Link,Item,0
+incoming,Purchase Order Item Supplied,reserve_warehouse,Link,Warehouse,0
+incoming,Purchase Receipt Item Supplied,main_item_code,Link,Item,0
+incoming,Purchase Receipt Item Supplied,rm_item_code,Link,Item,0
+incoming,Purchase Receipt Item Supplied,batch_no,Link,Batch,0
+incoming,Quotation,selling_price_list,Link,Price List,1
+incoming,Quotation,packed_items,Table,Packed Item,0
+incoming,Quotation Item,item_code,Link,Item,0
+incoming,Quotation Item,warehouse,Link,Warehouse,0
+incoming,Request for Quotation Item,item_code,Link,Item,1
+incoming,Request for Quotation Item,warehouse,Link,Warehouse,0
+incoming,Request for Quotation Item,material_request,Link,Material Request,0
+incoming,Sales Invoice,selling_price_list,Link,Price List,1
+incoming,Sales Invoice,set_warehouse,Link,Warehouse,0
+incoming,Sales Invoice,packed_items,Table,Packed Item,0
+incoming,Sales Invoice,set_target_warehouse,Link,Warehouse,0
+incoming,Sales Invoice Item,item_code,Link,Item,0
+incoming,Sales Invoice Item,warehouse,Link,Warehouse,0
+incoming,Sales Invoice Item,target_warehouse,Link,Warehouse,0
+incoming,Sales Invoice Item,quality_inspection,Link,Quality Inspection,0
+incoming,Sales Invoice Item,batch_no,Link,Batch,0
+incoming,Sales Invoice Item,delivery_note,Link,Delivery Note,0
+incoming,Sales Invoice Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Sales Order,selling_price_list,Link,Price List,1
+incoming,Sales Order,set_warehouse,Link,Warehouse,0
+incoming,Sales Order,packed_items,Table,Packed Item,0
+incoming,Sales Order Item,item_code,Link,Item,1
+incoming,Sales Order Item,warehouse,Link,Warehouse,0
+incoming,Sales Order Item,target_warehouse,Link,Warehouse,0
+incoming,Sales Order Item,material_request,Link,Material Request,0
+incoming,Sales Order Item,fg_item,Link,Item,0
+incoming,Selling Settings,selling_price_list,Link,Price List,0
+incoming,Subcontracting BOM,finished_good,Link,Item,1
+incoming,Subcontracting BOM,service_item,Link,Item,1
+incoming,Subcontracting Order,supplier_warehouse,Link,Warehouse,1
+incoming,Subcontracting Order,set_warehouse,Link,Warehouse,0
+incoming,Subcontracting Order,set_reserve_warehouse,Link,Warehouse,0
+incoming,Subcontracting Order,additional_costs,Table,Landed Cost Taxes and Charges,0
+incoming,Subcontracting Order Item,item_code,Link,Item,1
+incoming,Subcontracting Order Item,warehouse,Link,Warehouse,1
+incoming,Subcontracting Order Item,manufacturer,Link,Manufacturer,0
+incoming,Subcontracting Order Item,material_request,Link,Material Request,0
+incoming,Subcontracting Order Service Item,item_code,Link,Item,1
+incoming,Subcontracting Order Service Item,fg_item,Link,Item,1
+incoming,Subcontracting Order Service Item,material_request,Link,Material Request,0
+incoming,Subcontracting Order Supplied Item,main_item_code,Link,Item,0
+incoming,Subcontracting Order Supplied Item,rm_item_code,Link,Item,0
+incoming,Subcontracting Order Supplied Item,reserve_warehouse,Link,Warehouse,0
+incoming,Subcontracting Receipt,set_warehouse,Link,Warehouse,0
+incoming,Subcontracting Receipt,rejected_warehouse,Link,Warehouse,0
+incoming,Subcontracting Receipt,supplier_warehouse,Link,Warehouse,0
+incoming,Subcontracting Receipt,additional_costs,Table,Landed Cost Taxes and Charges,0
+incoming,Subcontracting Receipt Item,item_code,Link,Item,1
+incoming,Subcontracting Receipt Item,warehouse,Link,Warehouse,0
+incoming,Subcontracting Receipt Item,rejected_warehouse,Link,Warehouse,0
+incoming,Subcontracting Receipt Item,quality_inspection,Link,Quality Inspection,0
+incoming,Subcontracting Receipt Item,batch_no,Link,Batch,0
+incoming,Subcontracting Receipt Item,manufacturer,Link,Manufacturer,0
+incoming,Subcontracting Receipt Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Subcontracting Receipt Item,rejected_serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Subcontracting Receipt Supplied Item,main_item_code,Link,Item,0
+incoming,Subcontracting Receipt Supplied Item,rm_item_code,Link,Item,0
+incoming,Subcontracting Receipt Supplied Item,batch_no,Link,Batch,0
+incoming,Subcontracting Receipt Supplied Item,serial_and_batch_bundle,Link,Serial and Batch Bundle,0
+incoming,Subscription Plan,item,Link,Item,1
+incoming,Subscription Plan,price_list,Link,Price List,0
+incoming,Supplier,default_price_list,Link,Price List,0
+incoming,Supplier Quotation,buying_price_list,Link,Price List,0
+incoming,Supplier Quotation Item,item_code,Link,Item,1
+incoming,Supplier Quotation Item,warehouse,Link,Warehouse,0
+incoming,Supplier Quotation Item,material_request,Link,Material Request,0
+incoming,Supplier Quotation Item,manufacturer,Link,Manufacturer,0
+incoming,Tax Rule,item,Link,Item,0
+incoming,UOM Conversion Factor,category,Link,UOM Category,1
+incoming,Warranty Claim,serial_no,Link,Serial No,0
+incoming,Warranty Claim,item_code,Link,Item,0
+incoming,Website Attribute,attribute,Link,Item Attribute,1
+incoming,Work Order,production_item,Link,Item,1
+incoming,Work Order,wip_warehouse,Link,Warehouse,0
+incoming,Work Order,fg_warehouse,Link,Warehouse,1
+incoming,Work Order,scrap_warehouse,Link,Warehouse,0
+incoming,Work Order,material_request,Link,Material Request,0
+incoming,Work Order,product_bundle_item,Link,Item,0
+incoming,Work Order,source_warehouse,Link,Warehouse,0
+incoming,Work Order Item,item_code,Link,Item,0
+incoming,Work Order Item,source_warehouse,Link,Warehouse,0
+incoming,Workstation,warehouse,Link,Warehouse,0
