@@ -9,13 +9,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#139](https://github.com/smg10djr/PRJ-001/actions/runs/50360513190) · [811ee7e](https://github.com/smg10djr/PRJ-001/commit/811ee7ef308d0740cb7a5ec2b11864d4a4690fc1) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#140](https://github.com/smg10djr/PRJ-001/actions/runs/50361397724) · [ece6713](https://github.com/smg10djr/PRJ-001/commit/ece67131a40722e5caee050f839d03b91a427233) · 전체 건수 미확인
 
-SQLite 성공 497건 · PostgreSQL 16 성공 66건
+SQLite 성공 · PostgreSQL 16 성공
 
 - [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
-- main 변경 · [811ee7e](https://github.com/smg10djr/PRJ-001/commit/811ee7ef308d0740cb7a5ec2b11864d4a4690fc1) docs(PM-01)  위키 첫 화면에 프로젝트 종합 현황판과 main CI 연결 · [b6a93db](https://github.com/smg10djr/PRJ-001/commit/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494) docs(P08)  대용량 성능 설계 독립 검토 001 및 위키 연결
+- main 변경 · [ece6713](https://github.com/smg10djr/PRJ-001/commit/ece67131a40722e5caee050f839d03b91a427233) feat(PM-02)  main CI 시험 건수와 PR·변경 이력을 위키에 자동 집계 · [811ee7e](https://github.com/smg10djr/PRJ-001/commit/811ee7ef308d0740cb7a5ec2b11864d4a4690fc1) docs(PM-01)  위키 첫 화면에 프로젝트 종합 현황판과 main CI 연결
 
 <!-- PM-02 END -->
 
