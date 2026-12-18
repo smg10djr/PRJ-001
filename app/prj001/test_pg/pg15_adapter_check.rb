@@ -9,7 +9,7 @@ module Pg15
     name = PgSupport.fresh_database
     db = ActiveRecord::Base.connection
     facts = { adapter: db.adapter_name, server_version_num: db.select_value("SHOW server_version_num").to_i,
-              database: db.select_value("SELECT current_database()"), engine_ok: BusinessEngine::LAB_ADAPTERS.include?(db.adapter_name) }
+              database: db.select_value("SELECT current_database()"), engine_ok: BusinessEngine.lab_database?(db) }
     failures = []
     failures << "adapter_name=#{facts[:adapter]}" unless facts[:adapter] == "PostgreSQL"
     failures << "server_version_num=#{facts[:server_version_num]} (< 160000)" unless facts[:server_version_num] >= 160_000

@@ -65,7 +65,7 @@ module BusinessEngine
       @hash=digest([code,plan.fetch("version"),@base_source,h["effective_date"],@rows])
       @db=ActiveRecord::Base.connection
       guard(!@db.transaction_open?,"OUTER_TRANSACTION")
-      guard(LAB_ADAPTERS.include?(@db.adapter_name), "UNSUPPORTED_LAB_DATABASE")
+      guard(BusinessEngine.lab_database?(@db), "UNSUPPORTED_LAB_DATABASE")
       ActiveRecord::Base.uncached do
         @scopes=@rows.each_with_index.map do |row,index|
           at_line(index+1) do

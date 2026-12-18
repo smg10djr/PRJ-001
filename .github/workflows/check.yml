@@ -1,7 +1,8 @@
 # PRJ-001 CI: runs the same "done" command as local work (app/prj001/bin/check.rb) on every PR and main push.
 # bin/check.rb also runs the suites declared in harness.yml (e.g. the P09 Rails app); the step
 # "Install harness suite gems" installs their Gemfiles so nothing has to change here when one is added.
-# SQLite only. PostgreSQL (P07) gets its own job: see the commented template at the end.
+# Two jobs, reported separately (ADR-DEV-002): SQLite (all steps, PostgreSQL suites SKIP) and PostgreSQL 16
+# (P07: harness suites with requires_env DATABASE_URL). Enabled in P07-B ahead of P07-D by user decision 2026-12-18.
 name: check
 
 on:
@@ -49,24 +50,33 @@ jobs:
         working-directory: app/prj001
         run: ruby bin/check.rb
 
-  # P07 template (PostgreSQL). Enable when the engine gets a PostgreSQL adapter and tests that read
-  # DATABASE_URL. Keep SQLite and PostgreSQL results separate (ADR-DEV-002).
-  # postgres:
-  #   name: bin/check.rb (PostgreSQL)
-  #   runs-on: ubuntu-latest
-  #   services:
-  #     postgres:
-  #       image: postgres:16
-  #       env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: prj001_test }
-  #       ports: ["5432:5432"]
-  #       options: >-
-  #         --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
-  #   env:
-  #     LANG: C.UTF-8
-  #     DATABASE_URL: postgres://postgres:postgres@localhost:5432/prj001_test
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: ruby/setup-ruby@v1
-  #       with: { ruby-version: "3.3", bundler-cache: true, working-directory: app/prj001 }
-  #     - run: ruby bin/check.rb
-  #       working-directory: app/prj001
+  postgres:
+    name: bin/check.rb (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      # Maintenance database of a superuser: the suites create and drop one database per test.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: app/prj001
+      - name: Install app/wms gems with the optional pg group
+        run: BUNDLE_GEMFILE="$PWD/app/wms/Gemfile" BUNDLE_WITH=postgresql bundle install --jobs 4
+      # --only makes a missing DATABASE_URL a failure, and PG-15 (first step of pg_engine, first test of pg_rails)
+      # asserts adapter PostgreSQL and server_version_num >= 160000, so this job cannot pass on SQLite.
+      - name: bin/check.rb --only pg_engine,pg_rails
+        working-directory: app/prj001
+        run: ruby bin/check.rb --only pg_engine,pg_rails
