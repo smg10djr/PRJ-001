@@ -6,7 +6,7 @@
 
 - app/prj001/test/sql_measurement.rb는 FullLab의 동일 실행 메서드에 구간을 부여한다. PRE에서 시작해 실제 BEGIN부터 종료 이벤트까지 TX로 기록한다. CHECK와 FINAL은 비교 메서드 진입 위치로 결정한다. 현재 스레드에서 발생한 sql.active_record 이벤트를 단조 시계로 측정하고 예외 시에도 구독을 해제한다.
 - app/labs/pg_manual/load_ex007.rb에서 두 로그 옵션을 함께 사용할 수 있다. 옵션 생략 시 기존 FullLab을 실행한다. 기존 STEP 머리글·시간 형식·경로를 유지하며 민감값 보호를 위해 기존 바인드 출력은 제거했다.
-- app/prj001/test/sql_measurement_test.rb 및 harness.yml은 SV-T01-01~15를 전체 하네스에 연결한다. 설계 변경 없이 기존 엔진·대사·DDL을 그대로 호출한다.
+- app/prj001/test/sql_measurement_test.rb 및 harness.yml은 SV-T01-01~18을 전체 하네스에 연결한다. 설계 변경 없이 기존 엔진·대사·DDL을 그대로 호출한다.
 - 결과서, 진행표, 작업 일지 및 Wiki 시나리오엔진·개발현황·테스트방법·지도·로그에 실측과 검증 범위를 기록했다.
 
 PowerShell에서 app/prj001로 이동하고 전용 시험 서버의 유지보수 DB를 DATABASE_URL로 설정한다. 인증은 로컬 pgpass를 사용한다. 새 이름을 지정하고 실행한다.
@@ -68,7 +68,7 @@ TX SELECT 535, INSERT 74, UPDATE 56, BEGIN·COMMIT 각 20, DELETE·ROLLBACK 각 
 
 ## 자동 검증
 
-신규 SV-T01-01~15 각각 1건 성공, 전체 15건·115 assertions, 실패·오류·생략 0. T01-15는 세이브포인트 롤백이 TX를 닫지 않는 것과 STEP마다 COMMIT 뒤 업무 SQL이 없음을 확인한다. SQLite 독립 이벤트 순서와 건수, 구간 분할, 초기·부분·전체 실행, 롤백, 구독 해제, 업무 결과, 기존 로그 형식, 민감값 보호를 검사했다. 반입 검사 11개 원본·8개 엔터티·ERD 일치.
+신규 SV-T01-01~18 각각 1건 성공, 전체 18건·129 assertions, 실패·오류·생략 0. T01-15는 세이브포인트 롤백이 TX를 닫지 않는 것과 STEP마다 COMMIT 뒤 업무 SQL이 없음을 확인한다. SQLite 독립 이벤트 순서와 건수, 구간 분할, 초기·부분·전체 실행, 롤백, 구독 해제, 업무 결과, 기존 로그 형식, 민감값 보호를 검사했다. 반입 검사 11개 원본·8개 엔터티·ERD 일치.
 
 ### 인수 인계 후 재검증 (변경 전후 비교)
 
@@ -80,16 +80,22 @@ TX SELECT 535, INSERT 74, UPDATE 56, BEGIN·COMMIT 각 20, DELETE·ROLLBACK 각 
 | a7 | 154건 2159단언, 실패 0 | 154건 2159단언, 실패 0 |
 | precision / reservation / daily / recheck / p06 | 5/184, 7/62, 9/35, 7/83, 16/404 | 동일 |
 | rails / auth | 225건 6208단언 / 13건 99단언 | 동일 |
-| sv01 | 없음 | 15건 115단언, 실패 0 |
+| sv01 | 없음 | 18건 129단언, 실패 0 |
 | pg_engine · pg_rails | SKIP (DATABASE_URL 없음) | SKIP |
 
 기존 시험의 기대값·검증 조건·허용 오차는 바꾸지 않았다. 엔진·DDL·`test/full_lab.rb`·`reconcile.rb`도 수정하지 않았다.
 
 PostgreSQL(로컬 5433, DB `prj001_manual_sv01_verify`, 시험 후 삭제)에서 `--measure-sql`을 새로 실행했다. 건수는 PRE 17, TX 705, CHECK 462, FINAL 30, 합계 1,214로 기준 로그와 같고, 사건 11·원장 14·오류 뷰 0·28표 78행이다. 시간은 PRE 4.0ms, TX 176.1ms, CHECK 614.5ms, FINAL 4.7ms, 합계 799.3ms이다. 위 표(1,184.7ms)와도 다르며 실행 환경에 따른 변동이다. 계측 오버헤드와 분리하지 못했고 새 실행에서 시간 일치는 요구하지 않는다(작업서). 주의: 이 비교는 건수에 대해서만 유효하다.
 
+## 추가 보강 (검토 전 미결 해소)
+
+- **SV-T01-16 · UNCLASSIFIED**: 구간 표식 밖에서 실행된 SQL을 버리지 않고 `UNCLASSIFIED`로 센다. 정상 전체 실행에서는 0건이며, 의도적으로 표식 밖 SQL을 1건 실행하면 1건으로 잡히고 `unclassified.jsonl`로 분리된다.
+- **SV-T01-17 · 기준 로그 입력**: `app/prj001/test/fixtures/ex007_sql_baseline.log`(0ef8de6 기준 PostgreSQL 로그, 1,214건)를 `MeasuredFullLab::SqlLog.classify`로 분류해 PRE 17 / TX 705 / CHECK 462 / FINAL 30, 합계 754.9ms(3.8 / 157.5 / 590.0 / 3.6)를 확인한다. 고정본은 바인드 줄을 제거하고 리터럴·숫자를 `?`로 마스킹했다. 작은따옴표·주석·`[REDACTED]`가 없음을 시험이 확인한다.
+- **SV-T01-18 · 분류기와 실시간 계측의 일치**: 같은 SQLite 실행의 로그 파일 분류와 실시간 구간이 STEP·구간 단위로 같다. 분류 규칙이 어긋나면 이 시험이 실패한다.
+
 ## 한계와 미결
 
-- SV-T01 "기준 로그 입력" 시험은 자동화하지 않았다. 원본 로그가 gitignore 대상이며 바인드 원문을 커밋하지 않는 규칙 때문이다. 기준 건수는 위 PostgreSQL 재실행으로 대체 확인했고, 자동 시험은 SQLite 이벤트 스트림 대비 일치(T01-04)까지다. 정제 로그 고정본을 둘지 검토자 판단이 필요하다.
-- PG 실측은 수동 실행이며 CI(`pg_engine`)에는 연결하지 않았다.
-- PRE는 BEGIN 전 조회다. COMMIT 뒤 업무 SQL은 T01-15에서 0건으로 고정했다.
-- SQLite 결과이며 PostgreSQL 잠금·동시성·대용량은 미검증이다. SV-02 착수는 독립 검토 후 결정한다.
+- PG 실측은 수동 실행이며 CI(`pg_engine`)에는 연결하지 않았다. SV-05에서 PG 측정과 함께 연결한다. 로그 분류 규칙은 T01-17이 고정한다.
+- 시간은 참고치다. 같은 PG에서도 754.9 / 1,184.7 / 799.3ms로 달라 계측 오버헤드와 환경 변동을 분리하지 못했다. SV-02의 효과 판정은 건수와 읽은 행·블록으로 한다.
+- 로그 분류기는 PostgreSQL 수동 로그의 구조(22건 검산 블록 시작 SQL, 최종 `command_receipt` 조회)에 의존한다. 검산 SQL이 바뀌면 고정본과 규칙을 함께 갱신해야 한다.
+- 실행계획·읽은 블록(EXPLAIN)은 미실행이다. SQLite 결과이며 PostgreSQL 잠금·동시성·대용량은 미검증이다. SV-02는 독립 검토 후 착수한다.

@@ -140,4 +140,52 @@ class SqlMeasurementTest < Minitest::Test
       assert_equal "COMMIT", business.last[:kind], "STEP #{n}"
     end
   end
+
+  # SV-T01-16: 표식 밖 SQL은 버리지 않고 UNCLASSIFIED로 센다. 정상 전체 실행에서는 0건이다.
+  def test_sv_t01_16_unclassified
+    @meter.run
+    assert_nil @meter.totals(:phase)["UNCLASSIFIED"]
+    boot_lab
+    probe = MeasuredFullLab.new
+    def probe.compare_step(n)
+      super
+      @phase = nil
+      ActiveRecord::Base.connection.select_value("SELECT 1")
+    end
+    probe.run(0)
+    assert_equal({count: 1}, probe.totals(:phase).fetch("UNCLASSIFIED").slice(:count))
+    assert_equal probe.events.size, probe.totals(:phase).values.sum { |v| v[:count] }
+    Dir.mktmpdir do |dir|
+      probe.write(dir)
+      assert_equal 1, File.readlines(File.join(dir, "unclassified.jsonl")).size
+    end
+  end
+
+  BASELINE = File.expand_path("fixtures/ex007_sql_baseline.log", __dir__)
+
+  # SV-T01-17: 기준 로그 입력 -> 17 + 705 + 462 + 30 = 1,214건, 합계 754.9ms. 각 SQL은 한 구간에만 속한다.
+  def test_sv_t01_17_baseline_log
+    rows = MeasuredFullLab::SqlLog.classify(BASELINE)
+    totals = MeasuredFullLab::SqlLog.totals(rows)
+    assert_equal({"PRE" => 17, "TX" => 705, "CHECK" => 462, "FINAL" => 30}, totals.transform_values { |v| v[:count] })
+    assert_equal 1214, rows.size
+    assert_equal 754.9, rows.sum { |r| r[:ms] }.round(1)
+    assert_equal [3.8, 157.5, 590.0, 3.6], %w[PRE TX CHECK FINAL].map { |k| totals[k][:ms] }
+    assert_equal 22, rows.count { |r| r[:step] == 0 }
+    assert_equal 1214, File.foreach(BASELINE).count { |l| l.start_with?("[") }
+    tx = rows.select { |r| r[:phase] == "TX" }
+    assert_equal({"BEGIN" => 20, "COMMIT" => 20}, tx.map { |r| r[:sql][/\A[A-Z]+/] }.tally.slice("BEGIN", "COMMIT"))
+    refute_match(/'|--|\$\d+\s*=/, File.read(BASELINE).lines.reject { |l| l.start_with?("#", "-- STEP") }.join)
+  end
+
+  # SV-T01-18: 로그 분류기와 실시간 계측이 같은 SQLite 실행에서 같은 구간을 낸다.
+  def test_sv_t01_18_log_matches_live
+    @meter.run
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "legacy.log")
+      @meter.write_legacy(path)
+      rows = MeasuredFullLab::SqlLog.classify(path)
+      assert_equal @meter.events.map { |r| [r[:step], r[:phase]] }, rows.map { |r| [r[:step], r[:phase]] }
+    end
+  end
 end
