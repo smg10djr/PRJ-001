@@ -12,15 +12,19 @@ module Wms
       # 요청 형식 또는 값 오류 (400)
       "FIELDS" => 400, "KEY" => 400, "LINES" => 400, "ID" => 400, "PRECISION" => 400,
       "QTY" => 400, "DATE" => 400, "RANGE" => 400,
+      # 증빙 경로 (P09-03, API 계약 7절)
+      "EVIDENCE_PURPOSE" => 400, "EVIDENCE_REF" => 400, "REASON" => 400, "KIND" => 400, "LIMIT" => 400,
       # 이 호출자에게 허용되지 않음 (403)
       "DENIED" => 403,
       # 문서 경로 (P09-02): 참조가 다른 창고/화주 쌍에 속함 (제안: 403)
       "SCOPE" => 403, "DOC_NO" => 400, "LINE_FIELDS" => 400,
+      "SELF_APPROVAL" => 403,
       # 알 수 없는 참조 (404)
-      "NOT_FOUND" => 404,
+      "NOT_FOUND" => 404, "EVIDENCE_REQUIRED" => 404,
       # 같은 키나 출처가 이전에 이미 처리되었거나, 도중에 상태가 바뀜 (409)
       "REQUEST_CONFLICT" => 409, "EVENT_CONFLICT" => 409, "DUPLICATE_EVENT" => 409,
       "INCOMPLETE" => 409, "STALE_SCOPE" => 409,
+      "EVIDENCE_SOURCE_CONFLICT" => 409, "EVIDENCE_STATE" => 409,
       # 업무 규칙 위반으로 거절 (422)
       "BASIS" => 422, "INACTIVE" => 422, "MIXED_PLAN" => 422, "PASS_LIMIT" => 422,
       "CUSTODY" => 422, "DOCUMENT_SCOPE" => 422,
@@ -28,6 +32,7 @@ module Wms
       "INSPECTION_LIMIT" => 422, "FAIL_LIMIT" => 422, "CTRL_MISSING" => 422,
       "UNKNOWN_PRODUCT" => 422, "PERIOD_MISMATCH" => 422, "PERIOD_MISSING" => 422,
       "PERIOD_AMBIGUOUS" => 422, "CLOSED" => 422,
+      "NOT_OPEN_SHORTAGE" => 422, "CHECK_BASIS" => 422, "EVIDENCE_QTY" => 422, "EVIDENCE_NO_BASIS" => 422,
       # 서버 측 결함 (설정 또는 프로그래밍 오류이며 호출자의 입력 탓이 아님, 500)
       "OUTER_TRANSACTION" => 500, "UNSUPPORTED_LAB_DATABASE" => 500, "DOCUMENT_SCHEMA" => 500,
       "DB_ERROR" => 500, "RESULT" => 500
@@ -38,7 +43,8 @@ module Wms
     # 원래 코드는 에러 로그에만 남긴다.
     INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE DESTINATION INVALID_LEG LEGS MOVEMENT_ONLY
                   OUTPUT OUTPUT_ID STALE_BALANCE
-                  RETURN_BALANCE PROFILE DOCUMENT TYPE HEADER WRITE_CONTRACT UNKNOWN_CODE UNAPPROVED ACTION].freeze
+                  RETURN_BALANCE PROFILE DOCUMENT TYPE HEADER WRITE_CONTRACT UNKNOWN_CODE UNAPPROVED ACTION
+                  EVIDENCE_ID_COLLISION].freeze
     # 내부 정합성 오류를 호출자에게 알릴 때 쓰는 고정 코드.
     INTERNAL_CODE = "ENGINE_INVARIANT".freeze
 
@@ -69,6 +75,13 @@ module Wms
       error.is_a?(ActiveRecord::RecordNotUnique) && DOCUMENT_UNIQUE.any? { |pattern| pattern.match?(error.message.to_s) }
     end
 
+    # P09-03: 외부에 내보낼 때 다른 코드로 바꾸는 엔진 코드. 증빙 id 가 없다는 사실은 다른 "없음"과 같은 코드로 응답한다.
+    EXTERNAL_CODE = { "EVIDENCE_REQUIRED" => "NOT_FOUND" }.freeze
+
+    # P09-03: EvidenceService 의 ServiceError 코드 => HTTP 상태. 표에 없는 ServiceError 는 호출자 입력이 아니므로
+    # 고정 코드 하나로 500 을 응답한다(예외 메시지·코드를 노출하지 않음).
+    SERVICE_STATUS = { "REASON" => 400, "SELF_APPROVAL" => 403 }.freeze
+
     # 예외를 Result(status, code, line_no) 로 변환한다.
     # mode: 인증 모드 ("user" 또는 "legacy"). 기본값은 서버 설정을 따른다.
     def self.call(error, mode: Rails.configuration.x.wms.auth_mode)
@@ -91,7 +104,13 @@ module Wms
           Rails.logger.warn("[wms] unmapped engine reason #{code.inspect}, answering 422")
           422
         end
-        Result.new(status, code, error.respond_to?(:line_no) ? error.line_no : nil)
+        Result.new(status, EXTERNAL_CODE.fetch(code, code), error.respond_to?(:line_no) ? error.line_no : nil)
+      when ServiceError
+        status = SERVICE_STATUS[error.message]
+        return Result.new(status, error.message, nil) if status
+
+        Rails.logger.error("[wms] unmapped service error #{error.message.to_s[0, 40].inspect}")
+        Result.new(500, INTERNAL_CODE, nil)
       when ActiveRecord::RecordNotFound
         Result.new(404, "NOT_FOUND", nil)
       when ActiveRecord::RecordNotUnique

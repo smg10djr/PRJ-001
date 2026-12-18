@@ -2,7 +2,7 @@ require "test_helper"
 
 # E4: one table turns engine reasons into statuses. Plain unit tests, no database needed.
 class Wms::ErrorMapperTest < ActiveSupport::TestCase
-  def map(error) = Wms::ErrorMapper.call(error)
+  def map(error, **kw) = Wms::ErrorMapper.call(error, **kw)
 
   test "engine reasons map to the documented statuses" do
     {
@@ -63,5 +63,43 @@ class Wms::ErrorMapperTest < ActiveSupport::TestCase
 
     result = map(wrapped)
     assert_equal [503, "BUSY"], [result.status, result.code]
+  end
+
+  # P09-03 (API contract 7): the evidence codes, written by hand from the contract table.
+  test "P09-03 evidence reasons map to the contract statuses and codes" do
+    {
+      "EVIDENCE_PURPOSE" => [400, "EVIDENCE_PURPOSE"], "EVIDENCE_REF" => [400, "EVIDENCE_REF"], "REASON" => [400, "REASON"],
+      "KIND" => [400, "KIND"], "LIMIT" => [400, "LIMIT"], "ID" => [400, "ID"], "PRECISION" => [400, "PRECISION"],
+      "DENIED" => [403, "DENIED"], "SELF_APPROVAL" => [403, "SELF_APPROVAL"],
+      "EVIDENCE_REQUIRED" => [404, "NOT_FOUND"],
+      "EVIDENCE_SOURCE_CONFLICT" => [409, "EVIDENCE_SOURCE_CONFLICT"], "EVIDENCE_STATE" => [409, "EVIDENCE_STATE"],
+      "NOT_OPEN_SHORTAGE" => [422, "NOT_OPEN_SHORTAGE"], "CHECK_BASIS" => [422, "CHECK_BASIS"], "FAIL_LIMIT" => [422, "FAIL_LIMIT"],
+      "EVIDENCE_QTY" => [422, "EVIDENCE_QTY"], "EVIDENCE_NO_BASIS" => [422, "EVIDENCE_NO_BASIS"],
+      "EVIDENCE_ID_COLLISION" => [500, "ENGINE_INVARIANT"], "OUTER_TRANSACTION" => [500, "OUTER_TRANSACTION"]
+    }.each do |code, expected|
+      result = map(BusinessEngine::Error.new(code))
+      assert_equal expected, [result.status, result.code], code
+    end
+  end
+
+  test "P09-03 a ServiceError is classified; an unknown one is a fixed 500 that names nothing" do
+    assert_equal [400, "REASON"], map(Wms::ServiceError.new("REASON")).then { |r| [r.status, r.code] }
+    assert_equal [403, "SELF_APPROVAL"], map(Wms::ServiceError.new("SELF_APPROVAL")).then { |r| [r.status, r.code] }
+    assert_equal [500, "ENGINE_INVARIANT"], map(Wms::ServiceError.new("USER_EXISTS")).then { |r| [r.status, r.code] }
+  end
+
+  test "P09-03 the evidence codes are server faults or business answers in the ops classification" do
+    assert_equal true, Wms::ErrorMapper.system_code?("EVIDENCE_ID_COLLISION")
+    %w[EVIDENCE_STATE EVIDENCE_SOURCE_CONFLICT NOT_OPEN_SHORTAGE EVIDENCE_REQUIRED SELF_APPROVAL].each do |code|
+      assert_equal false, Wms::ErrorMapper.system_code?(code), code
+    end
+  end
+
+  test "P09-03 mapping the new codes leaves the earlier codes alone" do
+    {
+      "FIELDS" => 400, "DENIED" => 403, "NOT_FOUND" => 404, "REQUEST_CONFLICT" => 409, "PASS_LIMIT" => 422, "SCOPE" => 403,
+      "DOC_NO" => 400, "PERIOD_MISMATCH" => 422, "DB_ERROR" => 500
+    }.each { |code, status| assert_equal [status, code], map(BusinessEngine::Error.new(code)).then { |r| [r.status, r.code] }, code }
+    assert_equal [409, "SOURCE_CONFLICT"], map(BusinessEngine::Error.new("DUPLICATE_EVENT"), mode: "user").then { |r| [r.status, r.code] }
   end
 end

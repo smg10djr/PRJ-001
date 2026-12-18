@@ -15,7 +15,8 @@ module Api
     rescue_from BusinessEngine::Error,
                 ActiveRecord::RecordNotFound,
                 ActiveRecord::StatementInvalid,
-                ActiveRecord::RecordInvalid, with: :render_engine_failure
+                ActiveRecord::RecordInvalid,
+                Wms::ServiceError, with: :render_engine_failure
     private
 
     # Fail closed: without a usable token every call is refused. A blank or short token counts as
