@@ -343,3 +343,12 @@
 - 검증: SQLite `bin/check.rb` 10단계 PASS(기대값 불변). `DATABASE_URL` 지정 12단계 PASS(pg_engine 21건 421단언, pg_rails 5건 43단언). PG-01 28표 78행·단계 요약·응답 일치, 불일치 0. CI SQLite·PostgreSQL 16 작업 모두 통과. `inbound.py check` PASS.
 - 미결: L3 CHECK 재도입(Q16 재결정 필요). 미검증: 경합(P07-C), PG-13 복구(P07-D), Windows pg gem. 결과: [P07-B 결과](PRJ-001-P07-B-result.md).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·log.md 갱신.
+
+## 2026-12-18 · P07-C PostgreSQL 두 세션 경합·Q6·Q18·Q19·검토 L-1·L-2·L3 종결 (브랜치 p07-c)
+
+- 승인: PR 28 독립 검토(병합 가능, Low 2건, L3 정정)에 사용자가 "추천대로". 실행: PR 28 병합(main 6955cdc, PR 29와의 충돌은 merge로 해소), L3 종결, P07-C 착수. 착수 확인 카드에서 사용자가 "세 곳 모두 진행"(Q6 스위치, Q19, Q18 파일 목록)을 선택. P07-C PR은 병합하지 않음. 지시 기록: [P07-C-prompt](../40-tasks/PRJ-001-P07-C-prompt.md).
+- 구현: 시험 c4b69c6(PG-04~12·14·17 두 세션 시험, L-1 `--only` FAIL 분기 시험, L-2 SQLite 3.38 거절 시험을 SQLite a7 묶음에), 코드 344ab7d(Q6 `PRJ001_PERIOD_LOCK=share` 시험 스위치, Q19 승인자 재확인 `FOR SHARE`, Q18 유일 위반 분류·번호 충돌 재시도).
+- 검증: SQLite `bin/check.rb` 10단계 PASS(a7 154건, 기대값 불변). `DATABASE_URL` 지정 12단계 PASS(pg_engine 42건 626단언, pg_rails 16건 129단언), 묶음별 20회 반복 동일. 변경 전 코드로 PG-17·PG-08 ③이 실패함을 확인.
+- 발견: AT18 창(회수된 권한으로 소비 커밋)과 동시 계정 생성 `USER_EXISTS` 오분류 → 수정. PG-09 (b) 시험 계획 기대값이 P09-03 계약(APPROVED 취소 허용)과 충돌 → 계약대로 시험. Q6 A안의 마감 앞지르기 → P08 인계.
+- 미검증: PG-13 복구(P07-D), 처리량(P08), HTTP 계층 PG-09, 선택 시험 PG-16·18~21, Windows pg gem. 결과: [P07-C 결과](PRJ-001-P07-C-result.md).
+- Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.

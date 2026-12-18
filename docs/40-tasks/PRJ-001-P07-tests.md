@@ -176,6 +176,7 @@ Q19 B 이후: 2단계에서 S2가 S1을 기다린다(`pg_blocking_pids`⊇S1), 3
 한쪽이 먼저 UPDATE하고 다른 쪽은 행 재평가에서 조건(`status`)이 거짓이 되어 0행 → `EVIDENCE_STATE`. 어느 쪽이 먼저인지는 PostgreSQL이 정하므로 "정확히 한쪽"을 단언한다.
 - **관측**: 2·3단계 `pg_blocking_pids(각 백엔드 pid)`⊇X pid(백엔드 pid는 `application_name` 또는 `pg_stat_activity`의 질의 조회). 4단계 후 두 응답을 `join`.
 - **비고**: IN03-31은 SQLite 쓰기 경합 시험이었다. 이 시험이 PostgreSQL 행 잠금 판정이다.
+- **P07-C 실행 기록(2026-12-18)**: (b)의 "둘이 함께 있지 않다"는 승인된 [P09-03 계약](../20-spec/PRJ-001-P09-03-API.md) 153행(APPROVED 취소 허용)과 충돌해, 시험은 계약을 따른다(승인이 먼저면 취소도 성공해 감사 2행, 취소 성공 뒤 최종 APPROVED 0). 실행은 서비스 계층이며 HTTP는 미실행. [P07-C 결과 6절](../50-results/PRJ-001-P07-C-result.md)
 
 ## PG-10 · 증빙 동시 소비
 
