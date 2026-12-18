@@ -1,5 +1,24 @@
 # PRJ-001 지식 지도
 
+## 프로젝트 종합 현황판
+
+**다음 작업은 P08 설계 보완과 SV-05 출하 측정입니다.**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
+
+[단계별 현황과 담당 업무](프로젝트관리/개발현황.md) · [승인할 사항](프로젝트관리/미결사항.md) · [로드맵](프로젝트관리/로드맵.md) · [열린 PR](https://github.com/smg10djr/PRJ-001/pulls) · [최근 커밋](https://github.com/smg10djr/PRJ-001/commits/main/)
+
+| 과제 | 확인한 상태 | 다음 확인 사항 |
+|---|---|---|
+| [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
+| [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
+| [SV-04 변경분 대사](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) | ⚪ 설계 초안 | 측정 후 영구 테이블과 엔진 변경 별도 승인 |
+| [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
+
+**성능 목표** 현재고 500만 건 · 일 물리 수불 100만 건 이상. 목표 규모의 통과 기록은 아직 없습니다.
+
+표는 2026-12-19 [main b6a93db](https://github.com/smg10djr/PRJ-001/commit/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494...main)
+
+---
+
 [운영지침](운영지침.md) · [변경 기록](log.md) · [원본 문서 입구](../00-Start.md) · [문서 조사 결과](../50-results/PRJ-001-WIKI-01-result.md)
 
 처음에는 프로젝트개요를, 작업을 이어갈 때는 [개발현황](프로젝트관리/개발현황.md)을 연다. 각 페이지 아래에서 근거와 이웃 주제로 이동한다.
@@ -53,6 +72,8 @@
 - [인증권한](아키텍처/인증권한.md) — Rails 인증부터 엔진 재전송 검증까지
 
 ## 프로젝트관리
+
+- [프로젝트 종합 현황판](#프로젝트-종합-현황판) — 우선 작업과 승인 대기, CI 확인
 
 - [개발현황](프로젝트관리/개발현황.md) — 승인·구현·검증을 브랜치별로 확인
 - [로드맵](프로젝트관리/로드맵.md) — 검증 순서, SQL 전환 계획과 확장 시점
