@@ -23,6 +23,8 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 ### 업무별 판단과 다음 작업
 
+[과제별 종료 기록](프로젝트관리/개발현황.md#과제별-종료-기록) · [PM-03 공통 종료 절차](../40-tasks/PRJ-001-PM-03.md)
+
 | 과제 | 확인한 상태 | 다음 확인 사항 |
 |---|---|---|
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
@@ -32,7 +34,7 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 **성능 목표** 현재고 500만 건 · 일 물리 수불 100만 건 이상. 목표 규모의 통과 기록은 아직 없습니다.
 
-업무별 판단 표는 2026-12-19 [main b6a93db](https://github.com/smg10djr/PRJ-001/commit/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/b6a93dbe8405e2bf5fc9e4d67a2db4adbebde494...main)
+업무별 판단 표는 2026-12-19 [main 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/348a9e274c0790938014ce5ce3efb56252a21411...main)
 
 ---
 
@@ -89,6 +91,8 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 - [인증권한](아키텍처/인증권한.md) — Rails 인증부터 엔진 재전송 검증까지
 
 ## 프로젝트관리
+
+- [PM-01~03 운영 기록](../50-results/PRJ-001-PM-03-result.md) — 현황판 구축, 자동 집계 검증, 작업 종료 기준
 
 - [프로젝트 종합 현황판](#프로젝트-종합-현황판) — 우선 작업과 승인 대기, CI 확인
 

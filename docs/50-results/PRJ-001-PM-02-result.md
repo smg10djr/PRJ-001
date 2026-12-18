@@ -20,3 +20,7 @@
 ## PM02-T04 · 첫 게시 후 보정
 
 [첫 게시](https://github.com/smg10djr/PRJ-001/actions/runs/50361818269)는 위키 자동 구간만 갱신했지만 gh가 ANSI 제어 문자가 포함된 로그 출력을 거부해 총계를 미확인으로 표시했다. 로그 요청만 파이프로 캡처하고 색상 코드를 제거한다. 원문은 출력하지 않는다. 제어 문자 시험 포함 7건 통과. 다음 게시에서 두 DB의 건수를 대조한다.
+
+## PM02-T05 · 수정 후 게시 검증
+
+[수정 9b0fdf6](https://github.com/smg10djr/PRJ-001/commit/9b0fdf6234187dec6a77ce1e18622738f5b2c12d) → [CI #141](https://github.com/smg10djr/PRJ-001/actions/runs/50362096824) → [집계 성공](https://github.com/smg10djr/PRJ-001/actions/runs/50362545066) → [자동 커밋 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411). SQLite 497건과 PostgreSQL 66건, 총 563건을 표시했다. 변경은 위키 첫 화면 자동 구간뿐이었다. 3시간 정기 실행은 설정만 확인했다.
