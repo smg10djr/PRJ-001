@@ -316,3 +316,12 @@
 - 사용자 선택: P09 다음 작업으로 P07("1번"). 이번 범위는 로컬 Claude Code의 설계 초안(이식 설계·작업서·시험 계획, 문서만)이다. 구현·DDL 변경 승인 아님.
 - 저장: [P07-design-prompt](../40-tasks/PRJ-001-P07-design-prompt.md), [P09-03-merge-prompt](../40-tasks/PRJ-001-P09-03-merge-prompt.md), [지시문 모음](../40-tasks/PRJ-001-Prompt-Index.md) 행 추가(P09-03 구현·충돌 해결은 PR 22 병합으로 결과 갱신).
 - Wiki: 운영지침·지식 지도 참조. 로드맵·log.md 갱신.
+
+## 2026-12-18 · P07 PostgreSQL 설계 초안 (브랜치 p07-design)
+
+- 요청: 사용자가 P07 이식·동시성 시험의 설계 초안(문서만)을 요청했다. main e459b36에서 `p07-design`을 만들었다. 기존 브랜치는 건드리지 않았다.
+- 산출: [이식 설계](../20-spec/PRJ-001-P07-PostgreSQL.md), [작업서](../40-tasks/PRJ-001-P07.md), [시험 계획 PG-01~21](../40-tasks/PRJ-001-P07-tests.md)(모두 draft). SQLite 전용 구문 20항목, 사용자 질문 Q1~Q22(Q13~Q22는 영구 변경·코드 변경이라 별도 승인 질문으로만 남김).
+- 기준 실행: `bin/check.rb` 10단계 PASS(rails 222건), `inbound.py check` PASS. psql 없음(PostgreSQL 미설치). PostgreSQL 동작은 전부 미실행 가설.
+- 발견(코드 읽기, 미실행): CI 템플릿만 켜면 SQLite 시험이 통과해 오탐이 된다. `count_evidence.rb:127` 스칼라 `max`, `16_auth.sql:72` 불리언 덧셈 등 PostgreSQL에서 실패할 구문. `next_user_id` 경합. `lock` 호출 42줄은 SQLite에서 실행된 적이 없다.
+- 미결: 독립 설계 검토, 사용자 질문 답변, 병합 결정.
+- 승인(2026-12-18): 사용자가 P07 Q1~Q22를 추천안대로 승인했다. [ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md)에 기록. 문서 draft 유지, 구현(P07-A) 착수와 병합은 별도 지시.
