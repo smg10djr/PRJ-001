@@ -24,7 +24,8 @@ date: 2026-12-18
 |12-18 08:35|전역 관리자 복구 절차 설계 초안|[Admin-Recovery-prompt](PRJ-001-Admin-Recovery-prompt.md)|진행 중(결과 PR 미확인)|
 |12-18 08:43|P09-03 구현|[P09-03-prompt](PRJ-001-P09-03-prompt.md)|PR 22, main e459b36|
 |12-18 09:19|P09-03 PR 22 충돌 해결(+IN03-17·기간 해석 정정)|[P09-03-merge-prompt](PRJ-001-P09-03-merge-prompt.md)|PR 22 병합됨(9f1140d, main e459b36)|
-|12-18|P07 PostgreSQL 전환·동시성 시험 설계 초안|[P07-design-prompt](PRJ-001-P07-design-prompt.md)|브랜치 p07-design(e4dac4b): 설계 3문서 draft, Q1~Q22 승인(ADR-DEV-018), 독립 설계 검토 통과(M1은 P07-A에서 반영)|
+|12-18|P07 PostgreSQL 전환·동시성 시험 설계 초안|[P07-design-prompt](PRJ-001-P07-design-prompt.md)|브랜치 p07-design(e4dac4b): 설계 3문서 draft, Q1~Q22 승인(ADR-DEV-018), 독립 설계 검토 통과(M1은 P07-A에서 반영). PR 25 병합(main 4911453)|
+|12-18 10:03|P07-A PostgreSQL 이식 구현(클라우드 스레드, 사용자 "추천대로" 승인: PR 24 병합 → p07-design 병합 → p07-a 구현, M1 포함)|채팅 지시(로컬 지시문 아님, 별도 파일 없음)|브랜치 p07-a(코드 eb7af04), [P07-A 결과](../50-results/PRJ-001-P07-A-result.md), PR 생성·독립 검토 대기(병합하지 않음)|
 
 ## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
 
