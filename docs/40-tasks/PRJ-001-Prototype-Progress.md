@@ -164,3 +164,7 @@ G1~G4는 현재 통과로 표시하지 않는다. SQLite 통과만으로 운영 
 ## 2026-12-18 · SQL 검증 구조 전환
 
 [목표 설계 채택](../30-decisions/ADR-DEV-019-SQL-Verification.md) · [SV-01~05](PRJ-001-SQL-Verification-Plan.md) 구현 대기. 다음 작업은 SV-01 구간 계측과 회귀시험이다. P03-04-A는 실험 근거이며 현행 실시간 차단이 적용 중이다.
+
+## 2026-12-18 · SV-01
+
+SV-01 계측 구현 및 독립 검토 대기. PostgreSQL 구간별 건수가 기존 기준과 일치했다. [계측 결과](../50-results/PRJ-001-SV-01-result.md)
