@@ -11,9 +11,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#147](https://github.com/smg10djr/PRJ-001/actions/runs/50367530649) · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) · 전체 건수 미확인
+**main CI 성공** [#147](https://github.com/smg10djr/PRJ-001/actions/runs/50367530649) · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 진행 중
+SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#49](https://github.com/smg10djr/PRJ-001/pull/49) SV-05  PostgreSQL 검증 구조 측정과 감축 판단 자료 (독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
