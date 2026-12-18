@@ -56,9 +56,28 @@ P07-A([결과서](../50-results/PRJ-001-P07-A-result.md))로 엔진·Rails가 Po
 DATABASE_URL=postgres://<user>@<host>:<port>/<관리용 DB> ruby bin/check.rb
 ```
 
-`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)이며, **이 PC에서 직접 실행한 것은 아니다**(psql 없음, 결과서 값을 읽은 것). P07-B([결과서](../50-results/PRJ-001-P07-B-result.md))에서 PG-01·PG-02가 더해져 pg_engine은 21건 421단언이 됐고, P07-C([결과서](../50-results/PRJ-001-P07-C-result.md), 브랜치 p07-c)의 두 세션 시험으로 pg_engine 42건 626단언, pg_rails 16건 129단언이 된다(클라우드 실행). PostgreSQL 묶음만 돌릴 때는 `ruby bin/check.rb --only pg_engine,pg_rails`이며, 이때 `DATABASE_URL`이 없으면 SKIP이 아니라 FAIL이다. GitHub CI도 PR마다 `bin/check.rb (SQLite)`와 `bin/check.rb (PostgreSQL 16)`을 따로 돌린다.
+`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. P07-A 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)였다. P07-B([결과서](../50-results/PRJ-001-P07-B-result.md))에서 PG-01·PG-02가 더해져 pg_engine은 21건 421단언이 됐고, P07-C([결과서](../50-results/PRJ-001-P07-C-result.md), 브랜치 p07-c)의 두 세션 시험으로 pg_engine 42건 626단언, pg_rails 16건 129단언이 된다(클라우드 PostgreSQL 16 실행, 이 PC의 19에서는 아직 실행하지 않음). PostgreSQL 묶음만 돌릴 때는 `ruby bin/check.rb --only pg_engine,pg_rails`이며, 이때 `DATABASE_URL`이 없으면 SKIP이 아니라 FAIL이다. GitHub CI도 PR마다 `bin/check.rb (SQLite)`와 `bin/check.rb (PostgreSQL 16)`을 따로 돌린다.
 
 아직 판정하지 않은 것: 연결 끊김 복구(P07-D), 처리량(P08). EX-007 28표 78행 PostgreSQL 대조와 CI PostgreSQL 작업은 P07-B, 두 세션 경합·교착·마감 대기는 P07-C에서 했다. 계획은 [P07 시험 계획](PRJ-001-P07-tests.md) PG-01~21, 순서는 [작업서](PRJ-001-P07.md)에 있다.
+
+### 4.1 로컬 실행 방법과 기록 (Windows, PostgreSQL 19)
+
+- 서버: PostgreSQL 19(포트 5433)를 설치해 사용했다. 같은 PC에 18(포트 5432)이 함께 있으면 `localhost:5432`는 18에 붙으므로 **포트를 반드시 확인**한다. 시험은 16 이상이면 어댑터 검사(PG-15)를 통과한다.
+- `pg` gem: **`app/wms`** 에서 `$env:BUNDLE_WITH="postgresql"; bundle install`. `app/prj001`에서 실행하면 pg가 설치되지 않는다.
+- 접속 주소: `postgres://postgres:<비밀번호>@localhost:5433/postgres`. `<`, `>`는 자리표시이므로 쓰지 않고, `!` 같은 기호는 `%21`처럼 인코딩해야 한다. 비밀번호가 문서·대화·명령 기록에 남지 않게 아래처럼 입력한다(프롬프트 문구에 비밀번호를 쓰지 않는다).
+
+```powershell
+# app/prj001
+$pw = Read-Host "postgres 비밀번호" -AsSecureString
+$plain = [System.Net.NetworkCredential]::new("", $pw).Password
+$env:DATABASE_URL = "postgres://postgres:$([uri]::EscapeDataString($plain))@localhost:5433/postgres"
+ruby bin/check.rb --only pg_engine,pg_rails
+```
+
+- 비밀번호가 틀리면 Ruby `pg`는 인증 실패 대신 "server closed the connection unexpectedly"로 보일 수 있다(서버 메시지 언어 때문으로 추정, 미확인). 이 문구가 나오면 비밀번호부터 확인한다.
+- 시험 뒤 임시 DB가 남지 않았는지는 `psql -h localhost -p 5433 -U postgres -c "select datname from pg_database order by 1"`로 본다(정상이면 postgres, template0, template1만).
+
+실행 기록(2026-12-18, 이 PC, PostgreSQL 19.0 포트 5433, pg gem 1.7.1, Ruby 3.4.8, 모두 `ruby bin/check.rb --only pg_engine,pg_rails`): ① P07-B 병합 전 코드: pg_engine 12건 179단언, pg_rails 5건 43단언 통과, 시험 뒤 임시 DB 0개(P07-A 결과서 16.15 값과 같음). ② **P07-B 병합 뒤 main**: pg_engine 21건 421단언, pg_rails 5건 43단언, 실패·오류·건너뜀 0(기대값과 같고, PG-01·PG-02가 PostgreSQL 19에서 통과). ②의 임시 DB 잔여는 확인하지 않았다. 이것은 단일 세션 확인이며 경합·교착(P07-C)은 판정하지 않는다.
 
 ## 5. 결과를 읽는 규칙
 
