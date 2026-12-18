@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#147](https://github.com/smg10djr/PRJ-001/actions/runs/50367530649) · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#148](https://github.com/smg10djr/PRJ-001/actions/runs/50369530415) · [7e1fdf9](https://github.com/smg10djr/PRJ-001/commit/7e1fdf92a08fe6508c18148dfcc81e72020c9bee) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#49](https://github.com/smg10djr/PRJ-001/pull/49) SV-05  PostgreSQL 검증 구조 측정과 감축 판단 자료 (독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
-- main 변경 · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) docs(SV-04)  변경분 대사 4표 EX-007 단계별 시뮬레이션과 SQLite 재현 · [d4595cc](https://github.com/smg10djr/PRJ-001/commit/d4595cc646e85fe538a6db827841f026db542860) docs(PM-ARCH-01)  GitHub 입문과 PM-01~04 아키텍처 대화 보존
+- main 변경 · [7e1fdf9](https://github.com/smg10djr/PRJ-001/commit/7e1fdf92a08fe6508c18148dfcc81e72020c9bee) docs(SV-04)  변경 명단 없이 기존 이력 직접 대사  EX-007 재현과 위키 반영 · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) docs(SV-04)  변경분 대사 4표 EX-007 단계별 시뮬레이션과 SQLite 재현
 
 <!-- PM-02 END -->
 
