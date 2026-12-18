@@ -20,6 +20,8 @@
 
 ## 데이터모델
 
+[통합 ERD · 37표](../25-model/PRJ-001-Physical-ERD-21021bd.md) · [EX-007 단계별 입력·변경 130건](../50-results/PRJ-001-EX-007-Row-Trace.md)
+
 - [재고구획](데이터모델/재고구획.md) — STOCK_SLICE 한 행이 나타내는 재고
 - [재고수불원장](데이터모델/재고수불원장.md) — STOCK_LEDGER에서 실물과 확보량의 변화 읽기
 - [재고예약](데이터모델/재고예약.md) — STOCK_COMMITMENT 단계와 미할당 잔량

@@ -414,3 +414,9 @@ EX-007 업무·시험 SQL 분리를 구현하고 PostgreSQL 1,214건을 재측�
 - 승인: PR 37 독립 검토(병합 가능, Low 1건)에 사용자가 "추천대로" → PR 37 병합(main 7688be9), Low(`ConnectionNotEstablished` 재시도 범위)는 미결사항에 P08 이후 결정으로 기록. 이어서 다음 단계로 "1번"(P08 설계 초안) 선택.
 - 산출: [P08-design-prompt](../40-tasks/PRJ-001-P08-design-prompt.md)(문서만: 업무일 잠금 세 방식 처리량 비교, C-3 검산 비용, 쌍별 감사 인덱스, 연결 끊김 재시도 low, 사용자 질문). P07-D "병합 전" 문구 정리. 코드·DDL·CI 불변.
 - Wiki: 운영지침·지식 지도 참조. 개발현황·로드맵·동시성제어·시험 방법·log.md 갱신.
+
+## 2026-12-18 · 통합 ERD와 EX-007 데이터 복원
+
+[통합 ERD · 37표](../25-model/PRJ-001-Physical-ERD-21021bd.md) · [EX-007 단계별 입력·변경 130건](../50-results/PRJ-001-EX-007-Row-Trace.md)
+
+Wiki 운영지침과 지도 확인 후 데이터모델에 연결했다. 21021bd 기준 SQLite DDL과 제공된 PostgreSQL 기록을 대조해 21시점 수량 399개 일치, FK 위반 0건을 확인했다. Rails 재실행은 포함하지 않는다.
