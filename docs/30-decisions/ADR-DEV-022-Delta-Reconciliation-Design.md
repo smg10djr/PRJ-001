@@ -28,7 +28,7 @@ SV-03(PR 45, main 876b3c3)은 `app/labs/sql_verification/`의 `lab_` 객체로 �
 ### D1. 변경 포착: 엔진 트랜잭션 안 등록(A)을 주 경로로 한다
 
 1. 재고를 바꾸는 명령은 같은 트랜잭션에서 바뀐 키(구획, 예약, 보류 대상 구획)를 변경 명단에 한 번씩 등록한다. 등록 실패는 업무 명령 전체 롤백이다(SV-T04-10과 같은 성질).
-2. 등록 위치는 **엔진 트랜잭션 안**이다. 후보 지점은 `BusinessEngine::Engine#execute`에서 결과 저장(`RESULT` 가드) 뒤, `@policy.record_success!` 앞이다. 앱 정책 객체(`Wms::ExecutionPolicy`)나 legacy Proc에 맡기지 않는다. 등록 키는 실행한 사건의 원장 leg와 보류 변경에서 엔진이 직접 계산한다.
+2. 등록 위치는 **엔진 트랜잭션 안**이다. 후보 지점은 `BusinessEngine::Executor#execute`(`business_engine.rb`)에서 결과 저장(`RESULT` 가드) 뒤, `@policy.record_success!` 앞이다. 앱 정책 객체(`Wms::ExecutionPolicy`)나 legacy Proc에 맡기지 않는다. 등록 키는 실행한 사건의 원장 leg와 보류 변경에서 엔진이 직접 계산한다.
 3. 원장 번호 이후 읽기(B)는 역순 커밋 누락으로 **기각**한다.
 4. PostgreSQL xmin 기반 점검(D, 실험의 c′)은 독립 전수 검증 쪽 **보조 점검 후보**로만 검토한다. 단독 포착 방식(C)으로 쓰지 않는다(PostgreSQL 전용, 가장 오래 열린 트랜잭션만큼 지연, xid 순환 한계).
 5. 규칙: **"재고 변경은 `:command` 자원 경로로만 한다."** 현재 `documents.rb`의 `:document` 경로는 재고를 바꾸지 않는다. 쓰기 대상 목록(`Documents::CATALOG`)에 재고 표가 없고, SV-03 §9에서 EX-007 범위로 확인했다. 구현 단계에서 `:document` 경로가 재고 표를 바꾸면 실패하는 시험을 둔다. ADR 문구와 시험이 함께 규칙을 지킨다.
@@ -41,7 +41,7 @@ SV-03(PR 45, main 876b3c3)은 `app/labs/sql_verification/`의 `lab_` 객체로 �
 | 표 | 역할 | 키·인덱스(초안) |
 |---|---|---|
 | `STOCK_CHANGE` | 변경 명단. 명령이 바꾼 키 한 행 | PK `change_id`(IDENTITY). `UNIQUE(command_id,key_type,key_id)`. 부분 인덱스 `(key_type,key_id) WHERE done_at IS NULL` |
-| `STOCK_CHECK_CLAIM` | 담당 배정(선점). 키당 1행, 만료 시각·시도 횟수 | PK `(key_type,key_id)` |
+| `STOCK_CHECK_CLAIM` | 담당 배정(선점). 키당 1행, 만료 시각·시도 횟수·상태(`ACTIVE`/`STUCK`) | PK `(key_type,key_id)` |
 | `STOCK_BASELINE` | 확인된 잔액. 키당 마지막으로 검증된 수량과 기준일 | PK `(key_type,key_id)` |
 | `STOCK_DISCREPANCY` | 불일치 장부. 기대·실제·차이·근거·지문·상태 | PK `discrepancy_id`(IDENTITY). 부분 유일 `(key_type,key_id) WHERE status='OPEN'` |
 
@@ -51,7 +51,9 @@ SV-03(PR 45, main 876b3c3)은 `app/labs/sql_verification/`의 `lab_` 객체로 �
 
 - 선점 순서는 `(key_type,key_id)` 오름차순, 한 번에 100키(교착 방지).
 - 선점 만료는 5분. 만료된 선점은 다른 작업자가 가져간다. 완료·실패 저장은 선점이 아직 내 것이고 만료 전일 때만 성공한다(펜싱, SV-T05-03과 `t05_own_expired_lease_cannot_complete`).
-- 같은 키가 5회 실패하면 `STUCK` 불일치로 올려 사람이 처리한다.
+- 살아 있는 선점(만료 전)이 있거나 `STUCK`인 키는 선점 대상에서 뺀다. 그래야 대기 150키에서 작업자 1이 100키를 잡은 뒤 작업자 2가 나머지 50키를 가져간다.
+- 같은 키의 선점 시도가 5회에 이르러 만료되면 선점 행의 상태를 `STUCK`으로 바꾸고 더 이상 자동 선점하지 않는다. 사람이 원인을 보고 상태를 풀어야 한다. `STUCK`은 "대사를 끝내지 못함"이고 불일치 장부에는 올리지 않는다. 불일치 장부는 "수량이 틀렸다"만 담는다. 한 키에 `STUCK`과 `MISMATCH`가 함께 있을 수 있다.
+- 대사를 완료하면 해당 선점 행을 삭제한다(시도 횟수가 다음 회차로 넘어가지 않게).
 - 읽은 변경 행만 완료로 표시한다. 처리 중 새로 들어온 같은 키 행은 다음 회차에 남는다(워터마크 없음).
 
 ### D4. 확인된 잔액(기준점)은 마감된 업무일 기준으로만 만든다
@@ -69,9 +71,10 @@ SV-03(PR 45, main 876b3c3)은 `app/labs/sql_verification/`의 `lab_` 객체로 �
 
 1. 변경분 대사가 구획 `allocated_qty`와 통제키(`stock_avail_ctrl`)까지 덮기 전에는 엔진 `verify`, STAGE_DRIFT·CLAIM_HISTORY·BALANCE 차단, 오류 뷰(`v_invariant_errors` 등)를 줄이거나 끄지 않는다. 지금은 두 값의 변조를 오류 뷰만 잡는다(SV-03 §6).
 2. 병행 기간에는 기존 판정이 업무 결과를 정하고, 새 판정은 비교 기록만 남긴다(SV 작업서 SV-04).
+   독립 전수 검증은 변경 명단과 무관하게 주기적으로 돌린다. 주기 값은 SV-05 측정(전수 시간, 부하)으로 정하며, 정하기 전에는 마감일 전수 검산(`close_day`)을 그 역할로 유지한다.
 3. 대체가 승인된 경로라도 다음 중 하나면 그 경로는 기존 실시간 검산으로 복귀하고 미처리 키와 불일치 기록을 보존한 채 영향 기간을 재대사한다.
    - ① 가장 오래된 미처리 변경이 허용 지연 초과
-   - ② 담당 배정이 `STUCK`
+   - ② 선점 표에 `STUCK` 상태 키가 있음
    - ③ 독립 전수 검증이 변경 명단에 없던 불일치를 발견(등록 누락 신호)
 
 ### D7. 불일치 처리: 자동 기록, 차단은 나중, 해제는 재고관리자 승인
@@ -115,14 +118,14 @@ SV-03(PR 45, main 876b3c3)은 `app/labs/sql_verification/`의 `lab_` 객체로 �
 
 ## 부록 A. DDL 초안 (PostgreSQL 16, 적용하지 않음)
 
-번호는 [ADR-DEV-018](ADR-DEV-018-P07-PostgreSQL.md) Q4에 따라 자동 PK 표만 IDENTITY로 둔다. 수량은 `numeric(18,3)`(ADR-DEV-005). SQLite판은 IDENTITY 대신 `INTEGER PRIMARY KEY AUTOINCREMENT`, `timestamptz` 대신 `text`를 쓰고 부분 인덱스 구문은 같다. 키 종류 값은 SV-03 실험과 같은 `SLICE`, `COMMITMENT`, `HOLD`(보류 대상 구획)로 시작하고 통제키는 위 경계 항목에서 정한다.
+번호는 [ADR-DEV-018](ADR-DEV-018-P07-PostgreSQL.md) Q4에 따라 자동 PK 표만 IDENTITY로 둔다. 수량은 `numeric(18,3)`(ADR-DEV-005). SQLite판은 IDENTITY 대신 `INTEGER PRIMARY KEY AUTOINCREMENT`, `timestamptz` 대신 `text`를 쓰고 부분 인덱스 구문은 같다. 키 종류 값은 SV-03 실험(`sv03_lab.rb`)과 같은 `SLICE`, `COMMIT`, `HOLD`(보류 대상 구획)로 시작하고 네 표가 같은 체크 제약을 쓰며 통제키는 위 경계 항목에서 정한다.
 
 ```sql
 -- 초안: app/prj001/db*, 마이그레이션에 넣지 않는다. 물리 설계 승인 뒤 확정.
 create table stock_change (
   change_id   bigint generated always as identity primary key,
   command_id  bigint not null references command_receipt(command_id),
-  key_type    text   not null check (key_type in ('SLICE','COMMITMENT','HOLD')),
+  key_type    text   not null check (key_type in ('SLICE','COMMIT','HOLD')),
   key_id      bigint not null,
   captured_at timestamptz not null default current_timestamp,
   done_at     timestamptz,
@@ -131,14 +134,15 @@ create table stock_change (
 create index ix_stock_change_pending on stock_change (key_type, key_id) where done_at is null;
 
 create table stock_check_claim (
-  key_type    text not null, key_id bigint not null,
+  key_type    text not null check (key_type in ('SLICE','COMMIT','HOLD')), key_id bigint not null,
   claimed_by  text not null,
   lease_until timestamptz not null,           -- 선점 + 5분
   attempts    integer not null default 1 check (attempts >= 1),
+  status      text not null default 'ACTIVE' check (status in ('ACTIVE','STUCK')),
   primary key (key_type, key_id));
 
 create table stock_baseline (
-  key_type   text not null, key_id bigint not null,
+  key_type   text not null check (key_type in ('SLICE','COMMIT','HOLD')), key_id bigint not null,
   as_of_day  date not null references be_period(business_day),  -- CLOSED 업무일만(작업자가 확인)
   qty        numeric(18,3) not null,
   hold_qty   numeric(18,3),                    -- HOLD 키만
@@ -146,9 +150,9 @@ create table stock_baseline (
 
 create table stock_discrepancy (
   discrepancy_id bigint generated always as identity primary key,
-  key_type    text not null, key_id bigint not null,
+  key_type    text not null check (key_type in ('SLICE','COMMIT','HOLD')), key_id bigint not null,
   base_day    date,
-  cause       text not null,                   -- MISMATCH, BASELINE_MISSING, BASELINE_STALE, STUCK 등
+  cause       text not null,                   -- MISMATCH, BASELINE_MISSING, BASELINE_STALE 등(대사 미완료 STUCK은 선점 표)
   expected    numeric(18,3), actual numeric(18,3), delta numeric(18,3),
   evidence    text,                            -- 근거 사건 번호 목록
   fingerprint text not null,
@@ -159,18 +163,30 @@ create table stock_discrepancy (
 create unique index uk_stock_discrepancy_open on stock_discrepancy (key_type, key_id) where status = 'OPEN';
 ```
 
-선점 SQL 골격(SV-03 `lab_claim`과 같은 규칙):
+선점 SQL 골격(SV-03 `lab_claim`과 같은 규칙. PostgreSQL 16에서 대기 150키, 작업자 w1→w2→w3 순서로 실행해 100/50/0키 선점, `STUCK` 키는 다른 작업자가 가져가지 않음을 확인):
 
 ```sql
 insert into stock_check_claim (key_type, key_id, claimed_by, lease_until)
-select key_type, key_id, :worker, now() + interval '5 minutes'
-  from (select distinct key_type, key_id from stock_change where done_at is null
-        order by key_type, key_id limit 100) k
+select p.key_type, p.key_id, :worker, now() + interval '5 minutes'
+  from (select distinct c.key_type, c.key_id from stock_change c
+         where c.done_at is null
+           and not exists (select 1 from stock_check_claim k
+                            where k.key_type = c.key_type and k.key_id = c.key_id
+                              and (k.lease_until >= now() or k.status = 'STUCK'))
+         order by c.key_type, c.key_id limit 100) p
+ where true   -- on conflict 구문 해석 모호성 방지(SQLite 필수, PostgreSQL 무해)
 on conflict (key_type, key_id) do update
    set claimed_by = excluded.claimed_by, lease_until = excluded.lease_until,
        attempts = stock_check_claim.attempts + 1
- where stock_check_claim.lease_until < now();
+ where stock_check_claim.lease_until < now() and stock_check_claim.status = 'ACTIVE';
+
+-- 시도 5회째가 만료된 선점은 STUCK으로 올린다(별도 문장, 작업자 주기 시작 때)
+update stock_check_claim set status = 'STUCK' where attempts >= 5 and lease_until < now() and status = 'ACTIVE';
+-- 대사 완료 시 같은 트랜잭션에서
+delete from stock_check_claim where key_type = :k and key_id = :i and claimed_by = :worker and lease_until >= now();
 ```
+
+SQLite판은 `now()` 대신 SV-03처럼 바인드한 시각 문자열을 쓰고, 위 `where true`는 `INSERT … SELECT … ON CONFLICT`의 구문 해석 때문에 필수다.
 
 복구: 네 표는 업무 표를 참조만 하고 업무 표가 이 표를 참조하지 않는다. 대사를 멈추면 업무는 기존 실시간 검산으로 계속된다. 표 삭제는 역순(`stock_discrepancy`, `stock_baseline`, `stock_check_claim`, `stock_change`)으로 한다. 마이그레이션·복구 SQL 확정본은 물리 설계 승인 뒤 작성한다.
 
