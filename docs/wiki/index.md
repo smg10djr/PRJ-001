@@ -31,7 +31,7 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 |---|---|---|
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
-| [SV-04 변경분 대사](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) | ⚪ 설계 초안 | 측정 후 영구 테이블과 엔진 변경 별도 승인 |
+| [SV-04 변경분 대사](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) | 🟡 [수정 후 재검토](../70-review/chatgpt/PRJ-001-SV-04-Design-Review-001.md) | 선점 세대·불일치 식별·검사 범위 보완 후 별도 승인 |
 | [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
 
 **성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.
