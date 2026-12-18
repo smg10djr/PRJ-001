@@ -18,6 +18,10 @@ SQL·Active Record·뷰 변경 전에 SQL-01~12를 적용한다. 결과에 업�
 
 검증 구조 전환 시 [ADR-DEV-019](docs/30-decisions/ADR-DEV-019-SQL-Verification.md)와 [SV-01~05 작업서](docs/40-tasks/PRJ-001-SQL-Verification-Plan.md)를 먼저 읽는다. 첫 PR은 SV-01 계측과 회귀시험이다. 기존 검산 유지 규칙은 후속 승인으로 전환된 경로에 한해서만 변경한다.
 
+## 화면 개발 표준
+
+화면 작업 전에 [ADR-DEV-020](docs/30-decisions/ADR-DEV-020-UI-Stack.md)을 읽는다. Rails 8 + Hotwire(Turbo·Stimulus) + daisyUI(Tailwind CSS) + ViewComponent + AG Grid Community를 적용한다. 첫 공통 화면부터 ViewComponent로 작성하고 상태별 렌더링을 시험한다.
+
 ## 명령
 
 Python 3.9 이상 필요. 프로젝트 루트에서 실행한다.
