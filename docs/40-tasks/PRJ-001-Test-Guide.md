@@ -56,7 +56,7 @@ P07-A([결과서](../50-results/PRJ-001-P07-A-result.md))로 엔진·Rails가 Po
 DATABASE_URL=postgres://<user>@<host>:<port>/<관리용 DB> ruby bin/check.rb
 ```
 
-`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. P07-A 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)였다. P07-B([결과서](../50-results/PRJ-001-P07-B-result.md))에서 PG-01·PG-02가 더해져 pg_engine은 21건 421단언이 됐고, P07-C([결과서](../50-results/PRJ-001-P07-C-result.md), 브랜치 p07-c)의 두 세션 시험으로 pg_engine 42건 626단언, pg_rails 16건 129단언이 됐다(PR 32 병합). P07-D([결과서](../50-results/PRJ-001-P07-D-result.md), 브랜치 p07-d)의 연결 끊김 복구 시험으로 pg_engine 46건 675단언, pg_rails 20건 170단언, SQLite rails 225건이 된다(클라우드 PostgreSQL 16 실행, 이 PC의 19에서는 P07-C·D를 아직 실행하지 않음). PostgreSQL 묶음만 돌릴 때는 `ruby bin/check.rb --only pg_engine,pg_rails`이며, 이때 `DATABASE_URL`이 없으면 SKIP이 아니라 FAIL이다. GitHub CI도 PR마다 `bin/check.rb (SQLite)`와 `bin/check.rb (PostgreSQL 16)`을 따로 돌린다.
+`DATABASE_URL`이 없으면 `pg_engine`, `pg_rails` 단계는 SKIP되고 SQLite 10단계만 돈다(12단계가 되면 PostgreSQL 포함). 시험마다 새 DB를 템플릿 복제로 만들고 지운다. P07-A 결과서 기준 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언)였다. P07-B([결과서](../50-results/PRJ-001-P07-B-result.md))에서 PG-01·PG-02가 더해져 pg_engine은 21건 421단언이 됐고, P07-C([결과서](../50-results/PRJ-001-P07-C-result.md), 브랜치 p07-c)의 두 세션 시험으로 pg_engine 42건 626단언, pg_rails 16건 129단언이 됐다(PR 32 병합). P07-D([결과서](../50-results/PRJ-001-P07-D-result.md), 브랜치 p07-d)의 연결 끊김 복구 시험으로 pg_engine 46건 675단언, pg_rails 20건 170단언, SQLite rails 225건이 된다(클라우드 PostgreSQL 16 실행, 이 PC의 19에서는 P07-C까지 실행했고 P07-D는 아직 실행하지 않음, 아래 실행 기록). PostgreSQL 묶음만 돌릴 때는 `ruby bin/check.rb --only pg_engine,pg_rails`이며, 이때 `DATABASE_URL`이 없으면 SKIP이 아니라 FAIL이다. GitHub CI도 PR마다 `bin/check.rb (SQLite)`와 `bin/check.rb (PostgreSQL 16)`을 따로 돌린다.
 
 아직 판정하지 않은 것: 처리량·마감 기아(P08), 서버 강제 종료·WAL 복구(운영 준비). EX-007 28표 78행 PostgreSQL 대조와 CI PostgreSQL 작업은 P07-B, 두 세션 경합·교착·마감 대기는 P07-C, 연결 끊김 복구(PG-13)는 P07-D에서 했다. 계획은 [P07 시험 계획](PRJ-001-P07-tests.md) PG-01~21, 순서는 [작업서](PRJ-001-P07.md)에 있다.
 
@@ -74,10 +74,21 @@ $env:DATABASE_URL = "postgres://postgres:$([uri]::EscapeDataString($plain))@loca
 ruby bin/check.rb --only pg_engine,pg_rails
 ```
 
+- **매번 입력하지 않으려면 `pgpass.conf`** (권장). PostgreSQL 표준 비밀번호 파일로 `psql`과 Ruby `pg`가 모두 읽는다. 위치는 `%APPDATA%\postgresql\pgpass.conf`이며 저장소 밖이라 Git에 올라가지 않는다. 한 줄 형식은 `호스트:포트:DB:사용자:비밀번호`(`*`는 전체)이고, `localhost`와 `127.0.0.1`을 각각 적는다. 이 파일은 비밀번호가 평문이므로 로컬 개발 PC에서만 쓴다. **파일이 이미 있으면 먼저 내용을 확인하고 덮어쓰지 말고 줄을 추가한다.** 만든 뒤에는 URL에 비밀번호를 넣지 않는다.
+
+```powershell
+$f = "$env:APPDATA\postgresql\pgpass.conf"
+New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+if (Test-Path $f) { "이미 있음: 내용을 확인하고 줄을 추가하세요" } else {
+  Set-Content -Path $f -Encoding ascii -Value @("localhost:5433:*:postgres:<비밀번호>", "127.0.0.1:5433:*:postgres:<비밀번호>") }
+$env:DATABASE_URL = "postgres://postgres@localhost:5433/postgres"
+```
+
+- **URL에 비밀번호가 있으면 `pgpass.conf`보다 URL이 우선한다.** 같은 PowerShell 창에 틀린 비밀번호가 든 `DATABASE_URL`이 남아 있으면 `pgpass.conf`를 만들어도 계속 실패하므로 위 마지막 줄처럼 비밀번호 없는 값으로 덮어쓴다. 설정한 URL은 `$env:DATABASE_URL -replace ':[^:@/]*@', ':***@'`로 비밀번호를 가린 채 확인한다. `PGPASSWORD`가 남아 있어도 같은 문제가 생긴다(`Remove-Item Env:PGPASSWORD`). `DATABASE_URL`을 사용자 환경변수로 영구 설정하는 것은 권하지 않는다(`app/wms`의 SQLite Rails 시험이 PostgreSQL로 붙을 수 있다).
 - 비밀번호가 틀리면 Ruby `pg`는 인증 실패 대신 "server closed the connection unexpectedly"로 보일 수 있다(서버 메시지 언어 때문으로 추정, 미확인). 이 문구가 나오면 비밀번호부터 확인한다.
 - 시험 뒤 임시 DB가 남지 않았는지는 `psql -h localhost -p 5433 -U postgres -c "select datname from pg_database order by 1"`로 본다(정상이면 postgres, template0, template1만).
 
-실행 기록(2026-12-18, 이 PC, PostgreSQL 19.0 포트 5433, pg gem 1.7.1, Ruby 3.4.8, 모두 `ruby bin/check.rb --only pg_engine,pg_rails`): ① P07-B 병합 전 코드: pg_engine 12건 179단언, pg_rails 5건 43단언 통과, 시험 뒤 임시 DB 0개(P07-A 결과서 16.15 값과 같음). ② **P07-B 병합 뒤 main**: pg_engine 21건 421단언, pg_rails 5건 43단언, 실패·오류·건너뜀 0(기대값과 같고, PG-01·PG-02가 PostgreSQL 19에서 통과). ②의 임시 DB 잔여는 확인하지 않았다. 이것은 단일 세션 확인이며 경합·교착(P07-C)은 판정하지 않는다.
+실행 기록(2026-12-18, 이 PC, PostgreSQL 19.0 포트 5433, pg gem 1.7.1, Ruby 3.4.8, 모두 `ruby bin/check.rb --only pg_engine,pg_rails`): ① P07-B 병합 전 코드: pg_engine 12건 179단언, pg_rails 5건 43단언 통과, 시험 뒤 임시 DB 0개(P07-A 결과서 16.15 값과 같음). ② **P07-B 병합 뒤 main**: pg_engine 21건 421단언, pg_rails 5건 43단언, 실패·오류·건너뜀 0(기대값과 같고, PG-01·PG-02가 PostgreSQL 19에서 통과). ②의 임시 DB 잔여는 확인하지 않았다. ③ **P07-C 병합 뒤 main**(`pgpass.conf`로 비밀번호 없는 URL 사용): pg_engine 42건 626단언, pg_rails 16건 129단언, 실패·오류·건너뜀 0(시험 뒤 시험용 DB 잔여 없음, 수동 확인용 `prj001_manual`만 남음). 마지막 줄 문구상 연결 끊김 복구(PG-13)와 처리량(P08)은 판정하지 않았다.
 
 ### 4.2 데이터를 직접 보고 싶을 때 (수동 확인용 DB)
 

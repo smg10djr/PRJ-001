@@ -106,6 +106,10 @@ PR 28(P07-B)을 병합(6955cdc)하고 브랜치 p07-c에서 두 세션 시험 32
 
 사용자 요청으로 [load_ex007.rb](../../app/labs/pg_manual/load_ex007.rb)에 `--log-sql`(단계별 엔진 SQL 기록)을 추가하고 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.3에 읽는 법을 적었다. 시험 코드·DDL·엔진 불변, 임시 PostgreSQL 19 서버에서 검증, 사용자 서버는 미실행.
 
+## [2026-12-18] update | PostgreSQL 접속 설정(pgpass.conf)과 P07-C 뒤 시험 결과
+
+[시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.1에 `pgpass.conf` 절차(기존 파일 확인·덮어쓰기 금지, URL 비밀번호 우선 주의)와 P07-C 병합 뒤 실행 기록(pg_engine 42건 626단언, pg_rails 16건 129단언)을 더했다. 문서만 변경. PG-13 복구와 P08 처리량은 미판정.
+
 ## [2026-12-18] implement | P07-D PostgreSQL 연결 끊김 복구
 
 PR 32(P07-C)를 병합(816bffd)하고 브랜치 p07-d에서 PG-13 (a)(b)(c)와 끊김 뒤 PG-01 재실행을 구현했다. Q8 연결 끊김 재시도를 `Wms::Busy`에 넣었고(작업서 허용 파일 밖, Q8 근거), 검토 L-1·L-2 시험을 더했다. 마감 기아 대안(`LOCK TABLE be_period IN EXCLUSIVE MODE`)을 P08 측정 항목으로 기록하고 시험 계획 PG-09 (b) 문장을 P09-03 계약에 맞게 고쳤다. [P07-D 결과](../50-results/PRJ-001-P07-D-result.md). [개발현황](프로젝트관리/개발현황.md)·[동시성제어](아키텍처/동시성제어.md)·[로드맵](프로젝트관리/로드맵.md)·[미결사항](프로젝트관리/미결사항.md)·[시험 방법](프로젝트관리/테스트방법.md) 갱신. 병합 전.
