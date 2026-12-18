@@ -85,4 +85,4 @@ database: SQLite + PostgreSQL 16 (단일 세션)
 
 ## 8. Wiki
 
-[운영지침](../wiki/운영지침.md)·[지식 지도](../wiki/index.md)를 읽고 적용했다. 갱신: [개발현황](../wiki/프로젝트관리/개발현황.md), [동시성제어](../wiki/아키텍처/동시성제어.md), [로드맵](../wiki/프로젝트관리/로드맵.md), [미결사항](../wiki/프로젝트관리/미결사항.md), [log](../wiki/log.md).
+[운영지침](../wiki/운영지침.md)·[지식 지도](../wiki/index.md)를 읽고 적용했다. 갱신: [개발현황](../wiki/프로젝트관리/개발현황.md), [시험 방법](../wiki/프로젝트관리/테스트방법.md)과 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md)(main 병합 후 PostgreSQL 절 보정), [동시성제어](../wiki/아키텍처/동시성제어.md), [로드맵](../wiki/프로젝트관리/로드맵.md), [미결사항](../wiki/프로젝트관리/미결사항.md), [log](../wiki/log.md).

@@ -334,6 +334,7 @@
 - 발견: PostgreSQL에서만 실패하는 잠금 SQL 1건(`outbound_changes.rb` 부족 대체 구획)을 PG-03이 찾아 `FOR UPDATE OF stock_slice`로 수정. 허용 파일 밖 변경 3곳은 결과서 5절에 근거 기록.
 - 미검증: 다중 세션 경합(P07-C), EX-007 대조(P07-B), 연결 끊김 복구·CI(P07-D), Windows pg gem. 결과: [P07-A 결과](PRJ-001-P07-A-result.md).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·log.md 갱신.
+- 시험 방법 정리(2026-12-18): 사용자 요청으로 반입→반출 시험 실행법을 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md)와 Wiki [시험 방법](../wiki/프로젝트관리/테스트방법.md)에 정리했다. 기존 시험의 명령만 적었고 코드·DDL·시험은 불변. PostgreSQL 시험은 미실행.
 
 ## 2026-12-18 · P07-B PostgreSQL EX-007 대조·검토 Low 4건·PostgreSQL CI (브랜치 p07-b)
 
