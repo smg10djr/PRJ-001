@@ -13,6 +13,13 @@ class Dashboard(unittest.TestCase):
     def test_summary(self):
         self.assertIn("총 92건", d.summary(RUN, JOBS, {0: LOG, 1: LOG}))
 
+    def test_ansi(self):
+        with patch.object(d.subprocess, "check_output", return_value=LOG.replace(
+                "PASS pg", "\x1b[32mPASS\x1b[0m pg").encode()) as call, \
+                patch.dict(d.os.environ, GITHUB_REPOSITORY="test/repo"):
+            self.assertEqual(d.counts(d.api("jobs/1/logs", raw=True))[0], 46)
+            self.assertIn("--allow-escape-sequences", call.call_args.args[0])
+
     def test_partial(self):
         self.assertIsNone(d.counts(LOG.replace("1 steps", "2 steps")))
         self.assertIsNone(d.counts(LOG.replace("runs", "unknown")))

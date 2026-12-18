@@ -505,3 +505,5 @@ ERPNext Stock 72개와 타 모듈의 직접 참조를 추출했다. 669개 관�
 ## 2026-12-19 · PM-02 GitHub 자동 집계
 
 [위키](../wiki/index.md)에서 CI와 PR을 확인하도록 별도 워크플로와 집계기를 추가했다. 단위 시험 6건과 CI #139 로그 요약 재생을 확인했다. 실제 자동 게시 여부는 [실행 이력](https://github.com/smg10djr/PRJ-001/actions/workflows/pm02.yml)에서 확인한다. [결과](PRJ-001-PM-02-result.md)
+
+- PM02-T04 · 첫 게시에서 확인한 CI 로그 제어 문자 처리 오류를 수정했다. 회귀 7건 통과. [점검 기록](PRJ-001-PM-02-result.md)

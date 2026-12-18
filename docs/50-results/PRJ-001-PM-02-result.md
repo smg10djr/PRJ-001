@@ -16,3 +16,7 @@
 - PM02-T02 · [#139](https://github.com/smg10djr/PRJ-001/actions/runs/50360513190)의 실제 PASS·SKIP·CHECK PASS 행을 재생했다. 기대와 실제 모두 SQLite 497 + PostgreSQL 66 = 563건. 초기 표는 이 실행을 기준으로 생성했다.
 - PM02-T03 · GitHub 환경의 쓰기 권한과 최초 자동 커밋은 배포 뒤 실행 이력에서 확인한다. 로컬에서 업무 DB 시험은 재실행하지 않았다.
 - 변경은 [.github/workflows/pm02.yml](../../.github/workflows/pm02.yml), [집계기](../../app/pm02/dashboard.py), [시험](../../app/pm02/test_dashboard.py), 위키 index·개발현황·log, 작업 일지와 이 결과서다. [운영지침](../wiki/운영지침.md)과 지식 지도를 대조하여 기존 주제에 통합했다.
+
+## PM02-T04 · 첫 게시 후 보정
+
+[첫 게시](https://github.com/smg10djr/PRJ-001/actions/runs/50361818269)는 위키 자동 구간만 갱신했지만 gh가 ANSI 제어 문자가 포함된 로그 출력을 거부해 총계를 미확인으로 표시했다. 로그 요청만 파이프로 캡처하고 색상 코드를 제거한다. 원문은 출력하지 않는다. 제어 문자 시험 포함 7건 통과. 다음 게시에서 두 DB의 건수를 대조한다.

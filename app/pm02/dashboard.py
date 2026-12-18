@@ -20,6 +20,9 @@ STATUS = {"success": "성공", "failure": "실패", "cancelled": "취소",
 
 def api(path, raw=False, pages=False):
     cmd = ["gh", "api", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/" + path]
+    if raw:
+        # Runner logs contain ANSI. Capture privately and never print raw bytes.
+        cmd.append("--allow-escape-sequences")
     if pages:
         cmd.extend(["--paginate", "--slurp"])
     data = subprocess.check_output(cmd).decode("utf-8", "replace")
@@ -30,6 +33,7 @@ def api(path, raw=False, pages=False):
 
 
 def counts(log):
+    log = re.sub(r"\x1b\[[0-9;]*m", "", log)
     clean = re.sub(r"^\S+Z +", "", log.replace("\r", ""), flags=re.M)
     rows = ROW.findall(clean)
     check = re.search(r"^CHECK PASS \((\d+) steps", clean, re.M)
