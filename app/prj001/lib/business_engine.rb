@@ -182,10 +182,20 @@ module BusinessEngine
       end
       day = target || today
       guard(day == today || (planning && day > today), "PERIOD_MISMATCH")
-      period = BePeriod.lock.find_by(business_day: day)
+      period = BePeriod.lock(period_lock_clause).find_by(business_day: day)
       guard(period, "PERIOD_MISSING")
       guard(period.status == "OPEN", "CLOSED")
       day
+    end
+
+    # ADR-DEV-018 Q6: 업무일 행 잠금의 기준선은 FOR UPDATE 다. PRJ001_PERIOD_LOCK=share 는 P07-C 병행 시험(FOR SHARE)에서만
+    # 켜는 스위치이며 채택 여부는 P08 측정 뒤 정한다. 다른 값은 조용히 기준선으로 돌리지 않고 거절한다.
+    def period_lock_clause
+      case ENV["PRJ001_PERIOD_LOCK"].to_s
+      when "", "update" then true
+      when "share" then "FOR SHARE"
+      else raise Error, "PERIOD_LOCK_MODE"
+      end
     end
 
     # 조건이 거짓이면 사유 코드로 Error 를 일으킨다.

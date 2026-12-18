@@ -1,5 +1,5 @@
 # P07-C: two sessions through the Rails services on PostgreSQL (P07 tests PG-06 (a)(c) with audit rows, PG-08 AT18,
-# PG-09 IN03-31 at the service layer, PG-14 SQLSTATE mapping). Loaded by pg_rails_run.rb (harness id pg_rails).
+# PG-09 IN03-31 at the service layer, PG-14 SQLSTATE mapping, PG-17 account creation). Loaded by pg_rails_run.rb (harness id pg_rails).
 #
 # Ordering: a policy that pauses inside the engine transaction (the F19 pausing_authorizer, here on PostgreSQL), or a
 # raw session holding a row lock. Waits are observed with pg_blocking_pids; no sleep decides a result.
@@ -149,9 +149,10 @@ class PgRailsConcurrencyTest < ActiveSupport::TestCase
   end
 
   # Order 3, the window: the consumption has read the approver's grant (APPROVER_RECHECK) and pauses before commit;
-  # the revoke runs meanwhile. ADR-DEV-018 Q19 asks for FOR SHARE on that read; this test records what the current
-  # code does (P07 tests PG-08: observe first, no verdict on the window before Q19 is implemented).
-  test "PG-08 order 3 (window): revoke during the consumption, current behaviour observed" do
+  # the revoke runs meanwhile. Before Q19 the revoke committed at once and the consumption still used the grant
+  # (observed 2026-12-18 on 6955cdc). With Q19 (FOR SHARE on that read) the revoke waits until the consumption commits,
+  # so "no consumption with a grant revoked before it committed" holds by commit order (AUTH-03 AT18).
+  test "PG-08 order 3 (window): the revoke waits for the consumption that already checked the grant (Q19)" do
     at18_setup
     inside = Queue.new
     release = Queue.new
@@ -159,23 +160,59 @@ class PgRailsConcurrencyTest < ActiveSupport::TestCase
       first, first_pid = in_thread(:first) { consume }
       unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the consumption never reached the approver recheck")
       second, second_pid = in_thread(:second) { revoke }
-      waited = begin
-        unlocked { Timeout.timeout(3) { sleep 0.005 until blocking(second_pid).include?(first_pid) || !second.alive? } }
-        blocking(second_pid).include?(first_pid)
-      rescue Timeout::Error
-        flunk "the revoke neither finished nor waited on the consumption"
-      end
+      sql = wait_blocked(second_pid, by: first_pid)
+      assert_match(/UPDATE scope_grant/, sql)
+      refute revoked?, "the revoke must not commit while the consumption holds the grant row"
       release << :go
       a = finish(first)
       b = finish(second)
       assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
-      @window = { revoke_waited: waited }
     end
     assert_equal "CONSUMED", evidence_status(@evidence)
     assert revoked?
     assert_equal 1, audit_rows("APPROVER_RECHECK").size
-    puts "\nPG-08(3) revoke waited for the consumption: #{@window[:revoke_waited]} " \
-         "(false = window open: a grant revoked before the consumption commit was still used; Q19 closes it)"
+    assert_auth_clean
+  end
+
+  # --- PG-17 (Q18): two account creations at once -----------------------------------------------------------------
+  def paused_create(first_subject, second_subject)
+    inside = Queue.new
+    release = Queue.new
+    real = Wms::Audit.method(:write!)
+    pause = lambda do |**kw|
+      real.call(**kw).tap do
+        if Thread.current[:p07c_role] == :first && kw[:kind] == "USER_CREATED"
+          inside << :in
+          release.pop(timeout: TIMEOUT)
+        end
+      end
+    end
+    Wms::Audit.stub(:write!, pause) do
+      first, first_pid = in_thread(:first) { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: first_subject) }
+      unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the first creation never reached the pause")
+      second, second_pid = in_thread(:second) { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: second_subject) }
+      sql = wait_blocked(second_pid, by: first_pid)
+      release << :go
+      [finish(first), finish(second), sql]
+    end
+  end
+
+  test "PG-17 two different accounts at once: the second gets the same max+1 number, waits, then retries (Q18)" do
+    a, b, sql = paused_create("carol", "dave")
+    assert_match(/INSERT INTO "?wms_user/, sql)
+    assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    refute_equal a[1], b[1]
+    assert_equal 2, Wms::Sql.value("SELECT count(*) FROM wms_user WHERE subject IN ('carol','dave')")
+    assert_equal 2, audit_rows("USER_CREATED").count { |r| [a[1], b[1]].include?(r[:checked_user_id]) }
+    assert_auth_clean
+  end
+
+  test "PG-17 the same account twice at once: one success, the other USER_EXISTS" do
+    a, b, = paused_create("erin", "erin")
+    assert_equal :ok, a[0], a[1].inspect
+    assert_equal [:error, "USER_EXISTS"], [b[0], b[1].message]
+    assert_equal 1, Wms::Sql.value("SELECT count(*) FROM wms_user WHERE subject='erin'")
+    assert_auth_clean
   end
 
   # --- PG-09 (IN03-31) at the service layer: a raw session holds the evidence row, both requests queue on it --------

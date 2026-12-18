@@ -8,11 +8,28 @@ module Wms
   module UserAdmin
     # 시스템(bootstrap) 계정 전용 예약 issuer. 외부 신원이 이 값을 사용할 수 없다.
     RESERVED_ISSUER = "urn:wms:bootstrap".freeze
+    # Q18: 동시 생성으로 번호가 겹쳤을 때의 최대 시도 횟수(최초 포함).
+    USER_ID_ATTEMPTS = 3
 
     class << self
       # 새 사용자를 ACTIVE 상태로 생성하고 user_id 를 반환한다. 전역 권한이 필요하다.
       # ServiceError: DENIED / FIELDS / RESERVED / USER_EXISTS(같은 issuer+subject 가 이미 있음)
       def create_user!(actor, issuer:, subject:)
+        attempts = 0
+        begin
+          attempts += 1
+          insert_user!(actor, issuer, subject)
+        rescue ActiveRecord::RecordNotUnique
+          # ADR-DEV-018 Q18: 유일 위반을 모두 USER_EXISTS 로 바꾸지 않는다. 같은 issuer+subject 가 있으면 USER_EXISTS,
+          # 아니면 동시 생성이 같은 max+1 번호를 먼저 가져간 것(PostgreSQL)이므로 새 번호로 다시 시도한다(DDL 변경 없음).
+          raise ServiceError, "USER_EXISTS" if Sql.value("SELECT 1 FROM wms_user WHERE issuer=? AND subject=?", issuer, subject)
+          retry if attempts < USER_ID_ATTEMPTS
+          raise
+        end
+      end
+
+      # create_user! 의 트랜잭션 한 번.
+      def insert_user!(actor, issuer, subject)
         tx do
           require_global!(actor)
           raise ServiceError, "FIELDS" unless [issuer, subject].all? { |v| v.is_a?(String) && !v.strip.empty? }
@@ -23,9 +40,8 @@ module Wms
           Audit.write!(kind: "USER_CREATED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: id)
           id
         end
-      rescue ActiveRecord::RecordNotUnique
-        raise ServiceError, "USER_EXISTS"
       end
+      private :insert_user!
 
       # user_id 사용자에게 (창고, 화주) 쌍에 대한 역할 권한을 부여하고 grant_id 를 반환한다.
       # ServiceError: RESERVED_ROLE / ROLE(없는 역할) / DENIED / ID / SELF_ADMIN(본인에게 부여) /

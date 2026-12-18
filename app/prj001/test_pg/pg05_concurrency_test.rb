@@ -1,4 +1,4 @@
-# P07-C: two-session engine tests on PostgreSQL, part 2 (PG-05 baseline, PG-07, PG-10, PG-11, PG-12) and one
+# P07-C: two-session engine tests on PostgreSQL, part 2 (PG-05 baseline and plan A, PG-07, PG-10, PG-11, PG-12) and one
 # observation on the multi-line receipt document (a lock wait inside a line becomes LineError DB_ERROR).
 # Ordering and verdict rules as in pg04_concurrency_test.rb.
 require "minitest"
@@ -79,6 +79,43 @@ class Pg05ConcurrencyTest < Minitest::Test
     assert_equal [:ok, :ok], [reason(r1), reason(r2)]
     assert_equal BigDecimal("30"), dock(2)
     assert_clean_views(engine_views)
+  end
+
+  def with_share_lock
+    ENV["PRJ001_PERIOD_LOCK"] = "share"
+    yield
+  ensure
+    ENV.delete("PRJ001_PERIOD_LOCK")
+  end
+
+  # PG-05 plan A (ADR-DEV-018 Q6, test switch PRJ001_PERIOD_LOCK=share): with FOR SHARE on the business-day row the
+  # other product's command commits while S1 still holds its locks at the gate. Correctness only, no throughput verdict.
+  def test_pg05_other_product_commits_first_with_share_lock
+    run_to(9)
+    pair = inbound_ready([2])
+    with_share_lock do
+      gate = open_gate
+      s1 = session(:s1) { reserve("R1", so1, 80, gate) }
+      gate.wait_at_gate
+      s2 = session(:s2) { receipt("RC2", pair, 30, no_gate) }
+      assert_equal :ok, reason(s2.result), "S2 finished while S1 is still paused before COMMIT"
+      assert s1.thread.alive?
+      gate.release!
+      assert_equal :ok, reason(s1.result)
+    end
+    assert_equal BigDecimal("30"), dock(2)
+    assert_equal BigDecimal("80"), StockAvailCtrl.where(K1).sum(:unalloc_reserved_qty)
+    assert_clean_views(engine_views)
+  end
+
+  # Q6 switch guard: an unknown mode is refused, never silently the baseline.
+  def test_period_lock_switch_rejects_unknown_mode
+    run_to(9)
+    ENV["PRJ001_PERIOD_LOCK"] = "nowait"
+    assert_equal "PERIOD_LOCK_MODE", reason(session { reserve("R1", so1, 10, no_gate) }.result)
+    assert_nil CommandReceipt.find_by(request_key: "R1")
+  ensure
+    ENV.delete("PRJ001_PERIOD_LOCK")
   end
 
   # PG-07 (a): document path, same key and content: one be_doc_request, one order, the second answer replays.
@@ -280,6 +317,58 @@ class Pg05ConcurrencyTest < Minitest::Test
     x.close
     assert_equal "CLOSED", reason(s1.result)
     assert_equal before, table_counts("command_receipt", "work_event", "stock_ledger")
+  end
+
+  # PG-12 with plan A (FOR SHARE): (a) the close still waits for a running command, and commands after it are CLOSED.
+  # (c) observed: while the close waits, a new command on another product does NOT queue behind it: a FOR SHARE that
+  # does not conflict with the current holders is granted at once, so new commands can keep overtaking a waiting close
+  # (starvation risk under steady load, handed to P08). Its effect is committed before the close, so nothing is lost.
+  def test_pg12_share_lock_close_waits_and_new_commands_overtake
+    run_to(9)
+    pair = inbound_ready([2])
+    with_share_lock do
+      gate = open_gate
+      s1 = session(:s1) { reserve("R1", so1, 80, gate) }
+      gate.wait_at_gate
+      x = holder
+      xp = holder_pid(x)
+      closer = Thread.new do
+        x.exec("BEGIN")
+        x.exec(CLOSE_SQL)
+        x.exec("UPDATE be_period SET status='CLOSED' WHERE business_day='#{DAY}'")
+        x.exec("COMMIT")
+        :closed
+      end
+      wait_blocked(xp, by: s1.pid)
+      s3 = session(:s3) { receipt("RC3", pair, 10, no_gate) }
+      assert_equal :ok, reason(s3.result), "observed: the new command passed the waiting close"
+      assert closer.alive?, "the close is still waiting"
+      gate.release!
+      assert_equal :ok, reason(s1.result)
+      assert_equal :closed, closer.value
+      x.close
+      late = session(:s4) { receipt("RC4", pair, 10, no_gate) }
+      assert_equal "CLOSED", reason(late.result)
+    end
+    assert_equal BigDecimal("10"), dock(2)
+    assert_clean_views(engine_views)
+  end
+
+  def test_pg12_share_lock_command_waits_for_close
+    run_to(9)
+    with_share_lock do
+      x = holder
+      xp = holder_pid(x)
+      x.exec("BEGIN")
+      x.exec(CLOSE_SQL)
+      x.exec("UPDATE be_period SET status='CLOSED' WHERE business_day='#{DAY}'")
+      s1 = session(:s1) { reserve("R1", so1, 80, no_gate) }
+      assert_match(/be_period.*FOR SHARE/m, wait_blocked(s1.pid, by: xp))
+      x.exec("COMMIT")
+      x.close
+      assert_equal "CLOSED", reason(s1.result)
+    end
+    assert_nil CommandReceipt.find_by(request_key: "R1")
   end
 
   # PG-14 on the multi-line receipt document: a lock wait inside a line (lock_resources runs within at_line) surfaces
