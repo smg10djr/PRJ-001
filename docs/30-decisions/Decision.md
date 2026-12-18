@@ -22,6 +22,7 @@ version: "1.0"
 |2026-12-17|[[ADR-DEV-015-AUTH-04]]|AUTH-04 후속 D16~D21 승인: 실제 DDL 검사, ACCOUNT_ADMIN·USER_ADMIN 분리, 권한 거절만 DENIED, 증빙 거절 감사, user 모드 SOURCE_CONFLICT, 클라이언트 request_key|
 |2026-12-17|[[ADR-DEV-016-Evidence-Source-Scope]]|증빙 원천 (issuer, source_ref) 전역 유일 현행 유지(A안). 범위 간 "사용 중" 신호 수용, B~D 기각|
 |2026-12-18|[[ADR-DEV-017-P09-03-Evidence-API]]|P09-03 증빙 HTTP API·감사 조회 Q1~Q12 추천안 승인: 쌍별 감사 조회, legacy 닫음, 쌍 밖·없는 대상 404, 승인·취소 컨트롤러 재현, 목록 조회 제외|
+|2026-12-18|[[ADR-DEV-021-Stale-Scope-Recheck]]|(승인) 잠금 전 범위 읽기와 잠금 뒤 STALE_SCOPE 재확인을 의도된 설계로 유지, 반복 조회 17건(STALE_SCOPE 12, 보류·해제 5) 감축은 SV-05 뒤 그룹별 판단, 원천 행 선잠금은 교착 위험으로 기각|
 
 ## 반입 운영 정책 · 미결
 

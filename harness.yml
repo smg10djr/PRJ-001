@@ -57,3 +57,13 @@ suites:
     fast: false
     requires_env: DATABASE_URL
     env: { RAILS_ENV: test, BUNDLE_WITH: postgresql }
+  - id: sv01
+    label: SV-01 SQL measurement (SV-T01-01 through SV-T01-18)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test/sql_measurement_test.rb", "--seed", "1234"]
+    watch: ["app/prj001/test/sql_measurement", "app/labs/pg_manual/"]
+  - id: sv02
+    label: SV-02 verification dedup (SV-T02-01 through SV-T02-06, SV-T03 ship path characterization)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test/verification_dedup_test.rb", "--seed", "1234"]
+    watch: ["app/prj001/test/reconcile.rb", "app/prj001/test/verification_dedup", "app/labs/sv02/"]

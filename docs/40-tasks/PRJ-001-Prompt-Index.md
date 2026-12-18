@@ -30,6 +30,7 @@ date: 2026-12-18
 |12-18 13:50|P07-C 두 세션 경합 + 검토 L-1·L-2 + L3 종결(클라우드 스레드, 사용자 "추천대로", 14:06 Q6·Q18·Q19 파일 목록 "세 곳 모두 진행")|[P07-C-prompt](PRJ-001-P07-C-prompt.md)(지시 기록)|브랜치 p07-c(시험 c4b69c6, 코드 344ab7d), [P07-C 결과](../50-results/PRJ-001-P07-C-result.md), PR 32 독립 검토 병합 가능(Low 2건) → 사용자 "추천대로"로 병합(main 816bffd)|
 |12-18 14:39|P07-D PG-13 연결 끊김 복구 + PG-01 재실행 + 검토 L-1·L-2 + 마감 기아 대안 P08 기록 + PG-09 (b) 계획 정정(클라우드 스레드, 사용자 "추천대로")|[P07-D-prompt](PRJ-001-P07-D-prompt.md)(지시 기록)|브랜치 p07-d, [P07-D 결과](../50-results/PRJ-001-P07-D-result.md), PR 37 독립 검토 병합 가능(Low 1건) → 사용자 "추천대로"로 병합(main 7688be9)|
 |12-18 15:30|P08 대용량·처리량 측정 설계 초안(업무일 잠금 세 방식, C-3, 쌍별 감사 인덱스, 연결 끊김 재시도 low, 질문 목록)|[P08-design-prompt](PRJ-001-P08-design-prompt.md)|브랜치 p08-design에서 로컬 Claude Code가 작성 예정|
+|12-18 19:31|ADR-DEV-021 STALE_SCOPE 재확인 명문화 초안(PR 42 SV-02 병합 뒤, 클라우드 스레드, 사용자 "추천대로")|[ADR-DEV-021-prompt](PRJ-001-ADR-DEV-021-prompt.md)(지시 기록)|브랜치 stale-scope-adr, [ADR-DEV-021](../30-decisions/ADR-DEV-021-Stale-Scope-Recheck.md), Q1~Q3 "추천대로", 독립 검토(사실 기재 2곳 정정) 뒤 "추천대로"로 승인·PR 43 병합|
 
 ## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
 

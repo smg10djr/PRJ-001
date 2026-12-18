@@ -5,6 +5,8 @@ baseline: 676d5c7
 ---
 # PRJ-001 개발 분담과 착수 순서
 
+**2026-12-18 SQL 검증 구조 변경** · [Claude Code 작업서](PRJ-001-SQL-Verification-Plan.md)의 SV-01부터 시작한다. P03-04-A의 대사 실험을 재사용하며 SV-05를 P08 부하 검증에 연결한다. 아래 기존 업무 일정과 별도로 추적한다.
+
 [현황 검증](../50-results/PRJ-001-Status-676d5c7.md) · [진행표](PRJ-001-Prototype-Progress.md) · [개발 기준](../00-Development-Guide.md)
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)

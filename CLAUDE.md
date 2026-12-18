@@ -8,7 +8,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## SQL 작성 및 검토
+
+@docs/20-spec/PRJ-001-SQL-Principles.md
+
+SQL·Active Record·뷰 변경 전에 SQL-01~12를 적용한다. 결과에 업무 호출당 조회 범위, 반복 집계, 시험 검산과 분리한 측정값 또는 미측정 사유를 기록한다. 기존 실시간 검산의 탐지 범위와 차단 시점을 유지한다.
+
 작업 시작 시 `docs/00-Development-Guide.md`와 `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 개발 방향은 해당 가이드, 작업 승인 범위는 개별 ADR/작업서를 따른다.
+
+검증 구조 전환 시 [ADR-DEV-019](docs/30-decisions/ADR-DEV-019-SQL-Verification.md)와 [SV-01~05 작업서](docs/40-tasks/PRJ-001-SQL-Verification-Plan.md)를 먼저 읽는다. 첫 PR은 SV-01 계측과 회귀시험이다. 기존 검산 유지 규칙은 후속 승인으로 전환된 경로에 한해서만 변경한다.
+
+## 화면 개발 표준
+
+화면 작업 전에 [ADR-DEV-020](docs/30-decisions/ADR-DEV-020-UI-Stack.md)을 읽는다. Rails 8 + Hotwire(Turbo·Stimulus) + daisyUI(Tailwind CSS) + ViewComponent + AG Grid Community를 적용한다. 첫 공통 화면부터 ViewComponent로 작성하고 상태별 렌더링을 시험한다.
 
 ## 명령
 
