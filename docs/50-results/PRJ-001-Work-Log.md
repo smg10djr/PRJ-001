@@ -360,3 +360,5 @@
 - 검증: SQLite `bin/check.rb` 10단계 PASS(rails 225건, 기존 기대값 불변). `DATABASE_URL` 지정 12단계 PASS(pg_engine 46건 675단언, pg_rails 20건 170단언). 엔진 PG-13 30회·Rails PG 10회 반복 동일. 변경 전 `busy.rb`로 Rails PG-13 3건 실패, `FOR SHARE` 제거 시 L-2 실패, 분류 제거 시 L-1 2건 실패 확인. `inbound.py check` PASS.
 - 미검증: 서버 강제 종료·WAL 복구·백업 복원(운영 준비), 처리량·마감 기아(P08), HTTP PG-09, 선택 시험, Windows pg gem. 결과: [P07-D 결과](PRJ-001-P07-D-result.md).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.
+
+- EX-007 엔진 SQL 분석도(2026-12-18): `load_ex007.rb --log-sql` 로그(STEP 0~20, PostgreSQL 19 로컬)를 [Excalidraw 분석도](PRJ-001-EX-007-SQL-Trace.excalidraw)로 요약했다. 값은 로그에서 센 것(문서 경로 SQL 17~26개, 명령 경로 34~77개, 피킹 77·76개, 검산 단계당 22개, 이벤트 11·원장 14행). 코드·DDL·시험 불변. Wiki: 시나리오엔진 근거 링크와 log.md 갱신. 로그 원본은 Git 제외.

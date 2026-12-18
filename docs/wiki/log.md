@@ -117,3 +117,7 @@ PR 32(P07-C)를 병합(816bffd)하고 브랜치 p07-d에서 PG-13 (a)(b)(c)와 �
 ## [2026-12-18] decision | P07-D 검토 low 미결 기록
 
 PR 37 독립 검토(병합 가능, low 1건)에 사용자가 "추천대로". `ConnectionNotEstablished` 재시도 범위(설정 오류·풀 고갈 포함, 3회 뒤 503 BUSY)를 P08 이후 결정 항목으로 [미결사항](프로젝트관리/미결사항.md)에 적었다.
+
+## [2026-12-18] update | EX-007 엔진 SQL 분석도(Excalidraw) 추가
+
+사용자 요청으로 PostgreSQL 19에서 `load_ex007.rb --log-sql`로 남긴 EX-007 STEP 0~20 SQL 로그를 요약한 분석도를 [PRJ-001-EX-007-SQL-Trace.excalidraw](../50-results/PRJ-001-EX-007-SQL-Trace.excalidraw)로 저장하고 [시나리오엔진](아키텍처/시나리오엔진.md) 근거에 연결했다. 20단계 카드·단계별 SQL 수·STEP 4 호출 해부·구획별 보유량 변화·관찰 5가지. 원본 로그는 저장소 밖(`out/`, Git 제외)이며 같은 명령으로 다시 만든다. 코드·DDL·시험 불변. excalidraw.com에서 열어 그려지는 것을 확인했고 PostgreSQL 잠금·성능 판정은 아님.
