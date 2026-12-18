@@ -6,6 +6,7 @@
 require "minitest/autorun"
 require_relative "../p03_04/verify"
 require_relative "sv03_lab"
+require_relative "leg_diagnostics"
 
 REPORT = ENV["SV03_REPORT"] == "1"
 ALLOW = ->(_, s) { s[:warehouse_id] == 1 && s[:owner_id] == 1 && s.fetch(:product_id, 1) == 1 }
@@ -420,6 +421,44 @@ class Sv03MissTest < Minitest::Test
     assert_operator views, :>, 0
   end
 
+  # Review item: allocation and control-key columns are outside both checks (on-hand, commitment open_qty, hold only).
+  def test_t06_allocated_qty_tamper_only_views_catch
+    _, changed, full, views = probe("allocated_qty_tamper", "UPDATE stock_slice SET allocated_qty=allocated_qty+1 WHERE slice_id=2")
+    assert_empty changed, "changed-set check does not read allocated_qty"
+    assert_equal ["OK", []], full, "P03-04 reconcile does not read allocated_qty"
+    assert_operator views, :>, 0, "v_invariant_errors R2_ALLOCATION reports it"
+  end
+
+  def test_t06_avail_ctrl_tamper_only_views_catch
+    _, changed, full, views = probe("avail_ctrl_tamper", "UPDATE stock_avail_ctrl SET unalloc_reserved_qty=unalloc_reserved_qty+1")
+    assert_empty changed, "stock_avail_ctrl is not a changed-set key kind"
+    assert_equal ["OK", []], full
+    assert_operator views, :>, 0, "v_invariant_errors R4_UNALLOC reports it"
+  end
+
+  # Review item: diagnostic SQL for offsetting legs inside one event (SQL lives in leg_diagnostics.rb, no DDL).
+  def test_t06_diag_offset_legs_normal_data_has_no_false_positive
+    assert_empty @db.select_rows(Sv03Diag::OPPOSITE_LEGS), "EX-007 normal data, check 1"
+    assert_empty @db.select_rows(Sv03Diag::LEG_CONTRACT), "EX-007 normal data, check 2"
+    puts "diag normal EX-007: opposite_legs=0 leg_contract=0 (events #{count('work_event')}, legs #{count('stock_ledger')})" if REPORT
+  end
+
+  def test_t06_diag_offset_legs_found
+    ship = @a.instance_variable_get(:@ev)[15]
+    put = WorkEvent.find_by!(event_type: "PUTAWAY", source_key: "WMS:E02").id
+    @db.transaction do
+      @db.execute("INSERT INTO stock_ledger(event_id,leg_no,slice_id,on_hand_delta) VALUES (#{ship},2,3,1),(#{ship},3,3,-1)")
+      one = @db.select_rows(Sv03Diag::OPPOSITE_LEGS)
+      assert_equal [[ship, "SLICE", 3]], one.map { |e, k, i| [e.to_i, k, i.to_i] }.uniq
+      assert_empty @db.select_rows(Sv03Diag::LEG_CONTRACT), "check 2 has no contract for SHIP events"
+      @db.execute("INSERT INTO stock_ledger(event_id,leg_no,slice_id,on_hand_delta) VALUES (#{put},3,3,1),(#{put},4,3,-1)")
+      two = @db.select_rows(Sv03Diag::LEG_CONTRACT)
+      assert_equal [[put, "PUTAWAY", 4]], two.map { |e, t, n, _| [e.to_i, t, n.to_i] }
+      puts "diag offset legs: SHIP event found by check 1 only, PUTAWAY event found by checks 1 and 2" if REPORT
+      raise ActiveRecord::Rollback
+    end
+  end
+
   def test_t06_late_posting_before_baseline
     _, changed, full, = probe("late_posting_S2", nil) { lab_event(-1, DailyAudit::D1, "2026-12-15 10:00:00", [[2, 1]]) }
     assert_equal ["S2:MISMATCH"], changed, "an event dated at the baseline day is outside the delta window; the stock it moved shows as a mismatch"
@@ -448,6 +487,19 @@ class Sv03MissTest < Minitest::Test
     assert_equal [0, 0], [count("lab_sv_diff"), @db.select_value("SELECT COUNT(*) FROM lab_change WHERE done_at IS NOT NULL").to_i], "stale worker left no trace"
     done = worker("w2").complete(second, now(63))
     assert_equal :done, done[:status]
+    assert_equal 0, Sv03.pending_count(@db)
+  end
+
+  # Review item: a worker whose own lease expired, with nobody having taken over, must not complete (fencing by time).
+  def test_t05_own_expired_lease_cannot_complete
+    claimed = worker("w1").claim(now)
+    late = worker("w1").complete(claimed, now(61))
+    assert_equal :lost, late[:status]
+    assert_equal claimed.size, late[:lost].size
+    assert_equal [claimed.size, 0, 0], [count("lab_claim"), count("lab_sv_diff"), @db.select_value("SELECT COUNT(*) FROM lab_change WHERE done_at IS NOT NULL").to_i]
+    again = worker("w1").claim(now(62))
+    assert(again.all? { |_, _, att| att == 2 })
+    assert_equal :done, worker("w1").complete(again, now(63))[:status]
     assert_equal 0, Sv03.pending_count(@db)
   end
 
