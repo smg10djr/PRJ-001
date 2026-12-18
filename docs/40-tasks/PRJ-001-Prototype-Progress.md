@@ -2,23 +2,23 @@
 project: PRJ-001
 status: active
 baseline: A7-v2.6
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 # PRJ-001 Prototype 진행 현황
 
-[최신 검증 기록](../50-results/PRJ-001-Status-676d5c7.md) · [ChatGPT와 Claude Code 분담 계획](PRJ-001-Next-Plan.md)
+[현재 현황판](../wiki/index.md) · [과제별 종료 기록](../wiki/프로젝트관리/개발현황.md#과제별-종료-기록) · [2026-12-17 검증 기록](../50-results/PRJ-001-Status-676d5c7.md) · [ChatGPT와 Claude Code 분담 계획](PRJ-001-Next-Plan.md)
 
 2026-12-17 기준 676d5c7의 SQLite CI 9단계 통과. 엔진 184건, Rails 46건, EX-007 28표·78행 및 단계별 불변식 검사. 아래 단계별 수치는 각 작업 당시 기록이다. 초기 조사 기준은 494eca215f690b503662bc63870edd66c7eae172다.
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
-## AUTH-04 · 권한 구현 (브랜치 auth-04, 병합 대기)
+## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 
 [D6~D15 승인](../30-decisions/ADR-DEV-014-AUTH-04.md) · [구현 작업서](PRJ-001-AUTH-04.md) · [Claude Code 전달 문구](PRJ-001-AUTH-04-prompt.md) · [DDL 초안 격리 검사 23건](../../app/labs/auth04/check.py)
 
-책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 단계 A~E를 `auth-04` 브랜치에 구현했고 `bin/check.rb` 10단계가 통과했다(Rails 109건, auth 13건). 독립 검토는 조건부 승인이며 [결과](../50-results/PRJ-001-AUTH-04-result.md)에 반영 여부와 질문 5건을 적었다. AT16(AI)·AT18(PostgreSQL)은 미실행이다. main 병합은 사용자 확인 뒤에 한다.
+책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 단계 A~E를 `auth-04` 브랜치에 구현했고 `bin/check.rb` 10단계가 통과했다(Rails 109건, auth 13건). 독립 검토는 조건부 승인이며 [결과](../50-results/PRJ-001-AUTH-04-result.md)에 반영 여부와 질문 5건을 적었다. AT16(AI)·AT18(PostgreSQL)은 미실행이다. A~F는 [PR #14](https://github.com/smg10djr/PRJ-001/pull/14)로 main b4b0925에 병합됐다.
 
-**F단계(D16~D21, 2026-12-17)**: [결정](../30-decisions/ADR-DEV-015-AUTH-04.md)에 따라 F1 실제 DDL 검사(`check.py` 25건), F2 전역 계정 권한과 범위 관리자 분리, F3 권한 거절만 DENIED로 기록, F4 user 모드 `SOURCE_CONFLICT`와 요청키 규칙, F19 실제 SQLite 두 연결 경합을 `auth-04`에 구현했다. F01~F19와 기존 `bin/check.rb` 10단계가 통과했다. [결과](../50-results/PRJ-001-AUTH-04-F-result.md)에 시험별 기대·실제, 운영 설정 가정, 남은 위험을 적었다. 독립 검토는 병합 보류였고 후속 수정은 PR 14에서 진행한다(결과 14절). main 병합은 재검토 뒤 사용자가 결정한다.
+**F단계(D16~D21, 2026-12-17)**: [결정](../30-decisions/ADR-DEV-015-AUTH-04.md)에 따라 F1 실제 DDL 검사(`check.py` 25건), F2 전역 계정 권한과 범위 관리자 분리, F3 권한 거절만 DENIED로 기록, F4 user 모드 `SOURCE_CONFLICT`와 요청키 규칙, F19 실제 SQLite 두 연결 경합을 `auth-04`에 구현했다. F01~F19와 기존 `bin/check.rb` 10단계가 통과했다. [결과](../50-results/PRJ-001-AUTH-04-F-result.md)에 시험별 기대·실제, 운영 설정 가정, 남은 위험을 적었다. 초기 검토 보류 후 재검토를 거쳐 병합했다. 후속 L1~L3은 [PR #16](https://github.com/smg10djr/PRJ-001/pull/16)으로 병합했다.
 
 ## AUTH-03 · 인증과 공통 업무 엔진 연결 설계
 
@@ -61,9 +61,9 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 |---|---|---|
 | P01 | 실행 기준선 동기화 완료 | 당시 97개 파일 대조, SQLite 74건·514개 검증 통과 |
 | P02~P05 | 통합 실습본 확인 | 단계별 완료 조건과 PostgreSQL 적용성 별도 확인 |
-| P06 | SQLite 통합, A/B 완료 | B-01 설계 완료, B-02 저장·소비 부분 구현. 증빙 필수화와 권한 연동 대기 |
+| P06 | SQLite 통합, A/B 완료 | B-01 설계 완료, 증빙 저장·소비와 필수화 구현, 권한·API 검증 범위는 [개발현황](../wiki/프로젝트관리/개발현황.md) 참조 |
 | P07~P08 | P07-A 병합(e539e04), P07-B 병합(6955cdc), P07-C 병합(816bffd), P07-D 병합(7688be9), P08 설계 초안 지시문 전달 | PostgreSQL 16에서 PG-15·PG-03·반입~반출·증빙 소비 통과([P07-A](../50-results/PRJ-001-P07-A-result.md)), PG-01 28표 78행 SQLite와 일치·PG-02 통과·CI PostgreSQL 작업 가동([P07-B](../50-results/PRJ-001-P07-B-result.md)), PG-04~12·14·17 두 세션 32건 통과, AT18 창·동시 계정 생성 결함 수정([P07-C](../50-results/PRJ-001-P07-C-result.md)), PG-13 연결 끊김 복구·Q8 재시도·끊김 뒤 PG-01 일치([P07-D](../50-results/PRJ-001-P07-D-result.md)). 성능·마감 기아(P08)·서버 장애 복구 미검증 |
-| P09 | 일부 구현 | P09-01 반입확정 완료, P09-02 반입 API 4개 병합, P09-03 실사 증빙 API·감사 조회 구현(브랜치 p09-03, 독립 검토·병합 전), UI 대기 |
+| P09 | 일부 구현 | P09-01 반입확정 완료, P09-02 반입 API 4개 병합, P09-03 실사 증빙 API·감사 조회 독립 검토 후 PR #22 병합, UI 대기 |
 | P10 | 미완료 | G1~G4 종료 심사 대기 |
 | P11~P15 | 후속 | Prototype 종료 이후 확장 |
 
@@ -141,11 +141,11 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P09-02 · 반입 API 설계 및 인계
 
-[Claude Code 작업서](PRJ-001-P09-02.md) · [API 계약](../20-spec/PRJ-001-P09-02-API.md) · [인수 시험](PRJ-001-P09-02-tests.md) · [엔진 검증](../50-results/PRJ-001-P09-02-design.md). 기존 반입확정과 신규 4개 경로를 연결하는 설계다. 구현 완료(브랜치 `p09-02`, 코드 3f18c6f, 병합 전): POST 4개와 IN02-01~14 시험, `bin/check.rb` 10단계 통과. 제안 3건은 사용자 확인 대기. [결과](../50-results/PRJ-001-P09-02-result.md)
+[Claude Code 작업서](PRJ-001-P09-02.md) · [API 계약](../20-spec/PRJ-001-P09-02-API.md) · [인수 시험](PRJ-001-P09-02-tests.md) · [엔진 검증](../50-results/PRJ-001-P09-02-design.md). 기존 반입확정과 신규 4개 경로를 연결하는 설계다. 구현 완료(브랜치 `p09-02`, 코드 3f18c6f, [PR #17](https://github.com/smg10djr/PRJ-001/pull/17) 병합): POST 4개와 IN02-01~14 시험, `bin/check.rb` 10단계 통과. 제안 3건은 사용자 확인 대기. [결과](../50-results/PRJ-001-P09-02-result.md)
 
 ## P09-03 · 실사 증빙 HTTP API와 감사 조회
 
-[작업서](PRJ-001-P09-03.md) · [API 계약](../20-spec/PRJ-001-P09-03-API.md) · [시험표](PRJ-001-P09-03-tests.md) · [결과](../50-results/PRJ-001-P09-03-result.md). 증빙 등록·승인·취소 POST 3개와 감사 조회 GET 1개를 user 모드에서만 연다. 구현·시험 완료(브랜치 `p09-03`, Rails 222건 6195단언, `bin/check.rb` 10단계 PASS). 독립 검토와 병합 결정 대기. PostgreSQL 잠금·인증기관·운영 알림은 미검증.
+[작업서](PRJ-001-P09-03.md) · [API 계약](../20-spec/PRJ-001-P09-03-API.md) · [시험표](PRJ-001-P09-03-tests.md) · [결과](../50-results/PRJ-001-P09-03-result.md). 증빙 등록·승인·취소 POST 3개와 감사 조회 GET 1개를 user 모드에서만 연다. 구현·시험 완료(브랜치 `p09-03`, Rails 222건 6195단언, `bin/check.rb` 10단계 PASS). 독립 검토 후 [PR #22](https://github.com/smg10djr/PRJ-001/pull/22) 병합. 당시 PostgreSQL 잠금·인증기관·운영 알림은 미검증.
 
 ## P06-B-02 · 실사 증빙 저장과 단일 소비
 
@@ -180,6 +180,11 @@ SV-01 계측 구현 및 독립 검토 대기. PostgreSQL 구간별 건수가 기
 ## 2026-12-19 · SV-04 설계 초안
 
 SV-03 질문 7건 "추천대로"를 받아 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 초안과 SV 작업서 SV-04 절을 보강했다. 문서만 변경했고 영구 표·엔진·검산 대체·차단은 별도 승인 대기다.
+
+## 2026-12-19 · P08, SV-05 및 프로젝트 관리
+
+- [P08 검토](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md)는 수정 후 재검토 권고다. [SV-05](PRJ-001-SV-05-prompt.md)는 지시문까지 병합됐고 실측 결과는 미확인이다.
+- [PM-01 현황판](../50-results/PRJ-001-PM-01-result.md)과 [PM-02 자동 게시](../50-results/PRJ-001-PM-02-result.md)를 확인했다. [PM-03 공통 절차](PRJ-001-PM-03.md)를 두 에이전트 지침에 연결했다.
 
 ## 2026-12-19 · SV-05
 
