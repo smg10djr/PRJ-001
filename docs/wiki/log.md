@@ -85,3 +85,7 @@ PR 26(P07-A)을 병합(e539e04)하고 브랜치 p07-b(코드 2ae164e)에서 PG-0
 ## [2026-12-18] update | 로컬 PostgreSQL 시험 방법과 실행 기록
 
 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.1에 Windows 로컬 실행 절차(포트·pg gem 위치·접속 주소 인코딩·비밀번호 입력)와 PostgreSQL 19 실행 기록(P07-B 병합 전 코드, 12건 179단언·5건 43단언, 임시 DB 0개)을 추가했다. 병합 뒤 코드는 미실행. 문서만 변경.
+
+## [2026-12-18] update | PostgreSQL 19 시험 실행 기록 갱신
+
+[시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.1의 실행 기록에 P07-B 병합 뒤 main에서 PostgreSQL 19로 실행한 결과(pg_engine 21건 421단언, pg_rails 5건 43단언, 실패 0)를 더했다. 경합(P07-C)은 미판정. 문서만 변경.

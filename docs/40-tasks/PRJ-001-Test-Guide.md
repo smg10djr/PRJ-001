@@ -77,7 +77,7 @@ ruby bin/check.rb --only pg_engine,pg_rails
 - 비밀번호가 틀리면 Ruby `pg`는 인증 실패 대신 "server closed the connection unexpectedly"로 보일 수 있다(서버 메시지 언어 때문으로 추정, 미확인). 이 문구가 나오면 비밀번호부터 확인한다.
 - 시험 뒤 임시 DB가 남지 않았는지는 `psql -h localhost -p 5433 -U postgres -c "select datname from pg_database order by 1"`로 본다(정상이면 postgres, template0, template1만).
 
-실행 기록(2026-12-18, 이 PC, PostgreSQL 19.0, pg gem 1.7.1, Ruby 3.4.8): **P07-B 병합 전 코드**에서 pg_engine 12건 179단언, pg_rails 5건 43단언 통과, 시험 뒤 임시 DB 0개. P07-A 결과서(16.15) 값과 같았다. P07-B 병합 뒤 코드(pg_engine 21건 421단언)는 이 PC에서 아직 실행하지 않았다. 이것은 단일 세션 확인이며 경합·교착은 판정하지 않는다.
+실행 기록(2026-12-18, 이 PC, PostgreSQL 19.0 포트 5433, pg gem 1.7.1, Ruby 3.4.8, 모두 `ruby bin/check.rb --only pg_engine,pg_rails`): ① P07-B 병합 전 코드: pg_engine 12건 179단언, pg_rails 5건 43단언 통과, 시험 뒤 임시 DB 0개(P07-A 결과서 16.15 값과 같음). ② **P07-B 병합 뒤 main**: pg_engine 21건 421단언, pg_rails 5건 43단언, 실패·오류·건너뜀 0(기대값과 같고, PG-01·PG-02가 PostgreSQL 19에서 통과). ②의 임시 DB 잔여는 확인하지 않았다. 이것은 단일 세션 확인이며 경합·교착(P07-C)은 판정하지 않는다.
 
 ## 5. 결과를 읽는 규칙
 
