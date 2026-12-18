@@ -67,12 +67,28 @@ module Wms
       /UNIQUE constraint failed: index 'uk_inspection_active'/,
       /UNIQUE constraint failed: inspection\.arrival_line_id, inspection\.portion_no, inspection\.revision_no/
     ].freeze
+    # PostgreSQL(P07, 이식 설계 6.2): 메시지 문자열이 아니라 SQLSTATE 23505 와 제약 이름으로 판별한다.
+    # 이름은 app/prj001/db_pg 의 명시 이름이며 위 SQLite 규칙 4개와 같은 대상이다.
+    DOCUMENT_CONSTRAINTS = %w[uk_inbound_doc_no uk_arrival_doc_no uk_inspection_active uk_inspection_part].freeze
     # 문서 중복을 호출자에게 알릴 때 쓰는 고정 코드.
     DOCUMENT_CONFLICT_CODE = "DOCUMENT_CONFLICT".freeze
 
     # 오류가 문서 테이블의 업무 유일성 규칙 위반(RecordNotUnique)인지 판별한다.
     def self.document_conflict?(error)
-      error.is_a?(ActiveRecord::RecordNotUnique) && DOCUMENT_UNIQUE.any? { |pattern| pattern.match?(error.message.to_s) }
+      return false unless error.is_a?(ActiveRecord::RecordNotUnique)
+
+      name = constraint_name(error)
+      return DOCUMENT_CONSTRAINTS.include?(name) if name
+
+      DOCUMENT_UNIQUE.any? { |pattern| pattern.match?(error.message.to_s) }
+    end
+
+    # PostgreSQL 오류의 진단 필드에서 위반된 제약 이름을 읽는다. SQLite 오류(진단 필드 없음)는 nil.
+    def self.constraint_name(error)
+      cause = error.cause
+      return nil unless defined?(PG::PG_DIAG_CONSTRAINT_NAME) && cause.respond_to?(:result) && cause.result.respond_to?(:error_field)
+
+      cause.result.error_field(PG::PG_DIAG_CONSTRAINT_NAME)
     end
 
     # P09-03: 외부에 내보낼 때 다른 코드로 바꾸는 엔진 코드. 증빙 id 가 없다는 사실은 다른 "없음"과 같은 코드로 응답한다.

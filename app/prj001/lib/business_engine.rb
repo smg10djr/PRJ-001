@@ -10,6 +10,16 @@ require "date"
 module BusinessEngine
   # 엔진이 업무 규칙 위반을 알릴 때 쓰는 예외. 메시지는 거절 사유 코드(예: DENIED, QTY)다.
   class Error < StandardError; end
+  # 엔진을 실행할 수 있는 데이터베이스 어댑터(ADR-DEV-002, ADR-DEV-018). SQLite 는 기능 확인용, PostgreSQL 은 P07 이식 대상이다.
+  LAB_ADAPTERS = %w[SQLite PostgreSQL].freeze
+
+  # 공용 번호 공간(lab_seq)에서 새 번호 하나를 발급한다(ADR-DEV-018 Q4). SQLite 는 기존 표 방식 그대로이고,
+  # PostgreSQL 은 시퀀스(db_pg/00_sequences.sql)를 쓴다. 롤백된 요청의 번호는 어느 쪽에서도 다시 쓰지 않는다.
+  def self.next_id(db)
+    return db.select_value("SELECT nextval('lab_seq')").to_i if db.adapter_name == "PostgreSQL"
+    db.execute("INSERT INTO lab_seq DEFAULT VALUES")
+    db.select_value("SELECT last_insert_rowid()").to_i
+  end
   # 고정된 표 허용 목록("표:기본키"). 모델 이름이나 메서드 이름을 클라이언트 입력에서 받지 않는다.
   # 항목마다 ActiveRecord 모델을 하나씩 만들어 BusinessEngine 상수로 등록한다.
   %w[shortage_entry:case_id,event_id v_shortage_status:case_id check_action:event_id,check_id outbound_order:outbound_id outbound_check:check_id shipment:shipment_id
@@ -91,7 +101,7 @@ module BusinessEngine
     end
 
     # 요청 하나를 검증하고 실행한다. 입력 필드·키·ID·수량 형식을 먼저 검사하고, 범위를 읽어 권한을 확인한 뒤 execute 로 넘긴다.
-    # 열린 트랜잭션 안이거나 SQLite 가 아니면 거절한다.
+    # 열린 트랜잭션 안이거나 허용된 어댑터(LAB_ADAPTERS)가 아니면 거절한다.
     def run(code, input, authorize, business_day=nil, partial_policy=nil)
       @policy = ExecutionPolicy.wrap(authorize)
       @business_day = business_day
@@ -130,7 +140,7 @@ module BusinessEngine
       @receipt = code == "RECEIPT_CONFIRM"
       @db = ActiveRecord::Base.connection
       guard(!@db.transaction_open?, "OUTER_TRANSACTION")
-      guard(@db.adapter_name == "SQLite", "UNSUPPORTED_LAB_DATABASE")
+      guard(LAB_ADAPTERS.include?(@db.adapter_name), "UNSUPPORTED_LAB_DATABASE")
       ActiveRecord::Base.uncached do
         @scope = scope
         guard(@policy.call(code, @scope.dup.freeze) == true, "DENIED")
@@ -178,10 +188,7 @@ module BusinessEngine
     # 값의 SHA256 해시. 요청과 이벤트의 동일성 비교에 쓴다.
     def digest(value) = Digest::SHA256.hexdigest(JSON.generate(value))
     # lab_seq 시퀀스로 새 번호를 하나 발급한다.
-    def uid
-      @db.execute("INSERT INTO lab_seq DEFAULT VALUES")
-      @db.select_value("SELECT last_insert_rowid()").to_i
-    end
+    def uid = BusinessEngine.next_id(@db)
 
     # 요청이 다루는 범위(창고·소유자·품목)를 대상 행에서 읽어 돌려준다. 클라이언트가 보낸 값을 쓰지 않는다.
     def scope

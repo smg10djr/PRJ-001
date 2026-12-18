@@ -138,7 +138,7 @@ module BusinessEngine
         .where.not(location_id:source.location_id).where.not(slice_id:blocked_ids)
         .joins("LEFT JOIN v_hold_sum h ON h.slice_id=stock_slice.slice_id")
         .where("round(on_hand_qty-allocated_qty-coalesce(h.hold_qty,0),3)>=?", @qty.to_f)
-        .order(:slice_id).lock.first
+        .order(:slice_id).lock("FOR UPDATE OF stock_slice").first # P07-A: PostgreSQL cannot lock the grouped view side; SQLite ignores the clause
     end
 
     # 피킹 부족: 작업을 취소하고 부족분을 할당에서 빼 보류(PICK_SHORTAGE)로 묶는다. 대체 구획이 있으면 재할당(REALLOCATED)하고, 없으면 결정 대기(AWAITING_DECISION)다.

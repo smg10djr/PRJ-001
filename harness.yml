@@ -14,6 +14,8 @@
 #   fast:          true to include the suite in `bin/check.rb --fast`
 #   watch:         path prefixes (repository-relative) that trigger the edit hook
 #   env:           optional extra environment variables
+#   requires_env:  optional variable name; the suite runs only when it is set, otherwise SKIP (P07, ADR-DEV-018 Q14).
+#                  PostgreSQL suites use DATABASE_URL and have no watch prefixes, so the edit hook never starts them.
 #
 # Example for the future Rails app (directory name not decided yet):
 # suites:
@@ -39,3 +41,19 @@ suites:
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test/auth_test.rb", "--seed", "1234"]
     fast: false
     watch: ["app/prj001/lib/", "app/prj001/db/"]
+  # P07-A (ADR-DEV-018). DATABASE_URL=postgres://<superuser>@<host>:<port>/<maintenance db>; each test creates and drops
+  # its own database from a template. pg gem: BUNDLE_WITH=postgresql (optional group in app/wms/Gemfile).
+  - id: pg_engine
+    label: P07 engine on PostgreSQL (PG-15 gate, PG-03, inbound->outbound, evidence consumption)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test_pg/run.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: pg_rails
+    label: P07 Rails API on PostgreSQL (PG-15, receipt API, SQLSTATE mapping, user-mode evidence)
+    dir: app/wms
+    command: ["ruby", "bin/rails", "test", "test/pg/pg_rails_run.rb"]
+    fast: false
+    requires_env: DATABASE_URL
+    env: { RAILS_ENV: test, BUNDLE_WITH: postgresql }

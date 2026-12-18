@@ -1,15 +1,30 @@
-# SQLite only (ADR-DEV-002). Prototype and demo use, not a concurrency or performance verdict (E5).
+# SQLite by default (ADR-DEV-002). Prototype and demo use, not a concurrency or performance verdict (E5).
 #
 # The engine writes with its own transactions. Rails 8.0.2's SQLite adapter starts them with
 # BEGIN IMMEDIATE (default_transaction_mode) so a second writer waits for `timeout` ms instead of
 # failing on a read-to-write upgrade. Both values are set explicitly so they show up in review.
 # PRAGMA defaults of the adapter (WAL, synchronous=NORMAL, foreign_keys=ON) are recorded in
 # docs/50-results/PRJ-001-P09-01-result.md.
+#
+# P07 PostgreSQL (ADR-DEV-018): when DATABASE_URL is postgres:// the PostgreSQL block below is used and Rails merges
+# the URL into it (the URL wins). Needs `BUNDLE_WITH=postgresql` for the pg gem. READ COMMITTED (server default, Q3).
+# lock_timeout 5s is the Q8 start value; statement_timeout must stay above it (design 5.2-4). Retried SQLSTATEs are in
+# lib/wms/busy.rb. Tests build their own databases (app/wms/test/pg); DATABASE_URL names the maintenance database.
+<% if ENV["DATABASE_URL"].to_s.start_with?("postgres://", "postgresql://") %>
+default: &default
+  adapter: postgresql
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  variables:
+    lock_timeout: 5s
+    statement_timeout: 30s
+    idle_in_transaction_session_timeout: 60s
+<% else %>
 default: &default
   adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
   default_transaction_mode: immediate
+<% end %>
 
 development:
   <<: *default
