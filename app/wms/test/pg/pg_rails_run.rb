@@ -87,3 +87,4 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_auth_clean
   end
 end
+require_relative "pg_rails_concurrency"

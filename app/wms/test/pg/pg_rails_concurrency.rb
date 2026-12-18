@@ -1,0 +1,339 @@
+# P07-C: two sessions through the Rails services on PostgreSQL (P07 tests PG-06 (a)(c) with audit rows, PG-08 AT18,
+# PG-09 IN03-31 at the service layer, PG-14 SQLSTATE mapping, PG-17 account creation). Loaded by pg_rails_run.rb (harness id pg_rails).
+#
+# Ordering: a policy that pauses inside the engine transaction (the F19 pausing_authorizer, here on PostgreSQL), or a
+# raw session holding a row lock. Waits are observed with pg_blocking_pids; no sleep decides a result.
+require "test_helper"
+require_relative "pg_rails_support"
+require_relative "../support/inbound_support"
+
+class PgRailsConcurrencyTest < ActiveSupport::TestCase
+  include WmsTestDatabase
+  include WmsPgDatabase
+  include AuthSupport
+  TIMEOUT = 20
+
+  setup do
+    setup_auth!
+    make_user("alice", "RECEIVER")
+    make_user("bob", "RECEIVER")
+  end
+
+  def blocking(pid) = ActiveRecord::Base.connection.select_value("SELECT pg_blocking_pids(#{Integer(pid)})").to_s.delete("{}").split(",").map(&:to_i)
+
+  # The main test thread holds a share of the Rails load interlock (executor around each test); while it waits it lets
+  # the session threads autoload, otherwise a session could stand still in Ruby instead of in PostgreSQL.
+  def unlocked(&) = ActiveSupport::Dependencies.interlock.permit_concurrent_loads(&)
+
+  def wait_blocked(pid, by:)
+    unlocked { Timeout.timeout(TIMEOUT) { sleep 0.005 until (blocking(pid) & Array(by)).any? } }
+    ActiveRecord::Base.connection.select_value("SELECT query FROM pg_stat_activity WHERE pid=#{Integer(pid)}").to_s
+  end
+
+  # Thread on its own pooled connection; publishes the backend pid; returns [:ok, value] / [:error, exception].
+  def in_thread(role)
+    pid = Queue.new
+    t = Thread.new do
+      Thread.current[:p07c_role] = role
+      Thread.current.report_on_exception = false
+      ActiveRecord::Base.connection_pool.with_connection do |c|
+        pid << c.select_value("SELECT pg_backend_pid()").to_i
+        [:ok, yield]
+      rescue StandardError => e
+        [:error, e]
+      end
+    end
+    [t, unlocked { Timeout.timeout(TIMEOUT) { pid.pop } }]
+  end
+
+  def finish(thread)
+    unlocked { flunk "thread did not finish" unless thread.join(60) }
+    thread.value
+  end
+
+  # The F19 pausing policy factory: the :first thread's policy stops after +hook+ inside the engine transaction.
+  def pausing_authorizer(hook, inside, release)
+    real = Wms::EngineGateway.method(:authorize_for)
+    lambda do |principal, action|
+      real.call(principal, action).tap do |policy|
+        next unless Thread.current[:p07c_role] == :first
+        original = policy.method(hook)
+        policy.define_singleton_method(hook) do |*args|
+          original.call(*args).tap do
+            inside << :in
+            release.pop(timeout: TIMEOUT)
+          end
+        end
+      end
+    end
+  end
+
+  def receipt_run(key, name)
+    @basis ||= prepare_receipt_basis("B#{key}", arrived_qty: 40).merge(confirmed_qty: 5)
+    body = receipt_body(key, [@basis])
+    -> { Wms::EngineGateway.receipt_confirm(body, principal: principal_for(name)) }
+  end
+
+  def paused_race(first_run, second_run, hook: :record_success!)
+    inside = Queue.new
+    release = Queue.new
+    Wms::EngineGateway.stub(:authorize_for, pausing_authorizer(hook, inside, release)) do
+      first, first_pid = in_thread(:first, &first_run)
+      unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the first session never reached the pause")
+      second, second_pid = in_thread(:second, &second_run)
+      sql = wait_blocked(second_pid, by: first_pid)
+      release << :go
+      [finish(first), finish(second), sql]
+    end
+  end
+
+  test "PG-06 (a) same user, same key: one commit and one replay with their audit rows" do
+    run = receipt_run("RACE1", "alice")
+    before = business_counts
+    a, b, sql = paused_race(run, run)
+    assert_match(/INSERT INTO "command_receipt"/, sql)
+    assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    assert_equal a[1], b[1]
+    assert_equal 1, business_counts.first - before.first
+    assert_equal [1, 1, 0], %w[COMMAND_COMMITTED REPLAY_ALLOWED DENIED].map { |k| audit_rows(k).size }
+    assert_auth_clean
+    assert_invariants_clean
+  end
+
+  test "PG-06 (c) two users, same key: one success, the other 403 NOT_OWNER with one DENIED row and no result" do
+    before = business_counts
+    a, b, = paused_race(receipt_run("RACE5", "alice"), receipt_run("RACE5", "bob"))
+    assert_equal :ok, a[0], a[1].inspect
+    assert_equal [:error, "DENIED", 403], [b[0], b[1].message, Wms::ErrorMapper.call(b[1]).status]
+    assert_equal 1, business_counts.first - before.first
+    assert_equal [@users["alice"]], audit_rows("COMMAND_COMMITTED").map { |r| r[:actor_id] }
+    assert_equal [[@users["bob"], "NOT_OWNER"]], audit_rows("DENIED").map { |r| [r[:actor_id], r[:reason_code]] }
+    assert_equal [], audit_rows("REPLAY_ALLOWED")
+    assert_auth_clean
+    assert_invariants_clean
+  end
+
+  # --- PG-08 (AUTH-03 AT18): approval grant revoked around a consumption ------------------------------------
+  def at18_setup
+    make_user("counter", "COUNTER", "COUNT_EXECUTOR")
+    make_user("boss", "SUPERVISOR")
+    @hold = shortage_fixture!
+    @evidence = register_count("counter", @hold, ref: "R1")
+    Wms::EvidenceService.approve(principal_for("boss"), @evidence)
+    @grant = grant_id_of("boss", "SUPERVISOR")
+  end
+
+  def consume = run_as("counter", "SHORTAGE_COUNT", count_input(@hold, @evidence))
+  def revoke = Wms::UserAdmin.revoke!(@admin, grant_id: @grant)
+  def revoked? = !Wms::Sql.value("SELECT revoked_at FROM scope_grant WHERE grant_id=?", @grant).nil?
+
+  test "PG-08 order 1: revoke committed first, then the consumption is refused and the evidence stays APPROVED" do
+    at18_setup
+    revoke
+    before = business_counts
+    err = assert_raises(BusinessEngine::Error) { consume }
+    assert_equal "MANAGER_REQUIRED", err.message
+    assert_equal "APPROVED", evidence_status(@evidence)
+    assert_equal before, business_counts
+    assert_equal [], audit_rows("APPROVER_RECHECK")
+  end
+
+  test "PG-08 order 2: consumption committed first, then the revoke also succeeds" do
+    at18_setup
+    consume
+    revoke
+    assert_equal "CONSUMED", evidence_status(@evidence)
+    assert revoked?
+    assert_equal 1, audit_rows("APPROVER_RECHECK").size
+    assert_auth_clean
+  end
+
+  # Order 3, the window: the consumption has read the approver's grant (APPROVER_RECHECK) and pauses before commit;
+  # the revoke runs meanwhile. Before Q19 the revoke committed at once and the consumption still used the grant
+  # (observed 2026-12-18 on 6955cdc). With Q19 (FOR SHARE on that read) the revoke waits until the consumption commits,
+  # so "no consumption with a grant revoked before it committed" holds by commit order (AUTH-03 AT18).
+  test "PG-08 order 3 (window): the revoke waits for the consumption that already checked the grant (Q19)" do
+    at18_setup
+    inside = Queue.new
+    release = Queue.new
+    Wms::EngineGateway.stub(:authorize_for, pausing_authorizer(:verify_approval!, inside, release)) do
+      first, first_pid = in_thread(:first) { consume }
+      unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the consumption never reached the approver recheck")
+      second, second_pid = in_thread(:second) { revoke }
+      sql = wait_blocked(second_pid, by: first_pid)
+      assert_match(/UPDATE scope_grant/, sql)
+      refute revoked?, "the revoke must not commit while the consumption holds the grant row"
+      release << :go
+      a = finish(first)
+      b = finish(second)
+      assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    end
+    assert_equal "CONSUMED", evidence_status(@evidence)
+    assert revoked?
+    assert_equal 1, audit_rows("APPROVER_RECHECK").size
+    assert_auth_clean
+  end
+
+  # --- PG-17 (Q18): two account creations at once -----------------------------------------------------------------
+  def paused_create(first_subject, second_subject)
+    inside = Queue.new
+    release = Queue.new
+    real = Wms::Audit.method(:write!)
+    pause = lambda do |**kw|
+      real.call(**kw).tap do
+        if Thread.current[:p07c_role] == :first && kw[:kind] == "USER_CREATED"
+          inside << :in
+          release.pop(timeout: TIMEOUT)
+        end
+      end
+    end
+    Wms::Audit.stub(:write!, pause) do
+      first, first_pid = in_thread(:first) { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: first_subject) }
+      unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the first creation never reached the pause")
+      second, second_pid = in_thread(:second) { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: second_subject) }
+      sql = wait_blocked(second_pid, by: first_pid)
+      release << :go
+      [finish(first), finish(second), sql]
+    end
+  end
+
+  test "PG-17 two different accounts at once: the second gets the same max+1 number, waits, then retries (Q18)" do
+    a, b, sql = paused_create("carol", "dave")
+    assert_match(/INSERT INTO "?wms_user/, sql)
+    assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    refute_equal a[1], b[1]
+    assert_equal 2, Wms::Sql.value("SELECT count(*) FROM wms_user WHERE subject IN ('carol','dave')")
+    assert_equal 2, audit_rows("USER_CREATED").count { |r| [a[1], b[1]].include?(r[:checked_user_id]) }
+    assert_auth_clean
+  end
+
+  test "PG-17 the same account twice at once: one success, the other USER_EXISTS" do
+    a, b, = paused_create("erin", "erin")
+    assert_equal :ok, a[0], a[1].inspect
+    assert_equal [:error, "USER_EXISTS"], [b[0], b[1].message]
+    assert_equal 1, Wms::Sql.value("SELECT count(*) FROM wms_user WHERE subject='erin'")
+    assert_auth_clean
+  end
+
+  # --- PG-09 (IN03-31) at the service layer: a raw session holds the evidence row, both requests queue on it --------
+  def race_on_evidence(first, second)
+    x = raw_session
+    x.exec("BEGIN")
+    x.exec("SELECT * FROM count_evidence WHERE evidence_id=#{Integer(@evidence)} FOR UPDATE")
+    xp = x.exec("SELECT pg_backend_pid()").getvalue(0, 0).to_i
+    t1, p1 = in_thread(:a, &first)
+    t2, p2 = in_thread(:b, &second)
+    wait_blocked(p1, by: xp)
+    wait_blocked(p2, by: [xp, p1]) # the second queues behind the first on the tuple lock (pg_blocking_pids names p1)
+    x.exec("ROLLBACK")
+    [finish(t1), finish(t2)]
+  ensure
+    x&.close
+  end
+
+  def pending_evidence
+    make_user("counter", "COUNTER", "COUNT_EXECUTOR")
+    make_user("boss", "SUPERVISOR")
+    make_user("boss2", "SUPERVISOR", "CANCELLER")
+    @hold = shortage_fixture!
+    @evidence = register_count("counter", @hold, ref: "R9")
+  end
+
+  test "PG-09 (a) two approvers at once: exactly one 200, the other EVIDENCE_STATE, one APPROVAL_COMMITTED" do
+    pending_evidence
+    results = race_on_evidence(-> { Wms::EvidenceService.approve(principal_for("boss"), @evidence) },
+                               -> { Wms::EvidenceService.approve(principal_for("boss2"), @evidence) })
+    oks = results.select { |r| r[0] == :ok }
+    errs = results.reject { |r| r[0] == :ok }
+    assert_equal [1, 1], [oks.size, errs.size], results.inspect
+    assert_equal "EVIDENCE_STATE", errs.first[1].message
+    approver = Wms::Sql.value("SELECT approved_by FROM count_evidence WHERE evidence_id=?", @evidence)
+    committed = audit_rows("APPROVAL_COMMITTED")
+    assert_equal [approver], committed.map { |r| r[:actor_id] }
+    assert_equal "APPROVED", evidence_status(@evidence)
+    assert_equal [409, "EVIDENCE_STATE", nil], Wms::ErrorMapper.call(errs.first[1]).to_a, "fixed code only (IN03-32)"
+    assert_auth_clean
+  end
+
+  # PG-09 (b) approve and cancel at once. The approved P09-03 contract (API 153행, IN03-03) lets an APPROVED evidence be
+  # cancelled, so the plan's "never both" does not hold: if the approval commits first the cancel still succeeds.
+  # What must hold is a serial outcome: the cancel always wins in the end, an approval never overwrites CANCELLED,
+  # and the audit rows match the order PostgreSQL chose.
+  def approve_cancel_race(cancel_first:)
+    pending_evidence
+    approve_run = -> { Wms::EvidenceService.approve(principal_for("boss"), @evidence) }
+    cancel_run = -> { Wms::EvidenceService.cancel(principal_for("boss2"), @evidence, reason: "WRONG_COUNT") }
+    if cancel_first
+      cancel, approve = race_on_evidence(cancel_run, approve_run)
+    else
+      approve, cancel = race_on_evidence(approve_run, cancel_run)
+    end
+    assert_equal :ok, cancel[0], cancel[1].inspect
+    assert_equal "CANCELLED", evidence_status(@evidence)
+    assert_equal 1, audit_rows("CANCELLED").size
+    if approve[0] == :ok
+      assert_equal 1, audit_rows("APPROVAL_COMMITTED").size # approval first, then the contract's cancel of APPROVED
+    else
+      assert_equal "EVIDENCE_STATE", approve[1].message    # cancel first: the approval finds no PENDING row
+      assert_equal [], audit_rows("APPROVAL_COMMITTED")
+    end
+    puts "\nPG-09(b) queued #{cancel_first ? 'cancel' : 'approve'} first; committed order: #{approve[0] == :ok ? 'approve then cancel' : 'cancel then approve (refused)'}"
+    assert_auth_clean
+  end
+
+  test "PG-09 (b) approve queued first, cancel second: a serial outcome, never APPROVED after a successful cancel" do
+    approve_cancel_race(cancel_first: false)
+  end
+
+  test "PG-09 (b) cancel queued first, approve second: a serial outcome, never APPROVED after a successful cancel" do
+    approve_cancel_race(cancel_first: true)
+  end
+
+  # --- PG-14: SQLSTATE classes not covered by P07-A ------------------------------------------------------------
+  test "PG-14 40001 is BUSY; 23503, 23514, 22003, 25P02 are 500 DB_ERROR with a fixed code only" do
+    db = ActiveRecord::Base.connection
+    other = raw_session
+    serial = begin
+      db.transaction do
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        db.select_value("SELECT status FROM be_period")
+        other.exec("UPDATE be_period SET status=status")
+        db.execute("UPDATE be_period SET status=status")
+      end
+      nil
+    rescue ActiveRecord::SerializationFailure => e
+      e
+    ensure
+      other.close
+    end
+    refute_nil serial, "REPEATABLE READ update after a concurrent commit must fail with 40001"
+    assert_equal "40001", serial.cause.result.error_field(PG::PG_DIAG_SQLSTATE)
+    assert Wms::Busy.busy?(serial)
+    assert_equal [503, "BUSY"], Wms::ErrorMapper.call(serial).to_a.first(2)
+
+    cases = {
+      "23503" => "INSERT INTO stock_slice(slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status,on_hand_qty,allocated_qty) VALUES (990001,99,99,99,99,NULL,'AVAILABLE',0,0)",
+      "23514" => "UPDATE stock_slice SET on_hand_qty=-1",
+      "22003" => "UPDATE stock_avail_ctrl SET unalloc_reserved_qty=1000000000000000"
+    }
+    lab.run(4)
+    cases.each do |state, sql|
+      err = assert_raises(ActiveRecord::StatementInvalid) { db.execute(sql) }
+      assert_equal state, err.cause.result.error_field(PG::PG_DIAG_SQLSTATE), sql
+      refute Wms::Busy.busy?(err), state
+      assert_equal [500, "DB_ERROR", nil], Wms::ErrorMapper.call(err).to_a, "#{state}: fixed code, no SQL or DETAIL"
+    end
+    aborted = assert_raises(ActiveRecord::StatementInvalid) do
+      db.transaction do
+        begin
+          db.execute(cases["23514"])
+        rescue ActiveRecord::StatementInvalid
+          nil
+        end
+        db.select_value("SELECT 1")
+      end
+    end
+    assert_equal "25P02", aborted.cause.result.error_field(PG::PG_DIAG_SQLSTATE)
+    assert_equal [500, "DB_ERROR"], Wms::ErrorMapper.call(aborted).to_a.first(2)
+  end
+end

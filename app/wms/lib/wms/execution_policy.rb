@@ -86,7 +86,9 @@ module Wms
       # 승인자가 현재 실행자이거나 실사자(counted_by)와 같으면 자기 승인이므로 거절한다.
       return note_denial("SELF_APPROVAL") if approver == @principal.user_id || approver == evidence[:counted_by]
 
-      grant = Sql.one("SELECT * FROM scope_grant WHERE grant_id=? AND revoked_at IS NULL", evidence[:approved_grant_id])
+      # ADR-DEV-018 Q19 (AT18): PostgreSQL 에서는 승인 권한 행을 FOR SHARE 로 읽어, 회수(UPDATE)가 이 소비의 커밋까지 기다리게 한다.
+      # 회수가 먼저 커밋됐으면 이 읽기가 그 결과를 보고 거절한다. SQLite 는 쓰기가 직렬이라 잠금 절이 없다.
+      grant = Sql.one("SELECT * FROM scope_grant WHERE grant_id=? AND revoked_at IS NULL#{share_lock}", evidence[:approved_grant_id])
       # 승인 권한이 (1) 회수되지 않았고 (2) 승인자 본인의 것이며 (3) 증빙과 같은 창고/화주 쌍이고
       # (4) 승인 역할이며 (5) 승인자가 지금도 ACTIVE 여야 유효하다.
       valid = grant && grant[:user_id] == approver &&
@@ -125,6 +127,9 @@ module Wms
     end
 
     private
+
+    # Q19: PostgreSQL 에서만 붙이는 공유 잠금 절.
+    def share_lock = ActiveRecord::Base.connection.adapter_name == "PostgreSQL" ? " FOR SHARE" : ""
 
     # scope 해시에서 [창고ID, 화주ID] 쌍을 꺼낸다.
     def pair_of(scope) = [scope[:warehouse_id], scope[:owner_id]]
