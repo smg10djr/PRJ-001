@@ -9,9 +9,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#144](https://github.com/smg10djr/PRJ-001/actions/runs/50364525954) · [3eee949](https://github.com/smg10djr/PRJ-001/commit/3eee949738e643453bb6b7de5f4959a060c76b53) · 전체 건수 미확인
+**main CI 성공** [#144](https://github.com/smg10djr/PRJ-001/actions/runs/50364525954) · [3eee949](https://github.com/smg10djr/PRJ-001/commit/3eee949738e643453bb6b7de5f4959a060c76b53) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 진행 중
+SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
