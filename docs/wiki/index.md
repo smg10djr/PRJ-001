@@ -22,6 +22,8 @@
 
 ## 데이터모델
 
+- [ERPNext 재고 ERD · REF-002](../25-model/REF-002/PRJ-001-REF-002-ERD.md) — [DocType 72개](../25-model/REF-002/catalog.md) · [관계 669개](../25-model/REF-002/relations.csv)
+
 [통합 ERD · 37표](../25-model/PRJ-001-Physical-ERD-21021bd.md) · [EX-007 테이블 37개 해설과 단계별 변경 130건](../50-results/PRJ-001-EX-007-Row-Trace.md)
 
 - [재고구획](데이터모델/재고구획.md) — STOCK_SLICE 한 행이 나타내는 재고
