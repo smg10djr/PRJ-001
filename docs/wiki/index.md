@@ -22,6 +22,8 @@
 
 ## 데이터모델
 
+- [REF-004 · 현재고와 재고수불원장 심층 비교](../50-results/PRJ-001-REF-004-result.md) — EX-007 수량 복원, 누락 검출과 대용량 조회 실험
+
 - [REF-003 · 상품·창고·화주·보관위치·LOT 비교](../50-results/PRJ-001-REF-003-result.md) — 다화주 할당과 가용량 SQLite 시험 12건
 
 - [ERPNext 재고 ERD · REF-002](../25-model/REF-002/PRJ-001-REF-002-ERD.md) — [완료 보고서](../50-results/PRJ-001-REF-002-Summary.md) · [DocType 72개](../25-model/REF-002/catalog.md) · [관계 669개](../25-model/REF-002/relations.csv)
