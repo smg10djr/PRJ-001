@@ -66,6 +66,13 @@ class MeasuredFullLab < FullLab
   end
 
   def write_legacy(path)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.open(path, "w:utf-8") do |io|
+      events.group_by { |row| row[:step] }.each do |n, rows|
+        io.puts "", "-- STEP #{n}#{n.zero? ? ' (준비)' : ''}"
+        rows.each { |row| io.puts "[#{row[:ms].round(1)}ms] #{row[:sql]}" }
+      end
+    end
   end
 
   def write(directory)
