@@ -67,3 +67,17 @@ suites:
     dir: app/prj001
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test/verification_dedup_test.rb", "--seed", "1234"]
     watch: ["app/prj001/test/reconcile.rb", "app/prj001/test/verification_dedup", "app/labs/sv02/"]
+  - id: sv03
+    label: SV-03 changed-set reconciliation lab on SQLite (SV-T04 capture, SV-T05 claim/lease logic, SV-T06 misses)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv03_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/sql_verification/"]
+  - id: sv03_pg
+    label: SV-03 two-session verdicts on PostgreSQL (SV-T05 reverse commit, same key, lease, concurrent claim, save failure)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv03_pg_test.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    watch: ["app/labs/sql_verification/"]
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }

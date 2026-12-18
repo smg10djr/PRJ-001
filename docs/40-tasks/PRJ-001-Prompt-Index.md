@@ -31,8 +31,8 @@ date: 2026-12-18
 |12-18 14:39|P07-D PG-13 연결 끊김 복구 + PG-01 재실행 + 검토 L-1·L-2 + 마감 기아 대안 P08 기록 + PG-09 (b) 계획 정정(클라우드 스레드, 사용자 "추천대로")|[P07-D-prompt](PRJ-001-P07-D-prompt.md)(지시 기록)|브랜치 p07-d, [P07-D 결과](../50-results/PRJ-001-P07-D-result.md), PR 37 독립 검토 병합 가능(Low 1건) → 사용자 "추천대로"로 병합(main 7688be9)|
 |12-18 15:30|P08 대용량·처리량 측정 설계 초안(업무일 잠금 세 방식, C-3, 쌍별 감사 인덱스, 연결 끊김 재시도 low, 질문 목록)|[P08-design-prompt](PRJ-001-P08-design-prompt.md)|브랜치 p08-design에서 로컬 Claude Code가 작성 예정|
 |12-18 19:31|ADR-DEV-021 STALE_SCOPE 재확인 명문화 초안(PR 42 SV-02 병합 뒤, 클라우드 스레드, 사용자 "추천대로")|[ADR-DEV-021-prompt](PRJ-001-ADR-DEV-021-prompt.md)(지시 기록)|브랜치 stale-scope-adr, [ADR-DEV-021](../30-decisions/ADR-DEV-021-Stale-Scope-Recheck.md), Q1~Q3 "추천대로", 독립 검토(사실 기재 2곳 정정) 뒤 "추천대로"로 승인·PR 43 병합|
-|12-18 21:30|SV-03 변경분 대사와 전수 검증 실험(app/labs/sql_verification, lab_ 객체, SV-T04~T06, 변경 포착 후보 비교, SV-04 질문; 클라우드 스레드가 작성)|[SV-03-prompt](PRJ-001-SV-03-prompt.md)|브랜치 sv-03에서 로컬 Claude Code가 실험 예정|
-|12-18 22:40|SV-03 독립 검토 반영(PR 45: main merge 충돌 해소, 할당량·통제키 변조 사례와 시험, SV-04 질문 1·6 보강, 펜싱 변이 선택, CI sv03_pg Low; 클라우드 스레드가 작성, 사용자 "추천대로")|[SV-03-fix-prompt](PRJ-001-SV-03-fix-prompt.md)|같은 브랜치 sv-03에서 로컬 Claude Code가 반영 예정|
+|12-18 21:30|SV-03 변경분 대사와 전수 검증 실험(app/labs/sql_verification, lab_ 객체, SV-T04~T06, 변경 포착 후보 비교, SV-04 질문; 클라우드 스레드가 작성)|[SV-03-prompt](PRJ-001-SV-03-prompt.md)|브랜치 sv-03에서 실험 완료, 독립 검토 대기. [결과](../50-results/PRJ-001-SV-03-result.md)|
+|12-18 22:40|SV-03 독립 검토 반영(PR 45: main merge 충돌 해소, 할당량·통제키 변조 사례와 시험, SV-04 질문 1·6 보강, 펜싱 변이 선택, CI sv03_pg Low; 클라우드 스레드가 작성, 사용자 "추천대로")|[SV-03-fix-prompt](PRJ-001-SV-03-fix-prompt.md)|같은 브랜치 sv-03에 반영 완료(재검토 대기). [결과 16절](../50-results/PRJ-001-SV-03-result.md)|
 
 ## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
 
