@@ -22,7 +22,7 @@
 
 ## 데이터모델
 
-- [REF-004 · 현재고와 재고수불원장 심층 비교](../50-results/PRJ-001-REF-004-result.md) — EX-007 수량 복원, 누락 검출과 대용량 조회 실험
+- [REF-004 · 현재고와 재고수불원장 심층 비교](../50-results/PRJ-001-REF-004-result.md) · [화면 답변 원문](../50-results/PRJ-001-REF-004-Summary.md) — EX-007 수량 복원, 누락 검출과 대용량 조회 실험
 
 - [REF-003 · 상품·창고·화주·보관위치·LOT 비교](../50-results/PRJ-001-REF-003-result.md) — 다화주 할당과 가용량 SQLite 시험 12건
 
