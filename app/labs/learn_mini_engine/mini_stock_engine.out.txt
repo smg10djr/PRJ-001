@@ -1,0 +1,51 @@
+=== EX-007 재고 단계 재현 ===
+ 4. 반입확정 90  [RECEIPT_CONFIRM]  OK
+      leg1  slice=1    commitment=-     ON_HAND  +90  COMMIT   +0
+      현재 S1=90 S2=0 S3=0 C0=0 C1=0 C2=0 S2할당=0 S3할당=0 보류=0 가용=0
+ 7. 1차 적치 60  [PUTAWAY_EXECUTE]  OK
+      leg1  slice=1    commitment=-     ON_HAND  -60  COMMIT   +0
+      leg2  slice=2    commitment=-     ON_HAND  +60  COMMIT   +0
+      현재 S1=30 S2=60 S3=0 C0=0 C1=0 C2=0 S2할당=0 S3할당=0 보류=0 가용=60
+ 8. 2차 적치 30  [PUTAWAY_EXECUTE]  OK
+      leg1  slice=1    commitment=-     ON_HAND  -30  COMMIT   +0
+      leg2  slice=2    commitment=-     ON_HAND  +30  COMMIT   +0
+      현재 S1=0 S2=90 S3=0 C0=0 C1=0 C2=0 S2할당=0 S3할당=0 보류=0 가용=90
+10. 재고예약 80  [STOCK_RESERVE]  OK
+      leg1  slice=-    commitment=1     ON_HAND   +0  COMMIT  +80
+      현재 S1=0 S2=90 S3=0 C0=80 C1=0 C2=0 S2할당=0 S3할당=0 보류=0 가용=10
+11. 재고할당 80  [STOCK_ALLOCATE]  OK
+      leg1  slice=-    commitment=1     ON_HAND   +0  COMMIT  -80
+      leg2  slice=2    commitment=2     ON_HAND   +0  COMMIT  +80
+      현재 S1=0 S2=90 S3=0 C0=0 C1=80 C2=0 S2할당=80 S3할당=0 보류=0 가용=10
+13. 1차 피킹 50  [PICK_EXECUTE]  OK
+      leg1  slice=2    commitment=2     ON_HAND  -50  COMMIT  -50
+      leg2  slice=3    commitment=3     ON_HAND  +50  COMMIT  +50
+      현재 S1=0 S2=40 S3=50 C0=0 C1=30 C2=50 S2할당=30 S3할당=50 보류=0 가용=10
+15. 1차 반출확정 30  [SHIP_CONFIRM]  OK
+      leg1  slice=3    commitment=3     ON_HAND  -30  COMMIT  -30
+      현재 S1=0 S2=40 S3=20 C0=0 C1=30 C2=20 S2할당=30 S3할당=20 보류=0 가용=10
+16. 자유재고 5 보류  [STOCK_HOLD]  OK
+      원장 0행 (사건 HOLD, hold_qty_delta=5)
+      현재 S1=0 S2=40 S3=20 C0=0 C1=30 C2=20 S2할당=30 S3할당=20 보류=5 가용=5
+17. 2차 피킹 30  [PICK_EXECUTE]  OK
+      leg1  slice=2    commitment=2     ON_HAND  -30  COMMIT  -30
+      leg2  slice=3    commitment=3     ON_HAND  +30  COMMIT  +30
+      현재 S1=0 S2=10 S3=50 C0=0 C1=0 C2=50 S2할당=0 S3할당=50 보류=5 가용=5
+19. 2차 반출확정 50  [SHIP_CONFIRM]  OK
+      leg1  slice=3    commitment=3     ON_HAND  -50  COMMIT  -50
+      현재 S1=0 S2=10 S3=0 C0=0 C1=0 C2=0 S2할당=0 S3할당=0 보류=5 가용=5
+20. 보류 5 해제  [RELEASE_HOLD]  OK
+      원장 0행 (사건 RELEASE_HOLD, hold_qty_delta=-5)
+      현재 S1=0 S2=10 S3=0 C0=0 C1=0 C2=0 S2할당=0 S3할당=0 보류=0 가용=10
+
+최종 행 수: WORK_EVENT=11(기대 11), STOCK_LEDGER=14(기대 14), STOCK_SLICE=3(기대 3), STOCK_COMMITMENT=3(기대 3), STOCK_HOLD=1(기대 1)
+
+=== 안전장치 시연 ===
+  같은 요청 재전송(R19): 결과=REPLAYED  테이블 변화 없음=true
+  같은 키·다른 수량(R19): 결과=REQUEST_CONFLICT  테이블 변화 없음=true
+  주문 80 다 출고 후 추가 예약 11: 결과=ORDER_LIMIT  테이블 변화 없음=true
+  남은 스테이징 0인데 반출 1: 결과=NOT_PICKED  테이블 변화 없음=true
+  마감된 업무일에 보류: 결과=CLOSED  테이블 변화 없음=true
+  원장만 쓰고 현재량 누락: 결과=INVARIANT R1_LEDGER  테이블 변화 없음=true
+
+PASS · EX-007 재고 11단계 수량과 원장 14행, 안전장치 6건

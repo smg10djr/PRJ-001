@@ -59,7 +59,7 @@ EX-007 행 수는 바뀌지 않았다. SQLite 통과이며 PostgreSQL 결과가 
 |IN03-14|hal·bob·alice·dina의 7건 모두 403 `DENIED`, DENIED 정확히 1행씩(`NO_GRANT`, 쌍 1·1, 증빙이 있으면 그 id), 업무 변화 0. 일치|-|
 |IN03-15|fox 자기 승인 403 `SELF_APPROVAL`, DENIED 1행(`SELF_APPROVAL`), PENDING 유지. 일치|-|
 |IN03-16|gus·eve의 등록·승인·취소가 없는 id와 상태·본문(바이트) 동일 404 `NOT_FOUND`, 존재하는 대상은 DENIED 1행씩 남음. 일치|-|
-|IN03-17|SUPERVISOR 회수(다른 역할 VIEWER 보유) 403 `DENIED`, 중지 403 `FORBIDDEN`. 일치|**시험표와 다름**: 역할이 하나뿐인 bob의 회수는 8.1절 규칙대로 404 `NOT_FOUND`이며 DENIED 1행은 남는다. 시험표 "403 DENIED"와 규칙 8.1이 충돌해 규칙을 따랐고 두 경우를 모두 시험했다|
+|IN03-17|SUPERVISOR 회수(다른 역할 VIEWER 보유) 403 `DENIED`, 중지 403 `FORBIDDEN`. 일치|**시험표를 정정해 일치시킴**(독립 검토 뒤): 역할이 하나뿐인 bob의 회수는 8.1절 규칙대로 404 `NOT_FOUND`이며 DENIED 1행은 남는다. 시험표 "403 DENIED"와 규칙 8.1이 충돌해 규칙을 따랐고 두 경우를 모두 시험했다|
 |IN03-18|eve·alice(COUNTER만)·gus(Y만)·dina의 Y 조회·없는 쌍 99:99·hal: 모두 같은 403 `DENIED` 본문, DENIED 행(`AUDIT_READ`, `NO_GRANT`) 1행씩, 없는 쌍은 쌍 NULL. 일치|-|
 |IN03-19|legacy 모드에서 네 경로 403 `FORBIDDEN`, 변화 0. 일치|-|
 |IN03-20|같은 alice 재등록 200, 같은 id, `count_evidence`·REGISTERED 증가 0. 일치|-|
@@ -98,7 +98,7 @@ EX-007 행 수는 바뀌지 않았다. SQLite 통과이며 PostgreSQL 결과가 
 
 ## 6. 계약과 달라진 점·해석한 점
 
-1. **IN03-17 기대값**: 5절이 아니라 4절 비고대로 규칙 8.1을 따랐다. 사용자 확인이 필요하면 시험표 IN03-17을 "다른 역할이 남은 경우 403, 역할이 없으면 404"로 고치는 것을 제안한다.
+1. **IN03-17 기대값**: 5절이 아니라 4절 비고대로 규칙 8.1을 따랐다. 독립 검토 뒤 시험표 IN03-17을 "권한 회수 후 다른 역할이 남으면 403, 역할이 없으면 404"로 고쳤고, API 계약 6절에 `from`만·`to`만 준 기간 해석(반대쪽을 31일 떨어진 값으로 둠)을 적었다. 이제 계약·시험표·구현이 일치한다.
 2. **`from`만 또는 `to`만 준 경우**: 계약은 "폭은 최대 31일"이라고만 쓴다. 한쪽만 주면 반대쪽을 31일 떨어진 값으로 둬 기간 제한을 지킨다(`from`만: `to=from+31일`, `to`만: `from=to-31일`). 제한 없는 조회는 열지 않는다.
 3. **새 경로의 5xx 로그**: 기존 `Api::BaseController#render_engine_failure`는 5xx일 때 예외 **메시지**를 로그에 쓴다. 이 앱의 SQL은 값을 문자열에 넣으므로 DB 오류 메시지에 issuer·subject·원천 번호가 실릴 수 있다. IN03-32(로그에 신원 없음)를 지키려고 새 컨트롤러에서만 예외 클래스만 남기도록 `strict_request.rb`가 이 메서드를 덮어쓴다. **기존 경로(receipts, 문서 4개)는 그대로이며 같은 위험이 있다**. 기존 응답은 바꾸지 않았으므로 후속 작업으로 제안한다.
 4. **`EVIDENCE_REQUIRED`**: 계약 7절대로 외부 코드는 `NOT_FOUND`다(`ErrorMapper::EXTERNAL_CODE`). 업무 거절 로그에는 원래 코드가 남는다.

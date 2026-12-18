@@ -1,9 +1,10 @@
 module BusinessEngine
-  # Separate transaction policy for pre-stock documents. Reuse shared IDs and guards.
+  # 재고 이전 단계 문서(입고 예정·도착·검수·반출·작업 지시·반송)를 처리한다. 명령 트랜잭션과 별도의 정책을 쓰되, 번호 발급과 guard 는 Executor 것을 재사용한다.
   class Documents < Executor
+    # 문서 계획서가 있는 설정 폴더와 승인된 계획서 해시 목록(manifest).
     ROOT = File.expand_path("../config", __dir__)
     MANIFEST = JSON.parse(File.read("#{ROOT}/document_manifest.json")).freeze
-    # target => model and legal value provenance for every writable column
+    # 쓰기 대상 => [모델, 컬럼마다 허용되는 값의 출처]. 출처는 input(요청), header(헤더 번호), item(줄), system(서버 값) 중 하나다.
     CATALOG = {
       "outbound_order"=>[OutboundOrder,%w[input.warehouse_id input.owner_id input.ship_to_party_id input.ext_order_no system.source_system input.split_no system.requested]],
       "outbound_line"=>[OutboundLine,%w[header.outbound_id system.line_no input.warehouse_id input.owner_id item.product_id item.request_qty]],
@@ -17,7 +18,7 @@ module BusinessEngine
       "arrival_line"=>[ArrivalLine,%w[header.arrival_id input.owner_id system.line_no item.inbound_line_id item.actual_product_id item.lot_id item.arrived_base_qty]],
       "inspection"=>[Inspection,%w[item.arrival_line_id item.portion_no item.pass_qty item.fail_qty system.active]]
     }.freeze
-    # header, detail, additional input keys, line keys
+    # 문서 종류 => [헤더 대상, 줄 대상, 추가 입력 키, 줄 키]
     PROFILES = {
       "custody_return"=>[nil,nil,[],%w[arrival_line_id return_qty]],
       "outbound"=>["outbound_order","outbound_line",%w[ship_to_party_id ext_order_no split_no],%w[product_id request_qty]],
@@ -30,6 +31,7 @@ module BusinessEngine
       "revise"=>[nil,"inbound_line",[],%w[inbound_line_id revision_no plan_base_qty]]
     }.freeze
 
+    # 문서 계획서를 검증한다: 프로필·키·버전(DOCUMENT), 입고 유형(TYPE), 헤더 생성 단계(HEADER), 줄 단계가 프로필에서 정해진 것과 같은지(WRITE_CONTRACT).
     def self.compile(code,p)
       raise Error,"PROFILE" unless p.is_a?(Hash) && PROFILES.key?(p["profile"])
       profile=p["profile"]
@@ -60,6 +62,7 @@ module BusinessEngine
       p
     end
 
+    # 문서 한 건을 실행한다: 승인된 계획서 확인 → 입력 정규화 → 범위 권한 확인 → 바깥 트랜잭션 거부 → 트랜잭션 안에서 기록. 같은 요청 키는 재현 처리된다.
     def run(code,input,authorize,business_day=nil)
       @policy=ExecutionPolicy.wrap(authorize)
       @code=code
@@ -83,6 +86,7 @@ module BusinessEngine
 
     private
 
+    # 입력 형식을 엄격히 검사하고 정규화한다: 허용 키만(FIELDS), 문서·작업 번호 형식, 줄 수 1~100, 수량 정밀도(PRECISION)와 양수, 번호는 양의 정수.
     def normalize(input)
       _,_,extra,fields=PROFILES.fetch(@profile)
       keys=%w[warehouse_id owner_id request_key lines]+extra
@@ -126,10 +130,13 @@ module BusinessEngine
       h
     end
 
+    # 번호는 1 이상의 정수여야 한다(ID).
     def positive_id(value)
       guard(value.is_a?(Integer) && value.between?(1,10**19-1),"ID")
     end
 
+    # 한 문서를 한 트랜잭션에 기록한다. 같은 요청 키가 있으면 권한을 다시 확인하고 저장된 결과를 재현하며, 없으면 요청 행·헤더·줄을 만들고 결과를 요청 행에 저장한다.
+    # 동시에 같은 키가 들어와 유일 제약에 걸리면 새 트랜잭션에서 재현을 시도한다.
     def transact(code)
       scopes=[@scope]
       ActiveRecord::Base.transaction do
@@ -185,6 +192,7 @@ module BusinessEngine
       raise
     end
 
+    # 문서 종류별로 근거 행(주문 상대방, 도착·입고 예정 라인, 할당, 구획)을 번호 순으로 잠그고 같은 창고·화주 범위인지 확인한다(SCOPE).
     def lock_basis
       return Party.find(@i["ship_to_party_id"]) if @profile=="outbound"
       return lock_checked_claims if @profile=="outbound_check"
@@ -205,6 +213,7 @@ module BusinessEngine
       end
     end
 
+    # 줄 하나를 문서 종류별 규칙으로 검사한다(상품·로트 존재, 입고 예정 수량 한도 PLAN_LIMIT, 검수 한도 INSPECTION_LIMIT, 이미 도착한 예정 수정 금지 ALREADY_ARRIVED 등).
     def check_item(item)
       return validate_instruction(item) if @task_kind
       case @profile
@@ -234,6 +243,7 @@ module BusinessEngine
       end
     end
 
+    # 계획서의 CREATE_RECORD 단계: 허용된 출처의 값으로 행을 만든다.
     def create_record(step,ctx)
       model=CATALOG.fetch(step.fetch("target")).first
       attrs=step.fetch("fields").transform_values{|ref|ctx.fetch(ref)}
@@ -243,6 +253,7 @@ module BusinessEngine
       model.create!(attrs.merge(model.primary_key=>uid))
     end
 
+    # 계획서의 UPDATE_RECORD 단계: 개정 번호가 기대값과 같을 때만 수정하고 개정 번호를 1 올린다(STALE_REVISION).
     def update_record(step,ctx)
       model=CATALOG.fetch(step.fetch("target")).first
       id=ctx.fetch(step["key"])
@@ -254,6 +265,7 @@ module BusinessEngine
       @locked.fetch(id).reload
     end
 
+    # 도착 수량을 입고 대기 구역에 보관 이동(ARRIVAL)으로 기록하고 합계가 도착 수량과 같은지 확인한다.
     def register_custody(row)
       CustodyMovement.create!(custody_move_id:uid, arrival_line_id:row.id,
         to_location_id:row.dock_location_id, move_type:"ARRIVAL",qty:row.arrived_base_qty)
