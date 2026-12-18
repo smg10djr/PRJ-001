@@ -1,0 +1,56 @@
+---
+project: PRJ-001
+id: TEST-GUIDE
+status: draft
+date: 2026-12-18
+baseline: e459b36
+database: SQLite 실행 방법 + PostgreSQL 계획(미실행)
+---
+# 시험 실행 가이드 (반입 → 반출)
+
+[개발 가이드](../00-Development-Guide.md) · [P07 시험 계획](PRJ-001-P07-tests.md) · [P07 작업서](PRJ-001-P07.md) · [Wiki 시험방법](../wiki/프로젝트관리/테스트방법.md)
+
+반입부터 반출까지 흐름을 어떤 명령으로 확인하는지 정리한다. 새 시험을 만들지 않고 기존 시험의 실행법만 적는다. 실행한 결과가 아니라 방법이며, 아래 수치는 2026-12-18 기준 `bin/check.rb` 결과를 읽은 것이다.
+
+## 1. 한 번에 확인 (SQLite)
+
+`app/prj001`에서 실행한다. Windows에서는 `check.cmd`도 쓸 수 있다.
+
+| 목적 | 명령 | 시간 |
+|---|---|---|
+| 흐름 전체(EX-007 20단계)와 원장·잔액 불변식 | `ruby bin/check.rb --only ex007,invariants` | 약 3~5초 |
+| 완료 기준(10단계 전부) | `ruby bin/check.rb` | 약 2분 |
+| 단계 목록 | `ruby bin/check.rb --list` | 즉시 |
+
+EX-007 20단계는 예정·도착·검수 → 반입확정 → 분할 적치 → 예약 → 할당 → 피킹 → 검수 → 반출확정 → 보류·해제 순서이며, 기대값은 28표 78행, 최종 보유·가용 10건, 사건 11건, 원장 14행이다. `invariants`는 매 단계 뒤에 원장 합 = 현재량, 확보 이력, 가용량, 오류 뷰 0행을 확인한다. 이 기준값을 바꾸어 통과시키지 않는다(CLAUDE.md).
+
+`check.rb` 10단계: ex007, invariants, a7, precision, reservation, daily, recheck, p06, rails, auth (정의는 [harness.yml](../../harness.yml)).
+
+## 2. 단계별 확인 (SQLite)
+
+`app/prj001`에서 `ruby -Eutf-8:utf-8 -rbundler/setup test/<파일> --seed 1234` 형식으로 실행한다.
+
+| 구간 | 시험 파일 |
+|---|---|
+| 반입 문서(예정·도착·검수·반송) | `receipt_document_test.rb`, `documents_test.rb` |
+| 피킹 | `picking_test.rb` |
+| 반출확정 | `shipping_test.rb` |
+| 예약·일마감·정책 회귀 | `ruby bin/check.rb --only reservation,daily,recheck` |
+| 통합 시나리오·경합·되돌림 | `ruby bin/check.rb --only p06` |
+
+조회 질의로 눈으로 볼 때는 `db/05_check.sql`, `09_pick_check.sql`, `11_ship_check.sql`, `13_full_check.sql`을 쓴다. DDL 파일은 고치지 않는다.
+
+## 3. HTTP(Rails) 확인
+
+`app/wms`에서 `ruby bin/rails test`(222건, 6195단언)를 실행한다. 이 시험은 E2에 따라 transactional tests를 끈 SQLite 시험이다. HTTP API는 반입 쪽(수령·예정·도착·검수·반송)과 실사 증빙까지만 있다. **반출 HTTP API는 아직 없으므로** 반출은 엔진 시험(2절)으로만 확인한다.
+
+## 4. PostgreSQL
+
+현재 이 PC에는 `psql`이 없고 PostgreSQL 시험은 한 건도 실행하지 않았다. 순서는 [P07 작업서](PRJ-001-P07.md)의 P07-A(이식) → B(EX-007 대조, PG-01) → C(경합 PG-04~12) → D(복구·CI)다. 계획한 PG-01~21은 [시험 계획](PRJ-001-P07-tests.md)에 있고, 실행은 이식 구현을 지시한 뒤에 한다([ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md)).
+
+## 5. 결과를 읽는 규칙
+
+- SQLite 통과는 PostgreSQL 잠금·동시성·성능의 통과가 아니다([ADR-DEV-002](../30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)).
+- 실패하면 변경을 멈추고 오류와 경로를 보고한다. 기대값·허용 오차·검증 조건을 완화하지 않는다.
+- 실행하지 않은 항목은 결과서에 "미검증"으로 적는다.
+- `bin/a7.rb`, `bin/crosswalk.rb`는 `results/`를 덮어쓰므로 시험 용도로 돌리지 않는다.

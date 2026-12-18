@@ -69,3 +69,6 @@ PR 18 독립 검토 결과를 [API 계약](../20-spec/PRJ-001-P09-03-API.md)·[�
 ## [2026-12-18] implement | P07-A PostgreSQL 단일 세션 이식
 
 브랜치 p07-a(코드 eb7af04)에서 PostgreSQL 16 DDL 번들·엔진 어댑터·번호 발급·SQLSTATE 오류 분류·PG 시험 묶음을 구현했다. SQLite 10단계 그대로 PASS, PostgreSQL 묶음 2개 PASS. PG-03이 PostgreSQL 전용 잠금 결함 1건을 찾아 고쳤다. [P07-A 결과](../50-results/PRJ-001-P07-A-result.md). [개발현황](프로젝트관리/개발현황.md)·[동시성제어](아키텍처/동시성제어.md)·[로드맵](프로젝트관리/로드맵.md)·[미결사항](프로젝트관리/미결사항.md) 갱신. 병합 전.
+## [2026-12-18] update | 시험 실행 방법 정리
+
+사용자 요청으로 반입→반출 시험 방법을 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md)와 Wiki [시험 방법](프로젝트관리/테스트방법.md)에 정리했다. 기존 시험의 실행법만 적었고 새 시험·코드·DDL은 없다. 지식 지도에 링크를 추가했다. PostgreSQL 시험은 미실행.
