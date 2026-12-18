@@ -22,8 +22,9 @@ date: 2026-12-18
 |12-18 00:24|P09-02 PR 17 후속 수정(M1·L4·L5)|[P09-02-fix-prompt](PRJ-001-P09-02-fix-prompt.md)|ce8f470, main 827c033|
 |12-18 00:40|P09-03 설계 초안(+L6~L8, Wiki 정정)|[P09-03-design-prompt](PRJ-001-P09-03-design-prompt.md)|PR 18·19, main ce9bf42|
 |12-18 08:35|전역 관리자 복구 절차 설계 초안|[Admin-Recovery-prompt](PRJ-001-Admin-Recovery-prompt.md)|진행 중(결과 PR 미확인)|
-|12-18 08:43|P09-03 구현|[P09-03-prompt](PRJ-001-P09-03-prompt.md)|진행 중(브랜치 p09-03)|
-|12-18|P07 PostgreSQL 설계 초안(문서만)|채팅 제공(별도 파일 없음)|브랜치 p07-design, 설계 3문서 draft, 독립 검토·병합 대기|
+|12-18 08:43|P09-03 구현|[P09-03-prompt](PRJ-001-P09-03-prompt.md)|PR 22, main e459b36|
+|12-18 09:19|P09-03 PR 22 충돌 해결(+IN03-17·기간 해석 정정)|[P09-03-merge-prompt](PRJ-001-P09-03-merge-prompt.md)|PR 22 병합됨(9f1140d, main e459b36)|
+|12-18|P07 PostgreSQL 전환·동시성 시험 설계 초안|[P07-design-prompt](PRJ-001-P07-design-prompt.md)|브랜치 p07-design(e4dac4b): 설계 3문서 draft, Q1~Q22 승인(ADR-DEV-018), 독립 설계 검토 통과(M1은 P07-A에서 반영)|
 
 ## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
 
