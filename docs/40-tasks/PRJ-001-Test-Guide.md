@@ -28,15 +28,18 @@ EX-007 20단계는 예정·도착·검수 → 반입확정 → 분할 적치 →
 
 ## 2. 단계별 확인 (SQLite)
 
-`app/prj001`에서 `ruby -Eutf-8:utf-8 -rbundler/setup test/<파일> --seed 1234` 형식으로 실행한다.
+`app/prj001`에서 `ruby -Eutf-8:utf-8 -rbundler/setup test/<파일> --seed 1234` 형식으로 실행한다. `<파일>`에는 `test/` 안의 시험 파일명 **하나**를 넣는다. 쉼표나 공백으로 여러 파일을 이으면 뒤 파일은 오류 없이 무시되므로 파일마다 따로 실행한다.
 
-| 구간 | 시험 파일 |
-|---|---|
-| 반입 문서(예정·도착·검수·반송) | `receipt_document_test.rb`, `documents_test.rb` |
-| 피킹 | `picking_test.rb` |
-| 반출확정 | `shipping_test.rb` |
-| 예약·일마감·정책 회귀 | `ruby bin/check.rb --only reservation,daily,recheck` |
-| 통합 시나리오·경합·되돌림 | `ruby bin/check.rb --only p06` |
+| 구간 | 시험 파일 (파일당 한 번 실행) | 기대 결과(2026-12-18 실행) |
+|---|---|---|
+| 반입 문서(수령·예정·도착·검수) | `receipt_document_test.rb` | 6건 98단언, 실패 0 |
+| 반입 문서(예정·도착·검수·반송 등) | `documents_test.rb` | 37건 214단언, 실패 0 |
+| 피킹 | `picking_test.rb` | 47건 292단언, 실패 0 |
+| 반출확정 | `shipping_test.rb` | 58건 390단언, 실패 0 |
+| 예약·일마감·정책 회귀 | `ruby bin/check.rb --only reservation,daily,recheck` | 7건·9건·7건 |
+| 통합 시나리오·경합·되돌림 | `ruby bin/check.rb --only p06` | 16건 404단언 |
+
+예시: `ruby -Eutf-8:utf-8 -rbundler/setup test/shipping_test.rb --seed 1234`. 이 밖의 `test/*_test.rb`도 같은 형식이다. `oracle_*.rb`, `*_lab.rb`, `full_setup.rb` 등은 시험이 아니라 보조 자료이므로 넣지 않는다.
 
 조회 질의로 눈으로 볼 때는 `db/05_check.sql`, `09_pick_check.sql`, `11_ship_check.sql`, `13_full_check.sql`을 쓴다. DDL 파일은 고치지 않는다.
 
