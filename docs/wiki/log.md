@@ -89,3 +89,7 @@ PR 26(P07-A)을 병합(e539e04)하고 브랜치 p07-b(코드 2ae164e)에서 PG-0
 ## [2026-12-18] update | PostgreSQL 19 시험 실행 기록 갱신
 
 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.1의 실행 기록에 P07-B 병합 뒤 main에서 PostgreSQL 19로 실행한 결과(pg_engine 21건 421단언, pg_rails 5건 43단언, 실패 0)를 더했다. 경합(P07-C)은 미판정. 문서만 변경.
+
+## [2026-12-18] update | PostgreSQL 수동 확인용 DB 스크립트
+
+사용자 요청으로 EX-007 데이터가 든 DB를 남겨 직접 조회하는 [app/labs/pg_manual/load_ex007.rb](../../app/labs/pg_manual/load_ex007.rb)를 추가하고 [시험 실행 가이드](../40-tasks/PRJ-001-Test-Guide.md) 4.2에 절차를 적었다. 시험 코드·DDL·엔진 불변, 별도 임시 PostgreSQL 19 서버에서 검증. 사용자 서버 실행은 미확인.

@@ -1,0 +1,49 @@
+# PRJ-001 수동 확인용: PostgreSQL에 EX-007 데이터가 들어 있는 DB를 만들어 눈으로 조회한다. 시험이 아니다.
+# 업무 소스·DDL·시험은 수정하지 않는다. test_pg/pg_support.rb(관리용 접속)와 db_pg/loader.rb(DDL 적재),
+# test/full_lab.rb(EX-007 STEP 01~20을 엔진 Action으로 실행)를 그대로 재사용한다.
+#
+#   app/prj001에서:
+#   $env:BUNDLE_GEMFILE="../wms/Gemfile"; $env:BUNDLE_WITH="postgresql"
+#   $env:DATABASE_URL="postgres://postgres:<인코딩한 비밀번호>@localhost:5433/postgres"
+#   ruby -Eutf-8:utf-8 -rbundler/setup ../labs/pg_manual/load_ex007.rb [--db prj001_manual] [--steps 20] [--recreate | --drop]
+#
+# DB 이름은 prj001_manual로 시작해야 하며, 그 이름 외의 DB는 만들거나 지우지 않는다.
+require "minitest"
+require "sqlite3"
+require_relative "../../prj001/test_pg/pg_support"
+require_relative "../../prj001/test/full_lab"
+require_relative "../../prj001/test/lab_schema"
+
+args = ARGV.dup
+name = (i = args.index("--db")) ? args[i + 1].to_s : "prj001_manual"
+steps = (i = args.index("--steps")) ? Integer(args[i + 1]) : 20
+abort "DB 이름은 prj001_manual로 시작하고 영문·숫자·_만 쓴다: #{name}" unless name.match?(/\Aprj001_manual\w*\z/)
+abort "--steps는 0~20" unless (0..20).cover?(steps)
+
+exists = nil
+PgSupport.admin { |c| exists = c.select_value("SELECT 1 FROM pg_database WHERE datname = '#{name}'") }
+
+if args.include?("--drop")
+  PgSupport.drop(name)
+  puts "DB #{name} 삭제함(없었으면 변화 없음)."
+  exit
+end
+
+if exists
+  abort "DB #{name}가 이미 있다. 지우고 다시 만들려면 --recreate, 지우기만 하려면 --drop." unless args.include?("--recreate")
+  PgSupport.drop(name)
+end
+
+PgSupport.admin { |c| c.execute("CREATE DATABASE #{name}") }
+ActiveRecord::Base.establish_connection(PgSupport.url_for(name))
+PgBundle.load!(ActiveRecord::Base.connection)
+PgSupport.reset_models!
+lab = FullLab.new.run(steps)
+c = ActiveRecord::Base.connection
+puts "DB #{name}: EX-007 STEP 01~#{steps} 적용 완료"
+puts "  사건 #{c.select_value('SELECT count(*) FROM work_event')}, 원장 #{c.select_value('SELECT count(*) FROM stock_ledger')}, " \
+     "오류 뷰 합계 #{PgSupport::INVARIANT_VIEWS.sum { |v| c.select_value("SELECT count(*) FROM #{v}").to_i }}"
+puts "  표 #{lab.tables.size}개 / 행 #{lab.tables.values.sum}" if lab.tables
+ActiveRecord::Base.connection_pool.disconnect!
+u = URI.parse(PgSupport::URL)
+puts "접속: psql -h #{u.host} -p #{u.port} -U #{u.user} -d #{name}   (끝나면 --drop)"
