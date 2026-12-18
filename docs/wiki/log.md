@@ -121,3 +121,7 @@ PR 37 독립 검토(병합 가능, low 1건)에 사용자가 "추천대로". `Co
 ## [2026-12-18] update | EX-007 엔진 SQL 분석도(Excalidraw) 추가
 
 사용자 요청으로 PostgreSQL 19에서 `load_ex007.rb --log-sql`로 남긴 EX-007 STEP 0~20 SQL 로그를 요약한 분석도를 [PRJ-001-EX-007-SQL-Trace.excalidraw](../50-results/PRJ-001-EX-007-SQL-Trace.excalidraw)로 저장하고 GitHub에서 바로 보이는 [PNG](../50-results/PRJ-001-EX-007-SQL-Trace.png)를 함께 넣어 [시나리오엔진](아키텍처/시나리오엔진.md) 근거에 연결했다. 20단계 카드·단계별 SQL 수·STEP 4 호출 해부·구획별 보유량 변화·관찰 5가지. 원본 로그는 저장소 밖(`out/`, Git 제외)이며 같은 명령으로 다시 만든다. 코드·DDL·시험 불변. excalidraw.com에서 열어 그려지는 것을 확인했고 PostgreSQL 잠금·성능 판정은 아님.
+
+## [2026-12-18] update | P08 대용량·처리량 측정 설계 초안
+
+브랜치 p08-design(main 0ef8de6 기준)에서 [측정 설계](../20-spec/PRJ-001-P08-Performance.md)·[작업서](../40-tasks/PRJ-001-P08.md)·[측정 계획](../40-tasks/PRJ-001-P08-tests.md)를 draft로 썼다. 업무일 잠금 세 방식 비교, C-3 검산 비용, 쌍별 감사 인덱스 전 측정, 연결 끊김 재시도 low, 사용자 질문 PQ1~PQ15를 담았다. 문서만 바꿨고 측정 코드·대량 생성·부하 실행은 없다. 기준선은 SQLite 10단계 PASS와 이 PC의 PostgreSQL 19에서 pg_engine 46건·pg_rails 20건 PASS. [로드맵](프로젝트관리/로드맵.md)·[개발현황](프로젝트관리/개발현황.md)·[미결사항](프로젝트관리/미결사항.md)·[동시성제어](아키텍처/동시성제어.md) 갱신. 독립 설계 검토 전.
