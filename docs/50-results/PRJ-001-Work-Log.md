@@ -352,3 +352,11 @@
 - 발견: AT18 창(회수된 권한으로 소비 커밋)과 동시 계정 생성 `USER_EXISTS` 오분류 → 수정. PG-09 (b) 시험 계획 기대값이 P09-03 계약(APPROVED 취소 허용)과 충돌 → 계약대로 시험. Q6 A안의 마감 앞지르기 → P08 인계.
 - 미검증: PG-13 복구(P07-D), 처리량(P08), HTTP 계층 PG-09, 선택 시험 PG-16·18~21, Windows pg gem. 결과: [P07-C 결과](PRJ-001-P07-C-result.md).
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.
+
+## 2026-12-18 · P07-D PostgreSQL 연결 끊김 복구·Q8 재시도·검토 L-1·L-2 (브랜치 p07-d)
+
+- 승인: PR 32 독립 검토(병합 가능, Low 2건, 마감 기아 대안 제안)에 사용자가 "추천대로". 실행: CI 두 작업 통과 확인 뒤 PR 32 병합(main 816bffd), 마감 기아 대안을 P08 측정 항목으로 Wiki 기록, 시험 계획 PG-09 (b) 정정, P07-D 착수. P07-D PR은 병합하지 않음. 지시 기록: [P07-D-prompt](../40-tasks/PRJ-001-P07-D-prompt.md).
+- 구현: `test_pg/pg13_recovery_test.rb`(PG-13 (a)(b)(c), STEP 10 끊김 뒤 PG-01), Rails PG-13 3건·L-2 1건(`pg_rails_concurrency.rb`), L-1 3건(`user_admin_test.rb`, SQLite), `Wms::Busy` 연결 끊김 재시도(Q8, 작업서 허용 파일 밖).
+- 검증: SQLite `bin/check.rb` 10단계 PASS(rails 225건, 기존 기대값 불변). `DATABASE_URL` 지정 12단계 PASS(pg_engine 46건 675단언, pg_rails 20건 170단언). 엔진 PG-13 30회·Rails PG 10회 반복 동일. 변경 전 `busy.rb`로 Rails PG-13 3건 실패, `FOR SHARE` 제거 시 L-2 실패, 분류 제거 시 L-1 2건 실패 확인. `inbound.py check` PASS.
+- 미검증: 서버 강제 종료·WAL 복구·백업 복원(운영 준비), 처리량·마감 기아(P08), HTTP PG-09, 선택 시험, Windows pg gem. 결과: [P07-D 결과](PRJ-001-P07-D-result.md).
+- Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.

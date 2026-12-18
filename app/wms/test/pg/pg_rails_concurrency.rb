@@ -1,5 +1,6 @@
 # P07-C: two sessions through the Rails services on PostgreSQL (P07 tests PG-06 (a)(c) with audit rows, PG-08 AT18,
-# PG-09 IN03-31 at the service layer, PG-14 SQLSTATE mapping, PG-17 account creation). Loaded by pg_rails_run.rb (harness id pg_rails).
+# PG-09 IN03-31 at the service layer, PG-14 SQLSTATE mapping, PG-17 account creation), plus P07-D: PG-13 connection loss
+# through the gateway (Q8 retry) and review L-2 (disable! against a consumption). Loaded by pg_rails_run.rb (harness id pg_rails).
 #
 # Ordering: a policy that pauses inside the engine transaction (the F19 pausing_authorizer, here on PostgreSQL), or a
 # raw session holding a row lock. Waits are observed with pg_blocking_pids; no sleep decides a result.
@@ -335,5 +336,134 @@ class PgRailsConcurrencyTest < ActiveSupport::TestCase
     end
     assert_equal "25P02", aborted.cause.result.error_field(PG::PG_DIAG_SQLSTATE)
     assert_equal [500, "DB_ERROR"], Wms::ErrorMapper.call(aborted).to_a.first(2)
+  end
+
+  # --- L-2 (P07-C review): disabling the approver while a consumption that already checked the grant pauses ------
+  # disable! revokes every grant of the user in the same transaction; with Q19 its scope_grant UPDATE waits for the
+  # consumption's FOR SHARE, so the user stays ACTIVE (to other sessions) until the consumption has committed.
+  test "L-2 disable! of the approver waits for the consumption that already checked the grant, then disables" do
+    at18_setup
+    boss = @users.fetch("boss")
+    inside = Queue.new
+    release = Queue.new
+    Wms::EngineGateway.stub(:authorize_for, pausing_authorizer(:verify_approval!, inside, release)) do
+      first, first_pid = in_thread(:first) { consume }
+      unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the consumption never reached the approver recheck")
+      second, second_pid = in_thread(:second) { Wms::UserAdmin.disable!(@admin, user_id: boss) }
+      sql = wait_blocked(second_pid, by: first_pid)
+      assert_match(/UPDATE scope_grant/, sql)
+      assert_equal "ACTIVE", Wms::Sql.value("SELECT status FROM wms_user WHERE user_id=?", boss), "not committed yet"
+      refute revoked?
+      release << :go
+      a = finish(first)
+      b = finish(second)
+      assert_equal [[:ok, :ok], boss], [[a[0], b[0]], b[1]], [a[1], b[1]].inspect
+    end
+    assert_equal "CONSUMED", evidence_status(@evidence)
+    assert_equal "DISABLED", Wms::Sql.value("SELECT status FROM wms_user WHERE user_id=?", boss)
+    assert revoked?
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM scope_grant WHERE user_id=? AND revoked_at IS NULL", boss)
+    assert_equal [1, 1], [audit_rows("APPROVER_RECHECK").size, audit_rows("USER_DISABLED").size]
+    assert_auth_clean
+  end
+
+  # --- PG-13 (P07-D, ADR-DEV-018 Q8): connection loss through the gateway ----------------------------------------
+  # Wms::Busy treats ConnectionFailed / ConnectionNotEstablished as retryable; the gateway resends with the same
+  # request_key on the reconnected pooled connection (max 3 attempts), then answers 503 BUSY.
+  def terminate(pid) = ActiveRecord::Base.connection.select_value("SELECT pg_terminate_backend(#{Integer(pid)})")
+
+  # Pauses the first attempt only, after +hook+ (inside the engine transaction, locks held).
+  def pause_once(hook, inside, release)
+    real = Wms::EngineGateway.method(:authorize_for)
+    paused = false
+    lambda do |principal, action|
+      real.call(principal, action).tap do |policy|
+        next if paused || Thread.current[:p07c_role] != :first
+        paused = true
+        original = policy.method(hook)
+        policy.define_singleton_method(hook) do |*args|
+          original.call(*args).tap do
+            inside << :in
+            release.pop(timeout: TIMEOUT)
+          end
+        end
+      end
+    end
+  end
+
+  def fault_events
+    events = []
+    sub = ActiveSupport::Notifications.subscribe("wms.system_fault") { |*, payload| events << payload }
+    yield
+    events
+  ensure
+    ActiveSupport::Notifications.unsubscribe(sub)
+  end
+
+  test "PG-13 (a) session terminated before COMMIT: the gateway resends the same key once and commits once" do
+    run = receipt_run("CUT1", "alice")
+    before = business_counts
+    inside = Queue.new
+    release = Queue.new
+    faults = fault_events do
+      Wms::EngineGateway.stub(:authorize_for, pause_once(:record_success!, inside, release)) do
+        t, pid = in_thread(:first, &run)
+        unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the receipt never reached the pause")
+        assert terminate(pid)
+        release << :go
+        r = finish(t)
+        assert_equal :ok, r[0], r[1].inspect
+      end
+    end
+    assert_equal [], faults, "an internal retry that succeeded is not a system fault"
+    assert_equal [1, 1, 1, 1, 1], business_counts.zip(before).map { |a, b| a - b }
+    assert_equal [1, 0, 0], %w[COMMAND_COMMITTED REPLAY_ALLOWED DENIED].map { |k| audit_rows(k).size }
+    assert_auth_clean
+    assert_invariants_clean
+  end
+
+  test "PG-13 (a) connection lost on every attempt: 3 attempts, 503 BUSY, nothing written, one system fault" do
+    run = receipt_run("CUT3", "alice")
+    before = business_counts
+    killer = raw_session
+    cuts = 0
+    hook = lambda do |*, payload|
+      next unless payload[:sql].start_with?('INSERT INTO "command_receipt"')
+      cuts += 1
+      killer.exec("SELECT pg_terminate_backend(#{ActiveRecord::Base.connection.select_value('SELECT pg_backend_pid()').to_i})")
+    end
+    err = nil
+    faults = fault_events do
+      ActiveSupport::Notifications.subscribed(hook, "sql.active_record") { err = assert_raises(StandardError) { run.call } }
+    end
+    assert_equal 3, cuts, "Q8: at most 3 attempts"
+    assert Wms::Busy.busy?(err), err.inspect
+    assert_equal [503, "BUSY", nil], Wms::ErrorMapper.call(err).to_a
+    assert_equal before, business_counts
+    assert_equal [[true, 3]], faults.map { |f| [f[:busy], f[:attempts]] }
+    assert_equal [], audit_rows("COMMAND_COMMITTED")
+    assert_invariants_clean
+  ensure
+    killer&.close
+  end
+
+  test "PG-13 (b) answer lost after COMMIT: the gateway resend is a replay, no second effect" do
+    run = receipt_run("LOST1", "alice")
+    before = business_counts
+    me = Thread.current
+    lost = false
+    hook = lambda do |*, payload|
+      next unless Thread.current == me && payload[:sql] == "COMMIT" && !lost
+      lost = true
+      raise ActiveRecord::ConnectionFailed, "simulated: connection lost after COMMIT"
+    end
+    result = ActiveSupport::Notifications.subscribed(hook, "sql.active_record") { run.call }
+    assert lost
+    stored = JSON.parse(BusinessEngine::CommandReceipt.find_by!(request_key: "LOST1").result_data)
+    assert_equal stored, result
+    assert_equal [1, 1, 1, 1, 1], business_counts.zip(before).map { |a, b| a - b }
+    assert_equal [1, 1, 0], %w[COMMAND_COMMITTED REPLAY_ALLOWED DENIED].map { |k| audit_rows(k).size }
+    assert_auth_clean
+    assert_invariants_clean
   end
 end
