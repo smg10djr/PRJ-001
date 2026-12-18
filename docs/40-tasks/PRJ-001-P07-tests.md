@@ -163,7 +163,7 @@ Q19 B 이후: 2단계에서 S2가 S1을 기다린다(`pg_blocking_pids`⊇S1), 3
 ## PG-09 · 동시 승인·취소 (IN03-31, HTTP 포함)
 
 - **입력**: PENDING 증빙 1건. (a) 같은 증빙에 두 승인 요청(서로 다른 승인자, 두 `POST /api/v1/count-evidences/:id/approve`) (b) 승인과 취소(`.../cancel`). Puma를 시험 프로세스에서 띄우고 `Net::HTTP` 두 스레드로 호출한다.
-- **기대값**: 한쪽만 성공(200), 다른 쪽 409 `EVIDENCE_STATE`. 상태 덮어쓰기 없음. (a)에서 `approved_by`는 성공한 한 명. 감사: `APPROVAL_COMMITTED` 1행(`uq_approval_origin`), 성공이 아닌 쪽은 업무 거절 로그. (b)에서 최종 상태가 `APPROVED` 또는 `CANCELLED` 중 하나이고 승인 성공 시 `APPROVAL_COMMITTED` 1행, 취소 성공 시 `CANCELLED` 감사 1행이며 **둘이 함께 있지 않다**. 오류 응답 본문에 예외 메시지·SQL 없음(IN03-32).
+- **기대값**: 한쪽만 성공(200), 다른 쪽 409 `EVIDENCE_STATE`. 상태 덮어쓰기 없음. (a)에서 `approved_by`는 성공한 한 명. 감사: `APPROVAL_COMMITTED` 1행(`uq_approval_origin`), 성공이 아닌 쪽은 업무 거절 로그. (b)에서 결과는 두 커밋 순서 중 하나다. P09-03 계약([API](../20-spec/PRJ-001-P09-03-API.md) 153행, IN03-03)은 APPROVED 취소를 허용한다. 따라서 승인이 먼저 커밋되면 취소도 성공하고, 최종 `CANCELLED`에 `APPROVAL_COMMITTED` 1행과 `CANCELLED` 1행이 남는다. 취소가 먼저면 승인은 409 `EVIDENCE_STATE`이고, 최종 `CANCELLED`에 `CANCELLED` 1행만 남는다. **취소가 성공했는데 최종이 `APPROVED`인 경우는 없다**(2026-12-18 계약에 맞게 정정. 처음 문장은 "둘이 함께 있지 않다"였다). 오류 응답 본문에 예외 메시지·SQL 없음(IN03-32).
 - **순서**(결정적 출발)
 
 |단계|보조 세션 X|S1(HTTP)|S2(HTTP)|
@@ -176,7 +176,7 @@ Q19 B 이후: 2단계에서 S2가 S1을 기다린다(`pg_blocking_pids`⊇S1), 3
 한쪽이 먼저 UPDATE하고 다른 쪽은 행 재평가에서 조건(`status`)이 거짓이 되어 0행 → `EVIDENCE_STATE`. 어느 쪽이 먼저인지는 PostgreSQL이 정하므로 "정확히 한쪽"을 단언한다.
 - **관측**: 2·3단계 `pg_blocking_pids(각 백엔드 pid)`⊇X pid(백엔드 pid는 `application_name` 또는 `pg_stat_activity`의 질의 조회). 4단계 후 두 응답을 `join`.
 - **비고**: IN03-31은 SQLite 쓰기 경합 시험이었다. 이 시험이 PostgreSQL 행 잠금 판정이다.
-- **P07-C 실행 기록(2026-12-18)**: (b)의 "둘이 함께 있지 않다"는 승인된 [P09-03 계약](../20-spec/PRJ-001-P09-03-API.md) 153행(APPROVED 취소 허용)과 충돌해, 시험은 계약을 따른다(승인이 먼저면 취소도 성공해 감사 2행, 취소 성공 뒤 최종 APPROVED 0). 실행은 서비스 계층이며 HTTP는 미실행. [P07-C 결과 6절](../50-results/PRJ-001-P07-C-result.md)
+- **P07-C 실행 기록(2026-12-18)**: (b)를 정정한 기대값으로 두 순서 모두 실행해 통과했다. 실행은 서비스 계층이며 HTTP는 미실행이다. [P07-C 결과 6절](../50-results/PRJ-001-P07-C-result.md)
 
 ## PG-10 · 증빙 동시 소비
 
