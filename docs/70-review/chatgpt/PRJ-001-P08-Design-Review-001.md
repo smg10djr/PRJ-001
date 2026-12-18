@@ -6,6 +6,10 @@ date: 2026-12-19
 ---
 # P08 대용량 성능 설계 독립 검토 001
 
+> **2026-12-19 사용자 승인 · PQ2 A안** 현재고 500만 구획에서 시험 업무일의 신규 커밋 `STOCK_LEDGER` 100만 행 이상을 목표로 한다. 예약·할당 전용 행도 포함한다. 같은 행에 두 증감이 함께 있으면 한 번만 센다. 사전 적재·예열·롤백·재전송에 따른 기존 결과 재생은 제외한다. 물리 수불(`ON_HAND_DELTA <> 0`)과 확보 전용(`ON_HAND_DELTA = 0 AND COMMITMENT_DELTA <> 0`)은 별도 통계로 보고한다. 물리 수불 100만 행은 선택적 추가 시험이다.
+>
+> 아래 H1은 f57b1db 당시의 검토 기록이다. 이후 합의에 따라 34.72행/초의 단위는 통합원장이다. S2 혼합 부하와 항목별 집계는 유지한다. [PQ2 반영본](https://github.com/smg10djr/PRJ-001/commit/180c2b4da5098837a94d9f2452cca8913957d911)은 재검토 전이다.
+
 **수정 후 재검토 권고.** [PR 40](https://github.com/smg10djr/PRJ-001/pull/40)에서 분산·집중 이력을 분리하고 매회 정합성을 확인하는 방향은 유지한다. 현재 기준으로는 재전송을 오류로 세고, 잠금 대기와 보유 시간을 혼동하고, 물리 이동 없이도 목표 처리량을 달성했다고 해석할 수 있다. H1~H3와 M1~M4를 설계 세 문서에 함께 반영한 뒤 병합 판단을 다시 한다. SV-05 격리 측정은 계속할 수 있다.
 
 검토 기준은 PR head f57b1db의 [설계](https://github.com/smg10djr/PRJ-001/blob/f57b1dba119b82c7c519bbd19a0a289f607fa2d9/docs/20-spec/PRJ-001-P08-Performance.md) · [작업서](https://github.com/smg10djr/PRJ-001/blob/f57b1dba119b82c7c519bbd19a0a289f607fa2d9/docs/40-tasks/PRJ-001-P08.md) · [PF-01~13](https://github.com/smg10djr/PRJ-001/blob/f57b1dba119b82c7c519bbd19a0a289f607fa2d9/docs/40-tasks/PRJ-001-P08-tests.md)와 main c54d28a의 [개발 가이드 G3](../../00-Development-Guide.md), [엔진](../../app/prj001/lib/business_engine.rb), [출하](../../app/prj001/lib/shipping.rb), [재시도 분류](../../app/wms/lib/wms/busy.rb), [SV-05](../../40-tasks/PRJ-001-SV-05-prompt.md)다. 코드와 설계 대조 및 반례 검토만 수행했다. 아래 기대값은 시험 제안이며 PostgreSQL 측정값이 아니다.

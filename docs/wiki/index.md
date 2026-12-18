@@ -32,7 +32,7 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 | [SV-04 변경분 대사](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) | ⚪ 설계 초안 | 측정 후 영구 테이블과 엔진 변경 별도 승인 |
 | [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
 
-**성능 목표** 현재고 500만 건 · 일 물리 수불 100만 건 이상. 목표 규모의 통과 기록은 아직 없습니다.
+**성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.
 
 업무별 판단 표는 2026-12-19 [main 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/348a9e274c0790938014ce5ce3efb56252a21411...main)
 
