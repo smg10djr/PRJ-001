@@ -4,7 +4,7 @@
 
 ## 운영
 
-- main push의 check 종료 후와 UTC 기준 3시간마다 23분에 갱신한다. PR만 바뀌면 다음 정기 실행에서 반영한다. Actions에서 PM-02 dashboard의 Run workflow를 main으로 실행해도 된다.
+- main push의 check 종료 후와 매시 23분·53분에 갱신을 시도한다(한국 시간, 30분 간격). PR만 바뀌면 다음 정기 실행에서 반영한다. Actions에서 PM-02 dashboard의 Run workflow를 main으로 실행해도 된다.
 - 기존 check.yml과 업무 코드에는 변경이 없다. 별도 워크플로는 main만 체크아웃하고 GitHub 기본 토큰으로 PR·Actions를 읽어 index.md의 PM-02 표식 안만 커밋한다. 토큰으로 올린 커밋은 추가 push 워크플로를 유발하지 않는다. 변화가 없으면 커밋하지 않는다.
 - 충돌 시 강제 푸시하지 않는다. 다음 실행에서 최신 main으로 다시 계산한다. 표식 누락·중복·역순은 게시를 중단한다. 중단하려면 Actions에서 이 워크플로만 비활성화한다.
 - CI는 최근 main push check 기준이다. PR은 main 대상 전체 열린 수와 최근 갱신 3건, 최근 갱신된 닫힌 PR 100개 중 병합 시간 순 2건을 표시한다. main 최근 30개 커밋에서 자동 갱신을 제외한 2건을 표시한다. 제목은 특수문자를 정리하고 58자로 제한한다.
@@ -23,4 +23,8 @@
 
 ## PM02-T05 · 수정 후 게시 검증
 
-[수정 9b0fdf6](https://github.com/smg10djr/PRJ-001/commit/9b0fdf6234187dec6a77ce1e18622738f5b2c12d) → [CI #141](https://github.com/smg10djr/PRJ-001/actions/runs/50362096824) → [집계 성공](https://github.com/smg10djr/PRJ-001/actions/runs/50362545066) → [자동 커밋 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411). SQLite 497건과 PostgreSQL 66건, 총 563건을 표시했다. 변경은 위키 첫 화면 자동 구간뿐이었다. 3시간 정기 실행은 설정만 확인했다.
+[수정 9b0fdf6](https://github.com/smg10djr/PRJ-001/commit/9b0fdf6234187dec6a77ce1e18622738f5b2c12d) → [CI #141](https://github.com/smg10djr/PRJ-001/actions/runs/50362096824) → [집계 성공](https://github.com/smg10djr/PRJ-001/actions/runs/50362545066) → [자동 커밋 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411). SQLite 497건과 PostgreSQL 66건, 총 563건을 표시했다. 변경은 위키 첫 화면 자동 구간뿐이었다. 당시 3시간 정기 실행은 설정만 확인했다.
+
+## PM02-T06 · 30분 주기
+
+기존 23분을 유지하고 53분을 추가했다. 하루 48회, 자정을 포함한 간격 30분을 확인했다. main CI 종료와 수동 실행은 유지한다. [검증 및 일일 보고](PRJ-001-PM-04-result.md)

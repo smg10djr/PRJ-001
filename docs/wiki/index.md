@@ -19,6 +19,8 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 <!-- PM-02 END -->
 
+**갱신 시각** · main CI 종료 후와 매시 23분·53분에 확인합니다. [PM-04 일일 보고](../50-results/PRJ-001-PM-04-result.md)는 매일 오전 8시(한국 시간)에 제공됩니다.
+
 실행 건수는 두 DB의 수치가 있는 시험 합계입니다. EX-007·불변식 단계와 생략한 스위트는 제외합니다. [집계 기준](../50-results/PRJ-001-PM-02-result.md) · [갱신 이력](https://github.com/smg10djr/PRJ-001/actions/workflows/pm02.yml)
 
 ### 업무별 판단과 다음 작업

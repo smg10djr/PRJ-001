@@ -185,3 +185,7 @@ SV-03 질문 7건 "추천대로"를 받아 [ADR-DEV-022](../30-decisions/ADR-DEV
 
 - [P08 검토](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md)는 수정 후 재검토 권고다. [SV-05](PRJ-001-SV-05-prompt.md)는 지시문까지 병합됐고 실측 결과는 미확인이다.
 - [PM-01 현황판](../50-results/PRJ-001-PM-01-result.md)과 [PM-02 자동 게시](../50-results/PRJ-001-PM-02-result.md)를 확인했다. [PM-03 공통 절차](PRJ-001-PM-03.md)를 두 에이전트 지침에 연결했다.
+
+## 2026-12-19 · PM-04 일일 보고
+
+[위키](../wiki/index.md) 정기 집계를 30분 간격으로 변경했다. [PM-04](../50-results/PRJ-001-PM-04-result.md)는 매일 오전 8시 한국 시간으로 예약했다. 첫 수신은 미확인이다.
