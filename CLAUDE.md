@@ -16,6 +16,8 @@ SQL·Active Record·뷰 변경 전에 SQL-01~12를 적용한다. 결과에 업�
 
 작업 시작 시 `docs/00-Development-Guide.md`와 `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 개발 방향은 해당 가이드, 작업 승인 범위는 개별 ADR/작업서를 따른다.
 
+검증 구조 전환 시 [ADR-DEV-019](docs/30-decisions/ADR-DEV-019-SQL-Verification.md)와 [SV-01~05 작업서](docs/40-tasks/PRJ-001-SQL-Verification-Plan.md)를 먼저 읽는다. 첫 PR은 SV-01 계측과 회귀시험이다. 기존 검산 유지 규칙은 후속 승인으로 전환된 경로에 한해서만 변경한다.
+
 ## 명령
 
 Python 3.9 이상 필요. 프로젝트 루트에서 실행한다.

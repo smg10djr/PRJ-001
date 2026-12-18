@@ -366,3 +366,7 @@
 ## 2026-12-18 · SQL-REVIEW-01
 
 사용자 요청으로 [EX-007 재검증](PRJ-001-EX-007-SQL-Review.md)과 [SQL 개발 원칙](../20-spec/PRJ-001-SQL-Principles.md)을 기록했다. 루트 CLAUDE.md에서 원칙을 직접 불러온다. Wiki 시나리오엔진·지도·변경 기록을 갱신했다. 기존 검산의 사후 대사 전환은 검토 후보이며 PostgreSQL 실행계획과 부하 측정은 남아 있다.
+
+## 2026-12-18 · SQL 검증 아키텍처 전환 계획
+
+사용자 요청에 따라 [ADR-DEV-019](../30-decisions/ADR-DEV-019-SQL-Verification.md)를 목표 구조로 채택하고 [SV 작업서](../40-tasks/PRJ-001-SQL-Verification-Plan.md)를 CLAUDE.md와 진행표에 연결했다. [문서 점검 결과](PRJ-001-SV-Plan-result.md). Claude Code 구현·대사 저장소 물리 설계·경로별 전환은 후속 작업이다.

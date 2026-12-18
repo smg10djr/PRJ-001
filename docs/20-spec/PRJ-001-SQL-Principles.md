@@ -26,3 +26,5 @@ Rails Active Record가 생성하는 SQL, 직접 작성한 SQL, 뷰와 배치에 
 ## 변경 결과에 남길 내용
 
 대상 시나리오와 키, 적용한 SQL 번호, 변경 전후 SQL 수와 읽기량, 데이터 규모와 DB, 정합성 시험 결과, 미측정 항목과 사유를 기록한다. SQLite 기능 시험과 PostgreSQL 성능 측정을 구분한다.
+
+[ADR-DEV-019](../30-decisions/ADR-DEV-019-SQL-Verification.md)에 따라 실시간·변경분·독립 전수 검증을 분리한다. 구현 순서와 차단 정책의 전환 조건은 [SV 작업서](../40-tasks/PRJ-001-SQL-Verification-Plan.md)를 따른다.
