@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#147](https://github.com/smg10djr/PRJ-001/actions/runs/50367530649) · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#149](https://github.com/smg10djr/PRJ-001/actions/runs/50370591055) · [f33f6ee](https://github.com/smg10djr/PRJ-001/commit/f33f6ee6bc6931b1123edad276144a4ed034ddbf) · 총 563건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 497건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#49](https://github.com/smg10djr/PRJ-001/pull/49) SV-05  PostgreSQL 검증 구조 측정과 감축 판단 자료 (독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#48](https://github.com/smg10djr/PRJ-001/pull/48) docs(SV-05)  SV-05 지시문 저장 · [#47](https://github.com/smg10djr/PRJ-001/pull/47) docs(SV-04)  ADR-DEV-022 변경분 대사 설계 초안
-- main 변경 · [d952d70](https://github.com/smg10djr/PRJ-001/commit/d952d7046e9cba42f99f8a113afa796dc50482ab) docs(SV-04)  변경분 대사 4표 EX-007 단계별 시뮬레이션과 SQLite 재현 · [d4595cc](https://github.com/smg10djr/PRJ-001/commit/d4595cc646e85fe538a6db827841f026db542860) docs(PM-ARCH-01)  GitHub 입문과 PM-01~04 아키텍처 대화 보존
+- main 변경 · [f33f6ee](https://github.com/smg10djr/PRJ-001/commit/f33f6ee6bc6931b1123edad276144a4ed034ddbf) docs(SV-04)  A7 공통 마감·불일치 모델  EX-007 월말 검산과 위키 반영 · [7e1fdf9](https://github.com/smg10djr/PRJ-001/commit/7e1fdf92a08fe6508c18148dfcc81e72020c9bee) docs(SV-04)  변경 명단 없이 기존 이력 직접 대사  EX-007 재현과 위키 반영
 
 <!-- PM-02 END -->
 
@@ -33,7 +33,7 @@ SQLite 성공 497건 · PostgreSQL 16 성공 66건
 |---|---|---|
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
-| [SV-04 이력 직접 대사](../50-results/PRJ-001-SV-04-History-Reconciliation.md) | 🟡 SQLite 모형 확인 | 단일 배치와 마감 경계 검증 |
+| [SV-04 공통 마감재고](../25-model/PRJ-001-SV-04-Common-Close.md) | 🟡 [SQLite 마감 실험](../50-results/PRJ-001-SV-04-Common-Close-result.md) | 물리 설계·마감 경합 검토 |
 | [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
 
 **성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.
