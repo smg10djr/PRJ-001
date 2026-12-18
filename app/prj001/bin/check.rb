@@ -116,7 +116,7 @@ if failed.empty?
   parts << "PostgreSQL suites (#{pg_ran.join(', ')}) passed" unless pg_ran.empty?
   note = parts.join("; ") + ". " +
          (pg_ran.empty? ? "PostgreSQL not run: PostgreSQL locking/concurrency is not verified." :
-                          "PostgreSQL connection-loss recovery (PG-13) and throughput (P08) are not verified.")
+                          "PostgreSQL throughput, period-close starvation (P08) and server crash recovery are not verified.")
   note += " SQLite steps did not run." if sqlite_ran.empty?
   puts "CHECK PASS (#{ran} steps#{fast ? ', fast' : ''}#{skipped.empty? ? '' : ", skipped: #{skipped.join(', ')}"}). #{note}"
 else

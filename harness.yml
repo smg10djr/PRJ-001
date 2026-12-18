@@ -44,14 +44,14 @@ suites:
   # P07-A (ADR-DEV-018). DATABASE_URL=postgres://<superuser>@<host>:<port>/<maintenance db>; each test creates and drops
   # its own database from a template. pg gem: BUNDLE_WITH=postgresql (optional group in app/wms/Gemfile).
   - id: pg_engine
-    label: P07 engine on PostgreSQL (PG-15 gate, PG-03, inbound->outbound, evidence consumption)
+    label: P07 engine on PostgreSQL (PG-15 gate, PG-01/03, two sessions PG-04~12, PG-13 connection loss)
     dir: app/prj001
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test_pg/run.rb", "--seed", "1234"]
     fast: false
     requires_env: DATABASE_URL
     env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
   - id: pg_rails
-    label: P07 Rails API on PostgreSQL (PG-15, receipt API, SQLSTATE mapping, user-mode evidence)
+    label: P07 Rails API on PostgreSQL (PG-15, receipt API, SQLSTATE mapping, two sessions, PG-13 retry)
     dir: app/wms
     command: ["ruby", "bin/rails", "test", "test/pg/pg_rails_run.rb"]
     fast: false

@@ -68,6 +68,37 @@ class Wms::UserAdminTest < ActiveSupport::TestCase
     assert_operator Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "later"), :>, 5000
   end
 
+  # P07-C review L-1 (ADR-DEV-018 Q18) on SQLite: unique violations are not all USER_EXISTS.
+  test "Q18 the same issuer+subject twice is USER_EXISTS with no second row or USER_CREATED" do
+    Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "frank")
+    created = audit_rows("USER_CREATED").size
+    assert_equal "USER_EXISTS", assert_raises(Wms::ServiceError) { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "frank") }.message
+    assert_equal 1, Wms::Sql.value("SELECT count(*) FROM wms_user WHERE issuer=? AND subject='frank'", ISSUER)
+    assert_equal created, audit_rows("USER_CREATED").size
+  end
+
+  test "Q18 a number taken by another account is retried with a new number, not answered USER_EXISTS" do
+    real = Wms::UserAdmin.method(:next_user_id)
+    taken = [@admin] # the first attempt computes a number that already exists (as a concurrent creation would)
+    id = Wms::UserAdmin.stub(:next_user_id, -> { taken.shift || real.call }) do
+      Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "gina")
+    end
+    assert_empty taken
+    refute_equal @admin, id
+    assert_equal "gina", Wms::Sql.value("SELECT subject FROM wms_user WHERE user_id=?", id)
+    assert_equal 1, audit_rows("USER_CREATED").count { |r| r[:checked_user_id] == id }
+  end
+
+  test "Q18 a number that keeps colliding stops after 3 attempts with the unique violation, not USER_EXISTS" do
+    calls = 0
+    err = Wms::UserAdmin.stub(:next_user_id, -> { calls += 1; @admin }) do
+      assert_raises(ActiveRecord::RecordNotUnique) { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "hank") }
+    end
+    assert_equal Wms::UserAdmin::USER_ID_ATTEMPTS, calls
+    assert_equal [500, "DB_ERROR"], Wms::ErrorMapper.call(err).to_a.first(2)
+    assert_nil Wms::Sql.value("SELECT 1 FROM wms_user WHERE subject='hank'")
+  end
+
   test "D11 disable revokes every open grant in one step with one REVOKED row each, then USER_DISABLED" do
     ids = Wms::Sql.all("SELECT grant_id FROM scope_grant WHERE user_id=? ORDER BY grant_id", @users["boss"]).map { |r| r[:grant_id] }
     before = audit_rows.size
