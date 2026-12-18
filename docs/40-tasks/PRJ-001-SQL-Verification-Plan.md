@@ -62,4 +62,4 @@ Claude Code는 구현·자동시험·측정 결과를 작성하고 ChatGPT는 �
 
 ## 진행 상태
 
-작업 기준 본문은 바꾸지 않는다. SV-01(PR 41)과 SV-02(PR 42)는 병합했다. SV-03은 PR 45로 병합했다(876b3c3). SV-04 질문은 [결과서](../50-results/PRJ-001-SV-03-result.md) 13절에 있다. SV-04는 질문 7건에 사용자가 "추천대로"(2026-12-19)로 답해 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 초안(draft)을 작성했다. 구현·영구 표·엔진 변경은 시작하지 않았다.
+작업 기준 본문은 바꾸지 않는다. SV-01(PR 41)과 SV-02(PR 42)는 병합했다. SV-03은 PR 45로 병합했다(876b3c3). SV-04 질문은 [결과서](../50-results/PRJ-001-SV-03-result.md) 13절에 있다. SV-04는 질문 7건에 사용자가 "추천대로"(2026-12-19)로 답해 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 초안(draft)을 작성했다. 구현·영구 표·엔진 변경은 시작하지 않았다. SV-05는 `sv-05` 브랜치에서 측정과 감축 판단 자료까지 작성했고(영구 표·엔진·검산 대체·차단·경로별 전환 미시작) 독립 검토 대기다. [결과](../50-results/PRJ-001-SV-05-result.md)에 사용자 질문 11건이 있다.

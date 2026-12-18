@@ -81,3 +81,17 @@ suites:
     requires_env: DATABASE_URL
     watch: ["app/labs/sql_verification/"]
     env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: sv05
+    label: SV-05 STALE_SCOPE counterexamples, detection-time matrix, control-key prototype, leg diagnostics on SQLite (SV-T09, SV-T10, SV-T11)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv05/run.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/sql_verification/sv05/"]
+  - id: sv05_pg
+    label: SV-05 on PostgreSQL (xmin horizon with a long open transaction, baseline overlap with an open-day command)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv05/run_pg.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    watch: ["app/labs/sql_verification/sv05/"]
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
