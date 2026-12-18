@@ -23,11 +23,15 @@ module Wms
     # UPDATE/DELETE 등 변경 SQL 을 실행하고 영향받은 행 수를 반환한다.
     def run(text, *binds) = conn.exec_update(bind(text, binds))
 
-    # table 에 row(컬럼 => 값 해시) 한 건을 INSERT 하고 새로 생성된 행의 rowid 를 반환한다.
+    # table 에 row(컬럼 => 값 해시) 한 건을 INSERT 하고 새로 생성된 행의 번호를 반환한다.
+    # SQLite 는 rowid(last_insert_rowid), PostgreSQL 은 IDENTITY 기본 키를 RETURNING 으로 받는다(P07, db_pg/16_auth.sql).
     # 값은 바인딩 처리되지만 테이블명과 컬럼명은 그대로 SQL 에 들어가므로, 호출자는 코드에 고정된 이름만 넘겨야 한다.
     def insert(table, row)
       cols = row.keys
-      conn.exec_update(bind("INSERT INTO #{table}(#{cols.join(',')}) VALUES(#{(['?'] * cols.size).join(',')})", row.values))
+      text = "INSERT INTO #{table}(#{cols.join(',')}) VALUES(#{(['?'] * cols.size).join(',')})"
+      return conn.select_value(bind("#{text} RETURNING #{conn.primary_key(table)}", row.values)).to_i if conn.adapter_name == "PostgreSQL"
+
+      conn.exec_update(bind(text, row.values))
       conn.select_value("SELECT last_insert_rowid()").to_i
     end
   end

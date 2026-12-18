@@ -24,6 +24,13 @@ gem "i18n", "1.14.7"
 gem "timeout", "0.4.1"
 gem "uri", "0.13.3"
 
+# P07 PostgreSQL (ADR-DEV-018). Optional: installed only with BUNDLE_WITH=postgresql, so the SQLite setup on a PC
+# without PostgreSQL is unchanged. Rails picks the adapter from DATABASE_URL (config/database.yml). The engine
+# PostgreSQL suite (app/prj001/test_pg) also runs on this Gemfile.
+group :postgresql, optional: true do
+  gem "pg", "~> 1.5"
+end
+
 group :development, :test do
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
   # Same as app/prj001/Gemfile (Rails 8.0 test runner needs minitest 5).

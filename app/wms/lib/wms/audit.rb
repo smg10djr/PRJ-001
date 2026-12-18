@@ -8,7 +8,7 @@ module Wms
     COLUMNS = %i[attempt_id kind actor_id checked_user_id action_code warehouse_id owner_id grant_id evidence_id
                  command_id doc_request_id decision reason_code policy_version channel agent_id occurred_at].freeze
 
-    # 감사 행 1건을 기록하고, 생성된 행의 id(last_insert_rowid)를 반환한다.
+    # 감사 행 1건을 기록하고, 생성된 행의 id(SQLite last_insert_rowid, PostgreSQL RETURNING)를 반환한다.
     #
     # kind:        감사 종류 (예: GRANTED, DENIED, COMMAND_COMMITTED ...)
     # action_code: 대상 동작 코드 (예: USER_ADMIN, RECEIPT_CONFIRM)

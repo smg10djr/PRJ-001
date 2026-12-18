@@ -10,8 +10,9 @@ module BusinessEngine
     MAX_MILLI = 999_999_999_999_999
 
     class << self
-      # 증빙 표가 이 데이터베이스에 있는지 확인한다(SQLite).
+      # 증빙 표가 이 데이터베이스에 있는지 확인한다(SQLite, PostgreSQL).
       def available?(db = ActiveRecord::Base.connection)
+        return db.select_value("SELECT to_regclass('count_evidence') IS NOT NULL") == true if db.adapter_name == "PostgreSQL"
         db.select_value("SELECT 1 FROM sqlite_master WHERE type='table' AND name='count_evidence'") == 1
       end
 
@@ -48,7 +49,7 @@ module BusinessEngine
                             counted_milli: counted, counted_by: counted_by, counted_at: counted_at_ms)
           existing = db.select_one(sql("SELECT * FROM count_evidence WHERE issuer=? AND source_ref=?", issuer, source_ref))
           next same_source!(existing, row) if existing
-          id = db.execute("INSERT INTO lab_seq DEFAULT VALUES") && db.select_value("SELECT last_insert_rowid()").to_i
+          id = BusinessEngine.next_id(db)
           # D3: 새 번호는 기존 처분(CHECK_ACTION)이나 실사 명령이 이미 쓴 번호와 같으면 안 된다.
           raise Error, "EVIDENCE_ID_COLLISION" if legacy_use?(id)
           cols = %i[evidence_id issuer source_ref purpose_code warehouse_id owner_id product_id lot_id location_id slice_id
@@ -123,10 +124,12 @@ module BusinessEngine
       # 정확히 1 행이 바뀌어야 하며, 아니면 이미 소비된 증빙은 EVIDENCE_USED, 그 밖은 EVIDENCE_STATE 로 거절한다.
       def consume!(id, purpose:, event_id:, command_id:, event_type:, slice_id:, approver_id:, hold_id:, check_id:,
                    loss_milli:, counted_milli:, approved_grant_id: nil, now_ms: (Time.now.to_f * 1000).to_i)
-        changed = update(<<~SQL, now_ms, event_id, id, purpose, slice_id, approver_id, approved_grant_id, loss_milli, counted_milli, slice_id, event_id, command_id, event_type, *[hold_id, check_id].compact)
-          UPDATE count_evidence SET status='CONSUMED', consumed_at=max(?, approved_at), consumed_event_id=?
+        # 소비 시각은 승인 시각보다 앞설 수 없다(둘 중 큰 값). SQLite 스칼라 max(a,b) 대신 두 DB에서 같은 CASE 를 쓴다(P07 S11).
+        # 승인 권한 비교는 NULL 안전 비교 IS NOT DISTINCT FROM 이다(P07 설계 검토 M1, SQLite 3.39 이상과 PostgreSQL).
+        changed = update(<<~SQL, now_ms, now_ms, event_id, id, purpose, slice_id, approver_id, approved_grant_id, loss_milli, counted_milli, slice_id, event_id, command_id, event_type, *[hold_id, check_id].compact)
+          UPDATE count_evidence SET status='CONSUMED', consumed_at=CASE WHEN ? > approved_at THEN ? ELSE approved_at END, consumed_event_id=?
           WHERE evidence_id=? AND status='APPROVED' AND consumed_event_id IS NULL
-            AND purpose_code=? AND slice_id=? AND approved_by=? AND approved_grant_id IS ?
+            AND purpose_code=? AND slice_id=? AND approved_by=? AND approved_grant_id IS NOT DISTINCT FROM ?
             AND approved_loss_milli=? AND counted_milli=?
             AND ledger_mark=(SELECT max(event_id) FROM stock_ledger WHERE slice_id=?)
             AND EXISTS (SELECT 1 FROM work_event e WHERE e.event_id=? AND e.command_id=? AND e.event_type=?)

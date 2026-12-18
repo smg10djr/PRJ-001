@@ -325,3 +325,12 @@
 - 발견(코드 읽기, 미실행): CI 템플릿만 켜면 SQLite 시험이 통과해 오탐이 된다. `count_evidence.rb:127` 스칼라 `max`, `16_auth.sql:72` 불리언 덧셈 등 PostgreSQL에서 실패할 구문. `next_user_id` 경합. `lock` 호출 42줄은 SQLite에서 실행된 적이 없다.
 - 미결: 독립 설계 검토, 사용자 질문 답변, 병합 결정.
 - 승인(2026-12-18): 사용자가 P07 Q1~Q22를 추천안대로 승인했다. [ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md)에 기록. 문서 draft 유지, 구현(P07-A) 착수와 병합은 별도 지시.
+
+## 2026-12-18 · P07-A PostgreSQL 이식 구현 (브랜치 p07-a)
+
+- 승인: 사용자가 "추천대로"로 승인(PR 24 병합, P07-A 즉시 착수와 M1 포함, 클라우드 환경 PostgreSQL 16으로 검증). 실행: PR 24 병합(ff43ffa), p07-design에 main 병합 후 PR 25 병합(4911453), `p07-a` 구현(코드 eb7af04). 병합은 하지 않음.
+- 구현: `app/prj001/db_pg` 번역 번들과 로더, 엔진 `LAB_ADAPTERS`·`next_id`(nextval)·M1(`IS NOT DISTINCT FROM`)·스칼라 max를 CASE로 대체, Rails `busy`(55P03·40P01·40001)·`error_mapper`(23505+제약 이름)·`Sql.insert` RETURNING·`database.yml`·pg 선택 gem, 하네스 `pg_engine`·`pg_rails`(`requires_env`).
+- 검증: SQLite `bin/check.rb` 10단계 PASS(기대값 불변, rails 222건). `DATABASE_URL` 지정 12단계 PASS(pg_engine 12건 179단언, pg_rails 5건 43단언), 반복 실행 동일. `inbound.py check` PASS.
+- 발견: PostgreSQL에서만 실패하는 잠금 SQL 1건(`outbound_changes.rb` 부족 대체 구획)을 PG-03이 찾아 `FOR UPDATE OF stock_slice`로 수정. 허용 파일 밖 변경 3곳은 결과서 5절에 근거 기록.
+- 미검증: 다중 세션 경합(P07-C), EX-007 대조(P07-B), 연결 끊김 복구·CI(P07-D), Windows pg gem. 결과: [P07-A 결과](PRJ-001-P07-A-result.md).
+- Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·log.md 갱신.

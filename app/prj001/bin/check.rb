@@ -7,6 +7,9 @@
 #   ruby bin/check.rb --list
 #
 # Extra suites (for example the P09 Rails app) are declared in the repository's harness.yml.
+# P07 (ADR-DEV-018 Q14): a suite with `requires_env: DATABASE_URL` (the PostgreSQL suites) runs only when that variable
+# is set, and is reported as SKIP otherwise, so a PC without PostgreSQL still passes. Every other step runs with
+# DATABASE_URL removed from its environment, so the SQLite steps can never switch to PostgreSQL.
 # Windows: check.cmd, or `ruby bin\check.rb` from app\prj001. Bundler is loaded automatically.
 require "rbconfig"
 require "open3"
@@ -18,7 +21,7 @@ LABS = File.expand_path("../labs", ROOT)
 RUBY = RbConfig.ruby
 
 # argv runs with chdir: dir. A Gemfile in dir is exported as BUNDLE_GEMFILE.
-Step = Struct.new(:id, :label, :dir, :argv, :fast, :env, keyword_init: true)
+Step = Struct.new(:id, :label, :dir, :argv, :fast, :env, :requires_env, keyword_init: true)
 
 def engine(id, label, file, fast: false, seed: true)
   argv = [RUBY, "-Eutf-8:utf-8", "-rbundler/setup", file, *(seed ? %w[--seed 1234] : [])]
@@ -44,7 +47,8 @@ def harness_suites(path = ENV["PRJ001_HARNESS"] || File.join(REPO, "harness.yml"
     argv = Array(s["command"]).map(&:to_s)
     argv[0] = RUBY if argv[0] == "ruby" # same interpreter as this script, independent of Windows PATH
     Step.new(id: s["id"].to_s, label: s["label"].to_s, dir: File.expand_path(s["dir"], REPO), argv: argv,
-             fast: s["fast"] == true, env: (s["env"] || {}).to_h { |k, v| [k.to_s, v.to_s] })
+             fast: s["fast"] == true, env: (s["env"] || {}).to_h { |k, v| [k.to_s, v.to_s] },
+             requires_env: s["requires_env"]&.to_s)
   end
 end
 
@@ -68,13 +72,19 @@ abort "no step matches --only #{only.join(',')} (see --list)" if steps.empty?
 
 lang = ENV["LANG"].to_s.empty? ? "C.UTF-8" : ENV["LANG"] # sqlite3 gem rejects Korean SQL comments under LANG=C
 results = steps.map do |s|
+  if s.requires_env && ENV[s.requires_env].to_s.empty?
+    puts format("%-4s %-12s %5s  %s", "SKIP", s.id, "-", "#{s.requires_env} not set: #{s.label} NOT run")
+    next [s, :skip]
+  end
   env = { "LANG" => lang }
+  env["DATABASE_URL"] = nil unless s.requires_env # SQLite steps never see a PostgreSQL URL
   gemfile = File.join(s.dir, "Gemfile")
   env["BUNDLE_GEMFILE"] = gemfile if File.exist?(gemfile)
   env.merge!(s.env)
   started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   begin
     out, status = Open3.capture2e(env, *s.argv, chdir: s.dir)
+    out = out.dup.force_encoding(Encoding::UTF_8).scrub # suites may print UTF-8 under a non-UTF-8 locale
     ok = status.success?
   rescue SystemCallError => e
     out, ok = "cannot run #{s.argv.first} in #{s.dir}: #{e.message}\n", false
@@ -88,10 +98,18 @@ results = steps.map do |s|
   [s, ok]
 end
 
-failed = results.reject(&:last).map { |s, _| s.id }
+failed = results.select { |_, ok| ok == false }.map { |s, _| s.id }
+skipped = results.select { |_, ok| ok == :skip }.map { |s, _| s.id }
+pg_ran = results.select { |s, ok| s.requires_env && ok == true }.map { |s, _| s.id }
 puts "-" * 60
 if failed.empty?
-  puts "CHECK PASS (#{results.size} steps#{fast ? ', fast' : ''}). SQLite only: PostgreSQL locking/concurrency is not verified."
+  ran = results.size - skipped.size
+  note = if pg_ran.empty?
+    "SQLite only: PostgreSQL locking/concurrency is not verified."
+  else
+    "SQLite steps and PostgreSQL suites (#{pg_ran.join(', ')}) passed; PostgreSQL multi-session concurrency (P07-C) is not verified."
+  end
+  puts "CHECK PASS (#{ran} steps#{fast ? ', fast' : ''}#{skipped.empty? ? '' : ", skipped: #{skipped.join(', ')}"}). #{note}"
 else
   puts "CHECK FAIL: #{failed.join(', ')}"
   exit 1
