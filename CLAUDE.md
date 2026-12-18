@@ -8,6 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## SQL 작성 및 검토
+
+@docs/20-spec/PRJ-001-SQL-Principles.md
+
+SQL·Active Record·뷰 변경 전에 SQL-01~12를 적용한다. 결과에 업무 호출당 조회 범위, 반복 집계, 시험 검산과 분리한 측정값 또는 미측정 사유를 기록한다. 기존 실시간 검산의 탐지 범위와 차단 시점을 유지한다.
+
 작업 시작 시 `docs/00-Development-Guide.md`와 `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 개발 방향은 해당 가이드, 작업 승인 범위는 개별 ADR/작업서를 따른다.
 
 ## 명령

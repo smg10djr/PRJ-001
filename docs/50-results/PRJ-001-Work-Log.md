@@ -362,3 +362,7 @@
 - Wiki: 운영지침·지식 지도 참조. 개발현황·동시성제어·로드맵·미결사항·시험 방법·log.md 갱신.
 
 - EX-007 엔진 SQL 분석도(2026-12-18): `load_ex007.rb --log-sql` 로그(STEP 0~20, PostgreSQL 19 로컬)를 [Excalidraw 분석도](PRJ-001-EX-007-SQL-Trace.excalidraw)로 요약했고 보기용 [PNG](PRJ-001-EX-007-SQL-Trace.png)를 함께 넣었다. 값은 로그에서 센 것(문서 경로 SQL 17~26개, 명령 경로 34~77개, 피킹 77·76개, 검산 단계당 22개, 이벤트 11·원장 14행). 코드·DDL·시험 불변. Wiki: 시나리오엔진 근거 링크와 log.md 갱신. 로그 원본은 Git 제외.
+
+## 2026-12-18 · SQL-REVIEW-01
+
+사용자 요청으로 [EX-007 재검증](PRJ-001-EX-007-SQL-Review.md)과 [SQL 개발 원칙](../20-spec/PRJ-001-SQL-Principles.md)을 기록했다. 루트 CLAUDE.md에서 원칙을 직접 불러온다. Wiki 시나리오엔진·지도·변경 기록을 갱신했다. 기존 검산의 사후 대사 전환은 검토 후보이며 PostgreSQL 실행계획과 부하 측정은 남아 있다.

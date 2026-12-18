@@ -121,3 +121,7 @@ PR 37 독립 검토(병합 가능, low 1건)에 사용자가 "추천대로". `Co
 ## [2026-12-18] update | EX-007 엔진 SQL 분석도(Excalidraw) 추가
 
 사용자 요청으로 PostgreSQL 19에서 `load_ex007.rb --log-sql`로 남긴 EX-007 STEP 0~20 SQL 로그를 요약한 분석도를 [PRJ-001-EX-007-SQL-Trace.excalidraw](../50-results/PRJ-001-EX-007-SQL-Trace.excalidraw)로 저장하고 GitHub에서 바로 보이는 [PNG](../50-results/PRJ-001-EX-007-SQL-Trace.png)를 함께 넣어 [시나리오엔진](아키텍처/시나리오엔진.md) 근거에 연결했다. 20단계 카드·단계별 SQL 수·STEP 4 호출 해부·구획별 보유량 변화·관찰 5가지. 원본 로그는 저장소 밖(`out/`, Git 제외)이며 같은 명령으로 다시 만든다. 코드·DDL·시험 불변. excalidraw.com에서 열어 그려지는 것을 확인했고 PostgreSQL 잠금·성능 판정은 아님.
+
+## [2026-12-18] EX-007 SQL 재검증
+
+[시나리오엔진](아키텍처/시나리오엔진.md)에 단계별 검산 비용과 SQL-01~12를 연결하고 지도 설명을 갱신했다.
