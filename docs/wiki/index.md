@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#180](https://github.com/smg10djr/PRJ-001/actions/runs/50464715510) · [60aa4dd](https://github.com/smg10djr/PRJ-001/commit/60aa4dd6032a34a1567da6fc2cfcce63b7bb6c38) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#182](https://github.com/smg10djr/PRJ-001/actions/runs/50517154356) · [9395734](https://github.com/smg10djr/PRJ-001/commit/93957346b233d20082fc67b64edbb18a5722a383) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
 - 최근 병합 (최근 갱신 100건 기준) · [#58](https://github.com/smg10djr/PRJ-001/pull/58) docs(P08)  설계 초안 충돌 해소·검토 반영 지시문 저장 · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
-- main 변경 · [60aa4dd](https://github.com/smg10djr/PRJ-001/commit/60aa4dd6032a34a1567da6fc2cfcce63b7bb6c38) feat(AUTO-ENUM)  오케스트레이터 PostgreSQL ENUM 정의와 선점 상태 타입 검증 · [5dde69e](https://github.com/smg10djr/PRJ-001/commit/5dde69ed56d7bf6b6811106c0fa53ad9c4a592d9) feat(AUTO-03B)  개인 구독 전용 CLI와 유료 API 전환 차단
+- main 변경 · [9395734](https://github.com/smg10djr/PRJ-001/commit/93957346b233d20082fc67b64edbb18a5722a383) docs(GIT-04) 지식 지도에서 PRJ-002 최신 위키 연결 및 초기 검증 기록 구분 · [60aa4dd](https://github.com/smg10djr/PRJ-001/commit/60aa4dd6032a34a1567da6fc2cfcce63b7bb6c38) feat(AUTO-ENUM)  오케스트레이터 PostgreSQL ENUM 정의와 선점 상태 타입 검증
 
 <!-- PM-02 END -->
 
