@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#153](https://github.com/smg10djr/PRJ-001/actions/runs/50374528396) · [8e1d15f](https://github.com/smg10djr/PRJ-001/commit/8e1d15f2f28b9b8f3877e30f62370d4c38feffd5) · 총 579건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#155](https://github.com/smg10djr/PRJ-001/actions/runs/50420493367) · [49507f7](https://github.com/smg10djr/PRJ-001/commit/49507f7a8c764f5aa5cf47075f0ac73dc98526e4) · 총 579건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 513건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
+- [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#50](https://github.com/smg10djr/PRJ-001/pull/50) docs(SV-06)  SV-06 지시문 저장 · [#49](https://github.com/smg10djr/PRJ-001/pull/49) SV-05  PostgreSQL 검증 구조 측정과 감축 판단 자료 (독립 검토 대기)
-- main 변경 · [8e1d15f](https://github.com/smg10djr/PRJ-001/commit/8e1d15f2f28b9b8f3877e30f62370d4c38feffd5) Merge pull request  50 from smg10djr claude project-thread · [f7a3ba1](https://github.com/smg10djr/PRJ-001/commit/f7a3ba1a2d10c71017b05783949a766ef8782493) Merge remote-tracking branch  origin main  into claude pro
+- main 변경 · [49507f7](https://github.com/smg10djr/PRJ-001/commit/49507f7a8c764f5aa5cf47075f0ac73dc98526e4) docs(SV-04)  STOCK_DAILY와 STOCK_MONTHLY 분리 설계 및 월말 검증 · [8e1d15f](https://github.com/smg10djr/PRJ-001/commit/8e1d15f2f28b9b8f3877e30f62370d4c38feffd5) Merge pull request  50 from smg10djr claude project-thread
 
 <!-- PM-02 END -->
 
