@@ -6,6 +6,8 @@ baseline: 0b21d94a1c17d54c09beefc168056c7d6a61875b
 ---
 # 공통 마감재고와 불일치 처리 실험
 
+> 이전 통합안의 기록이다. 현재 기준은 [일·월마감 분리 모델](../25-model/PRJ-001-SV-04-Daily-Monthly.md)과 [분리 시험](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md)이다.
+
 [구조·ERD](../25-model/PRJ-001-SV-04-Common-Close.md) · [EX-007 원본](PRJ-001-EX-007-Row-Trace.md) · [기존 이력 대사](PRJ-001-SV-04-History-Reconciliation.md)
 
 EX-007의 12월 15일은 기초 0을 가정하고 11개 재고 명령의 실제 관측값을 옮겼다. 16일 이후는 검증용 가상 거래다. Python 3 표준 SQLite 메모리 DB로 실행했다.

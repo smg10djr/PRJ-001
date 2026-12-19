@@ -7,6 +7,8 @@ baseline: 0b21d94a1c17d54c09beefc168056c7d6a61875b
 ---
 # A7 재고 엔진과 공통 마감재고·불일치 관리
 
+> 이전 통합안의 기록이다. 현재 기준은 [일·월마감 분리 모델](../25-model/PRJ-001-SV-04-Daily-Monthly.md)과 [분리 시험](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md)이다.
+
 **구조 결정** A7에서 업무를 처리하고 공통 마감자료를 일재고·월말재고·과거 조회·대사의 기초로 공유한다. 불일치 처리는 별도로 추적한다. [이력 직접 대사](../50-results/PRJ-001-SV-04-History-Reconciliation.md)를 유지한다. **구현 제안**은 기존 BE_PERIOD 재사용과 신규 STOCK_CLOSE, STOCK_DISCREPANCY 두 표다. 희소 저장, 열과 인덱스, 마감 순서와 오류 차단 범위는 물리 승인 전이다. [실험과 재현 코드](../50-results/PRJ-001-SV-04-Common-Close-result.md)
 
 ## 1. 책임과 데이터 흐름
