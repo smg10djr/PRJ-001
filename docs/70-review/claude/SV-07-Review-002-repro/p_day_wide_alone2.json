@@ -1,0 +1,42 @@
+{
+ "gate D row FOR UPDATE": {
+  "sec": 0.0,
+  "wal_mb": 0.0,
+  "res": "[(datetime.date(2026, 12, 15),)]"
+ },
+ "build+insert stock_daily": {
+  "sec": 41.55,
+  "wal_mb": 596.0,
+  "res": null
+ },
+ "tie check (live - later ledger), single statement": {
+  "sec": 26.22,
+  "wal_mb": 0.0,
+  "res": "[(920000,)]"
+ },
+ "key-set check both ways (ledger/hold keys vs daily)": {
+  "sec": 3.62,
+  "wal_mb": 0.0,
+  "res": "[(0,)]"
+ },
+ "candidate h16 digest + count + sums": {
+  "sec": 2.57,
+  "wal_mb": 0.0,
+  "res": "[(1160000, Decimal('-1714638224148420988405'), Decimal('3154334565510832449032')"
+ },
+ "(comparison) serial SHA-256 digest": {
+  "sec": 2.25,
+  "wal_mb": 0.0,
+  "res": "[('984f296b49403941cc73051097f3445d261dd6a9b9f5da00a901ef55edafdbf1',)]"
+ },
+ "stamp be_period + COMMIT": {
+  "sec": 0.4,
+  "wal_mb": 0.0,
+  "res": null
+ },
+ "commit": {
+  "sec": 0.002
+ },
+ "total_sec": 76.6,
+ "wal_total_mb": 596.0
+}

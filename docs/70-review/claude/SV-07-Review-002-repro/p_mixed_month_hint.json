@@ -1,0 +1,71 @@
+{
+ "phase_before_closer": {
+  "tx": 5801,
+  "tps": 290.9,
+  "p50_ms": 25.9,
+  "p95_ms": 49.2,
+  "p99_ms": 68.8,
+  "max_ms": 142.3
+ },
+ "phase_during_closer": {
+  "tx": 26611,
+  "tps": 121.1,
+  "p50_ms": 58.9,
+  "p95_ms": 111.5,
+  "p99_ms": 205.3,
+  "max_ms": 1340.1
+ },
+ "phase_after_closer": {
+  "tx": 4200,
+  "tps": 206.6,
+  "p50_ms": 35.3,
+  "p95_ms": 61.1,
+  "p99_ms": 78.9,
+  "max_ms": 140.3
+ },
+ "closer_sec": 219.7,
+ "errors": {},
+ "temp_bytes_during_MB": 937.0,
+ "wal_during_MB": 3264.0,
+ "lock_waiters_at_end": 7,
+ "wait_samples": {
+  "Lock:tuple": 3004,
+  "cpu/none": 602,
+  "Lock:transactionid": 513,
+  "IO:DataFileRead": 109,
+  "Client:ClientRead": 30,
+  "IO:DataFileWrite": 14
+ },
+ "closer": {
+  "gate month-end row": {
+   "sec": 0.01,
+   "wal_mb": 0.0,
+   "res": "[(datetime.date(2026, 12, 31),)]"
+  },
+  "month insert (full 5M snapshot)": {
+   "sec": 175.49,
+   "wal_mb": 2767.2,
+   "res": null
+  },
+  "month key-set check both ways": {
+   "sec": 19.85,
+   "wal_mb": 313.8,
+   "res": "[(0,)]"
+  },
+  "flow totals daily vs monthly": {
+   "sec": 8.01,
+   "wal_mb": 53.9,
+   "res": "[(Decimal('10750000.000'), Decimal('10750000.000'))]"
+  },
+  "candidate h16 over monthly rows": {
+   "sec": 15.68,
+   "wal_mb": 147.9,
+   "res": "[(5000000, Decimal('5597196522584377196591'), Decimal('-9199756294777894335288')"
+  },
+  "commit": {
+   "sec": 0.004
+  },
+  "total_sec": 219.1,
+  "wal_total_mb": 3282.9
+ }
+}

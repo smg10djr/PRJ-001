@@ -1,0 +1,32 @@
+A1 closer holds uncommitted stock_daily row of slice 1; engine-style FOR UPDATE on slice 1 -> NOT BLOCKED 0.0
+A2 reverse-order slice locking (V1.0 reproduced 40P01) -> {'A': 'ok', 'B': 'ok'}
+A3 closer holds only gate row D=03-05: command for D -> BLOCKED 1.51 | command for D+1 -> NOT BLOCKED 0.0 | slice FOR UPDATE -> NOT BLOCKED 0.0
+A4 new command for D waiting behind closer sees status after commit -> {'s': 'CLOSED'} (engine guard then rejects CLOSED)
+B1 close D1 rows: 2
+B2 D+1 receipt (+30) committed DURING the single-statement tie check -> mismatches: 0 (0 expected; after the commit live=130, future=30 -> still 100)
+B3 NEGATIVE CONTROL two separate statements: live 100.000 - later 30.000 = 70.000 vs closing 100 -> false alarm (shows why one statement is required)
+C1 orphan slice 999 row added to a CLOSED day (no FK) -> month close: DAY_DIGEST_MISMATCH 2028-03-01
+C2 month rows 3
+C2b set check on valid month: 0
+C3 monthly missing slice 2 -> 1 diff key
+C4 monthly extra orphan 777 + missing 2 -> 2 diff keys
+D1 new slice created 03-02 gets opening 0: 1 row; opening 0.000
+D2 migrated slice (NULL day) without prior-month row -> abort: "opening_qty" 칼럼(해당 릴레이션 "stock_daily")의 null 값이 not null 제약조건을 위반했습니다.
+D3 migrated slice 5 with Feb row (7): close -> 1 opening 7.000
+E1 re-run close_day on CLOSED day -> returns existing rows without touching: 2 unchanged: True
+E2 re-run after tamper of CLOSED day -> CLOSED_RESULT_MISMATCH
+E3 correction on 03-03: D1/D2 closing slice1 = 100.000 ; D3 opening/adjust_in/closing = (Decimal('100.000'), Decimal('3.000'), Decimal('103.000'))
+E4 resend same correction (source_key e20) -> 23505 (unique source_key => single application)
+F swap closing/receipt quantities between slice1 and slice2 (totals equal) | sums: same | h16: DIFF | sha256: DIFF
+F offset +1 on slice1 and -1 on slice2 | sums: same | h16: DIFF | sha256: DIFF
+F single value change | sums: DIFF | h16: DIFF | sha256: DIFF
+F row deleted + equal-sum row added (slice 3 key moved to 4) | sums: same | h16: DIFF | sha256: DIFF
+F revision changed | sums: same | h16: DIFF | sha256: same
+G1 new observation x2 same run id + 1 new run id -> occurrence_count: (3, {'a': 1}, Decimal('1.000'), Decimal('2.000'))
+G2 delayed resend of run id 22222222 (older) -> count after: 4 (last_run_id compares only the immediate predecessor => double count; engine-level idempotency needed, as the design states)
+G3 resolve without approver -> 23514
+G4 resolve with approver id 99 not in wms_user -> 23503
+G5 edit evidence of RESOLVED row -> ACCEPTED by DDL (no trigger allowed: needs role/privilege separation: REVOKE UPDATE on resolved rows is not expressible; use column-level GRANT or app-only writer)
+G6 after RESOLVED a new OPEN for same key allowed: 1
+H1 unmapped event type -> UNMAPPED_EVENT_TYPE
+DONE

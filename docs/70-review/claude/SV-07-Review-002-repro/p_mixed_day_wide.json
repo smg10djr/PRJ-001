@@ -1,0 +1,81 @@
+{
+ "phase_before_closer": {
+  "tx": 12825,
+  "tps": 428.7,
+  "p50_ms": 15.5,
+  "p95_ms": 37.9,
+  "p99_ms": 55.3,
+  "max_ms": 97.3
+ },
+ "phase_during_closer": {
+  "tx": 24121,
+  "tps": 155.3,
+  "p50_ms": 49.3,
+  "p95_ms": 79.5,
+  "p99_ms": 100.3,
+  "max_ms": 309.6
+ },
+ "phase_after_closer": {
+  "tx": 5175,
+  "tps": 335.4,
+  "p50_ms": 17.6,
+  "p95_ms": 52.1,
+  "p99_ms": 73.6,
+  "max_ms": 109.3
+ },
+ "closer_sec": 155.3,
+ "errors": {},
+ "temp_bytes_during_MB": 0.0,
+ "wal_during_MB": 2015.2,
+ "lock_waiters_at_end": 7,
+ "wait_samples": {
+  "Lock:tuple": 2302,
+  "cpu/none": 502,
+  "Lock:transactionid": 396,
+  "IO:DataFileRead": 131,
+  "Client:ClientRead": 43,
+  "IO:DataFileWrite": 8
+ },
+ "closer": {
+  "gate D row FOR UPDATE": {
+   "sec": 0.0,
+   "wal_mb": 0.0,
+   "res": "[(datetime.date(2026, 12, 15),)]"
+  },
+  "build+insert stock_daily": {
+   "sec": 79.09,
+   "wal_mb": 1452.9,
+   "res": null
+  },
+  "tie check (live - later ledger), single statement": {
+   "sec": 61.5,
+   "wal_mb": 478.6,
+   "res": "[(920000,)]"
+  },
+  "key-set check both ways (ledger/hold keys vs daily)": {
+   "sec": 6.25,
+   "wal_mb": 39.4,
+   "res": "[(0,)]"
+  },
+  "candidate h16 digest + count + sums": {
+   "sec": 3.71,
+   "wal_mb": 26.8,
+   "res": "[(1160000, Decimal('-1714638224148420988405'), Decimal('3154334565510832449032')"
+  },
+  "(comparison) serial SHA-256 digest": {
+   "sec": 3.39,
+   "wal_mb": 20.1,
+   "res": "[('984f296b49403941cc73051097f3445d261dd6a9b9f5da00a901ef55edafdbf1',)]"
+  },
+  "stamp be_period + COMMIT": {
+   "sec": 0.52,
+   "wal_mb": 4.1,
+   "res": null
+  },
+  "commit": {
+   "sec": 0.001
+  },
+  "total_sec": 154.6,
+  "wal_total_mb": 2022.0
+ }
+}
