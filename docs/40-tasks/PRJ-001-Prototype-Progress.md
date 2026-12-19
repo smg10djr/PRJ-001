@@ -204,3 +204,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 ## 2026-12-19 · SV-04 일마감·월마감 분리
 
 [분리 설계](../25-model/PRJ-001-SV-04-Daily-Monthly.md) · [SQLite 검증](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md). 사용자 결정에 따라 STOCK_DAILY는 업무일·구획별 변동을 기록하고 STOCK_MONTHLY는 월별 전체 구획을 확정한다. 월 수불은 합산하고 잔량은 마지막 값을 이월한다. DM-01~04에서 일 7행과 월 4행을 확인했다. 영구 DDL과 엔진은 변경하지 않았다.
+
+## 2026-12-19 · SV-04 일·월마감 설계 V1.1
+
+[설계](../25-model/PRJ-001-SV-04-Daily-Monthly.md) · [PostgreSQL 결과·SQL](../50-results/PRJ-001-SV-04-Daily-Monthly-PG.md) · [인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md). 일마감은 순증감이 0인 거래와 할당·보류 변경도 저장한다. 월말은 무거래 구획까지 이월한다. 단일 세션 PG-DM-01~08에서 월중 신설·미검증일·소급 재생을 확인했다. 500만 구획 잔량 합계 조회만 측정했다. 두 세션 경합과 월 전체 적재는 미검증이며 영구 DDL·엔진 변경은 없다.
