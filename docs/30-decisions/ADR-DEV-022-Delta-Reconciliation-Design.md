@@ -9,9 +9,9 @@ scope: SV-04 변경분 대사의 변경 포착·최소 객체·작업자 규칙�
 
 **2026-12-19 최신 결정** 사용자는 별도 변경 대상 관리 없이 WORK_EVENT·STOCK_LEDGER 이력을 직접 조회하도록 결정했다. 프로토타입에서 별도 선점 표도 제외하는 단일 배치를 우선 검토한다. [변경안과 재현 결과](../50-results/PRJ-001-SV-04-History-Reconciliation.md)를 우선 적용한다. 검증이 완료된 마감 경계부터 다시 읽으며 마지막 사건 번호만으로 자르지 않는다. 기존 실시간 검산을 유지한다. 영구 표 신설과 엔진 변경은 승인되지 않았다.
 
-### 공통 마감과 불일치 관리로 구체화
+### 일마감과 월마감 분리
 
-A7과 기존 이력 직접 조회를 유지하고 [공통 마감 모델](../25-model/PRJ-001-SV-04-Common-Close.md)을 일재고·월말 조회·대사의 공통 기준으로 사용한다. STOCK_CLOSE와 STOCK_DISCREPANCY, 기존 BE_PERIOD의 검증 표식은 설계 제안이다. [SQLite 모형](../50-results/PRJ-001-SV-04-Common-Close-result.md)에서 흐름을 확인했다. 물리 변경·운영 적용 전 별도 승인이다.
+사용자 결정으로 [STOCK_DAILY와 STOCK_MONTHLY](../25-model/PRJ-001-SV-04-Daily-Monthly.md)를 분리한다. 일마감은 변동 구획, 월마감은 월말 전체 구획을 저장하며 STOCK_DISCREPANCY를 유지한다. 단일 STOCK_CLOSE 안은 이전 기록이다. [SQLite 분리 시험](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md)을 확인했으며 영구 변경은 별도 검토한다.
 
 ## 이전 4표 제안 보존
 
