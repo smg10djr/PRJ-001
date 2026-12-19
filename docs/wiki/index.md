@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#170](https://github.com/smg10djr/PRJ-001/actions/runs/50446050076) · [b334e20](https://github.com/smg10djr/PRJ-001/commit/b334e20bd4fbe26837467601e71f7ece1b2061d6) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#172](https://github.com/smg10djr/PRJ-001/actions/runs/50448423670) · [6b21b95](https://github.com/smg10djr/PRJ-001/commit/6b21b95ddda6a67a44049a5b0054ff8c31a3b57a) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001
-- 최근 병합 (최근 갱신 100건 기준) · [#56](https://github.com/smg10djr/PRJ-001/pull/56) docs(SV)  합계 검산 후속 설계 검토 반영 지시문 저장 · [#53](https://github.com/smg10djr/PRJ-001/pull/53) docs(SV)  합계 검산 후속 설계 지시문 저장
-- main 변경 · [b334e20](https://github.com/smg10djr/PRJ-001/commit/b334e20bd4fbe26837467601e71f7ece1b2061d6) docs(SV-07)  D-1~D-8 채택  마감 3표 설계 V1.1 및 PG19 재검증 기준 · [9ae8ba1](https://github.com/smg10djr/PRJ-001/commit/9ae8ba1b6af69590e959fb9679a146ce88ac8a9e) Merge pull request  56 from smg10djr claude project-thread
+- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
+- 최근 병합 (최근 갱신 100건 기준) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft) · [#56](https://github.com/smg10djr/PRJ-001/pull/56) docs(SV)  합계 검산 후속 설계 검토 반영 지시문 저장
+- main 변경 · [6b21b95](https://github.com/smg10djr/PRJ-001/commit/6b21b95ddda6a67a44049a5b0054ff8c31a3b57a) Merge pull request  55 from smg10djr sv-balance-design · [0204544](https://github.com/smg10djr/PRJ-001/commit/0204544c46385c2c7d2a2b6f146f64dc10d83b15) docs(SV)  합계 검산 후속 설계 독립 검토 반영  질문 (a)~(h) 추천 확정 기록
 
 <!-- PM-02 END -->
 
