@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#158](https://github.com/smg10djr/PRJ-001/actions/runs/50423626475) · [c87f680](https://github.com/smg10djr/PRJ-001/commit/c87f680c233cccb172d208243396e970f2887706) · 총 579건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#159](https://github.com/smg10djr/PRJ-001/actions/runs/50424707252) · [9c055a6](https://github.com/smg10djr/PRJ-001/commit/9c055a64df7831b64c0ca9c5b9a01f64fe1a1cd9) · 총 579건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 513건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기)
 - 최근 병합 (최근 갱신 100건 기준) · [#52](https://github.com/smg10djr/PRJ-001/pull/52) docs(SV-06)  독립 검토 반영 지시문 저장 · [#50](https://github.com/smg10djr/PRJ-001/pull/50) docs(SV-06)  SV-06 지시문 저장
-- main 변경 · [c87f680](https://github.com/smg10djr/PRJ-001/commit/c87f680c233cccb172d208243396e970f2887706) docs(SV-04)  일·월마감 설계 V1.1  PostgreSQL 분리 집계·재마감·500만 구획 조 · [07de5cf](https://github.com/smg10djr/PRJ-001/commit/07de5cfa08df360416284e312937ea33f671cbf1) Merge pull request  52 from smg10djr claude project-thread
+- main 변경 · [9c055a6](https://github.com/smg10djr/PRJ-001/commit/9c055a64df7831b64c0ca9c5b9a01f64fe1a1cd9) docs(SV-06-DM)  일·월 분리 경합과 복구  상세 유실 반례 및 500만 행 적재 검증 · [c87f680](https://github.com/smg10djr/PRJ-001/commit/c87f680c233cccb172d208243396e970f2887706) docs(SV-04)  일·월마감 설계 V1.1  PostgreSQL 분리 집계·재마감·500만 구획 조
 
 <!-- PM-02 END -->
 
