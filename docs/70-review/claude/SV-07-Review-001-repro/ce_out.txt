@@ -1,0 +1,42 @@
+CE01 engine-style slice INSERT without first_business_day (business_engine.rb:339)
+    -> REJECT 23502 null value in column "first_business_day" of relation "stock_slice" vi   [expect: REJECT 23502 expected (breaks A7 engine)]
+CE02 daily row for a day that is still OPEN
+    -> ACCEPT   [expect: ACCEPT? (no state guard)]
+CE03 daily row with revision != be_period.day_rev
+    -> ACCEPT   [expect: ACCEPT? (revision unbound)]
+CE04 daily row for slice before its first_business_day (slice 2 first=2028-02-10, day 02-05)
+    -> ACCEPT   [expect: ACCEPT? (no cross-table check)]
+CE05 hold_qty > closing_qty and allocated+hold > closing
+    -> ACCEPT   [expect: ACCEPT? (hold/alloc overlap)]
+CE06 hold_qty far above closing
+    -> ACCEPT   [expect: ACCEPT?]
+CE07 Infinity quantity
+    -> REJECT 22003 numeric field overflow   [expect: REJECT expected]
+CE09 monthly row w/o any be_period month-end stamp + month not closed
+    -> ACCEPT   [expect: ACCEPT? (no stamp requirement)]
+CE10 monthly row for Jan using slice created in Feb (first_business_day 2028-02-10)
+    -> ACCEPT   [expect: ACCEPT? (month membership not checked)]
+CE11 reopen CLOSED day with stamps still set -> status OPEN
+    -> REJECT 23514 new row for relation "be_period" violates check constraint "ck_day_sta   [expect: REJECT 23514 expected]
+CE12 day_rows claims 5 while stock_daily has 0 rows (stamp not tied to content)
+    -> ACCEPT   [expect: ACCEPT? (DB can't verify)]
+CE13 stamp month on a non-month-end day with CLOSED
+    -> REJECT 23514 new row for relation "be_period" violates check constraint "ck_month_s   [expect: REJECT 23514 expected]
+CE14 delete be_period row that daily/monthly rows reference
+    -> REJECT 23503 update or delete on table "be_period" violates foreign key constraint    [expect: REJECT 23503 expected]
+CE15 delete stock_slice that has daily rows
+    -> REJECT 23503 update or delete on table "stock_slice" violates foreign key constrain   [expect: REJECT 23503 expected]
+CE16 TRUNCATE stock_daily as owner (no guard, no FK from other tables)
+    -> ACCEPT   [expect: ACCEPT? (no tamper guard)]
+CE17 discrepancy OPEN dup w/ different revision & evidence
+    -> REJECT 23505 duplicate key value violates unique constraint "uq_discrepancy_open"   [expect: REJECT 23505 (blocks new observation)]
+CE18 discrepancy PERIOD target for a day not in be_period
+    -> ACCEPT   [expect: ACCEPT expected]
+CE19 discrepancy resolved w/o correction event, any approval text
+    -> ACCEPT   [expect: ACCEPT? (no approver identity)]
+CE20 discrepancy RESOLVED row edited afterwards (evidence overwritten)
+    -> ACCEPT   [expect: ACCEPT? (evidence mutable)]
+CE21 month_end FK: monthly for Feb when be_period lacks 2028-02-29
+    -> REJECT 23503 insert or update on table "stock_monthly" violates foreign key constra   [expect: REJECT 23503 expected]
+CE22 NUMERIC(18,3) overflow on monthly sum
+    -> ACCEPT   [expect: ACCEPT at limit]

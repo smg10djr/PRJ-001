@@ -1,0 +1,16 @@
+CT1 closer INSERT stock_daily(slice 1) uncommitted; other session:
+    engine StockSlice.lock = FOR UPDATE -> BLOCKED (lock_timeout) 1.52
+    FOR NO KEY UPDATE -> NOT BLOCKED 0.0
+    UPDATE on_hand_qty (engine STALE_BALANCE update) -> NOT BLOCKED 0.0
+    FOR UPDATE other slice 2 -> NOT BLOCKED 0.0
+CT2 closer inserts daily rows slice 2 then 1; engine locks slices 1 then 2 (ascending) -> {'A': '40P01', 'B': 'ok'} (40P01 = deadlock)
+CT3a closer LOCK TABLE be_period SHARE ROW EXCLUSIVE while a command holds row FOR UPDATE -> NOT BLOCKED 0.0
+CT3b registrar INSERT be_period while closer holds SHARE ROW EXCLUSIVE -> BLOCKED (lock_timeout) 1.52
+CT3c command ensure_open_period! FOR UPDATE while closer holds SHARE ROW EXCLUSIVE only -> NOT BLOCKED 0.0
+CT3d command for D (closer holds row D FOR UPDATE) -> BLOCKED (lock_timeout) 1.51
+CT3e command for D+1 while closer holds only row D -> NOT BLOCKED 0.0
+CT3f command for D+1 when closer ALSO locks D+1 ('관련 기간 행') -> BLOCKED (lock_timeout) 1.5
+CT3g plain SELECT status of D+1 (reader) -> NOT BLOCKED 0.0
+CT4 command waiting on row D sees status after closer commit -> {'status': 'CLOSED'} (expect CLOSED => engine guard rejects)
+CT5 month closer SHARE on stock_daily; next day-close INSERT -> BLOCKED (lock_timeout) 1.51
+CT5b month closer SHARE on stock_daily; reader SELECT -> NOT BLOCKED 0.0

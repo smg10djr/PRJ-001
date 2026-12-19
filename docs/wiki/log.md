@@ -330,3 +330,8 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## 2026-12-19 · SV-07 일·월마감 물리 설계
 
 [SV-07 물리 설계](../25-model/PRJ-001-SV-07.md) · [제약·복구 시험](../50-results/PRJ-001-SV-07-result.md) · [독립 검토 작업서](../40-tasks/PRJ-001-SV-07.md). 신규 3표와 기존 2표 확장안을 PostgreSQL 16.2 빈 시험 DB에서 확인했다. 잘못된 입력 17종 거절, 월 실패 시 일 검증 보존, 버전 무효화를 확인했다. 실제 업무 연계와 영구 변경은 승인 전이다.
+
+
+## 2026-12-19 · SV-07 독립 검토 001
+
+[검토서](../70-review/claude/PRJ-001-SV-07-Design-Review-001.md). 대상 SHA ba1de88. Critical 1(일·월 상세 slice FK가 엔진 FOR UPDATE와 충돌, 교착 재현), High 4, Medium 6, Low 4. 설계 조건부 승인, 구현 착수 불가. 결정 D-1~D-8은 [미결사항](프로젝트관리/미결사항.md) 참조 대상.
