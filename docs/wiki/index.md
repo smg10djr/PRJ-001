@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#161](https://github.com/smg10djr/PRJ-001/actions/runs/50436228891) · [40f3c7b](https://github.com/smg10djr/PRJ-001/commit/40f3c7b3c276fdd6dc42f0c73eca1d175ec5fdd9) · 총 579건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 진행 중** [#164](https://github.com/smg10djr/PRJ-001/actions/runs/50436815831) · [34bdc9f](https://github.com/smg10djr/PRJ-001/commit/34bdc9fefedd16f1baa56c6f00757c7e31019181) · 전체 건수 미확인
 
-SQLite 성공 513건 · PostgreSQL 16 성공 66건
+SQLite 진행 중 · PostgreSQL 16 진행 중
 
-- [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기)
-- 최근 병합 (최근 갱신 100건 기준) · [#52](https://github.com/smg10djr/PRJ-001/pull/52) docs(SV-06)  독립 검토 반영 지시문 저장 · [#50](https://github.com/smg10djr/PRJ-001/pull/50) docs(SV-06)  SV-06 지시문 저장
-- main 변경 · [40f3c7b](https://github.com/smg10djr/PRJ-001/commit/40f3c7b3c276fdd6dc42f0c73eca1d175ec5fdd9) docs(SV-06-DM)  기간 경합·일 상세 유실 차단 및 A7 키 대사와 100만 건 반복 검증 · [9c055a6](https://github.com/smg10djr/PRJ-001/commit/9c055a64df7831b64c0ca9c5b9a01f64fe1a1cd9) docs(SV-06-DM)  일·월 분리 경합과 복구  상세 유실 반례 및 500만 행 적재 검증
+- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
+- 최근 병합 (최근 갱신 100건 기준) · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기) · [#52](https://github.com/smg10djr/PRJ-001/pull/52) docs(SV-06)  독립 검토 반영 지시문 저장
+- main 변경 · [34bdc9f](https://github.com/smg10djr/PRJ-001/commit/34bdc9fefedd16f1baa56c6f00757c7e31019181) docs(SV-07)  일·월마감 물리 설계와 제약·복구 시험 및 독립 검토 작업서 · [002d8d5](https://github.com/smg10djr/PRJ-001/commit/002d8d5a77a129dc3880e790b472eb7dfb8838bc) Merge pull request  51 from smg10djr sv-06
 
 <!-- PM-02 END -->
 
