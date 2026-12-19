@@ -11,9 +11,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#164](https://github.com/smg10djr/PRJ-001/actions/runs/50436815831) · [34bdc9f](https://github.com/smg10djr/PRJ-001/commit/34bdc9fefedd16f1baa56c6f00757c7e31019181) · 전체 건수 미확인
+**main CI 성공** [#164](https://github.com/smg10djr/PRJ-001/actions/runs/50436815831) · [34bdc9f](https://github.com/smg10djr/PRJ-001/commit/34bdc9fefedd16f1baa56c6f00757c7e31019181) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 진행 중
+SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
 - 최근 병합 (최근 갱신 100건 기준) · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기) · [#52](https://github.com/smg10djr/PRJ-001/pull/52) docs(SV-06)  독립 검토 반영 지시문 저장
