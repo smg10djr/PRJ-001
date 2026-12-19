@@ -6,6 +6,8 @@ date: 2026-12-19
 ---
 # 일마감 STOCK_DAILY와 월마감 STOCK_MONTHLY
 
+[SV-07 물리 설계](../25-model/PRJ-001-SV-07.md) · [제약·복구 시험](../50-results/PRJ-001-SV-07-result.md) · [독립 검토 작업서](../40-tasks/PRJ-001-SV-07.md)
+
 **V1.1 · 설계 검토본** [PostgreSQL 실행 SQL과 결과](../50-results/PRJ-001-SV-04-Daily-Monthly-PG.md) · [구현 인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md). 일·월 분리는 사용자 결정이다. 아래 키·잠금·재처리와 물리 변경은 구현 검토 기준이며 운영 적용 전이다.
 
 사용자 결정에 따라 두 물리 테이블로 분리한다. [종전 STOCK_CLOSE](PRJ-001-SV-04-Common-Close.md)는 비교 기록이다. 공통 기간 구분 컬럼이나 별도 검증용 기준점은 두지 않는다. [분리 시험](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md) · [이력 대사 결정](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md)
