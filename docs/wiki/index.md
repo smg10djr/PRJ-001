@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#177](https://github.com/smg10djr/PRJ-001/actions/runs/50458027299) · [2768d8a](https://github.com/smg10djr/PRJ-001/commit/2768d8a527e5bcb093c27adac55766b4740982f5) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#178](https://github.com/smg10djr/PRJ-001/actions/runs/50463817509) · [dc797b9](https://github.com/smg10djr/PRJ-001/commit/dc797b95030d25200b42ae8532c77d7260593908) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
 - 최근 병합 (최근 갱신 100건 기준) · [#58](https://github.com/smg10djr/PRJ-001/pull/58) docs(P08)  설계 초안 충돌 해소·검토 반영 지시문 저장 · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
-- main 변경 · [2768d8a](https://github.com/smg10djr/PRJ-001/commit/2768d8a527e5bcb093c27adac55766b4740982f5) docs(AUTO-01 02)  AI 개발 오케스트레이터 설계 대화와 모의시험을 위키에 연결 · [16cfef7](https://github.com/smg10djr/PRJ-001/commit/16cfef7c73b5b928d8f86ec8ed1b8092d6dede50) Merge pull request  58 from smg10djr claude project-thread
+- main 변경 · [dc797b9](https://github.com/smg10djr/PRJ-001/commit/dc797b95030d25200b42ae8532c77d7260593908) feat(AUTO-03A)  PostgreSQL 작업 선점과 Heartbeat  만료 회차 격리 검증 · [2768d8a](https://github.com/smg10djr/PRJ-001/commit/2768d8a527e5bcb093c27adac55766b4740982f5) docs(AUTO-01 02)  AI 개발 오케스트레이터 설계 대화와 모의시험을 위키에 연결
 
 <!-- PM-02 END -->
 
