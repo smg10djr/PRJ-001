@@ -26,6 +26,7 @@ class LeaseTests(unittest.TestCase):
         self.schema = "auto_test_" + uuid.uuid4().hex
         with self.db() as db:
             db.execute(f"CREATE SCHEMA {self.schema}")
+            db.execute(Path(__file__).with_name("enum_types.sql").read_text(encoding="utf-8"))
             db.execute(Path(__file__).with_name("fixture.sql").read_text(encoding="utf-8"))
         self.addCleanup(self.sql, f"DROP SCHEMA {self.schema} CASCADE")
         self.add(1)
@@ -37,6 +38,42 @@ class LeaseTests(unittest.TestCase):
 
     def expire(self):
         self.sql("UPDATE dev_task SET lease_until=clock_timestamp()-interval '1 second'")
+
+    def test_native_status_columns(self):
+        actual = self.sql("""SELECT table_name,udt_name FROM information_schema.columns
+            WHERE table_schema=%s AND column_name='status' AND udt_schema=table_schema""",
+            self.schema)
+        self.assertEqual(dict(actual), dict(dev_task='dev_task_status',
+                         task_approval='task_approval_status',dev_run='dev_run_status'))
+
+    def test_all_enum_domains(self):
+        types = self.sql("""SELECT t.typname FROM pg_type t JOIN pg_namespace n
+            ON n.oid=t.typnamespace WHERE n.nspname=%s AND t.typtype='e'""", self.schema)
+        self.assertEqual(len(types), 16)
+        for name, in types:
+            with self.subTest(domain=name):
+                query = psycopg.sql.SQL("SELECT 'NOT_REGISTERED'::{}").format(
+                    psycopg.sql.Identifier(name))
+                with self.assertRaises(psycopg.errors.InvalidTextRepresentation):
+                    self.sql(query)
+
+    def test_wrong_domain_labels(self):
+        self.q.claim("A")
+        for table, label in [('dev_task','PASSED'),('task_approval','APPROVED'),
+                             ('dev_run','WAIT_MERGE'),('dev_task','running')]:
+            with self.subTest(table=table, label=label):
+                with self.assertRaises(psycopg.errors.InvalidTextRepresentation):
+                    self.sql(f"UPDATE {table} SET status=%s",label)
+
+    def test_distinct_types_even_for_same_label(self):
+        with self.assertRaises(psycopg.errors.UndefinedFunction):
+            self.sql("SELECT 'RUNNING'::dev_task_status='RUNNING'::dev_run_status")
+
+    def test_non_enum_constraints(self):
+        with self.assertRaises(psycopg.errors.CheckViolation):
+            self.sql("UPDATE dev_task SET status='RUNNING'")
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            self.sql("INSERT INTO task_approval(approval_id,task_id,status) VALUES(12,1,'ACTIVE')")
 
     def test_skip_locked_priority(self):
         self.add(2, 5)

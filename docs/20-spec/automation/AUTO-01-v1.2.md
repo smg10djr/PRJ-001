@@ -4,6 +4,8 @@
 
 PRJ-001의 개발 지시와 결과 전달을 자동화한다. 사용자는 설계·정책 변경과 최종 병합을 결정한다. AI가 낸 의견은 검증 입력으로 저장하고, 다음 단계는 버전이 고정된 규칙이 결정한다.
 
+> 2026-12-19 후속 결정 · [ENUM 타입과 적용 범위](../../50-results/PRJ-001-AUTO-ENUM.md) 및 [개인 구독 전용 정책](../../../labs/auto03b_subscription/README.md)이 기존 PDF의 코드값·과금 제안보다 우선한다.
+
 ## 첫 1~2주에 검증할 가설
 
 GitHub Actions에서 한 번 승인한 작업을 구현, 시험, 독립 검토, 수정까지 이어갈 수 있는지 확인한다. 첫 대상은 기존 재고 회귀시험에 사례 하나를 추가하는 작업이다. 운영 데이터와 DDL은 제외한다.
@@ -98,7 +100,7 @@ DecisionEngine은 검증된 증적에서 모든 원인을 수집하고 아래 �
 
 # 06  저장 구조와 핵심 제약
 
-2단계 PostgreSQL 기준이다. PK는 bigint identity, FK는 bigint, 시간은 timestamptz, JSON은 jsonb, 토큰은 bigint, 금액은 numeric(18,8) USD다. 코드값은 varchar와 CHECK로 통제하고 이력 삭제에는 RESTRICT를 사용한다. 이름은 소문자로 표기한다.
+2단계 PostgreSQL 기준이다. PK는 bigint identity, FK는 bigint, 시간은 timestamptz, JSON은 jsonb, 토큰은 bigint, 금액은 numeric(18,8) USD다. 고정 코드값은 [PostgreSQL 네이티브 ENUM](../../50-results/PRJ-001-AUTO-ENUM.md)으로 통제하고 이력 삭제에는 RESTRICT를 사용한다. 이름은 소문자로 표기한다.
 
 | 테이블 · 행 단위 | 컬럼과 무결성 |
 |---|---|

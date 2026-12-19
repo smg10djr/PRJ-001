@@ -60,6 +60,10 @@ V1.0에서는 다섯 테이블만 있어 사용자의 답변을 저장할 곳이
 
 [시험 실행기](../../../app/prj001/bin/check.rb)는 등록된 단계와 [시험 목록](../../../harness.yml)을 사용한다. 예시 폴더에 파일을 추가해도 실행을 보장할 수 없다. 신규 시험을 직접 실행하고 실제 시험·검증 수를 확인한 뒤 [기존 CI](../../../.github/workflows/check.yml)의 SQLite와 PostgreSQL 16 결과도 대조하도록 설계했다.
 
+## 코드값 관리 · PostgreSQL ENUM
+
+작업과 실행 회차의 상태는 각각 dev_task_status와 dev_run_status로 구분한다. 같은 RUNNING이라도 타입이 다르다. 등록값은 ENUM이 검사하고 상태 전이·선점 정보 일치·중복 승인은 별도로 검사한다. [16종 정의와 DB 시험 결과](../../50-results/PRJ-001-AUTO-ENUM.md)
+
 ## AUTO-03A · 왜 FOR UPDATE와 Lease를 함께 쓰는가?
 
 FOR UPDATE SKIP LOCKED로 한 건을 선점하고 DEV_RUN 생성까지 짧게 커밋한다. 이후 소유자·세대·만료 시각으로 권한을 검사하고 별도 연결에서 Heartbeat를 갱신한다. 만료된 회차는 ABORTED, 작업은 BLOCKED로 격리한다. 락으로 이미 실행된 외부 AI 요청을 되돌릴 수 없으므로 증적 확인 전에 재호출하지 않는다. [구현과 PostgreSQL 16.2 시험 11건](../../50-results/PRJ-001-AUTO-03A-Lease.md)

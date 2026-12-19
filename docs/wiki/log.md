@@ -370,3 +370,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] update | AUTO-03B 개인 구독 전용
 
 [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 API 전환 금지와 한도 도달 시 보류, 계정별 확인 조건을 명시했다.
+
+## [2026-12-19] update | AUTO-ENUM 코드값 관리
+
+[오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 PostgreSQL ENUM 결정과 [실제 적용 범위](../50-results/PRJ-001-AUTO-ENUM.md)를 반영했다.
