@@ -13,6 +13,8 @@ scope: SV-04 변경분 대사의 변경 포착·최소 객체·작업자 규칙�
 
 사용자 결정으로 [STOCK_DAILY와 STOCK_MONTHLY](../25-model/PRJ-001-SV-04-Daily-Monthly.md)를 분리한다. 일마감은 변동 구획, 월마감은 월말 전체 구획을 저장하며 STOCK_DISCREPANCY를 유지한다. 단일 STOCK_CLOSE 안은 이전 기록이다. [SQLite 분리 시험](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md)을 확인했으며 영구 변경은 별도 검토한다.
 
+[분리 마감 V1.1 실험](../50-results/PRJ-001-SV-04-Daily-Monthly-PG.md)에서 PostgreSQL 16 단일 세션 집계와 정정 모형을 확인했다. [인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md)에 따라 분리형 경합을 별도로 검증한다. 이전 통합안 실험과 구분한다.
+
 ## 이전 4표 제안 보존
 
 아래는 변경 전 검토 기록이다. D1~D3의 명단·선점, D5의 명단 기반 산정, D6의 선점 관련 조건 및 부록 A는 현행 구현 지시에서 제외한다. 마감 기준과 불일치 정책은 새 방식에서 재검토한다.
