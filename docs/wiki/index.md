@@ -92,7 +92,7 @@ SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 - [화면 개발 표준](../30-decisions/ADR-DEV-020-UI-Stack.md) — Rails 8, Hotwire, daisyUI, ViewComponent, AG Grid Community
 
-- [시나리오엔진](아키텍처/시나리오엔진.md) — 업무 흐름, [SV-01 SQL 구간 실측](../50-results/PRJ-001-SV-01-result.md)·[SV-02 검산 중복 제거](../50-results/PRJ-001-SV-02-result.md)·[SV-03 변경분 대사 실험](../50-results/PRJ-001-SV-03-result.md)과 실시간·변경분·전수 검증 구조
+- [시나리오엔진](아키텍처/시나리오엔진.md) — 업무 흐름, [SV-01 SQL 구간 실측](../50-results/PRJ-001-SV-01-result.md)·[SV-02 검산 중복 제거](../50-results/PRJ-001-SV-02-result.md)·[SV-03 변경분 대사 실험](../50-results/PRJ-001-SV-03-result.md)과 실시간·변경분·전수 검증 구조 [합계 검산 후속 설계(기준점+변화량, 초안)](../25-model/PRJ-001-Balance-Delta-Design.md)는 SV-05 Q9의 후속으로 STAGE_DRIFT 계열 합계를 기준점 이후 변화량으로 바꾸는 안과 기준일 이전 편집 탐지 대책, 질문 (a)~(h)를 정리했다(승인 전).
 - [트랜잭션](아키텍처/트랜잭션.md) — 실패 시 되돌릴 범위와 재처리
 - [동시성제어](아키텍처/동시성제어.md) — SQLite에서 확인한 범위와 PostgreSQL 경합 과제
 - [인증권한](아키텍처/인증권한.md) — Rails 인증부터 엔진 재전송 검증까지
