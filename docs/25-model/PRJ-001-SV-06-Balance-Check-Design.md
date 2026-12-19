@@ -6,6 +6,8 @@ date: 2026-12-19
 ---
 # 구획 합계 검산(STAGE_DRIFT 계열)의 후속 설계 초안
 
+후속: [Balance-Delta-Design](PRJ-001-Balance-Delta-Design.md)
+
 **초안이다.** 구현·전환·검산 축소의 승인이 아니다. [SV-05 결과](../50-results/PRJ-001-SV-05-result.md) Q9에서 사용자가 "지금 구현하지 않고 PF-07 전까지 '구획 확인된 잔액 + 이후 변화량' 대체안을 기준점 표와 함께 후속 설계로 검토"하기로 한 항목의 검토 문서다. 측정은 격리 실험(`app/labs/sql_verification/sv06/balance_alt06.rb`)이며 엔진·DDL은 바뀌지 않았다. [SV-06 결과](../50-results/PRJ-001-SV-06-result.md) · [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md)(draft) · [공통 마감 모델](PRJ-001-SV-04-Common-Close.md) · [SQL 원칙](../20-spec/PRJ-001-SQL-Principles.md) SQL-04·11.
 
 ## 1. 지금 있는 합계 검산
