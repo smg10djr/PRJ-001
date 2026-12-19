@@ -2,6 +2,8 @@
 
 ## 프로젝트 종합 현황판
 
+**[AI 개발 오케스트레이터 안내](아키텍처/AI개발오케스트레이터.md)** · [PRJ-002 최신 위키 · 접근 권한 필요](https://github.com/smg10djr/PRJ-002/blob/main/docs/wiki/index.md)
+
 [GitHub가 처음이라면 · 현황판과 일일 보고의 개발 과정 보기](아키텍처/GitHub-PM-01-04.md)
 
 **다음 작업은 P08 설계 보완과 SV-05 출하 측정입니다.**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
@@ -49,7 +51,7 @@ SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 ## 시작
 
-- [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — 대화 문답, 설계서와 모의시험 결과
+- [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — PRJ-002 최신 문서 연결과 PRJ-001 초기 검증 기록
 
 - [프로젝트개요](프로젝트개요.md) — 기본 WMS의 목표와 설계 기준선
 

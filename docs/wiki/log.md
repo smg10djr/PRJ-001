@@ -374,3 +374,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] update | AUTO-ENUM 코드값 관리
 
 [오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 PostgreSQL ENUM 결정과 [실제 적용 범위](../50-results/PRJ-001-AUTO-ENUM.md)를 반영했다.
+
+## [2026-12-20] update | GIT-04 프로젝트 간 연결
+
+[지식 지도](index.md)와 [오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 후속 개발 위치와 열람 조건을 표시했다. [점검 결과](../50-results/PRJ-001-GIT-04-result.md)
