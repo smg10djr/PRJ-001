@@ -95,3 +95,17 @@ suites:
     requires_env: DATABASE_URL
     watch: ["app/labs/sql_verification/sv05/"]
     env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: sv06
+    label: SV-06 offsetting-leg diagnostics on pick shortage, count adjustment, inspection disposition and a second warehouse on SQLite (SV-T15)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv06/run.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/sql_verification/sv06/"]
+  - id: sv06_pg
+    label: SV-06 on PostgreSQL (direct history reconciliation, common close lab model, I1~I10 detection matrix, single-run guarantee; SV-T13, SV-T14)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv06/run_pg.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    watch: ["app/labs/sql_verification/sv06/"]
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
