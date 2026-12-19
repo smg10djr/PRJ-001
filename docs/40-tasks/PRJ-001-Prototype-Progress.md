@@ -216,3 +216,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 ## 2026-12-19 · 합계 검산 후속 설계(Q9)
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 초안 작성(브랜치 `sv-balance-design`, 문서만, 승인 전). 합계 검산 네 곳의 `SUM(on_hand_delta)`를 "STOCK_DAILY 기준점 + 이후 변화량"으로 바꾸는 안(B/B′/C)을 비교하고, 잃게 되는 기준일 이전 원장 편집(I1)의 호출 시점 거절을 독립 전수(G2) 등으로 메우는 방법을 SQL-11 형식으로 정리했다. 새 실험 없이 SV-05·SV-06 수치만 인용했고 500만 구획·콜드 읽기·STOCK_DAILY 자체 측정은 미실행이다. 질문 (a)~(h) 승인 대기.
+
+## 2026-12-19 · 합계 검산 후속 설계 독립 검토 반영
+
+[Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 정리(문서만). 안 C와 SV-04 일·월 분리 2절의 충돌, G1 칸 측정·추론 구분, PQ8 정합, 마감 지연 기준 승인 필요를 반영하고 (a)~(h)를 "추천대로" 확정(구현 승인 아님). 상태 draft 유지.

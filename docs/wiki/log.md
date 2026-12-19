@@ -346,3 +346,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] build | 합계 검산 후속 설계 초안
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 작성. SV-06 설계 초안에 후속 링크 한 줄, 지식 지도 시나리오엔진 항목에 연결. 개발현황·미결사항·로드맵 갱신. 문서만 변경.
+
+## [2026-12-19] update | 합계 검산 후속 설계 독립 검토 반영
+
+[Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 정리와 질문 (a)~(h) 추천대로 확정 기록. 개발현황·미결사항·로드맵 통합. 문서만 변경.
