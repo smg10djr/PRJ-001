@@ -1,0 +1,37 @@
+D1 rows: [(3,)]
+D1 daily:
+    (1, Decimal('0.000'), Decimal('10.000'), Decimal('0.000'), Decimal('2.000'), Decimal('1.000'), Decimal('0.000'), Decimal('1.000'), Decimal('10.000'), Decimal('1.000'), Decimal('3.000'))
+    (2, Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('1.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('1.000'), Decimal('1.000'), Decimal('0.000'))
+    (3, Decimal('0.000'), Decimal('6.000'), Decimal('0.000'), Decimal('0.000'), Decimal('2.000'), Decimal('0.000'), Decimal('0.000'), Decimal('4.000'), Decimal('0.000'), Decimal('0.000'))
+D2 rows: [(3,)]
+D2 daily:
+    (1, Decimal('10.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('10.000'), Decimal('1.000'), Decimal('0.000'))
+    (2, Decimal('1.000'), Decimal('5.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('5.000'), Decimal('1.000'), Decimal('1.000'), Decimal('0.000'))
+    (4, Decimal('0.000'), Decimal('3.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('3.000'), Decimal('0.000'), Decimal('0.000'))
+close D5 before D3/D4 -> PRIOR_DAY_UNVERIFIED
+empty days stamped: rows=0 for 29 days
+month rows: [(5,)]
+monthly:
+    (1, Decimal('0.000'), Decimal('10.000'), Decimal('0.000'), Decimal('2.000'), Decimal('1.000'), Decimal('0.000'), Decimal('1.000'), Decimal('10.000'), Decimal('1.000'), Decimal('0.000'))
+    (2, Decimal('0.000'), Decimal('5.000'), Decimal('0.000'), Decimal('1.000'), Decimal('0.000'), Decimal('0.000'), Decimal('5.000'), Decimal('1.000'), Decimal('1.000'), Decimal('0.000'))
+    (3, Decimal('0.000'), Decimal('6.000'), Decimal('0.000'), Decimal('0.000'), Decimal('2.000'), Decimal('0.000'), Decimal('0.000'), Decimal('4.000'), Decimal('0.000'), Decimal('0.000'))
+    (4, Decimal('0.000'), Decimal('3.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('3.000'), Decimal('0.000'), Decimal('0.000'))
+    (5, Decimal('7.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('0.000'), Decimal('7.000'), Decimal('0.000'), Decimal('0.000'))
+TIE monthly closing vs live stock_slice (expect 0 diffs):
+independent ledger recompute vs monthly flows (expect 0 diffs):
+T-a delete one daily row of D1
+    -> DETECTED: DAY_DIGEST_MISMATCH 2028-03-01   [expected DETECTED]
+T-b offsetting edit inside daily row (receipt+1, closing+1; CHECK still holds)
+    -> DETECTED: DAY_DIGEST_MISMATCH 2028-03-01   [expected DETECTED by digest]
+T-c edit daily row AND stamp rows/digest consistently (privileged actor)
+    -> NOT DETECTED (month close succeeded)   [expected NOT detectable by digest]
+T-d ledger tamper after close: leg +1 and offsetting leg -1 on same event (daily untouched)
+    -> NOT DETECTED (month close succeeded)   [expected NOT detected by month close (needs ledger recompute/event fingerprint)]
+T-e revision mismatch on a row (rev 99)
+    -> DETECTED: DAY_REVISION_MISMATCH 2028-03-01   [expected DETECTED]
+T-f day stamp cleared on D10
+    -> DETECTED: DAYS_NOT_VERIFIED (1)   [expected DETECTED]
+retro-correction keep old+new version in same PK -> 23505 (23505 => old version lost on rewrite)
+old slice (first day Jan) w/o Feb monthly row and w/o Mar daily -> close aborts: "opening_qty" 칼럼(해당 릴레이션 "stock_daily")의 null 값이 not null 제약조건을 위반했습니다.
+unmapped event type -> abort: UNMAPPED_EVENT_TYPE (1 legs)
+(whole scenario rolled back)
