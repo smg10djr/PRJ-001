@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#174](https://github.com/smg10djr/PRJ-001/actions/runs/50448921877) · [51a5258](https://github.com/smg10djr/PRJ-001/commit/51a5258f4a681058a3c5d853088edd47143804ac) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#176](https://github.com/smg10djr/PRJ-001/actions/runs/50449293067) · [16cfef7](https://github.com/smg10djr/PRJ-001/commit/16cfef7c73b5b928d8f86ec8ed1b8092d6dede50) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#58](https://github.com/smg10djr/PRJ-001/pull/58) docs(P08)  설계 초안 충돌 해소·검토 반영 지시문 저장
-- 최근 병합 (최근 갱신 100건 기준) · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft)
-- main 변경 · [51a5258](https://github.com/smg10djr/PRJ-001/commit/51a5258f4a681058a3c5d853088edd47143804ac) Merge pull request  57 from smg10djr claude project-thread · [1cf1d8a](https://github.com/smg10djr/PRJ-001/commit/1cf1d8a0f3fc6646c65bbd203b59593b0b320f3e) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
+- [열린 PR 2건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001
+- 최근 병합 (최근 갱신 100건 기준) · [#58](https://github.com/smg10djr/PRJ-001/pull/58) docs(P08)  설계 초안 충돌 해소·검토 반영 지시문 저장 · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
+- main 변경 · [16cfef7](https://github.com/smg10djr/PRJ-001/commit/16cfef7c73b5b928d8f86ec8ed1b8092d6dede50) Merge pull request  58 from smg10djr claude project-thread · [866d2fa](https://github.com/smg10djr/PRJ-001/commit/866d2fab8be800ae6d22fb8f0939289630c22f15) docs(P08)  설계 초안 충돌 해소와 검토 반영 지시문 저장과 Prompt-Index 행
 
 <!-- PM-02 END -->
 
