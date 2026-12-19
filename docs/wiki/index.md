@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#166](https://github.com/smg10djr/PRJ-001/actions/runs/50438861224) · [192417b](https://github.com/smg10djr/PRJ-001/commit/192417be4367983525a6ed101e497ce77c3328ed) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 대기** [#170](https://github.com/smg10djr/PRJ-001/actions/runs/50446050076) · [b334e20](https://github.com/smg10djr/PRJ-001/commit/b334e20bd4fbe26837467601e71f7ece1b2061d6) · 전체 건수 미확인
 
-SQLite 성공 516건 · PostgreSQL 16 성공 66건
+SQLite 대기 · PostgreSQL 16 대기
 
-- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
-- 최근 병합 (최근 갱신 100건 기준) · [#53](https://github.com/smg10djr/PRJ-001/pull/53) docs(SV)  합계 검산 후속 설계 지시문 저장 · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기)
-- main 변경 · [192417b](https://github.com/smg10djr/PRJ-001/commit/192417be4367983525a6ed101e497ce77c3328ed) Merge pull request  53 from smg10djr claude project-thread · [aef00cb](https://github.com/smg10djr/PRJ-001/commit/aef00cb29a388e886e95325d8b47cb4f8598e67d) docs(SV)  합계 검산 후속 설계 지시문 저장과 Prompt-Index 행
+- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001
+- 최근 병합 (최근 갱신 100건 기준) · [#56](https://github.com/smg10djr/PRJ-001/pull/56) docs(SV)  합계 검산 후속 설계 검토 반영 지시문 저장 · [#53](https://github.com/smg10djr/PRJ-001/pull/53) docs(SV)  합계 검산 후속 설계 지시문 저장
+- main 변경 · [b334e20](https://github.com/smg10djr/PRJ-001/commit/b334e20bd4fbe26837467601e71f7ece1b2061d6) docs(SV-07)  D-1~D-8 채택  마감 3표 설계 V1.1 및 PG19 재검증 기준 · [9ae8ba1](https://github.com/smg10djr/PRJ-001/commit/9ae8ba1b6af69590e959fb9679a146ce88ac8a9e) Merge pull request  56 from smg10djr claude project-thread
 
 <!-- PM-02 END -->
 
