@@ -1,0 +1,33 @@
+{
+  "task_id": 1001,
+  "approval_id": 2001,
+  "scenario_type": "TEST_GENERATE",
+  "spec_path": "examples/test.md",
+  "spec_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "spec_blob_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "base_sha": "cccccccccccccccccccccccccccccccccccccccc",
+  "policy_version": "1.3-subscription",
+  "scope_json": {
+    "allow_add": [
+      "app/prj001/test/auto_cases/**"
+    ],
+    "allow_modify": [],
+    "forbidden_paths": [
+      "**/db/migrate/**",
+      ".github/**"
+    ],
+    "allow_migration": false,
+    "allow_test_delete": false,
+    "max_fixes": 3,
+    "by_kind": {
+      "compile": 1,
+      "test": 2,
+      "review": 2
+    },
+    "budget_usd": 0,
+    "timeout_minutes": 30,
+    "billing_mode": "SUBSCRIPTION",
+    "allow_api_fallback": false,
+    "on_limit": "PAUSED"
+  }
+}

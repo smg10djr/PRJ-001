@@ -636,3 +636,7 @@ PR 40(p08-design, 180c2b4)은 main과 문서 7건이 충돌해 CI가 돌지 않�
 ## 2026-12-19 · AUTO-03A 선점과 만료 복구
 
 사용자가 FOR UPDATE SKIP LOCKED와 커밋 후 Lease 방식을 채택했다. 독립 PostgreSQL 16.2 환경에서 [11건 검증](PRJ-001-AUTO-03A-Lease.md)을 마쳤다. 실제 Git 게시 및 AI 실행은 연동 전이다.
+
+## 2026-12-19 · AUTO-03B 구독 전용 실행
+
+사용자 요청으로 신규 실행 계약의 API 예산을 0으로 고정하고 별도 과금 전환을 차단했다. [모의시험 12건](PRJ-001-AUTO-03B-Subscription.md)을 통과했다. 계정 설정 변경과 실호출은 하지 않았다.
