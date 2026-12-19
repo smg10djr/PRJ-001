@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#164](https://github.com/smg10djr/PRJ-001/actions/runs/50436815831) · [34bdc9f](https://github.com/smg10djr/PRJ-001/commit/34bdc9fefedd16f1baa56c6f00757c7e31019181) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#166](https://github.com/smg10djr/PRJ-001/actions/runs/50438861224) · [192417b](https://github.com/smg10djr/PRJ-001/commit/192417be4367983525a6ed101e497ce77c3328ed) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
-- 최근 병합 (최근 갱신 100건 기준) · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기) · [#52](https://github.com/smg10djr/PRJ-001/pull/52) docs(SV-06)  독립 검토 반영 지시문 저장
-- main 변경 · [34bdc9f](https://github.com/smg10djr/PRJ-001/commit/34bdc9fefedd16f1baa56c6f00757c7e31019181) docs(SV-07)  일·월마감 물리 설계와 제약·복구 시험 및 독립 검토 작업서 · [002d8d5](https://github.com/smg10djr/PRJ-001/commit/002d8d5a77a129dc3880e790b472eb7dfb8838bc) Merge pull request  51 from smg10djr sv-06
+- 최근 병합 (최근 갱신 100건 기준) · [#53](https://github.com/smg10djr/PRJ-001/pull/53) docs(SV)  합계 검산 후속 설계 지시문 저장 · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기)
+- main 변경 · [192417b](https://github.com/smg10djr/PRJ-001/commit/192417be4367983525a6ed101e497ce77c3328ed) Merge pull request  53 from smg10djr claude project-thread · [aef00cb](https://github.com/smg10djr/PRJ-001/commit/aef00cb29a388e886e95325d8b47cb4f8598e67d) docs(SV)  합계 검산 후속 설계 지시문 저장과 Prompt-Index 행
 
 <!-- PM-02 END -->
 
