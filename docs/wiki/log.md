@@ -358,3 +358,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] build | P08 설계 초안 충돌 해소와 검토 반영 지시문
 
 [지시문](../40-tasks/PRJ-001-P08-fix-prompt.md). PR 40의 충돌 7건 해소, ChatGPT 검토 H1~H3·M1~M4 반영, PQ8·PF-07(현행만 재기) 연결을 사용자 PC에서 반영하도록 하는 지시문이다. 승인된 결정은 PQ2뿐이며 지식 통합은 반영 PR에서 한다.
+
+## [2026-12-19] ingest | AUTO-01·02 개발 자동화
+
+[AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 A~C안 검토 과정, Claude ERD 수정 의견과 GitHub Actions 설계를 연결했다. [형식 검사와 모의시험](../50-results/PRJ-001-AUTO-01-02-result.md)을 기존 WMS CI와 구분했다.
