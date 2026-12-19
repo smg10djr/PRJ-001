@@ -39,6 +39,7 @@ date: 2026-12-18
 |12-19 10:05|SV-06 독립 검토 반영(PR 51: main merge 충돌 해소, 결과서 5절·13절 문장 정리, 문서만; 클라우드 스레드가 작성, 사용자 "추천대로")|[SV-06-fix-prompt](PRJ-001-SV-06-fix-prompt.md)|제공됨(같은 브랜치 sv-06에서 반영 예정)|
 |12-19 12:40|합계 검산 후속 설계(SV-05 Q9 기준점+변화량, 문서만, 질문 정리; 클라우드 스레드가 작성, 사용자 "1")|[SV-Balance-Design-prompt](PRJ-001-SV-Balance-Design-prompt.md)|제공됨(브랜치 sv-balance-design 예정, 결과 대기)|
 |12-19 13:55|합계 검산 후속 설계 독립 검토 반영(PR 55: 안 C 충돌 명시, I3 측정/추론 구분, PQ8 정합, 질문 (a)~(h) 추천 확정, 문서만; 클라우드 스레드가 작성, 사용자 "추천대로")|[SV-Balance-Design-fix-prompt](PRJ-001-SV-Balance-Design-fix-prompt.md)|제공됨(같은 브랜치 sv-balance-design에서 반영 예정)|
+|12-19 14:35|P08 설계 초안(PR 40) 충돌 7건 해소와 ChatGPT 검토 H1~H3·M1~M4 반영, PQ8·PF-07(현행만 재기) 연결, 문서만; 클라우드 스레드가 작성, 사용자 "추천대로")|[P08-fix-prompt](PRJ-001-P08-fix-prompt.md)|제공됨(같은 브랜치 p08-design에서 반영 예정, 이후 독립 검토)|
 
 ## 부록 A. AUTH-04 채팅 제공본 (2026-12-17 19:43 KST)
 
