@@ -11,13 +11,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#172](https://github.com/smg10djr/PRJ-001/actions/runs/50448423670) · [6b21b95](https://github.com/smg10djr/PRJ-001/commit/6b21b95ddda6a67a44049a5b0054ff8c31a3b57a) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#174](https://github.com/smg10djr/PRJ-001/actions/runs/50448921877) · [51a5258](https://github.com/smg10djr/PRJ-001/commit/51a5258f4a681058a3c5d853088edd47143804ac) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
-- 최근 병합 (최근 갱신 100건 기준) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft) · [#56](https://github.com/smg10djr/PRJ-001/pull/56) docs(SV)  합계 검산 후속 설계 검토 반영 지시문 저장
-- main 변경 · [6b21b95](https://github.com/smg10djr/PRJ-001/commit/6b21b95ddda6a67a44049a5b0054ff8c31a3b57a) Merge pull request  55 from smg10djr sv-balance-design · [0204544](https://github.com/smg10djr/PRJ-001/commit/0204544c46385c2c7d2a2b6f146f64dc10d83b15) docs(SV)  합계 검산 후속 설계 독립 검토 반영  질문 (a)~(h) 추천 확정 기록
+- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#58](https://github.com/smg10djr/PRJ-001/pull/58) docs(P08)  설계 초안 충돌 해소·검토 반영 지시문 저장
+- 최근 병합 (최근 갱신 100건 기준) · [#57](https://github.com/smg10djr/PRJ-001/pull/57) docs(SV)  PF-07 범위 결정 기록 (현행만 재기) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft)
+- main 변경 · [51a5258](https://github.com/smg10djr/PRJ-001/commit/51a5258f4a681058a3c5d853088edd47143804ac) Merge pull request  57 from smg10djr claude project-thread · [1cf1d8a](https://github.com/smg10djr/PRJ-001/commit/1cf1d8a0f3fc6646c65bbd203b59593b0b320f3e) docs(SV)  PF-07 범위 결정 기록 (현행만 재기)
 
 <!-- PM-02 END -->
 
