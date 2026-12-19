@@ -350,3 +350,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] update | 합계 검산 후속 설계 독립 검토 반영
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 정리와 질문 (a)~(h) 추천대로 확정 기록. 개발현황·미결사항·로드맵 통합. 문서만 변경.
+
+## [2026-12-19] decision | PF-07 범위: 현행만 재기
+
+[Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 질문 (f) 하위 선택을 기록했다. PF-07은 현행 합계 비용만 재고 이번에는 기록만 하며, 합격선은 결과를 본 뒤 정한다. 대체안 동시 측정은 별도 작업이다. 구현 승인 아님. 미결사항에 통합했다.
