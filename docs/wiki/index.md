@@ -34,7 +34,7 @@ SQLite 성공 516건 · PostgreSQL 16 성공 66건
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
 | [SV-04 일·월마감 V1.1](../25-model/PRJ-001-SV-04-Daily-Monthly.md) | 🟡 [SV-06 분리형 추가 검증](../50-results/PRJ-001-SV-06-DM-Additional.md) · [SV-06-DM 보완 검증](../50-results/PRJ-001-SV-06-DM-R1.md) · 업무 통합 전 | [경합·복구·성능 인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md) |
-| [SV-07 물리 설계](../25-model/PRJ-001-SV-07.md) | 🟡 [제약·복구 시험](../50-results/PRJ-001-SV-07-result.md) · 구현 전 | [독립 검토 작업서](../40-tasks/PRJ-001-SV-07.md) |
+| [SV-07 V1.1](../25-model/PRJ-001-SV-07.md) | D-1~D-8 채택 · [개정 결과](../50-results/PRJ-001-SV-07-R1-result.md) | [PG19 재검증](../40-tasks/PRJ-001-SV-07.md) |
 | [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
 
 **성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.

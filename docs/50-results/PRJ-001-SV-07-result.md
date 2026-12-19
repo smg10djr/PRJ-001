@@ -5,7 +5,7 @@ date: 2026-12-19
 ---
 # SV-07 · 분리형 마감 물리 설계 검증
 
-[설계와 DDL](../25-model/PRJ-001-SV-07.md) · [독립 검토 작업서](../40-tasks/PRJ-001-SV-07.md)
+[재현용 V1.0 DDL](https://github.com/smg10djr/PRJ-001/blob/8b195c61fd0c1812fbe777185bc980dc339fe027/docs/25-model/PRJ-001-SV-07.md) · [당시 작업서](https://github.com/smg10djr/PRJ-001/blob/8b195c61fd0c1812fbe777185bc980dc339fe027/docs/40-tasks/PRJ-001-SV-07.md)
 
 시험 이후 [PR #51](https://github.com/smg10djr/PRJ-001/pull/51)이 병합되어 문서 반영 시 병합본을 보존했다. 시험 기준 main `40f3c7b3c276fdd6dc42f0c73eca1d175ec5fdd9`. PostgreSQL 16.2 별도 시험 DB에서 기존 스키마 파일 8개와 제안 DDL을 한 트랜잭션에 적재했다. 최초 입력의 party_id 2가 기존 시드와 중복되어 시험 자료에서 기존 키를 재사용한 뒤 재실행했다. 원본은 수정하지 않았다.
 
