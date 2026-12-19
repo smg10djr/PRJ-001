@@ -88,7 +88,7 @@ SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 ## 아키텍처
 
-- [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — AUTO-01 승인·재처리 ERD와 AUTO-02 GitHub Actions 실행안 (실연동 전)
+- [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — AUTO-01 승인·재처리 ERD와 AUTO-02 실행안, [AUTO-03A PostgreSQL 작업 선점 시험](../50-results/PRJ-001-AUTO-03A-Lease.md)
 
 - [GitHub 입문과 PM-01~04 아키텍처](아키텍처/GitHub-PM-01-04.md) — Spring Batch와 비교한 자동 시험, 위키 집계, 일일 보고의 구성과 코드
 

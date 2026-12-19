@@ -362,3 +362,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] ingest | AUTO-01·02 개발 자동화
 
 [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 A~C안 검토 과정, Claude ERD 수정 의견과 GitHub Actions 설계를 연결했다. [형식 검사와 모의시험](../50-results/PRJ-001-AUTO-01-02-result.md)을 기존 WMS CI와 구분했다.
+
+## [2026-12-19] update | AUTO-03A 작업 선점
+
+[오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 행 잠금과 Lease의 적용 구간, [만료·경합 시험](../50-results/PRJ-001-AUTO-03A-Lease.md)을 반영했다.
