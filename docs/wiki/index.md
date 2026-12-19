@@ -11,9 +11,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 대기** [#170](https://github.com/smg10djr/PRJ-001/actions/runs/50446050076) · [b334e20](https://github.com/smg10djr/PRJ-001/commit/b334e20bd4fbe26837467601e71f7ece1b2061d6) · 전체 건수 미확인
+**main CI 성공** [#170](https://github.com/smg10djr/PRJ-001/actions/runs/50446050076) · [b334e20](https://github.com/smg10djr/PRJ-001/commit/b334e20bd4fbe26837467601e71f7ece1b2061d6) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 대기 · PostgreSQL 16 대기
+SQLite 성공 516건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#55](https://github.com/smg10djr/PRJ-001/pull/55) SV  합계 검산 후속 설계 초안 (기준점   변화량  draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001
 - 최근 병합 (최근 갱신 100건 기준) · [#56](https://github.com/smg10djr/PRJ-001/pull/56) docs(SV)  합계 검산 후속 설계 검토 반영 지시문 저장 · [#53](https://github.com/smg10djr/PRJ-001/pull/53) docs(SV)  합계 검산 후속 설계 지시문 저장
