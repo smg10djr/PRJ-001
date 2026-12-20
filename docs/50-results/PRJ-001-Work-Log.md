@@ -620,3 +620,10 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 요구: 사용자 "SV-Balance-Design-fix 작업", 검토 후 "추천대로". 문서만 변경.
 - 반영: [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md)에서 안 C(표식 열)와 SV-04 일·월 분리 2절 "마지막 사건 번호를 완료 경계로 쓰지 않는다"의 충돌 명시, I1·I3~I7의 G1 칸을 측정(SV-06 마감 단독 closed)과 추론으로 구분, P08 PQ8 정합(PR 40은 main 미병합), 마감 지연 행, G1 비용 설명, (g) 확인됨(코드 연결 시 재확인), (h) 보강.
 - 결정: 질문 (a)~(h) "추천대로" 확정. 구현 승인 아님(영구 표·열·인덱스·그림자·검산 축소·차단 연결은 별도 ADR·승인). G2 주기와 합격선은 PF-07 결과 뒤.
+
+## 2026-12-20 · SV-05·SV-06 독립 검토
+
+- 요구: 사용자 "다음 작업 진행"에서 SV-05·06 독립 검토를 선택. 기준 커밋 0204544, 업무 소스·설계서·DDL·기존 시험 수정 없음.
+- 결과: [검토서](../70-review/claude/PRJ-001-SV-05-06-Design-Review-001.md). 두 결과서의 시험 통과·변이·산술은 재현(SQLite 15단계, PostgreSQL sv03_pg·sv05_pg·sv06_pg PASS). Critical 0, Medium 3(R-01 `resolve_diffs!` 오해소, R-02 외부 트랜잭션이 xmin 시험을 깨는 원인 확정, R-03 합계 검산 대체안 기준 수치 불일치), 예상 1(R-06 소급 판정 시계), Low 4. 반례는 [app/labs/review_sv05_06](../../app/labs/review_sv05_06/README.md).
+- 미검증: 500만 구획, 콜드 읽기, PostgreSQL 16/Linux, 50만 구획 `cost06` 재실행, `pg_engine`·`pg_rails`. 수정·승인·병합은 하지 않았다.
+

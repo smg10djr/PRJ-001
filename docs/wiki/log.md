@@ -350,3 +350,8 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 ## [2026-12-19] update | 합계 검산 후속 설계 독립 검토 반영
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 정리와 질문 (a)~(h) 추천대로 확정 기록. 개발현황·미결사항·로드맵 통합. 문서만 변경.
+
+## 2026-12-20 · SV-05·SV-06 독립 검토
+
+[검토서](../70-review/claude/PRJ-001-SV-05-06-Design-Review-001.md) 반영: [개발현황](프로젝트관리/개발현황.md) SV-05 행의 독립 검토 칸 갱신, SV-06 행 추가. 수정 후 재검토(Critical 0, Medium 3). 업무 소스·승인 상태 변경 없음.
+
