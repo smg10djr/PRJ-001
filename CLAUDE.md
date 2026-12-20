@@ -8,7 +8,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## SQL 작성 및 검토
+
+@docs/20-spec/PRJ-001-SQL-Principles.md
+
+SQL·Active Record·뷰 변경 전에 SQL-01~12를 적용한다. 결과에 업무 호출당 조회 범위, 반복 집계, 시험 검산과 분리한 측정값 또는 미측정 사유를 기록한다. 기존 실시간 검산의 탐지 범위와 차단 시점을 유지한다.
+
 작업 시작 시 `docs/00-Development-Guide.md`와 `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 개발 방향은 해당 가이드, 작업 승인 범위는 개별 ADR/작업서를 따른다.
+
+검증 구조 전환 시 [ADR-DEV-019](docs/30-decisions/ADR-DEV-019-SQL-Verification.md)와 [SV-01~05 작업서](docs/40-tasks/PRJ-001-SQL-Verification-Plan.md)를 먼저 읽는다. 첫 PR은 SV-01 계측과 회귀시험이다. 기존 검산 유지 규칙은 후속 승인으로 전환된 경로에 한해서만 변경한다.
+
+## 화면 개발 표준
+
+화면 작업 전에 [ADR-DEV-020](docs/30-decisions/ADR-DEV-020-UI-Stack.md)을 읽는다. Rails 8 + Hotwire(Turbo·Stimulus) + daisyUI(Tailwind CSS) + ViewComponent + AG Grid Community를 적용한다. 첫 공통 화면부터 ViewComponent로 작성하고 상태별 렌더링을 시험한다.
 
 ## 명령
 
@@ -70,7 +82,7 @@ Rails API·화면에서 `app/prj001` 엔진을 부를 때 지킨다. 근거와 �
 
 - **완료 명령은 하나다.** P09 Rails 앱 등 새 시험 묶음은 별도 명령을 만들지 말고 루트 `harness.yml`의 `suites`에 등록한다. `bin/check.rb`, 편집 훅(`watch` 경로), CI가 모두 이 파일을 읽는다. Rails 앱을 만들면 같은 작업에서 등록한다.
 - Rails의 `db/migrate`, `db/schema.rb`, `rails db:migrate` 같은 명령도 영구 스키마 변경이므로 훅이 확인을 묻는다.
-- CI: `.github/workflows/check.yml`이 PR과 main 푸시마다 `bin/check.rb`(SQLite)를 실행한다. PostgreSQL 작업(P07)은 같은 파일의 주석 템플릿을 켜서 별도 작업으로 붙인다. CI 실패는 병합 전에 원인을 고친다.
+- CI: `.github/workflows/check.yml`이 PR과 main 푸시마다 SQLite와 PostgreSQL 16 작업을 분리해 실행한다. PM-02는 main 시험 결과를 위키에 집계한다. CI 실패는 병합 전에 원인을 고친다.
 - 스킬(`.claude/skills`): `add-scenario`(시나리오·Action 추가), `counterexample-review`(격리 반례 검토), `write-adr`(ADR 기록), `review-report`(검토 보고서 형식).
 - 서브에이전트(`.claude/agents`): `critical-reviewer`(파일 수정 없이 독립 검토), `test-writer`(시험만 작성, 업무 소스 수정 금지). 개발한 쪽의 자체 평가만으로 완료를 선언하지 않는다(DP-12).
 
@@ -96,3 +108,7 @@ Rails API·화면에서 `app/prj001` 엔진을 부를 때 지킨다. 근거와 �
 ## 작업 기록
 
 PRJ-001 작업을 마치면 [공통 지침](AGENTS.md)의 작업 기록 절차를 따른다. [작업 일지](docs/50-results/PRJ-001-Work-Log.md)에는 프로젝트에 필요한 요약과 증적만 기록한다.
+
+## PM-03 · 작업 종료
+
+변경 작업을 마칠 때 [공통 종료 절차](docs/40-tasks/PRJ-001-PM-03.md)를 적용한다. [개발현황](docs/wiki/프로젝트관리/개발현황.md)의 해당 과제에서 산출물·시험·독립 검토·승인·Git 상태를 근거별로 갱신한다. 위키 첫 화면의 PM-02 자동 구간은 보존한다. 읽기 전용 요청에는 파일을 변경하지 않는다.

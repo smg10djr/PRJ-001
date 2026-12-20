@@ -1,6 +1,18 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # P09-04 stage 2: browser screens. Every /ui path answers 404 unless the dev login is on and the request is local.
+  namespace :ui do
+    get "login", to: "sessions#new"
+    post "login", to: "sessions#create"
+    post "logout", to: "sessions#destroy"
+    # Read screens (S1~S3). Same query parameters as the matching JSON paths.
+    get "stock", to: "stock#show"
+    get "count-evidences", to: "count_evidences#index"
+    get "audit-events", to: "audit_events#index"
+    root to: "home#show"
+  end
+
   namespace :api do
     namespace :v1 do
       resources :receipts, only: :create # 반입확정 (RECEIPT_CONFIRM)
@@ -15,6 +27,10 @@ Rails.application.routes.draw do
       post "count-evidences/:id/approve", to: "count_evidences#approve", id: /[^\/]+/
       post "count-evidences/:id/cancel", to: "count_evidences#cancel", id: /[^\/]+/
       get "audit-events", to: "audit_events#index"
+      # P09-04: three read paths (user mode only). The GET of count-evidences has its own controller.
+      get "stock-availability", to: "stock_availability#show"
+      get "stock-slices", to: "stock_slices#index"
+      get "count-evidences", to: "count_evidence_list#index"
     end
   end
 end

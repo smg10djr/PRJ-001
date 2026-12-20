@@ -1,0 +1,160 @@
+{
+  "passed": 31,
+  "cases": [
+    {
+      "case": "pass",
+      "expected": "WAIT_MERGE",
+      "actual": "WAIT_MERGE"
+    },
+    {
+      "case": "delete",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "escape",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "workflow",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "symlink",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "modify",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "ddl",
+      "expected": "WAIT_DECISION",
+      "actual": "WAIT_DECISION"
+    },
+    {
+      "case": "ddl_and_delete",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "multiple files",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "active",
+      "expected": "WAIT_APPROVAL",
+      "actual": "WAIT_APPROVAL"
+    },
+    {
+      "case": "spec",
+      "expected": "WAIT_APPROVAL",
+      "actual": "WAIT_APPROVAL"
+    },
+    {
+      "case": "base",
+      "expected": "WAIT_APPROVAL",
+      "actual": "WAIT_APPROVAL"
+    },
+    {
+      "case": "old worker",
+      "expected": "IGNORE_STALE",
+      "actual": "IGNORE_STALE"
+    },
+    {
+      "case": "late CI",
+      "expected": "WAIT_EVIDENCE",
+      "actual": "WAIT_EVIDENCE"
+    },
+    {
+      "case": "other review tree",
+      "expected": "WAIT_EVIDENCE",
+      "actual": "WAIT_EVIDENCE"
+    },
+    {
+      "case": "executed",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "assertions",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "skips",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "outcome",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "ci",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "case": "disputed",
+      "expected": "WAIT_DECISION",
+      "actual": "WAIT_DECISION"
+    },
+    {
+      "case": "minor",
+      "expected": "WAIT_MERGE",
+      "actual": "WAIT_MERGE"
+    },
+    {
+      "case": "major",
+      "expected": "RETRY_WAIT",
+      "actual": "RETRY_WAIT"
+    },
+    {
+      "case": "pending",
+      "expected": "WAIT_DECISION",
+      "actual": "WAIT_DECISION"
+    },
+    {
+      "case": "unsettled",
+      "expected": "PAUSED",
+      "actual": "PAUSED"
+    },
+    {
+      "case": "over budget",
+      "expected": "PAUSED",
+      "actual": "PAUSED"
+    },
+    {
+      "case": "test failure",
+      "expected": "RETRY_WAIT",
+      "actual": "RETRY_WAIT"
+    },
+    {
+      "case": "A B A",
+      "expected": "WAIT_DECISION",
+      "actual": "WAIT_DECISION"
+    },
+    {
+      "case": "category exhausted",
+      "expected": "WAIT_DECISION",
+      "actual": "WAIT_DECISION"
+    },
+    {
+      "case": "overall exhausted",
+      "expected": "WAIT_DECISION",
+      "actual": "WAIT_DECISION"
+    },
+    {
+      "case": "recovered",
+      "expected": "WAIT_MERGE",
+      "actual": "WAIT_MERGE"
+    }
+  ]
+}

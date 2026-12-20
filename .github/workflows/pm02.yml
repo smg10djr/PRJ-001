@@ -1,0 +1,41 @@
+name: PM-02 dashboard
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: pm02-dashboard
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify aggregator
+        run: python3 app/pm02/test_dashboard.py
+      - name: Update main snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 app/pm02/dashboard.py
+          git diff --quiet -- docs/wiki/index.md && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- docs/wiki/index.md
+          git commit -m 'docs(PM-02): refresh dashboard' -- docs/wiki/index.md
+          git push origin HEAD:main

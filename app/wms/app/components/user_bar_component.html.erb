@@ -1,0 +1,14 @@
+<div class="navbar bg-base-100 rounded-box shadow mb-4">
+  <div class="flex-1 flex items-center gap-4">
+    <a class="font-semibold" href="/ui">WMS 조회</a>
+    <% if links.any? %>
+      <nav aria-label="화면 이동" class="flex gap-3">
+        <% links.each do |label, path| %><a class="link link-hover" href="<%= path %>"><%= label %></a><% end %>
+      </nav>
+    <% end %>
+  </div>
+  <div class="flex-none gap-3 items-center">
+    <span data-role="current-user"><%= subject %></span>
+    <%= button_to "로그아웃", logout_path, method: :post, class: "btn btn-sm" %>
+  </div>
+</div>

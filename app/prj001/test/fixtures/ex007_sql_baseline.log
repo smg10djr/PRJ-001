@@ -1,0 +1,1257 @@
+# SV-01 기준: EX-007 STEP 0~20 PostgreSQL SQL 로그(0ef8de6 기준 재집계 입력). 바인드 줄 제거, 리터럴·숫자 마스킹. 시간은 기존 0.1ms 표시값.
+
+-- STEP 0 (준비)
+[2.8ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.6ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.3ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[1.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.7ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[1.5ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[1.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[1.4ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.5ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.8ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[3.1ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.3ms] SELECT COUNT(*) FROM v_ship_errors
+[1.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[7.0ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.9ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.5ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[3.6ms] select * from v_invariant_errors
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 1
+[0.2ms] BEGIN
+[0.7ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.4ms] SELECT nextval(?)
+[0.7ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.2ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.6ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.4ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.2ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[1.2ms] INSERT INTO "inbound_order" ("inbound_id", "warehouse_id", "owner_id", "doc_no", "source_party_id", "inbound_type") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "inbound_id"
+[0.5ms] SELECT "product".* FROM "product" WHERE "product"."product_id" = $? LIMIT $?
+[0.3ms] SELECT nextval(?)
+[1.1ms] INSERT INTO "inbound_line" ("inbound_line_id", "inbound_id", "line_no", "product_id", "plan_base_qty") VALUES ($?, $?, $?, $?, $?) RETURNING "inbound_line_id"
+[0.6ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.3ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.4ms] COMMIT
+[0.2ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[1.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.2ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.3ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.6ms] SELECT COUNT(*) FROM v_ship_errors
+[2.1ms] SELECT COUNT(*) FROM v_restriction_errors
+[12.2ms] SELECT COUNT(*) FROM v_inbound_errors
+[2.1ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.9ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 2
+[0.1ms] BEGIN
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.3ms] SELECT ? AS one FROM "location" WHERE "location"."location_id" = $? AND "location"."warehouse_id" = $? AND "location"."location_type" = $? LIMIT $?
+[0.2ms] SELECT "inbound_line".* FROM "inbound_line" WHERE "inbound_line"."inbound_line_id" = $? LIMIT $? FOR UPDATE
+[0.3ms] SELECT "inbound_order".* FROM "inbound_order" WHERE "inbound_order"."inbound_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.8ms] INSERT INTO "arrival" ("arrival_id", "warehouse_id", "dock_location_id", "doc_no") VALUES ($?, $?, $?, $?) RETURNING "arrived_at"
+[0.2ms] SELECT "product".* FROM "product" WHERE "product"."product_id" = $? LIMIT $?
+[0.5ms] SELECT ? AS one FROM "lot" WHERE "lot"."lot_id" = $? AND "lot"."product_id" = $? LIMIT $?
+[0.3ms] SELECT SUM("arrival_line"."arrived_base_qty") FROM "arrival_line" WHERE "arrival_line"."inbound_line_id" = $?
+[0.1ms] SELECT nextval(?)
+[0.8ms] INSERT INTO "arrival_line" ("arrival_line_id", "arrival_id", "owner_id", "actual_product_id", "lot_id", "inbound_line_id", "line_no", "arrived_base_qty") VALUES ($?, $?, $?, $?, $?, $?, $?, $?) RETURNING "arrival_line_id"
+[0.1ms] SELECT nextval(?)
+[0.4ms] SELECT "arrival".* FROM "arrival" WHERE "arrival"."arrival_id" = $? LIMIT $?
+[0.9ms] INSERT INTO "custody_movement" ("custody_move_id", "arrival_line_id", "to_location_id", "move_type", "qty") VALUES ($?, $?, $?, $?, $?) RETURNING "custody_move_id"
+[0.4ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."move_type" = $?
+[0.2ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.8ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.4ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.2ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.3ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.6ms] SELECT COUNT(*) FROM v_ship_errors
+[1.6ms] SELECT COUNT(*) FROM v_restriction_errors
+[16.5ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.9ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[2.1ms] select * from v_invariant_errors
+[0.6ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 3
+[0.1ms] BEGIN
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.2ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.2ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.2ms] SELECT "arrival_line".* FROM "arrival_line" WHERE "arrival_line"."arrival_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "arrival".* FROM "arrival" WHERE "arrival"."arrival_id" = $? LIMIT $?
+[0.3ms] SELECT SUM("inspection"."pass_qty") FROM "inspection" WHERE "inspection"."arrival_line_id" = $? AND "inspection"."status" = $?
+[0.3ms] SELECT SUM("inspection"."fail_qty") FROM "inspection" WHERE "inspection"."arrival_line_id" = $? AND "inspection"."status" = $?
+[0.1ms] SELECT nextval(?)
+[0.9ms] INSERT INTO "inspection" ("inspection_id", "arrival_line_id", "pass_qty", "fail_qty", "status", "portion_no") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "inspection_id"
+[0.2ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.3ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.8ms] SELECT COUNT(*) FROM v_ship_errors
+[0.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[17.2ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.3ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.4ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 4
+[0.5ms] SELECT "arrival_line".* FROM "arrival_line" WHERE "arrival_line"."arrival_line_id" = $? LIMIT $?
+[0.2ms] SELECT "arrival".* FROM "arrival" WHERE "arrival"."arrival_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.6ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[1.3ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.2ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "arrival_line".* FROM "arrival_line" WHERE "arrival_line"."arrival_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "arrival".* FROM "arrival" WHERE "arrival"."arrival_id" = $? LIMIT $?
+[0.2ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? AND "location"."warehouse_id" = $? LIMIT $?
+[0.5ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."location_id" = $? AND "stock_slice"."lot_id" = $? AND "stock_slice"."stock_status" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "inspection".* FROM "inspection" WHERE "inspection"."inspection_id" = $? AND "inspection"."arrival_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "arrival_line".* FROM "arrival_line" WHERE "arrival_line"."arrival_line_id" = $? LIMIT $?
+[0.2ms] SELECT "arrival".* FROM "arrival" WHERE "arrival"."arrival_id" = $? LIMIT $?
+[0.4ms] SELECT SUM("receipt_line"."confirmed_qty") FROM "receipt_line" WHERE "receipt_line"."inspection_id" = $?
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT nextval(?)
+[1.3ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.1ms] SELECT nextval(?)
+[0.6ms] INSERT INTO "receipt" ("receipt_id", "owner_id", "warehouse_id", "status") VALUES ($?, $?, $?, $?) RETURNING "confirmed_at"
+[0.1ms] SELECT nextval(?)
+[0.8ms] INSERT INTO "receipt_line" ("receipt_line_id", "receipt_id", "line_no", "arrival_line_id", "inspection_id", "slice_id", "event_id", "confirmed_qty") VALUES ($?, $?, $?, $?, $?, $?, $?, $?) RETURNING "receipt_line_id"
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "custody_movement" ("custody_move_id", "arrival_line_id", "from_location_id", "move_type", "qty", "receipt_line_id") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "custody_move_id"
+[1.1ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "on_hand_delta") VALUES ($?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.4ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.4ms] SELECT "stock_ledger"."slice_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.3ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."from_location_id" = $?
+[0.3ms] SELECT "receipt_line".* FROM "receipt_line" WHERE "receipt_line"."receipt_line_id" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.2ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.3ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[2.3ms] SELECT COUNT(*) FROM v_ship_errors
+[2.3ms] SELECT COUNT(*) FROM v_restriction_errors
+[18.7ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.4ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 5
+[0.1ms] BEGIN
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.2ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.2ms] SELECT "arrival_line".* FROM "arrival_line" WHERE "arrival_line"."arrival_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "arrival".* FROM "arrival" WHERE "arrival"."arrival_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("inspection"."fail_qty") FROM "inspection" WHERE "inspection"."arrival_line_id" = $? AND "inspection"."status" = $?
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."move_type" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "custody_movement" ("custody_move_id", "arrival_line_id", "from_location_id", "move_type", "qty") VALUES ($?, $?, $?, $?, $?) RETURNING "custody_move_id"
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."arrival_line_id" = $? AND "custody_movement"."from_location_id" = $?
+[0.1ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[2.5ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.3ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[2.0ms] SELECT COUNT(*) FROM v_restriction_errors
+[19.6ms] SELECT COUNT(*) FROM v_inbound_errors
+[1.0ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[1.1ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.4ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 6
+[0.1ms] BEGIN
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.2ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.2ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.3ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.6ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT nextval(?)
+[0.7ms] INSERT INTO "warehouse_task" ("task_id", "task_type", "status", "warehouse_id", "owner_id", "task_no", "assigned_user_id") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "task_id"
+[0.3ms] SELECT "location".* FROM "location" WHERE "location"."warehouse_id" = $? AND "location"."location_id" = $? LIMIT $?
+[0.4ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.2ms] SELECT "receipt_line".* FROM "receipt_line" WHERE "receipt_line"."receipt_line_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."location_id" = $? AND "stock_slice"."lot_id" = $? AND "stock_slice"."stock_status" = $? LIMIT $?
+[0.3ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.3ms] SELECT SUM("warehouse_task_line"."request_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."receipt_line_id" = $?
+[0.2ms] SELECT SUM("warehouse_task_line"."cancelled_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."receipt_line_id" = $?
+[0.1ms] SELECT nextval(?)
+[1.0ms] INSERT INTO "warehouse_task_line" ("task_line_id", "task_id", "line_no", "from_slice_id", "to_location_id", "receipt_line_id", "request_qty", "status") VALUES ($?, $?, $?, $?, $?, $?, $?, $?) RETURNING "task_line_id"
+[0.2ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.3ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.5ms] SELECT COUNT(*) FROM v_ship_errors
+[0.9ms] SELECT COUNT(*) FROM v_restriction_errors
+[20.2ms] SELECT COUNT(*) FROM v_inbound_errors
+[1.5ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.5ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[3.9ms] select * from v_invariant_errors
+[0.4ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.4ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 7
+[0.4ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.3ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.3ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.2ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.3ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.2ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? AND "location"."warehouse_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."location_id" = $? AND "stock_slice"."lot_id" = $? AND "stock_slice"."stock_status" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.4ms] SELECT "receipt_line".* FROM "receipt_line" WHERE "receipt_line"."receipt_line_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date", "task_line_id") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "on_hand_delta") VALUES ($?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "on_hand_delta") VALUES ($?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.2ms] UPDATE "warehouse_task_line" SET "completed_qty" = $?, "status" = $? WHERE "warehouse_task_line"."task_line_id" = $?
+[0.2ms] SELECT ? AS one FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" = $? AND "warehouse_task_line"."status" NOT IN ($?, $?) LIMIT $?
+[0.4ms] UPDATE "warehouse_task" SET "status" = $? WHERE "warehouse_task"."task_id" = $?
+[0.2ms] SELECT "stock_ledger"."slice_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.3ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.9ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.3ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.7ms] SELECT COUNT(*) FROM v_ship_errors
+[0.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[17.0ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.9ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.5ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 8
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.2ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.2ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? AND "location"."warehouse_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."location_id" = $? AND "stock_slice"."lot_id" = $? AND "stock_slice"."stock_status" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "receipt_line".* FROM "receipt_line" WHERE "receipt_line"."receipt_line_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.2ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT nextval(?)
+[0.3ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date", "task_line_id") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "on_hand_delta") VALUES ($?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.5ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "on_hand_delta") VALUES ($?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.2ms] UPDATE "warehouse_task_line" SET "completed_qty" = $?, "status" = $? WHERE "warehouse_task_line"."task_line_id" = $?
+[0.2ms] SELECT ? AS one FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" = $? AND "warehouse_task_line"."status" NOT IN ($?, $?) LIMIT $?
+[0.2ms] UPDATE "warehouse_task" SET "status" = $? WHERE "warehouse_task"."task_id" = $?
+[0.2ms] SELECT "stock_ledger"."slice_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.2ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[2.0ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[0.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[17.8ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.3ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[4.2ms] select * from v_invariant_errors
+[0.4ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 9
+[0.1ms] BEGIN
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[1.7ms] INSERT INTO "outbound_order" ("outbound_id", "warehouse_id", "owner_id", "ship_to_party_id", "ext_order_no", "source_system", "split_no", "status") VALUES ($?, $?, $?, $?, $?, $?, $?, $?) RETURNING "outbound_id"
+[0.3ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.9ms] INSERT INTO "outbound_line" ("outbound_id", "line_no", "outbound_line_id", "warehouse_id", "owner_id", "product_id", "request_qty") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "outbound_line_id"
+[0.2ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.3ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.2ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[2.2ms] SELECT COUNT(*) FROM v_restriction_errors
+[16.4ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.9ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.2ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 10
+[0.3ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $? FOR UPDATE
+[0.5ms] SELECT "stock_commitment"."commitment_id" FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? ORDER BY "stock_commitment"."commitment_id" ASC
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" IS NULL LIMIT $?
+[0.7ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.1ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.1ms] SELECT nextval(?)
+[3.9ms] INSERT INTO "stock_commitment" ("commitment_id", "outbound_line_id", "warehouse_id", "owner_id", "product_id", "commitment_stage") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "commitment_id"
+[0.3ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "commitment_id", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_avail_ctrl" SET "unalloc_reserved_qty" = $? WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $?
+[0.2ms] SELECT ? AS one FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" = $? LIMIT $?
+[0.4ms] SELECT "v_stock_commitment_txn"."leg_no", "v_stock_commitment_txn"."commitment_id", "v_stock_commitment_txn"."qty_delta" FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."event_id" = $? ORDER BY "v_stock_commitment_txn"."leg_no" ASC
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $?
+[0.3ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."product_id" = $? AND "stock_commitment"."slice_id" IS NULL
+[0.6ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[4.4ms] SELECT "v_shortage_status".* FROM "v_shortage_status" WHERE "v_shortage_status"."outbound_line_id" = $? AND (unresolved_qty>?) ORDER BY "v_shortage_status"."case_id" ASC
+[0.8ms] SELECT ? AS one FROM "v_shortage_status" WHERE "v_shortage_status"."outbound_line_id" = $? AND (unresolved_qty<?) LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.2ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.3ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.9ms] SELECT COUNT(*) FROM v_ship_errors
+[2.3ms] SELECT COUNT(*) FROM v_restriction_errors
+[20.3ms] SELECT COUNT(*) FROM v_inbound_errors
+[1.1ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.4ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[3.8ms] select * from v_invariant_errors
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.8ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 11
+[0.2ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_commitment"."commitment_id" FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? ORDER BY "stock_commitment"."commitment_id" ASC
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.4ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" IS NULL LIMIT $?
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" = $? LIMIT $?
+[0.6ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.1ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.6ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "commitment_id", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.1ms] SELECT nextval(?)
+[0.1ms] INSERT INTO "stock_commitment" ("commitment_id", "outbound_line_id", "warehouse_id", "owner_id", "product_id", "slice_id", "commitment_stage") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "commitment_id"
+[0.2ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "allocated_qty" = $?, "updated_at" = $? WHERE "stock_slice"."slice_id" = $?
+[0.2ms] UPDATE "stock_avail_ctrl" SET "unalloc_reserved_qty" = $? WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $?
+[0.2ms] SELECT ? AS one FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" = $? LIMIT $?
+[0.1ms] SELECT "v_stock_commitment_txn"."leg_no", "v_stock_commitment_txn"."commitment_id", "v_stock_commitment_txn"."qty_delta" FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."event_id" = $? ORDER BY "v_stock_commitment_txn"."leg_no" ASC
+[0.4ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."product_id" = $? AND "stock_commitment"."slice_id" IS NULL
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.6ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.1ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.2ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[2.2ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[0.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[13.7ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[1.0ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 12
+[0.1ms] BEGIN
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "warehouse_task" ("task_id", "task_type", "status", "warehouse_id", "owner_id", "task_no", "assigned_user_id") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "task_id"
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."warehouse_id" = $? AND "location"."location_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.4ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("warehouse_task_line"."request_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."commitment_id" = $?
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."commitment_id" = $?
+[0.2ms] SELECT SUM("warehouse_task_line"."cancelled_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."commitment_id" = $?
+[0.1ms] SELECT nextval(?)
+[0.3ms] INSERT INTO "warehouse_task_line" ("task_line_id", "task_id", "line_no", "from_slice_id", "to_location_id", "commitment_id", "request_qty", "status") VALUES ($?, $?, $?, $?, $?, $?, $?, $?) RETURNING "task_line_id"
+[0.3ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.2ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[2.2ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[2.2ms] SELECT COUNT(*) FROM v_restriction_errors
+[15.6ms] SELECT COUNT(*) FROM v_inbound_errors
+[2.4ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[1.0ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[2.5ms] select * from v_invariant_errors
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 13
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.2ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? AND "location"."warehouse_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."location_id" = $? AND "stock_slice"."lot_id" = $? AND "stock_slice"."stock_status" = $? LIMIT $?
+[0.3ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_commitment"."commitment_id" FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" IN ($?, $?) ORDER BY "stock_commitment"."commitment_id" ASC
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.6ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $? AND "v_stock_ledger"."commitment_id" = $?
+[1.4ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $?
+[0.7ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.4ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.2ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.2ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT nextval(?)
+[0.3ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date", "task_line_id") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "stock_commitment" ("commitment_id", "outbound_line_id", "warehouse_id", "owner_id", "product_id", "slice_id", "commitment_stage") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "commitment_id"
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "on_hand_delta", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $?, "allocated_qty" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "on_hand_delta", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $?, "allocated_qty" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.4ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? AND "stock_ledger"."leg_no" = $? AND "stock_ledger"."slice_id" = $? AND "stock_ledger"."commitment_id" = $? AND "stock_ledger"."on_hand_delta" = $? AND "stock_ledger"."commitment_delta" = $? LIMIT $?
+[0.3ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? AND "stock_ledger"."leg_no" = $? AND "stock_ledger"."slice_id" = $? AND "stock_ledger"."commitment_id" = $? AND "stock_ledger"."on_hand_delta" = $? AND "stock_ledger"."commitment_delta" = $? LIMIT $?
+[0.2ms] UPDATE "warehouse_task_line" SET "completed_qty" = $?, "status" = $? WHERE "warehouse_task_line"."task_line_id" = $?
+[0.2ms] SELECT ? AS one FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" = $? AND "warehouse_task_line"."status" NOT IN ($?, $?) LIMIT $?
+[0.1ms] UPDATE "warehouse_task" SET "status" = $? WHERE "warehouse_task"."task_id" = $?
+[0.1ms] SELECT "stock_ledger"."slice_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_ledger"."leg_no", "stock_ledger"."commitment_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.1ms] SELECT "v_stock_commitment_txn"."leg_no", "v_stock_commitment_txn"."commitment_id", "v_stock_commitment_txn"."qty_delta" FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."event_id" = $? ORDER BY "v_stock_commitment_txn"."leg_no" ASC
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.7ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $? AND "v_stock_ledger"."commitment_id" = $?
+[0.4ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $?
+[0.2ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.6ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.5ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.2ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.3ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.5ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[2.3ms] SELECT COUNT(*) FROM v_restriction_errors
+[19.6ms] SELECT COUNT(*) FROM v_inbound_errors
+[1.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.5ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 14
+[0.1ms] BEGIN
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.3ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.3ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.5ms] SELECT "v_check_remaining".* FROM "v_check_remaining" WHERE "v_check_remaining"."commitment_id" = $? AND "v_check_remaining"."status" = $?
+[0.1ms] SELECT nextval(?)
+[0.9ms] INSERT INTO "outbound_check" ("check_id", "commitment_id", "pass_qty", "fail_qty", "status") VALUES ($?, $?, $?, $?, $?) RETURNING "check_id"
+[0.3ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.2ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.6ms] SELECT COUNT(*) FROM v_ship_errors
+[1.2ms] SELECT COUNT(*) FROM v_restriction_errors
+[13.8ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.3ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 15
+[0.2ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.1ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.1ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.2ms] SELECT "outbound_order".* FROM "outbound_order" WHERE "outbound_order"."outbound_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."warehouse_id" = $? AND "outbound_line"."owner_id" = $? AND "outbound_line"."product_id" = $? AND "outbound_line"."outbound_id" = $? AND "outbound_line"."outbound_line_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.5ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."product_id" = $? AND "stock_commitment"."commitment_id" = $? AND "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.5ms] SELECT "outbound_check".* FROM "outbound_check" WHERE "outbound_check"."commitment_id" = $? AND "outbound_check"."status" = $? ORDER BY "outbound_check"."check_id" ASC FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.4ms] SELECT "v_check_remaining".* FROM "v_check_remaining" WHERE "v_check_remaining"."commitment_id" = $? AND "v_check_remaining"."status" = $?
+[0.2ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.2ms] SELECT nextval(?)
+[1.3ms] INSERT INTO "shipment" ("shipment_id", "outbound_id", "event_id", "shipment_no", "status") VALUES ($?, $?, $?, $?, $?) RETURNING "confirmed_at"
+[0.7ms] INSERT INTO "shipment_line" ("shipment_id", "seq_no", "outbound_id", "outbound_line_id", "commitment_id", "slice_id", "ship_qty") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "shipment_id", "seq_no"
+[0.7ms] INSERT INTO "ship_check_use" ("shipment_id", "seq_no", "check_id", "commitment_id", "use_qty") VALUES ($?, $?, $?, $?, $?) RETURNING "shipment_id", "seq_no", "check_id"
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.3ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "on_hand_delta", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.4ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $?, "allocated_qty" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.2ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? AND "stock_ledger"."leg_no" = $? AND "stock_ledger"."slice_id" = $? AND "stock_ledger"."commitment_id" = $? AND "stock_ledger"."on_hand_delta" = $? AND "stock_ledger"."commitment_delta" = $? LIMIT $?
+[0.2ms] UPDATE "outbound_line" SET "issued_qty" = $? WHERE "outbound_line"."outbound_line_id" = $?
+[0.2ms] SELECT ? AS one FROM "outbound_line" WHERE "outbound_line"."outbound_id" = $? AND (issued_qty + cancelled_qty < request_qty) LIMIT $?
+[0.2ms] UPDATE "outbound_order" SET "status" = $? WHERE "outbound_order"."outbound_id" = $?
+[0.2ms] SELECT "ship_check_use"."check_id", "ship_check_use"."use_qty" FROM "ship_check_use" WHERE "ship_check_use"."shipment_id" = $? AND "ship_check_use"."seq_no" = $?
+[0.2ms] SELECT "shipment_line".* FROM "shipment_line" WHERE "shipment_line"."shipment_id" = $? AND "shipment_line"."seq_no" = $? LIMIT $?
+[0.4ms] SELECT ? AS one FROM "v_check_remaining" WHERE "v_check_remaining"."commitment_id" = $? AND (remaining_qty < ?) LIMIT $?
+[0.3ms] SELECT "stock_ledger"."leg_no", "stock_ledger"."slice_id", "stock_ledger"."commitment_id", "stock_ledger"."on_hand_delta", "stock_ledger"."commitment_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.3ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("shipment_line"."ship_qty") FROM "shipment_line" WHERE "shipment_line"."outbound_line_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.1ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.2ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.8ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[0.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[14.8ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.9ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.9ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 16
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.3ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.2ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."slice_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.8ms] INSERT INTO "stock_hold" ("hold_id", "slice_id", "hold_qty", "hold_reason") VALUES ($?, $?, $?, $?) RETURNING "hold_id"
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date", "posted_at", "hold_id", "hold_qty_delta") VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.2ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."event_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."slice_id" = $?
+[0.2ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.1ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.1ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.9ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.7ms] SELECT COUNT(*) FROM v_ship_errors
+[2.4ms] SELECT COUNT(*) FROM v_restriction_errors
+[14.4ms] SELECT COUNT(*) FROM v_inbound_errors
+[1.0ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.4ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[2.4ms] select * from v_invariant_errors
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.8ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 17
+[0.2ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? AND "location"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."location_id" = $? AND "stock_slice"."lot_id" = $? AND "stock_slice"."stock_status" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_commitment"."commitment_id" FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" IN ($?, $?) ORDER BY "stock_commitment"."commitment_id" ASC
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.5ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $? AND "v_stock_ledger"."commitment_id" = $?
+[0.4ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $?
+[0.5ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.3ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT nextval(?)
+[0.3ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date", "task_line_id") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "on_hand_delta", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $?, "allocated_qty" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "on_hand_delta", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.2ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $?, "allocated_qty" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.5ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? AND "stock_ledger"."leg_no" = $? AND "stock_ledger"."slice_id" = $? AND "stock_ledger"."commitment_id" = $? AND "stock_ledger"."on_hand_delta" = $? AND "stock_ledger"."commitment_delta" = $? LIMIT $?
+[0.2ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.1ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? AND "stock_ledger"."leg_no" = $? AND "stock_ledger"."slice_id" = $? AND "stock_ledger"."commitment_id" = $? AND "stock_ledger"."on_hand_delta" = $? AND "stock_ledger"."commitment_delta" = $? LIMIT $?
+[0.2ms] UPDATE "warehouse_task_line" SET "completed_qty" = $?, "status" = $? WHERE "warehouse_task_line"."task_line_id" = $?
+[0.1ms] SELECT ? AS one FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" = $? AND "warehouse_task_line"."status" NOT IN ($?, $?) LIMIT $?
+[0.1ms] UPDATE "warehouse_task" SET "status" = $? WHERE "warehouse_task"."task_id" = $?
+[0.1ms] SELECT "stock_ledger"."slice_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT "warehouse_task_line".* FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_line_id" = $? LIMIT $?
+[0.1ms] SELECT "warehouse_task".* FROM "warehouse_task" WHERE "warehouse_task"."task_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_ledger"."leg_no", "stock_ledger"."commitment_id", "stock_ledger"."on_hand_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? ORDER BY "stock_ledger"."leg_no" ASC
+[0.1ms] SELECT "v_stock_commitment_txn"."leg_no", "v_stock_commitment_txn"."commitment_id", "v_stock_commitment_txn"."qty_delta" FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."event_id" = $? ORDER BY "v_stock_commitment_txn"."leg_no" ASC
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.4ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $? AND "v_stock_ledger"."commitment_id" = $?
+[0.5ms] SELECT SUM("v_stock_ledger"."qty_delta") FROM "v_stock_ledger" WHERE "v_stock_ledger"."event_id" IN (SELECT "work_event"."event_id" FROM "work_event" WHERE "work_event"."task_line_id" = $? AND "work_event"."event_type" = $?) AND "v_stock_ledger"."leg_no" = $? AND "v_stock_ledger"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.1ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[1.3ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.3ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.9ms] SELECT COUNT(*) FROM v_ship_errors
+[2.3ms] SELECT COUNT(*) FROM v_restriction_errors
+[13.8ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[0.3ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[3.8ms] select * from v_invariant_errors
+[0.4ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 18
+[0.1ms] BEGIN
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."source_system" = $? AND "be_doc_request"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "be_doc_request" ("request_id", "source_system", "request_key", "payload_hash") VALUES ($?, $?, $?, $?) RETURNING "request_id"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "warehouse".* FROM "warehouse" WHERE "warehouse"."warehouse_id" = $? LIMIT $?
+[0.1ms] SELECT "party".* FROM "party" WHERE "party"."party_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."commitment_id" = $? LIMIT $? FOR UPDATE
+[0.4ms] SELECT "v_check_remaining".* FROM "v_check_remaining" WHERE "v_check_remaining"."commitment_id" = $? AND "v_check_remaining"."status" = $?
+[0.1ms] SELECT nextval(?)
+[0.4ms] INSERT INTO "outbound_check" ("check_id", "commitment_id", "pass_qty", "fail_qty", "status") VALUES ($?, $?, $?, $?, $?) RETURNING "check_id"
+[0.2ms] UPDATE "be_doc_request" SET "result_data" = $? WHERE "be_doc_request"."request_id" = $?
+[0.1ms] SELECT "be_doc_request".* FROM "be_doc_request" WHERE "be_doc_request"."request_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.1ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.2ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[0.6ms] SELECT COUNT(*) FROM v_ship_errors
+[2.3ms] SELECT COUNT(*) FROM v_restriction_errors
+[16.7ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.9ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[1.0ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.6ms] select * from v_invariant_errors
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 19
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.2ms] SELECT "outbound_order".* FROM "outbound_order" WHERE "outbound_order"."outbound_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."warehouse_id" = $? AND "outbound_line"."owner_id" = $? AND "outbound_line"."product_id" = $? AND "outbound_line"."outbound_id" = $? AND "outbound_line"."outbound_line_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."warehouse_id" = $? AND "stock_commitment"."owner_id" = $? AND "stock_commitment"."product_id" = $? AND "stock_commitment"."commitment_id" = $? AND "stock_commitment"."outbound_line_id" = $? AND "stock_commitment"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.1ms] SELECT "outbound_check".* FROM "outbound_check" WHERE "outbound_check"."commitment_id" = $? AND "outbound_check"."status" = $? ORDER BY "outbound_check"."check_id" ASC FOR UPDATE
+[0.1ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.4ms] SELECT "v_check_remaining".* FROM "v_check_remaining" WHERE "v_check_remaining"."commitment_id" = $? AND "v_check_remaining"."status" = $?
+[0.1ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date") VALUES ($?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.1ms] SELECT nextval(?)
+[0.1ms] INSERT INTO "shipment" ("shipment_id", "outbound_id", "event_id", "shipment_no", "status") VALUES ($?, $?, $?, $?, $?) RETURNING "confirmed_at"
+[0.1ms] INSERT INTO "shipment_line" ("shipment_id", "seq_no", "outbound_id", "outbound_line_id", "commitment_id", "slice_id", "ship_qty") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "shipment_id", "seq_no"
+[0.1ms] INSERT INTO "ship_check_use" ("shipment_id", "seq_no", "check_id", "commitment_id", "use_qty") VALUES ($?, $?, $?, $?, $?) RETURNING "shipment_id", "seq_no", "check_id"
+[0.2ms] INSERT INTO "ship_check_use" ("shipment_id", "seq_no", "check_id", "commitment_id", "use_qty") VALUES ($?, $?, $?, $?, $?) RETURNING "shipment_id", "seq_no", "check_id"
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.5ms] INSERT INTO "stock_ledger" ("event_id", "leg_no", "slice_id", "commitment_id", "on_hand_delta", "commitment_delta", "commitment_recorded_at") VALUES ($?, $?, $?, $?, $?, $?, $?) RETURNING "event_id", "leg_no"
+[0.3ms] UPDATE "stock_slice" SET "on_hand_qty" = $?, "updated_at" = $?, "allocated_qty" = $? WHERE "stock_slice"."slice_id" = $? AND "stock_slice"."on_hand_qty" = $?
+[0.2ms] UPDATE "stock_commitment" SET "open_qty" = $? WHERE "stock_commitment"."commitment_id" = $?
+[0.2ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? AND "stock_ledger"."leg_no" = $? AND "stock_ledger"."slice_id" = $? AND "stock_ledger"."commitment_id" = $? AND "stock_ledger"."on_hand_delta" = $? AND "stock_ledger"."commitment_delta" = $? LIMIT $?
+[0.2ms] UPDATE "outbound_line" SET "issued_qty" = $? WHERE "outbound_line"."outbound_line_id" = $?
+[0.2ms] SELECT ? AS one FROM "outbound_line" WHERE "outbound_line"."outbound_id" = $? AND (issued_qty + cancelled_qty < request_qty) LIMIT $?
+[0.2ms] UPDATE "outbound_order" SET "status" = $? WHERE "outbound_order"."outbound_id" = $?
+[0.2ms] SELECT "ship_check_use"."check_id", "ship_check_use"."use_qty" FROM "ship_check_use" WHERE "ship_check_use"."shipment_id" = $? AND "ship_check_use"."seq_no" = $?
+[0.2ms] SELECT "shipment_line".* FROM "shipment_line" WHERE "shipment_line"."shipment_id" = $? AND "shipment_line"."seq_no" = $? LIMIT $?
+[0.4ms] SELECT ? AS one FROM "v_check_remaining" WHERE "v_check_remaining"."commitment_id" = $? AND (remaining_qty < ?) LIMIT $?
+[0.3ms] SELECT "stock_ledger"."leg_no", "stock_ledger"."slice_id", "stock_ledger"."commitment_id", "stock_ledger"."on_hand_delta", "stock_ledger"."commitment_delta" FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("stock_ledger"."on_hand_delta") FROM "stock_ledger" WHERE "stock_ledger"."slice_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."slice_id" = $?
+[0.1ms] SELECT "stock_commitment".* FROM "stock_commitment" WHERE "stock_commitment"."commitment_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("v_stock_commitment_txn"."qty_delta") FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."commitment_id" = $?
+[0.1ms] SELECT "outbound_line".* FROM "outbound_line" WHERE "outbound_line"."outbound_line_id" = $? LIMIT $?
+[0.2ms] SELECT SUM("shipment_line"."ship_qty") FROM "shipment_line" WHERE "shipment_line"."outbound_line_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."outbound_line_id" = $?
+[0.2ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.2ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.9ms] SELECT COUNT(*) FROM v_ship_errors
+[2.3ms] SELECT COUNT(*) FROM v_restriction_errors
+[17.8ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.8ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[1.0ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+
+-- STEP 20
+[0.3ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."hold_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] BEGIN
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."source_system" = $? AND "command_receipt"."request_key" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "command_receipt" ("command_id", "source_system", "request_key", "payload_hash", "created_at") VALUES ($?, $?, $?, $?, $?) RETURNING "created_at"
+[0.1ms] SELECT "be_period"."business_day" FROM "be_period" LIMIT $?
+[0.2ms] SELECT "be_period".* FROM "be_period" WHERE "be_period"."business_day" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" WHERE "stock_avail_ctrl"."warehouse_id" = $? AND "stock_avail_ctrl"."owner_id" = $? AND "stock_avail_ctrl"."product_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."hold_id" = $? LIMIT $?
+[0.2ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."warehouse_id" = $? AND "stock_slice"."owner_id" = $? AND "stock_slice"."product_id" = $? AND "stock_slice"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.4ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."hold_id" = $? AND "stock_hold"."slice_id" = $? LIMIT $? FOR UPDATE
+[0.2ms] SELECT ? AS one FROM "work_event" WHERE "work_event"."source_key" = $? LIMIT $?
+[0.1ms] SELECT "location".* FROM "location" WHERE "location"."location_id" = $? LIMIT $?
+[0.2ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."slice_id" = $?
+[0.1ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.1ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.1ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."hold_id" = $? LIMIT $?
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.1ms] SELECT nextval(?)
+[0.2ms] INSERT INTO "work_event" ("event_id", "command_id", "source_key", "payload_hash", "event_type", "effective_date", "posted_at", "hold_id", "hold_qty_delta") VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?) RETURNING "posted_at"
+[0.2ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."event_id" = $? LIMIT $?
+[0.2ms] UPDATE "stock_hold" SET "released_at" = $? WHERE "stock_hold"."hold_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "stock_slice".* FROM "stock_slice" WHERE "stock_slice"."slice_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_availability".* FROM "v_availability" WHERE "v_availability"."warehouse_id" = $? AND "v_availability"."owner_id" = $? AND "v_availability"."product_id" = $? LIMIT $?
+[0.4ms] SELECT ? AS one FROM "stock_hold" WHERE "stock_hold"."hold_reason" = $? AND "stock_hold"."released_at" IS NULL AND "stock_hold"."slice_id" = $? LIMIT $?
+[0.2ms] SELECT ? AS one FROM "stock_ledger" WHERE "stock_ledger"."event_id" = $? LIMIT $?
+[0.1ms] SELECT ? AS one FROM "v_stock_commitment_txn" WHERE "v_stock_commitment_txn"."event_id" = $? LIMIT $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."slice_id" = $? AND "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "stock_hold".* FROM "stock_hold" WHERE "stock_hold"."slice_id" = $?
+[0.2ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.1ms] SELECT "work_event".* FROM "work_event" WHERE "work_event"."hold_id" = $? AND "work_event"."event_type" = $? LIMIT $?
+[0.2ms] UPDATE "command_receipt" SET "result_data" = $? WHERE "command_receipt"."command_id" = $? AND "command_receipt"."result_data" IS NULL
+[0.1ms] SELECT "command_receipt".* FROM "command_receipt" WHERE "command_receipt"."command_id" = $? LIMIT $?
+[0.2ms] COMMIT
+[0.1ms] SELECT "stock_slice"."on_hand_qty", "stock_slice"."allocated_qty" FROM "stock_slice" ORDER BY "stock_slice"."slice_id" ASC
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."to_location_id" = $?
+[0.1ms] SELECT SUM("custody_movement"."qty") FROM "custody_movement" WHERE "custody_movement"."from_location_id" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_commitment"."open_qty") FROM "stock_commitment" WHERE "stock_commitment"."commitment_stage" = $?
+[0.1ms] SELECT SUM("stock_hold"."hold_qty") FROM "stock_hold" WHERE "stock_hold"."released_at" IS NULL
+[0.1ms] SELECT "v_check_remaining"."remaining_qty" FROM "v_check_remaining" ORDER BY "v_check_remaining"."check_id" ASC
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.1ms] SELECT SUM("warehouse_task_line"."completed_qty") FROM "warehouse_task_line" WHERE "warehouse_task_line"."task_id" IN (SELECT "warehouse_task"."task_id" FROM "warehouse_task" WHERE "warehouse_task"."task_type" = $?)
+[0.7ms] SELECT "v_availability".* FROM "v_availability" ORDER BY "v_availability"."warehouse_id" ASC, "v_availability"."owner_id" ASC, "v_availability"."product_id" ASC LIMIT $?
+[0.2ms] SELECT "stock_avail_ctrl".* FROM "stock_avail_ctrl" ORDER BY "stock_avail_ctrl"."warehouse_id" ASC, "stock_avail_ctrl"."owner_id" ASC, "stock_avail_ctrl"."product_id" ASC LIMIT $?
+[0.1ms] SELECT SUM("outbound_line"."issued_qty") FROM "outbound_line"
+[1.4ms] SELECT COUNT(*) FROM v_invariant_errors
+[1.0ms] SELECT COUNT(*) FROM v_ship_errors
+[2.8ms] SELECT COUNT(*) FROM v_restriction_errors
+[16.8ms] SELECT COUNT(*) FROM v_inbound_errors
+[0.9ms] select e.event_id,e.event_type from work_event e where (e.event_type in (?,?,?,?,?,?) and exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?,?,?) and not exists(select ? from v_stock_ledger l where l.event_id=e.event_id)) or (e.event_type in (?,?,?,?,?,?) and not exists(select ? from v_stock_commitment_txn t where t.event_id=e.event_id))
+[1.1ms] select h.hold_id from stock_hold h left join work_event e on e.hold_id=h.hold_id group by h.hold_id,h.hold_qty,h.released_at having sum(case when e.event_type=? and e.hold_qty_delta=h.hold_qty then ? else ? end)<>? or sum(case when e.event_type=? and e.posted_at=h.released_at and e.hold_qty_delta=-h.hold_qty then ? else ? end)<>case when h.released_at is null then ? else ? end or sum(case when e.event_type=? then ? else ? end)<>case when h.released_at is null then ? else ? end or coalesce(sum(e.hold_qty_delta),?)<>case when h.released_at is null then h.hold_qty else ? end
+[1.3ms] select * from v_invariant_errors
+[0.7ms] select l.event_id,l.leg_no from stock_ledger l join stock_commitment c on c.commitment_id=l.commitment_id where l.slice_id<>c.slice_id or (l.slice_id is null and c.slice_id is not null) or (l.slice_id is not null and c.slice_id is null)
+[0.3ms] select l.event_id,l.leg_no from stock_ledger l join work_event e on e.event_id=l.event_id where (e.event_type in (?,?,?,?,?,?,?) and l.commitment_delta<>?) or (e.event_type in (?,?) and l.on_hand_delta<>l.commitment_delta) or e.event_type in (?,?)
+[0.3ms] SELECT "command_receipt".* FROM "command_receipt"
+[0.2ms] SELECT "custody_movement"."custody_move_id" FROM "custody_movement" ORDER BY "custody_movement"."custody_move_id" ASC
+[0.1ms] SELECT * FROM party
+[0.1ms] SELECT * FROM product
+[0.1ms] SELECT * FROM warehouse
+[0.1ms] SELECT * FROM location
+[0.1ms] SELECT * FROM lot
+[0.1ms] SELECT * FROM stock_avail_ctrl
+[0.1ms] SELECT * FROM stock_slice
+[0.1ms] SELECT * FROM stock_commitment
+[0.1ms] SELECT * FROM stock_hold
+[0.1ms] SELECT * FROM shipment_line
+[0.1ms] SELECT * FROM receipt_line
+[0.1ms] SELECT * FROM custody_movement
+[0.2ms] SELECT * FROM arrival_line
+[0.2ms] SELECT * FROM stock_ledger
+[0.1ms] SELECT * FROM outbound_line
+[0.1ms] SELECT * FROM outbound_check
+[0.1ms] SELECT * FROM ship_check_use
+[0.1ms] SELECT * FROM work_event
+[0.1ms] SELECT * FROM warehouse_task_line
+[0.1ms] SELECT * FROM inbound_order
+[0.1ms] SELECT * FROM inbound_line
+[0.1ms] SELECT * FROM arrival
+[0.1ms] SELECT * FROM inspection
+[0.1ms] SELECT * FROM command_receipt
+[0.2ms] SELECT * FROM receipt
+[0.1ms] SELECT * FROM warehouse_task
+[0.1ms] SELECT * FROM outbound_order
+[0.1ms] SELECT * FROM shipment

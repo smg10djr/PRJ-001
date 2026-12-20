@@ -1,0 +1,6 @@
+<% content_for :title, "WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-3">조회 화면</h1>
+<ul class="menu bg-base-100 rounded-box shadow w-full max-w-sm">
+  <% nav_links.each do |label, path| %><li><a href="<%= path %>"><%= label %></a></li><% end %>
+</ul>

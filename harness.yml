@@ -57,3 +57,61 @@ suites:
     fast: false
     requires_env: DATABASE_URL
     env: { RAILS_ENV: test, BUNDLE_WITH: postgresql }
+  - id: sv01
+    label: SV-01 SQL measurement (SV-T01-01 through SV-T01-18)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test/sql_measurement_test.rb", "--seed", "1234"]
+    watch: ["app/prj001/test/sql_measurement", "app/labs/pg_manual/"]
+  - id: sv02
+    label: SV-02 verification dedup (SV-T02-01 through SV-T02-06, SV-T03 ship path characterization)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "test/verification_dedup_test.rb", "--seed", "1234"]
+    watch: ["app/prj001/test/reconcile.rb", "app/prj001/test/verification_dedup", "app/labs/sv02/"]
+  - id: sv03
+    label: SV-03 changed-set reconciliation lab on SQLite (SV-T04 capture, SV-T05 claim/lease logic, SV-T06 misses)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv03_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/sql_verification/"]
+  - id: sv03_pg
+    label: SV-03 two-session verdicts on PostgreSQL (SV-T05 reverse commit, same key, lease, concurrent claim, save failure)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv03_pg_test.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    watch: ["app/labs/sql_verification/"]
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: sv05
+    label: SV-05 STALE_SCOPE counterexamples, detection-time matrix, control-key prototype, leg diagnostics on SQLite (SV-T09, SV-T10, SV-T11)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv05/run.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/sql_verification/sv05/"]
+  - id: sv05_pg
+    label: SV-05 on PostgreSQL (xmin horizon with a long open transaction, baseline overlap with an open-day command)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv05/run_pg.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    watch: ["app/labs/sql_verification/sv05/"]
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: sv06
+    label: SV-06 offsetting-leg diagnostics on pick shortage, count adjustment, inspection disposition and a second warehouse on SQLite (SV-T15)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv06/run.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/sql_verification/sv06/"]
+  - id: sv06_pg
+    label: SV-06 on PostgreSQL (direct history reconciliation, common close lab model, I1~I10 detection matrix, single-run guarantee; SV-T13, SV-T14)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/sql_verification/sv06/run_pg.rb", "--seed", "1234"]
+    fast: false
+    requires_env: DATABASE_URL
+    watch: ["app/labs/sql_verification/sv06/"]
+    env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: pilot01
+    label: PILOT-01 reservation rollback and exact remainder (53 assertions)
+    dir: app/prj001
+    command: ["ruby", "test/auto_cases/pilot_01_reservation_test.rb"]
+    fast: false
+    watch: ["app/prj001/test/auto_cases/pilot_01_reservation_test.rb"]

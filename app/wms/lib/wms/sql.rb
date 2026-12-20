@@ -32,7 +32,9 @@ module Wms
       return conn.select_value(bind("#{text} RETURNING #{conn.primary_key(table)}", row.values)).to_i if conn.adapter_name == "PostgreSQL"
 
       conn.exec_update(bind(text, row.values))
-      conn.select_value("SELECT last_insert_rowid()").to_i
+      # uncached: exec_update does not clear Active Record's query cache, so a cached SELECT would return the id of the
+      # previous INSERT inside a cache scope (rails runner, P09-04 review R-06).
+      conn.uncached { conn.select_value("SELECT last_insert_rowid()").to_i }
     end
   end
 end

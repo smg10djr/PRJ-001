@@ -6,7 +6,7 @@ database: SQLite + PostgreSQL 16 (연결 끊김)
 ---
 # P07-D PostgreSQL 연결 끊김 복구 결과 (+ Q8 연결 끊김 재시도, PG-01 재실행, 검토 L-1·L-2)
 
-[작업서](../40-tasks/PRJ-001-P07.md) · [시험 계획](../40-tasks/PRJ-001-P07-tests.md) · [P07-C 결과](PRJ-001-P07-C-result.md) · [ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md) · [지시 기록](../40-tasks/PRJ-001-P07-D-prompt.md) · 브랜치 `p07-d` (main에 병합하지 않음)
+[작업서](../40-tasks/PRJ-001-P07.md) · [시험 계획](../40-tasks/PRJ-001-P07-tests.md) · [P07-C 결과](PRJ-001-P07-C-result.md) · [ADR-DEV-018](../30-decisions/ADR-DEV-018-P07-PostgreSQL.md) · [지시 기록](../40-tasks/PRJ-001-P07-D-prompt.md) · 브랜치 `p07-d` → PR 37로 main `7688be9`에 병합(2026-12-18, 독립 검토 병합 가능·Low 1건, 사용자 "추천대로")
 
 ## 1. 요약
 

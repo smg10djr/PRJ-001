@@ -2,23 +2,23 @@
 project: PRJ-001
 status: active
 baseline: A7-v2.6
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 # PRJ-001 Prototype 진행 현황
 
-[최신 검증 기록](../50-results/PRJ-001-Status-676d5c7.md) · [ChatGPT와 Claude Code 분담 계획](PRJ-001-Next-Plan.md)
+[현재 현황판](../wiki/index.md) · [과제별 종료 기록](../wiki/프로젝트관리/개발현황.md#과제별-종료-기록) · [2026-12-17 검증 기록](../50-results/PRJ-001-Status-676d5c7.md) · [ChatGPT와 Claude Code 분담 계획](PRJ-001-Next-Plan.md)
 
 2026-12-17 기준 676d5c7의 SQLite CI 9단계 통과. 엔진 184건, Rails 46건, EX-007 28표·78행 및 단계별 불변식 검사. 아래 단계별 수치는 각 작업 당시 기록이다. 초기 조사 기준은 494eca215f690b503662bc63870edd66c7eae172다.
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
-## AUTH-04 · 권한 구현 (브랜치 auth-04, 병합 대기)
+## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 
 [D6~D15 승인](../30-decisions/ADR-DEV-014-AUTH-04.md) · [구현 작업서](PRJ-001-AUTH-04.md) · [Claude Code 전달 문구](PRJ-001-AUTH-04-prompt.md) · [DDL 초안 격리 검사 23건](../../app/labs/auth04/check.py)
 
-책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 단계 A~E를 `auth-04` 브랜치에 구현했고 `bin/check.rb` 10단계가 통과했다(Rails 109건, auth 13건). 독립 검토는 조건부 승인이며 [결과](../50-results/PRJ-001-AUTH-04-result.md)에 반영 여부와 질문 5건을 적었다. AT16(AI)·AT18(PostgreSQL)은 미실행이다. main 병합은 사용자 확인 뒤에 한다.
+책임자가 D6~D15를 모두 승인했다. 권한 3표와 두 열, ExecutionPolicy, 계정 중지·최초 관리자·업그레이드 명령의 구현 범위와 시험을 확정했다. 단계 A~E를 `auth-04` 브랜치에 구현했고 `bin/check.rb` 10단계가 통과했다(Rails 109건, auth 13건). 독립 검토는 조건부 승인이며 [결과](../50-results/PRJ-001-AUTH-04-result.md)에 반영 여부와 질문 5건을 적었다. AT16(AI)·AT18(PostgreSQL)은 미실행이다. A~F는 [PR #14](https://github.com/smg10djr/PRJ-001/pull/14)로 main b4b0925에 병합됐다.
 
-**F단계(D16~D21, 2026-12-17)**: [결정](../30-decisions/ADR-DEV-015-AUTH-04.md)에 따라 F1 실제 DDL 검사(`check.py` 25건), F2 전역 계정 권한과 범위 관리자 분리, F3 권한 거절만 DENIED로 기록, F4 user 모드 `SOURCE_CONFLICT`와 요청키 규칙, F19 실제 SQLite 두 연결 경합을 `auth-04`에 구현했다. F01~F19와 기존 `bin/check.rb` 10단계가 통과했다. [결과](../50-results/PRJ-001-AUTH-04-F-result.md)에 시험별 기대·실제, 운영 설정 가정, 남은 위험을 적었다. 독립 검토는 병합 보류였고 후속 수정은 PR 14에서 진행한다(결과 14절). main 병합은 재검토 뒤 사용자가 결정한다.
+**F단계(D16~D21, 2026-12-17)**: [결정](../30-decisions/ADR-DEV-015-AUTH-04.md)에 따라 F1 실제 DDL 검사(`check.py` 25건), F2 전역 계정 권한과 범위 관리자 분리, F3 권한 거절만 DENIED로 기록, F4 user 모드 `SOURCE_CONFLICT`와 요청키 규칙, F19 실제 SQLite 두 연결 경합을 `auth-04`에 구현했다. F01~F19와 기존 `bin/check.rb` 10단계가 통과했다. [결과](../50-results/PRJ-001-AUTH-04-F-result.md)에 시험별 기대·실제, 운영 설정 가정, 남은 위험을 적었다. 초기 검토 보류 후 재검토를 거쳐 병합했다. 후속 L1~L3은 [PR #16](https://github.com/smg10djr/PRJ-001/pull/16)으로 병합했다.
 
 ## AUTH-03 · 인증과 공통 업무 엔진 연결 설계
 
@@ -61,9 +61,9 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 |---|---|---|
 | P01 | 실행 기준선 동기화 완료 | 당시 97개 파일 대조, SQLite 74건·514개 검증 통과 |
 | P02~P05 | 통합 실습본 확인 | 단계별 완료 조건과 PostgreSQL 적용성 별도 확인 |
-| P06 | SQLite 통합, A/B 완료 | B-01 설계 완료, B-02 저장·소비 부분 구현. 증빙 필수화와 권한 연동 대기 |
-| P07~P08 | P07-A 병합(e539e04), P07-B 병합(6955cdc), P07-C 병합(816bffd), P07-D 연결 끊김 복구(브랜치 p07-d, 검토·병합 전) | PostgreSQL 16에서 PG-15·PG-03·반입~반출·증빙 소비 통과([P07-A](../50-results/PRJ-001-P07-A-result.md)), PG-01 28표 78행 SQLite와 일치·PG-02 통과·CI PostgreSQL 작업 가동([P07-B](../50-results/PRJ-001-P07-B-result.md)), PG-04~12·14·17 두 세션 32건 통과, AT18 창·동시 계정 생성 결함 수정([P07-C](../50-results/PRJ-001-P07-C-result.md)), PG-13 연결 끊김 복구·Q8 재시도·끊김 뒤 PG-01 일치([P07-D](../50-results/PRJ-001-P07-D-result.md)). 성능·마감 기아(P08)·서버 장애 복구 미검증 |
-| P09 | 일부 구현 | P09-01 반입확정 완료, P09-02 반입 API 4개 병합, P09-03 실사 증빙 API·감사 조회 구현(브랜치 p09-03, 독립 검토·병합 전), UI 대기 |
+| P06 | SQLite 통합, A/B 완료 | B-01 설계 완료, 증빙 저장·소비와 필수화 구현, 권한·API 검증 범위는 [개발현황](../wiki/프로젝트관리/개발현황.md) 참조 |
+| P07~P08 | P07-A 병합(e539e04), P07-B 병합(6955cdc), P07-C 병합(816bffd), P07-D 병합(7688be9), P08 설계 초안 지시문 전달 | PostgreSQL 16에서 PG-15·PG-03·반입~반출·증빙 소비 통과([P07-A](../50-results/PRJ-001-P07-A-result.md)), PG-01 28표 78행 SQLite와 일치·PG-02 통과·CI PostgreSQL 작업 가동([P07-B](../50-results/PRJ-001-P07-B-result.md)), PG-04~12·14·17 두 세션 32건 통과, AT18 창·동시 계정 생성 결함 수정([P07-C](../50-results/PRJ-001-P07-C-result.md)), PG-13 연결 끊김 복구·Q8 재시도·끊김 뒤 PG-01 일치([P07-D](../50-results/PRJ-001-P07-D-result.md)). 성능·마감 기아(P08)·서버 장애 복구 미검증 |
+| P09 | 일부 구현 | P09-01 반입확정 완료, P09-02 반입 API 4개 병합, P09-03 실사 증빙 API·감사 조회 독립 검토 후 PR #22 병합, UI 대기 |
 | P10 | 미완료 | G1~G4 종료 심사 대기 |
 | P11~P15 | 후속 | Prototype 종료 이후 확장 |
 
@@ -141,11 +141,11 @@ A7 V2.6, 통합 ERD V2.3, EX-007 V2.3, BE-001~006 통합본을 기준으로 한�
 
 ## P09-02 · 반입 API 설계 및 인계
 
-[Claude Code 작업서](PRJ-001-P09-02.md) · [API 계약](../20-spec/PRJ-001-P09-02-API.md) · [인수 시험](PRJ-001-P09-02-tests.md) · [엔진 검증](../50-results/PRJ-001-P09-02-design.md). 기존 반입확정과 신규 4개 경로를 연결하는 설계다. 구현 완료(브랜치 `p09-02`, 코드 3f18c6f, 병합 전): POST 4개와 IN02-01~14 시험, `bin/check.rb` 10단계 통과. 제안 3건은 사용자 확인 대기. [결과](../50-results/PRJ-001-P09-02-result.md)
+[Claude Code 작업서](PRJ-001-P09-02.md) · [API 계약](../20-spec/PRJ-001-P09-02-API.md) · [인수 시험](PRJ-001-P09-02-tests.md) · [엔진 검증](../50-results/PRJ-001-P09-02-design.md). 기존 반입확정과 신규 4개 경로를 연결하는 설계다. 구현 완료(브랜치 `p09-02`, 코드 3f18c6f, [PR #17](https://github.com/smg10djr/PRJ-001/pull/17) 병합): POST 4개와 IN02-01~14 시험, `bin/check.rb` 10단계 통과. 제안 3건은 사용자 확인 대기. [결과](../50-results/PRJ-001-P09-02-result.md)
 
 ## P09-03 · 실사 증빙 HTTP API와 감사 조회
 
-[작업서](PRJ-001-P09-03.md) · [API 계약](../20-spec/PRJ-001-P09-03-API.md) · [시험표](PRJ-001-P09-03-tests.md) · [결과](../50-results/PRJ-001-P09-03-result.md). 증빙 등록·승인·취소 POST 3개와 감사 조회 GET 1개를 user 모드에서만 연다. 구현·시험 완료(브랜치 `p09-03`, Rails 222건 6195단언, `bin/check.rb` 10단계 PASS). 독립 검토와 병합 결정 대기. PostgreSQL 잠금·인증기관·운영 알림은 미검증.
+[작업서](PRJ-001-P09-03.md) · [API 계약](../20-spec/PRJ-001-P09-03-API.md) · [시험표](PRJ-001-P09-03-tests.md) · [결과](../50-results/PRJ-001-P09-03-result.md). 증빙 등록·승인·취소 POST 3개와 감사 조회 GET 1개를 user 모드에서만 연다. 구현·시험 완료(브랜치 `p09-03`, Rails 222건 6195단언, `bin/check.rb` 10단계 PASS). 독립 검토 후 [PR #22](https://github.com/smg10djr/PRJ-001/pull/22) 병합. 당시 PostgreSQL 잠금·인증기관·운영 알림은 미검증.
 
 ## P06-B-02 · 실사 증빙 저장과 단일 소비
 
@@ -160,3 +160,96 @@ SQLite에서 정상·예외 시나리오를 API로 연결하고 업무 오류와
 C-1은 REVIEW-003으로 해소했다. C-2 업무일 전역 잠금의 직렬화 및 C-3 거래마다 전체 원장 이력 합산은 P03/P07/P08의 필수 설계·성능 검토로 연결한다. 기존 안전 규칙을 임의 완화하지 않고 ADR 및 다중 세션 테스트로 대안을 검증한다. 지정 LOT 예약과 취소 등 승인 범위는 EX-008을 따른다.
 
 G1~G4는 현재 통과로 표시하지 않는다. SQLite 통과만으로 운영 릴리스를 승인하지 않는다.
+
+## 2026-12-18 · SQL 검증 구조 전환
+
+[목표 설계 채택](../30-decisions/ADR-DEV-019-SQL-Verification.md) · [SV-01~05](PRJ-001-SQL-Verification-Plan.md) 구현 대기. 다음 작업은 SV-01 구간 계측과 회귀시험이다. P03-04-A는 실험 근거이며 현행 실시간 차단이 적용 중이다.
+
+## 2026-12-18 · SV-01
+
+SV-01 계측 구현 및 독립 검토 대기. PostgreSQL 구간별 건수가 기존 기준과 일치했다. [계측 결과](../50-results/PRJ-001-SV-01-result.md)
+
+## 2026-12-18 · SV-02
+
+검산 중복 제거(462→441건) 구현, 엔진 재조회 조사(출하는 유지 결정). SV-01은 PR 41로 병합. [결과](../50-results/PRJ-001-SV-02-result.md)
+
+## 2026-12-18 · SV-03
+
+변경분 대사 실험(app/labs/sql_verification, lab_ 객체만) 완료, 독립 검토 대기. 변경 포착 후보 a·b·c 비교, SV-T04 13건·SV-T05 12건·SV-T06 시나리오 재현, PostgreSQL 두 세션 판정, SV-04 사용자 질문 7건. 영구 표·엔진 변경 없음. [결과](../50-results/PRJ-001-SV-03-result.md)
+
+## 2026-12-19 · SV-04 설계 초안
+
+SV-03 질문 7건 "추천대로"를 받아 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 초안과 SV 작업서 SV-04 절을 보강했다. 문서만 변경했고 영구 표·엔진·검산 대체·차단은 별도 승인 대기다.
+
+## 2026-12-19 · P08, SV-05 및 프로젝트 관리
+
+- [P08 검토](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md)는 수정 후 재검토 권고다. [SV-05](PRJ-001-SV-05-prompt.md)는 지시문까지 병합됐고 실측 결과는 미확인이다.
+- [PM-01 현황판](../50-results/PRJ-001-PM-01-result.md)과 [PM-02 자동 게시](../50-results/PRJ-001-PM-02-result.md)를 확인했다. [PM-03 공통 절차](PRJ-001-PM-03.md)를 두 에이전트 지침에 연결했다.
+
+## 2026-12-19 · PM-04 일일 보고
+
+[위키](../wiki/index.md) 정기 집계를 30분 간격으로 변경했다. [PM-04](../50-results/PRJ-001-PM-04-result.md)는 매일 오전 8시 한국 시간으로 예약했다. 첫 수신은 미확인이다.
+
+## 2026-12-19 · SV-04 기존 이력 직접 대사
+
+[이력 직접 대사](../50-results/PRJ-001-SV-04-History-Reconciliation.md)로 방향을 변경했다. 사용자 결정에 따라 변경 대상 등록을 제외하고, 별도 선점 표 없이 단일 배치로 먼저 검토한다. 검증된 마감 경계 이후 사건과 원장을 다시 읽는다. 기존 3표·4표안은 비교 자료다. SQLite HIS-01~03을 확인했으며 PostgreSQL 마감 경합·할당과 통제키·조회 비용은 미검증이다. 영구 표와 엔진 변경은 없다.
+
+## 이전안 · SV-04 공통 마감과 불일치 관리
+
+[설계와 ERD](../25-model/PRJ-001-SV-04-Common-Close.md) · [12월 15~31일 시뮬레이션](../50-results/PRJ-001-SV-04-Common-Close-result.md). A7 업무 이력에서 직접 검산하고 마감자료를 과거 조회와 대사 기초로 공유한다. 별도 변경 명단·선점·검증용 기준점은 두지 않는다. SQLite CC-01~07 확인, PostgreSQL 경합·성능은 미검증이다. 두 표 신설과 업무일 표 확장은 제안이며 엔진·영구 DDL은 그대로다.
+## 2026-12-19 · SV-05
+
+PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(브랜치 `sv-05`, `app/labs/sql_verification/sv05/`, 엔진·DDL·기존 시험 불변). 출하 호출 SQL 49건은 데이터량과 무관하고 읽은 행·지연은 구획 이력 길이(집중 100만 행에서 STAGE_DRIFT SUM 한 문장이 호출당 149 ms, 트랜잭션의 86%)와 상품당 구획 수(가용량 뷰)에 반응했다. 반복 조회 17건과 R3는 지금 규모에서 1% 미만이다. STALE_SCOPE 반례 8경로 모두 거절·전체 롤백이고 경로마다 먼저 걸리는 방어가 다르다. 변경 키 1만 건 적체를 15.3초에 대사했다. 현재고 500만·일 수불 100만은 디스크 여유(2.9GB) 때문에 미실행이다. 영구 표·엔진 등록·검산 대체·차단·경로별 전환은 시작하지 않았다(선행 승인 필요, 질문 11건). 하네스에 `sv05`·`sv05_pg` 등록, `ruby bin/check.rb` 18단계 PASS. [결과](../50-results/PRJ-001-SV-05-result.md)
+
+## 2026-12-19 · SV-04 일마감·월마감 분리
+
+[분리 설계](../25-model/PRJ-001-SV-04-Daily-Monthly.md) · [SQLite 검증](../50-results/PRJ-001-SV-04-Daily-Monthly-result.md). 사용자 결정에 따라 STOCK_DAILY는 업무일·구획별 변동을 기록하고 STOCK_MONTHLY는 월별 전체 구획을 확정한다. 월 수불은 합산하고 잔량은 마지막 값을 이월한다. DM-01~04에서 일 7행과 월 4행을 확인했다. 영구 DDL과 엔진은 변경하지 않았다.
+
+## 2026-12-19 · SV-04 일·월마감 설계 V1.1
+
+[설계](../25-model/PRJ-001-SV-04-Daily-Monthly.md) · [PostgreSQL 결과·SQL](../50-results/PRJ-001-SV-04-Daily-Monthly-PG.md) · [인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md). 일마감은 순증감이 0인 거래와 할당·보류 변경도 저장한다. 월말은 무거래 구획까지 이월한다. 단일 세션 PG-DM-01~08에서 월중 신설·미검증일·소급 재생을 확인했다. 500만 구획 잔량 합계 조회만 측정했다. 두 세션 경합과 월 전체 적재는 미검증이며 영구 DDL·엔진 변경은 없다.
+
+## 2026-12-19 · SV-06
+
+이력 직접 대사와 공통 마감의 PostgreSQL 검증 작성 완료, 독립 검토 대기(브랜치 `sv-06`, `app/labs/sql_verification/sv06/`, 엔진·DDL·기존 시험 불변, [결과서](../50-results/PRJ-001-SV-06-result.md)). EX-007 매 단계 5종 대사 0건, 마감 모델 시험 10건, I1~I10 탐지 대조 통과, 변이 3종 모두 시험을 깸. 미마감 구간 재조회(50만 구획, 하루 100만 leg)는 1일 12.9초·3일 28.8초·7일 50.3초이며 구간이 아니라 전체 원장 크기에 반응했다. 합계 검산 대체안은 설계 초안과 lab 측정까지만. 차가운 읽기·500만 구획은 미실행. 전체 `check.rb`에서 xmin 지평 시험 2건(sv03_pg·sv05_pg)이 한 번 실패했고 단독 재실행은 통과했다(원인 미확정). 질문 7건과 별도 승인 항목은 결과서 13·14절.
+
+## 2026-12-19 · 합계 검산 후속 설계(Q9)
+
+[Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 초안 작성(브랜치 `sv-balance-design`, 문서만, 승인 전). 합계 검산 네 곳의 `SUM(on_hand_delta)`를 "STOCK_DAILY 기준점 + 이후 변화량"으로 바꾸는 안(B/B′/C)을 비교하고, 잃게 되는 기준일 이전 원장 편집(I1)의 호출 시점 거절을 독립 전수(G2) 등으로 메우는 방법을 SQL-11 형식으로 정리했다. 새 실험 없이 SV-05·SV-06 수치만 인용했고 500만 구획·콜드 읽기·STOCK_DAILY 자체 측정은 미실행이다. 질문 (a)~(h) 승인 대기.
+
+## 2026-12-19 · 합계 검산 후속 설계 독립 검토 반영
+
+[Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 정리(문서만). 안 C와 SV-04 일·월 분리 2절의 충돌, G1 칸 측정·추론 구분, PQ8 정합, 마감 지연 기준 승인 필요를 반영하고 (a)~(h)를 "추천대로" 확정(구현 승인 아님). 상태 draft 유지.
+
+## 2026-12-20 · P09-04 설계 초안과 ADR-DEV-022 승인 전 정리
+
+[P09-04 작업서 초안](PRJ-001-P09-04.md): 읽기 전용 GET 3개와 조회 화면 3개, 쓰기(반출·보류)는 역할 정의 뒤 P09-05. 구현은 승인 질문 Q1~Q8 확정 뒤. [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md)에 승인 전 정리 항목 10건 추가(draft 유지, 본문이 이전 4표 안과 최신 방향을 섞은 문제가 가장 큼). 문서만 변경.
+
+## 2026-12-20 · P09-04 승인과 설계 확정
+
+사용자가 [P09-04](PRJ-001-P09-04.md) Q1~Q8을 추천안대로 승인했다([ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)). [API 계약](../20-spec/PRJ-001-P09-04-API.md)(GET 3개·화면 3개)과 [시험표 IN04](PRJ-001-P09-04-tests.md)를 확정했고 작업서를 `ready`로 바꿨다. 구현은 1단계 PR(UI 스택 도입) → 2단계 PR(조회 API·화면) 순서이며 시작 전이다.
+
+
+## 2026-12-20 · P09-04 1단계 UI 스택 도입
+
+[결과서](../50-results/PRJ-001-P09-04-S1-result.md): IN04-S01~S06 통과(`app/wms` 233건, `bin/check.rb` PASS). 브랜치 `p09-04-ui-stack`. 다음은 2단계(조회 API·화면, 로그인 설계 메모 먼저).
+
+## 2026-12-21 · P09-04 조회 API 3개
+
+[결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): IN04-01~33 통과(`app/wms` 296건, `bin/check.rb` PASS). 다음은 화면 3개·AG Grid.
+
+## 2026-12-21 · P09-04 화면 3개와 AG Grid
+
+[결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): IN04-U 자동 범위 통과(`app/wms` 324건, `bin/check.rb` PASS), 브라우저 수동 확인. P09-04 구현 범위 완료, 남은 것은 독립 검토와 PR.
+
+## 2026-12-21 · P09-04 독립 검토
+
+[검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md)(기준 `c44188c`, 구현자 본인의 적대적 검토): Critical·High 0, Medium 3, Low 4, 정책 결정 1. 반례 [review_p09_04](../../app/labs/review_p09_04/README.md). 수정·이월·병합 순서는 사용자 결정 대기. 규모는 SQLite 신호이며 PostgreSQL은 P08.
+
+## 2026-12-21 · P09-04 검토 지적 R-01·R-03·R-04 수정
+
+로그인 제한 XFF 우회, 끈 로그인의 406 노출, 화면 캐시 헤더를 수정하고 시험 L12~L14·U11을 추가했다. 나머지 지적(R-02, R-05~R-07, DENIED 감사 정책)은 사용자 결정 대기.
+
+## 2026-12-21 · P09-04 검토 마무리
+
+R-06 수정, R-05 문서화, R-02(P10)·R-07·DENIED 감사 정책(P08) 이월 승인. 다음: `sv-balance-design` PR·병합, 이어 `p09-04-ui-stack`에 main 반영·PR.

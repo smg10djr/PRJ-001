@@ -1,0 +1,8 @@
+<nav class="flex items-center gap-3 mb-4" aria-label="쪽 이동">
+  <span data-role="page-count"><%= count %>건</span>
+  <% if next_path %>
+    <a class="btn btn-sm" href="<%= next_path %>" rel="next">다음 쪽</a>
+  <% else %>
+    <span class="text-sm opacity-70" data-role="last-page">마지막 쪽입니다.</span>
+  <% end %>
+</nav>

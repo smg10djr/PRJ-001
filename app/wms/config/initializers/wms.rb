@@ -14,6 +14,15 @@ Rails.application.configure do
   # Object answering verify(token). Not decided for production (out of scope); nil means every user-mode call is 503.
   config.x.wms.verifier = nil
 
+  # P09-04 stage 2: development and demo login for the browser screens (docs/20-spec/PRJ-001-P09-04-DevLogin-Design.md).
+  # Off unless WMS_DEV_LOGIN=1. Boot is refused in production, in legacy mode, or with a secret under 16 characters.
+  config.x.wms.dev_login = ENV["WMS_DEV_LOGIN"] == "1"
+  config.x.wms.dev_login_secret = ENV.fetch("WMS_DEV_LOGIN_SECRET", "")
+  config.after_initialize do
+    Wms::DevLogin.validate!(enabled: config.x.wms.dev_login, env: Rails.env, auth_mode: config.x.wms.auth_mode,
+                            secret: config.x.wms.dev_login_secret)
+  end
+
   # AUTH-04 D17. External identity pairs [issuer, subject] that hold global account authority (ACCOUNT_ADMIN).
   # JSON array in the environment, never committed. Missing or malformed means no global operation is allowed.
   config.x.wms.account_admins = begin

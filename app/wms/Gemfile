@@ -36,3 +36,12 @@ group :development, :test do
   # Same as app/prj001/Gemfile (Rails 8.0 test runner needs minitest 5).
   gem "minitest", "5.25.5"
 end
+
+# P09-04 stage 1 UI stack (ADR-DEV-020, ADR-DEV-023): Hotwire, daisyUI on Tailwind (standalone binary,
+# no Node), ViewComponent. AG Grid Community is added in stage 2 where the first grid needs it.
+gem "propshaft"
+gem "importmap-rails"
+gem "turbo-rails"
+gem "stimulus-rails"
+gem "tailwindcss-rails"
+gem "view_component"

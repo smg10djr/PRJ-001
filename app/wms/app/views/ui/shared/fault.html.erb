@@ -1,0 +1,3 @@
+<% content_for :title, "오류 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render ScreenStateComponent.new(state: :fault) %>
