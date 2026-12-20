@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#197](https://github.com/smg10djr/PRJ-001/actions/runs/50652813754) · [04cce62](https://github.com/smg10djr/PRJ-001/commit/04cce6221009a240fee575b571710a1578dc4c3c) · 총 585건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#201](https://github.com/smg10djr/PRJ-001/actions/runs/50654282902) · [c8493f4](https://github.com/smg10djr/PRJ-001/commit/c8493f4d060d4b134894c243460010e070aa291e) · 총 690건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 519건 · PostgreSQL 16 성공 66건
+SQLite 성공 624건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
-- 최근 병합 (최근 갱신 100건 기준) · [#69](https://github.com/smg10djr/PRJ-001/pull/69) docs  SV-05·06 독립 검토 반영과 P09-04 설계 승인 기록 · [#68](https://github.com/smg10djr/PRJ-001/pull/68) PRJ-002  auto14-67
-- main 변경 · [04cce62](https://github.com/smg10djr/PRJ-001/commit/04cce6221009a240fee575b571710a1578dc4c3c) Merge pull request  69 from smg10djr sv-balance-design · [35f9ad4](https://github.com/smg10djr/PRJ-001/commit/35f9ad473e4fd7844c485bb3b1c9a2044ce4aef8) Merge origin main into sv-balance-design
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
+- 최근 병합 (최근 갱신 100건 기준) · [#72](https://github.com/smg10djr/PRJ-001/pull/72) feat(P09-04)  UI 스택  개발용 로그인  조회 API 3개  화면 3개와 AG Grid · [#69](https://github.com/smg10djr/PRJ-001/pull/69) docs  SV-05·06 독립 검토 반영과 P09-04 설계 승인 기록
+- main 변경 · [c8493f4](https://github.com/smg10djr/PRJ-001/commit/c8493f4d060d4b134894c243460010e070aa291e) Merge pull request  72 from smg10djr p09-04-ui-stack · [6ac4715](https://github.com/smg10djr/PRJ-001/commit/6ac4715d6a4fa4a6e085869e63e2a693016db34b) Merge origin main into p09-04-ui-stack
 
 <!-- PM-02 END -->
 
