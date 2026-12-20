@@ -1,0 +1,17 @@
+<div class="card bg-base-100 shadow max-w-sm mx-auto">
+  <%= form_with url: action, method: :post, class: "card-body gap-3" do |f| %>
+    <h1 class="card-title">개발·시연 로그인</h1>
+    <% if failed %>
+      <%= render NoticeComponent.new(state: :error, message: "로그인할 수 없습니다.") %>
+    <% end %>
+    <label class="form-control">
+      <span class="label-text">사용자</span>
+      <%= f.text_field :subject, class: "input input-bordered", autocomplete: "off", required: true %>
+    </label>
+    <label class="form-control">
+      <span class="label-text">개발 비밀</span>
+      <%= f.password_field :dev_secret, class: "input input-bordered", autocomplete: "off", required: true %>
+    </label>
+    <%= f.submit "로그인", class: "btn btn-primary" %>
+  <% end %>
+</div>

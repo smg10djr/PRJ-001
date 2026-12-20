@@ -676,3 +676,10 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 
 - 결정: 사용자 "L1~L5 추천대로 승인"(A, A, A, A, A). 설계 방향 승인이며 구현 착수는 별도 요청.
 - 반영: [설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) `approved`, [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)에 Q2 세부 승인 추가, [시험표](../40-tasks/PRJ-001-P09-04-tests.md)에 IN04-L01~L11, API 계약 6절 참조 갱신. 코드·DDL 변경 없음.
+
+## 2026-12-20 · P09-04 2단계 개발·시연 로그인 구현
+
+- 요구: 사용자 "2단계 로그인부터 구현". 승인된 설계 메모(L1~L5) 범위만 구현.
+- 산출: [결과서](PRJ-001-P09-04-S2-login-result.md). `Wms::DevLogin`, `/ui/login`·`/ui/logout`·`/ui`, 세션 쿠키(HttpOnly·SameSite Lax), 루프백 한정, 분당 10회, 부팅 거부. 엔진·DDL·harness·API 인증 경로 불변.
+- 검증: `app/wms` 257건·6364단언(신규 24건), `bin/check.rb` PASS, `pg_rails` 통과. 구현을 하나씩 되돌려 L03·L04·L05·L06·L07·L08이 실제로 실패함을 확인. L11의 거절 감사 `UI` 채널은 조회 구현에서 확인(미검증).
+- 미결: 조회 API 3개·화면 3개·AG Grid, `Wms::ReadRefusal`. 브랜치 병합 순서(`sv-balance-design` 기반) 결정 대기.

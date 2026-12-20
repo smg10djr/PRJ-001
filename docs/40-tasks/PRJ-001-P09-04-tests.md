@@ -116,7 +116,7 @@ database: SQLite
 |L08|분당 10회를 넘으면 429다|
 |L09|켜짐 + `legacy` 모드, 켜짐 + 비밀 16자 미만은 부팅이 거부된다(U04의 production 거부와 별도)|
 |L10|로그인·로그아웃이 `auth_audit`와 재고 6개 표를 바꾸지 않는다|
-|L11|화면에서 만든 `Principal`의 `channel`은 `UI`이고 거절 감사 행도 `UI`다|
+|L11|화면에서 만든 `Principal`의 `channel`은 `UI`이고 거절 감사 행도 `UI`다(Principal 부분은 로그인 구현에서 통과, 거절 감사 행은 `ReadRefusal` 구현 때 확인)|
 
 ## 회귀와 되돌림
 

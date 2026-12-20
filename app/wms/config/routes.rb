@@ -1,6 +1,14 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # P09-04 stage 2: browser screens. Every /ui path answers 404 unless the dev login is on and the request is local.
+  namespace :ui do
+    get "login", to: "sessions#new"
+    post "login", to: "sessions#create"
+    post "logout", to: "sessions#destroy"
+    root to: "home#show"
+  end
+
   namespace :api do
     namespace :v1 do
       resources :receipts, only: :create # 반입확정 (RECEIPT_CONFIRM)

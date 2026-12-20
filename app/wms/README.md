@@ -5,6 +5,8 @@ P09 Rails app. It runs the inventory engine in [app/prj001](../prj001) inside th
 
 UI stack (P09-04 stage 1, ADR-DEV-020): propshaft + importmap, Turbo/Stimulus, Tailwind 4 + daisyUI 5 (standalone binary, no Node), ViewComponent in `app/components`. CSS is built by `bin/rails tailwindcss:build` (output git-ignored; `bin/rails test` builds it when missing). Result: [P09-04 stage 1](../../docs/50-results/PRJ-001-P09-04-S1-result.md).
 
+Browser screens (P09-04 stage 2, dev and demo only): `WMS_DEV_LOGIN=1`, `WMS_DEV_LOGIN_SECRET` (16+ characters) and `WMS_AUTH_MODE=user`. Login at `/ui/login` with a user of issuer `urn:wms:dev` (create it with `bin/wms_bootstrap --issuer urn:wms:dev --subject NAME --scope 1:1`). Loopback requests only; boot is refused in production. Not production authentication. Result: [dev login](../../docs/50-results/PRJ-001-P09-04-S2-login-result.md).
+
 Prototype and demo only. SQLite results say nothing about PostgreSQL locking or performance (E5).
 
 ## Run
