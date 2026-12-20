@@ -4,15 +4,9 @@ module Api
     class StockSlicesController < Api::BaseController
       include ReadRequest
 
-      ALLOWED = %w[warehouse_id owner_id product_id location_id limit before_id].freeze
-
       def index
         Wms::ReadRefusal.ensure_no_outer_transaction!
-        raw = read_query!(ALLOWED)
-        query = { warehouse_id: id_param!(raw["warehouse_id"]), owner_id: id_param!(raw["owner_id"]),
-                  product_id: optional_id(raw, "product_id"), location_id: optional_id(raw, "location_id"),
-                  before_id: optional_id(raw, "before_id") }
-        query[:limit] = limit_param!(raw["limit"], Wms::StockQuery::MAX_LIMIT) if raw.key?("limit")
+        query = parse_read { Wms::ReadParams.slices(request.query_parameters) }
         return unless allowed!(query[:warehouse_id], query[:owner_id], actions: ["STOCK_READ"], refusal: "STOCK_READ")
 
         render json: Wms::StockQuery.slices(**query)

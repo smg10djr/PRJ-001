@@ -1,0 +1,18 @@
+<%= form_with url: action, method: :get, class: "card bg-base-100 shadow mb-4", data: { turbo_action: "advance" } do %>
+  <div class="card-body gap-3">
+    <div class="grid gap-3 md:grid-cols-3">
+      <% fields.each do |field| %>
+        <div class="form-control">
+          <label class="label-text" for="<%= input_id(field) %>">
+            <%= field.label %><% if field.required %> <span aria-hidden="true">*</span><span class="sr-only">(필수)</span><% end %>
+          </label>
+          <%= text_field_tag field.name, field.value, id: input_id(field), class: "input input-bordered w-full",
+                autocomplete: "off", required: field.required,
+                "aria-describedby": describedby(field), "aria-invalid": (invalid ? "true" : nil) %>
+          <% if field.hint %><span id="<%= hint_id(field) %>" class="text-xs opacity-70"><%= field.hint %></span><% end %>
+        </div>
+      <% end %>
+    </div>
+    <div><button type="submit" class="btn btn-primary">조회</button></div>
+  </div>
+<% end %>

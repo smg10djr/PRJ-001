@@ -395,3 +395,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 ## 2026-12-21 · P09-04 조회 API 3개 구현
 
 [결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): 가용량·재고 조각·실사 증빙 목록 GET 3개(user 모드, 거절 감사 `ReadRefusal`). `app/wms` 296건·`bin/check.rb` 통과. 화면·AG Grid는 다음. 규모별 성능은 미측정.
+
+## 2026-12-21 · P09-04 화면 3개와 AG Grid 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): 재고·실사 증빙·감사 화면 3개(JSON API와 같은 조회 객체), S1에 AG Grid Community 37.0.0. `app/wms` 324건·`bin/check.rb` 통과, 브라우저 수동 확인. 잠재 결함 1건(`Wms::Sql.insert` 쿼리 캐시) 기록.

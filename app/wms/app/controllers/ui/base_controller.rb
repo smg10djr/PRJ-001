@@ -8,7 +8,11 @@ module Ui
     private
 
     attr_reader :principal
-    helper_method :principal
+    helper_method :principal, :nav_links
+
+    NAV = [["재고·가용량", :ui_stock_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path]].freeze
+
+    def nav_links = NAV.map { |label, helper| [label, public_send(helper)] }
 
     def require_dev_login!
       return if Wms::DevLogin.enabled? && Wms::DevLogin.loopback?(request.remote_addr)

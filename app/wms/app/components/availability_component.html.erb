@@ -1,0 +1,11 @@
+<% if availability %>
+  <div class="stats shadow bg-base-100 mb-4" data-role="availability">
+    <div class="stat">
+      <div class="stat-title">상품 <%= availability[:product_id] %> 가용량</div>
+      <div class="stat-value tabular-nums <%= 'text-error' if negative? %>" data-role="available-qty"><%= availability[:available_qty] %></div>
+      <% if negative? %><div class="stat-desc">예약이 공급보다 많습니다.</div><% end %>
+    </div>
+  </div>
+<% else %>
+  <%= render NoticeComponent.new(state: :empty, message: "상품 #{product_id}의 가용량 행이 없습니다.", code: "NOT_FOUND") %>
+<% end %>

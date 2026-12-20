@@ -4,14 +4,9 @@ module Api
     class StockAvailabilityController < Api::BaseController
       include ReadRequest
 
-      ALLOWED = %w[warehouse_id owner_id product_id].freeze
-
       def show
         Wms::ReadRefusal.ensure_no_outer_transaction!
-        raw = read_query!(ALLOWED)
-        reject!("FIELDS") unless raw.key?("product_id")
-        key = { warehouse_id: id_param!(raw["warehouse_id"]), owner_id: id_param!(raw["owner_id"]),
-                product_id: id_param!(raw["product_id"]) }
+        key = parse_read { Wms::ReadParams.availability(request.query_parameters) }
         return unless allowed!(key[:warehouse_id], key[:owner_id], actions: ["STOCK_READ"], refusal: "STOCK_READ")
 
         result = Wms::StockQuery.availability(**key)

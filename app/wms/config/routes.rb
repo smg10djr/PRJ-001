@@ -6,6 +6,10 @@ Rails.application.routes.draw do
     get "login", to: "sessions#new"
     post "login", to: "sessions#create"
     post "logout", to: "sessions#destroy"
+    # Read screens (S1~S3). Same query parameters as the matching JSON paths.
+    get "stock", to: "stock#show"
+    get "count-evidences", to: "count_evidences#index"
+    get "audit-events", to: "audit_events#index"
     root to: "home#show"
   end
 

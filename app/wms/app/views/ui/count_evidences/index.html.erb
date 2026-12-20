@@ -1,0 +1,25 @@
+<% content_for :title, "실사 증빙 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-3">실사 증빙 목록</h1>
+<% q = screen_query %>
+<%= render QueryFormComponent.new(action: ui_count_evidences_path, invalid: screen_state == :invalid, fields: [
+  { name: "warehouse_id", label: "창고", value: q["warehouse_id"], required: true },
+  { name: "owner_id", label: "화주", value: q["owner_id"], required: true },
+  { name: "status", label: "상태", value: q["status"], hint: "PENDING, APPROVED, CANCELLED, CONSUMED" },
+  { name: "purpose_code", label: "목적", value: q["purpose_code"], hint: "SHORTAGE_COUNT, MISSING" },
+  { name: "product_id", label: "상품", value: q["product_id"] },
+  { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" }
+]) %>
+<%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+<% if screen_state == :list %>
+  <%= render ResultTableComponent.new(caption: "실사 증빙(표시 전용)", rows: @evidences, columns: [
+    { key: :evidence_id, label: "증빙", numeric: true }, { key: :purpose_code, label: "목적" }, { key: :status, label: "상태" },
+    { key: :product_id, label: "상품", numeric: true }, { key: :location_id, label: "구획", numeric: true },
+    { key: :slice_id, label: "구획 재고", numeric: true }, { key: :hold_id, label: "보류", numeric: true },
+    { key: :book_qty, label: "장부", numeric: true }, { key: :counted_qty, label: "실사", numeric: true },
+    { key: :approved_loss_qty, label: "승인 손실", numeric: true }, { key: :counted_by, label: "실사자", numeric: true },
+    { key: :counted_at, label: "실사 일시" }, { key: :approved_by, label: "승인자", numeric: true },
+    { key: :approved_at, label: "승인 일시" }, { key: :consumed_at, label: "소진 일시" }
+  ]) %>
+  <%= render PagerComponent.new(count: @evidences.size, next_path: @next_path) %>
+<% end %>

@@ -1,0 +1,2 @@
+ag-grid-community 37.0.0 (MIT), dist/ag-grid-community.min.js from the npm package, unmodified.
+Loaded by a plain script tag on the grid screens only (global agGrid). Update: replace the file and this note, then run the app tests.

@@ -237,3 +237,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 ## 2026-12-21 · P09-04 조회 API 3개
 
 [결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): IN04-01~33 통과(`app/wms` 296건, `bin/check.rb` PASS). 다음은 화면 3개·AG Grid.
+
+## 2026-12-21 · P09-04 화면 3개와 AG Grid
+
+[결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): IN04-U 자동 범위 통과(`app/wms` 324건, `bin/check.rb` PASS), 브라우저 수동 확인. P09-04 구현 범위 완료, 남은 것은 독립 검토와 PR.
