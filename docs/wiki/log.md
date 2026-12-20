@@ -355,3 +355,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 
 [검토서](../70-review/claude/PRJ-001-SV-05-06-Design-Review-001.md) 반영: [개발현황](프로젝트관리/개발현황.md) SV-05 행의 독립 검토 칸 갱신, SV-06 행 추가. 수정 후 재검토(Critical 0, Medium 3). 업무 소스·승인 상태 변경 없음.
 
+## 2026-12-20 · 검토 R-03 수치 정리
+
+[재측정](../50-results/PRJ-001-SV-06-Balance-Remeasure.md) 반영: Balance-Delta-Design·SV-06 합계 검산 설계 초안에 정정 주석과 비율 인용. 승인 상태 변경 없음.
+

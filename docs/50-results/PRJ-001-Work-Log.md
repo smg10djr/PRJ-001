@@ -627,3 +627,9 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 결과: [검토서](../70-review/claude/PRJ-001-SV-05-06-Design-Review-001.md). 두 결과서의 시험 통과·변이·산술은 재현(SQLite 15단계, PostgreSQL sv03_pg·sv05_pg·sv06_pg PASS). Critical 0, Medium 3(R-01 `resolve_diffs!` 오해소, R-02 외부 트랜잭션이 xmin 시험을 깨는 원인 확정, R-03 합계 검산 대체안 기준 수치 불일치), 예상 1(R-06 소급 판정 시계), Low 4. 반례는 [app/labs/review_sv05_06](../../app/labs/review_sv05_06/README.md).
 - 미검증: 500만 구획, 콜드 읽기, PostgreSQL 16/Linux, 50만 구획 `cost06` 재실행, `pg_engine`·`pg_rails`. 수정·승인·병합은 하지 않았다.
 
+## 2026-12-20 · 검토 R-03 합계 검산 수치 정리
+
+- 요구: 사용자 "R-03 수치 정리 진행". 같은 SQL의 149/271·282/480 ms 차이를 설명하고 기준 수치를 비율로 정리.
+- 결과: [재측정](PRJ-001-SV-06-Balance-Remeasure.md). 원인은 구획이 원장에서 차지하는 비중(Seq Scan이 원장 310만 행을 읽음). VACUUM 전후 가설은 기각, B′ 계획이 work_event VACUUM 상태에 의존. 비율 A′ 0.63·B′ 0.54·C 0.49로 인용. 두 설계 초안에 정정 주석. 480 ms의 잔여 차이는 원인 미확인.
+- 미검증: PG16/Linux, 콜드, 이력 1천·10만 단계, 1,000만 행. 구현·승인 변화 없음.
+
