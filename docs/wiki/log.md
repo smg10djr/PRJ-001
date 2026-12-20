@@ -367,3 +367,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 
 [SV-06 결과서](../50-results/PRJ-001-SV-06-result.md) §6 오류 뷰 열과 §1 탐지 시점 문구 정정. Q6 "마감 차단" 범위는 사용자 확인 대기.
 
+## 2026-12-20 · P09-04 설계 초안, ADR-022 승인 전 정리
+
+[P09-04](../40-tasks/PRJ-001-P09-04.md) 초안과 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 승인 전 정리 항목 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행. 문서만 변경, 승인 상태 불변.
+
