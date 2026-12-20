@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#201](https://github.com/smg10djr/PRJ-001/actions/runs/50654282902) · [c8493f4](https://github.com/smg10djr/PRJ-001/commit/c8493f4d060d4b134894c243460010e070aa291e) · 총 690건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#203](https://github.com/smg10djr/PRJ-001/actions/runs/50655076023) · [420338d](https://github.com/smg10djr/PRJ-001/commit/420338d922a7984767adaad7cd8b4751deb92b08) · 총 690건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 624건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
-- 최근 병합 (최근 갱신 100건 기준) · [#72](https://github.com/smg10djr/PRJ-001/pull/72) feat(P09-04)  UI 스택  개발용 로그인  조회 API 3개  화면 3개와 AG Grid · [#69](https://github.com/smg10djr/PRJ-001/pull/69) docs  SV-05·06 독립 검토 반영과 P09-04 설계 승인 기록
-- main 변경 · [c8493f4](https://github.com/smg10djr/PRJ-001/commit/c8493f4d060d4b134894c243460010e070aa291e) Merge pull request  72 from smg10djr p09-04-ui-stack · [6ac4715](https://github.com/smg10djr/PRJ-001/commit/6ac4715d6a4fa4a6e085869e63e2a693016db34b) Merge origin main into p09-04-ui-stack
+- 최근 병합 (최근 갱신 100건 기준) · [#74](https://github.com/smg10djr/PRJ-001/pull/74) docs  개발현황 P09-04 행을 main 병합 기준으로 갱신 · [#72](https://github.com/smg10djr/PRJ-001/pull/72) feat(P09-04)  UI 스택  개발용 로그인  조회 API 3개  화면 3개와 AG Grid
+- main 변경 · [420338d](https://github.com/smg10djr/PRJ-001/commit/420338d922a7984767adaad7cd8b4751deb92b08) Merge pull request  74 from smg10djr docs p09-04-status · [962347b](https://github.com/smg10djr/PRJ-001/commit/962347bc52f517e80d1b54b8630a831b8d561888) docs  개발현황 P09-04 행을 main 병합 기준으로 갱신
 
 <!-- PM-02 END -->
 
