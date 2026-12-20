@@ -439,3 +439,7 @@ R-06(`Sql.insert` 쿼리 캐시) 수정, R-05 계약 문서화, R-02·R-07·DENI
 ## [2026-12-20] update | GIT-04 프로젝트 간 연결
 
 [지식 지도](index.md)와 [오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 후속 개발 위치와 열람 조건을 표시했다. [점검 결과](../50-results/PRJ-001-GIT-04-result.md)
+
+## 2026-12-21 · P09-04 main 병합 반영
+
+[PR #69](https://github.com/smg10djr/PRJ-001/pull/69)(설계·SV 검토)과 [PR #72](https://github.com/smg10djr/PRJ-001/pull/72)(P09-04 구현)를 병합했다. 개발현황 P09-04 행의 Git·다음 조치를 갱신했다. 문서만 변경.
