@@ -126,11 +126,11 @@ class ReviewP0904Test < ActionDispatch::IntegrationTest
   # the first. Nothing in the web path uses the returned id today (so no business effect), but Wms::Bootstrap fails under
   # `rails runner` (granted_by<>user_id). Expected: 91 then 92. Observed: 91 then 91.
   # Source: lib/wms/sql.rb#insert.
-  test "cx_07 Wms::Sql.insert returns a stale id inside an Active Record query cache" do
+  test "fixed_07 Wms::Sql.insert returns the new id inside an Active Record query cache" do
     ids = ActiveRecord::Base.cache do
       [Wms::Sql.insert("party", party_id: 91), Wms::Sql.insert("party", party_id: 92)]
     end
-    assert_equal [91, 91], ids
+    assert_equal [91, 92], ids
     assert_equal [94, 95], [Wms::Sql.insert("party", party_id: 94), Wms::Sql.insert("party", party_id: 95)] # no cache scope: correct
   end
 

@@ -714,3 +714,9 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 수정: 로그인 시도 제한 키를 `request.remote_addr`로(XFF 우회 차단), `require_dev_login!`을 `prepend_before_action`으로(끈 상태에서 구형 브라우저도 404), 화면에 `Cache-Control: no-store`와 `turbo-cache-control: no-cache` 메타. 엔진·DDL·harness 불변.
 - 시험: 신규 L12·L13·L14·U11, 반례 `cx_01·03·04`를 `fixed_*`로 전환. 수정을 하나씩 되돌리면 대응 시험이 실패함을 확인. 전체 결과는 아래 개발현황·결과 참조.
 - 미확인: 실제 브라우저 뒤로 가기 동작.
+
+## 2026-12-21 · P09-04 검토 지적 마무리(R-06 수정, R-05 문서화, 이월 승인)
+
+- 요구·승인: 사용자가 병합 순서·수정·이월 제안을 추천대로 승인. R-06 `Wms::Sql.insert`를 `uncached`로 수정(시험 `sql_insert_test` 2건, 되돌리면 실패 확인), R-05는 API 계약에 의도된 차이로 명시(동작 불변).
+- 이월 승인: R-02(서버 세션 폐기, DDL 필요 → 운영 로그인 P10), R-07·DENIED 감사 정책(→ P08). 영구 색인·감사 정책은 별도 ADR·승인 대상.
+- 병합 순서 승인: `sv-balance-design`을 먼저 PR로 main에 병합 → `p09-04-ui-stack`에 main 반영·재검증 → PR. PR 생성·병합은 건마다 사용자 확인.

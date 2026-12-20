@@ -407,3 +407,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 ## 2026-12-21 · P09-04 검토 지적 R-01·R-03·R-04 수정
 
 로그인 시도 제한 키를 소켓 주소로, 로그인 끈 상태의 404를 `allow_browser`보다 먼저, 화면에 `no-store`·Turbo `no-cache`. 시험 L12~L14·U11 추가. [검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md) 갱신. R-02·R-05~R-07·감사 정책은 결정 대기.
+
+## 2026-12-21 · P09-04 검토 마무리
+
+R-06(`Sql.insert` 쿼리 캐시) 수정, R-05 계약 문서화, R-02·R-07·DENIED 감사 정책 이월 승인. 병합 순서: `sv-balance-design` 먼저, 이어 `p09-04-ui-stack`. [검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md) 갱신.
