@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#185](https://github.com/smg10djr/PRJ-001/actions/runs/50569439957) · [a1c9a78](https://github.com/smg10djr/PRJ-001/commit/a1c9a7826ba9e942da1c1364ff92a0ebeda546a3) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#188](https://github.com/smg10djr/PRJ-001/actions/runs/50589305178) · [595f2b9](https://github.com/smg10djr/PRJ-001/commit/595f2b95b67b79a535dfed182aff503857b06eab) · 총 583건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 516건 · PostgreSQL 16 성공 66건
+SQLite 성공 517건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
-- 최근 병합 (최근 갱신 100건 기준) · [#62](https://github.com/smg10djr/PRJ-001/pull/62) PRJ-002  pilot-01-reservation-61 · [#58](https://github.com/smg10djr/PRJ-001/pull/58) docs(P08)  설계 초안 충돌 해소·검토 반영 지시문 저장
-- main 변경 · [a1c9a78](https://github.com/smg10djr/PRJ-001/commit/a1c9a7826ba9e942da1c1364ff92a0ebeda546a3) Merge pull request  62 · PILOT-01 가용재고 초과 예약 거절 회귀시험 · [e346ce2](https://github.com/smg10djr/PRJ-001/commit/e346ce2db675dd16cb15e12af6f86e399e97195c) AUTO-06 local candidate
+- 최근 병합 (최근 갱신 100건 기준) · [#63](https://github.com/smg10djr/PRJ-001/pull/63) AUTO-13-01 · 초과 예약 거절 회귀시험 CI 등록 · [#62](https://github.com/smg10djr/PRJ-001/pull/62) PRJ-002  pilot-01-reservation-61
+- main 변경 · [595f2b9](https://github.com/smg10djr/PRJ-001/commit/595f2b95b67b79a535dfed182aff503857b06eab) Merge pull request  63 from smg10djr auto-13-01-pilot-ci · [bcf7b73](https://github.com/smg10djr/PRJ-001/commit/bcf7b73ac616bab3b6a1085adadf78277cb1b814) test(AUTO-13-01)  discover future generated Ruby regressio
 
 <!-- PM-02 END -->
 
