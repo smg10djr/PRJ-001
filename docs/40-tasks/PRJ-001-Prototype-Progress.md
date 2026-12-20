@@ -225,3 +225,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 
 [P09-04 작업서 초안](PRJ-001-P09-04.md): 읽기 전용 GET 3개와 조회 화면 3개, 쓰기(반출·보류)는 역할 정의 뒤 P09-05. 구현은 승인 질문 Q1~Q8 확정 뒤. [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md)에 승인 전 정리 항목 10건 추가(draft 유지, 본문이 이전 4표 안과 최신 방향을 섞은 문제가 가장 큼). 문서만 변경.
 
+## 2026-12-20 · P09-04 승인과 설계 확정
+
+사용자가 [P09-04](PRJ-001-P09-04.md) Q1~Q8을 추천안대로 승인했다([ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)). [API 계약](../20-spec/PRJ-001-P09-04-API.md)(GET 3개·화면 3개)과 [시험표 IN04](PRJ-001-P09-04-tests.md)를 확정했고 작업서를 `ready`로 바꿨다. 구현은 1단계 PR(UI 스택 도입) → 2단계 PR(조회 API·화면) 순서이며 시작 전이다.
+

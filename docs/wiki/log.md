@@ -371,3 +371,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 
 [P09-04](../40-tasks/PRJ-001-P09-04.md) 초안과 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 승인 전 정리 항목 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행. 문서만 변경, 승인 상태 불변.
 
+## 2026-12-20 · P09-04 승인, 계약·시험표 확정
+
+[ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)로 Q1~Q8 승인을 기록하고 [API 계약](../20-spec/PRJ-001-P09-04-API.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md)를 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행 갱신. 문서만 변경.
+
