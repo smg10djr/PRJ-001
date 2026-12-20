@@ -391,3 +391,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 ## 2026-12-20 · P09-04 2단계 개발·시연 로그인 구현
 
 [결과서](../50-results/PRJ-001-P09-04-S2-login-result.md): `/ui` 로그인(`urn:wms:dev` 사용자, 쿠키 세션, 루프백 한정, 분당 10회). `app/wms` 257건·`bin/check.rb` 통과. 조회 API·화면은 다음. 운영 인증 근거 아님.
+
+## 2026-12-21 · P09-04 조회 API 3개 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): 가용량·재고 조각·실사 증빙 목록 GET 3개(user 모드, 거절 감사 `ReadRefusal`). `app/wms` 296건·`bin/check.rb` 통과. 화면·AG Grid는 다음. 규모별 성능은 미측정.

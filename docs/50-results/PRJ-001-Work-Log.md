@@ -683,3 +683,11 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 산출: [결과서](PRJ-001-P09-04-S2-login-result.md). `Wms::DevLogin`, `/ui/login`·`/ui/logout`·`/ui`, 세션 쿠키(HttpOnly·SameSite Lax), 루프백 한정, 분당 10회, 부팅 거부. 엔진·DDL·harness·API 인증 경로 불변.
 - 검증: `app/wms` 257건·6364단언(신규 24건), `bin/check.rb` PASS, `pg_rails` 통과. 구현을 하나씩 되돌려 L03·L04·L05·L06·L07·L08이 실제로 실패함을 확인. L11의 거절 감사 `UI` 채널은 조회 구현에서 확인(미검증).
 - 미결: 조회 API 3개·화면 3개·AG Grid, `Wms::ReadRefusal`. 브랜치 병합 순서(`sv-balance-design` 기반) 결정 대기.
+
+## 2026-12-21 · P09-04 2단계 조회 API 3개 구현
+
+- 요구: 사용자 "조회 API 3개 구현". 승인된 계약(IN04-01~33) 범위만 구현.
+- 산출: [결과서](PRJ-001-P09-04-S2-api-result.md). `GET /api/v1/stock-availability`·`stock-slices`·`count-evidences`, 조회 객체(`StockQuery`, `EvidenceListQuery`)·`ReadRefusal`·`Qty`. 엔진·DDL·harness·CI 불변.
+- 검증: `app/wms` 296건·7682단언(신규 39건) 통과, `bin/check.rb` PASS, `pg_rails` 통과. 구현을 하나씩 되돌려 대응 시험이 실패함을 확인. IN04-17만 시험 DB의 통제 행을 직접 올림(엔진이 음수 가용량을 만들 수 없음).
+- 정정: 라우트 목록을 고정한 기존 시험 두 곳(IN02-11, S06)에 승인된 GET 3개를 추가(기대값 완화 아님).
+- 미측정·미결: 가용량 뷰가 열린 보류 전체를 읽음, 증빙 목록 쌍별 색인 없음(P08). 화면 3개·AG Grid·거절 감사 `UI` 채널 확인은 다음.

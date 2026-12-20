@@ -233,3 +233,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 ## 2026-12-20 · P09-04 1단계 UI 스택 도입
 
 [결과서](../50-results/PRJ-001-P09-04-S1-result.md): IN04-S01~S06 통과(`app/wms` 233건, `bin/check.rb` PASS). 브랜치 `p09-04-ui-stack`. 다음은 2단계(조회 API·화면, 로그인 설계 메모 먼저).
+
+## 2026-12-21 · P09-04 조회 API 3개
+
+[결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): IN04-01~33 통과(`app/wms` 296건, `bin/check.rb` PASS). 다음은 화면 3개·AG Grid.

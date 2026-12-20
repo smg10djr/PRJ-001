@@ -41,9 +41,10 @@ class UiStackTest < ActionDispatch::IntegrationTest
   test "S06 existing routes are exactly the ones before the UI stack" do
     routes = Rails.application.routes.routes.map { |r| "#{r.verb} #{r.path.spec}" }
     api = routes.select { |r| r.include?("/api/v1/") }
-    assert_equal 9, api.size
+    # 9 before the UI stack (8 POST, 1 GET). P09-04 stage 2 adds the three approved read paths (Q1-A): 4 GET in all.
+    assert_equal 12, api.size
     assert_equal 8, api.count { |r| r.start_with?("POST ") }
-    assert_equal 1, api.count { |r| r.start_with?("GET ") }
+    assert_equal 4, api.count { |r| r.start_with?("GET ") }
     assert_includes routes.map { |r| r.sub(/\(\.:format\)/, "") }, "GET /up"
   end
 end

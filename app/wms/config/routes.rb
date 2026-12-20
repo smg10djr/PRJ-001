@@ -23,6 +23,10 @@ Rails.application.routes.draw do
       post "count-evidences/:id/approve", to: "count_evidences#approve", id: /[^\/]+/
       post "count-evidences/:id/cancel", to: "count_evidences#cancel", id: /[^\/]+/
       get "audit-events", to: "audit_events#index"
+      # P09-04: three read paths (user mode only). The GET of count-evidences has its own controller.
+      get "stock-availability", to: "stock_availability#show"
+      get "stock-slices", to: "stock_slices#index"
+      get "count-evidences", to: "count_evidence_list#index"
     end
   end
 end
