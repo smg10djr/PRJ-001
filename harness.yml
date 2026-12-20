@@ -109,3 +109,9 @@ suites:
     requires_env: DATABASE_URL
     watch: ["app/labs/sql_verification/sv06/"]
     env: { BUNDLE_GEMFILE: ../wms/Gemfile, BUNDLE_WITH: postgresql }
+  - id: pilot01
+    label: PILOT-01 reservation rollback and exact remainder (53 assertions)
+    dir: app/prj001
+    command: ["ruby", "test/auto_cases/pilot_01_reservation_test.rb"]
+    fast: false
+    watch: ["app/prj001/test/auto_cases/pilot_01_reservation_test.rb"]
