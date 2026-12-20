@@ -665,3 +665,14 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 산출: [결과서](PRJ-001-P09-04-S1-result.md). propshaft·importmap·turbo·stimulus·tailwindcss-rails(daisyUI 5.8.3 번들)·view_component, 빈 레이아웃, 예시 `NoticeComponent`, 시험 8건. 엔진·DDL·라우트·`harness.yml` 변경 없음.
 - 검증: `app/wms` 233건·6241단언 통과(기존 225건 유지), `ruby bin/check.rb` CHECK PASS, PostgreSQL `pg_rails` 통과. CI(Linux)·브라우저 동작은 미검증.
 - 미결: 병합 순서(이 브랜치가 `sv-balance-design` 기반이라 main 병합 방식 결정), 2단계 로그인 설계 메모.
+
+## 2026-12-20 · P09-04 2단계 로그인 설계 메모
+
+- 요구: 사용자 "2단계 로그인 설계 메모 진행". API 계약 6절이 보류한 개발·시연 로그인의 구현 메커니즘.
+- 산출: [설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) draft. `urn:wms:dev` 발급자 사용자 + 공유 개발 비밀, 쿠키 세션(요청마다 ACTIVE 재확인, 유휴 30분·절대 8시간), 루프백 한정, 분당 10회 제한, 로그인 감사는 서버 로그만(DDL 불변), 시험 L01~L11, 질문 L1~L5와 추천. 감사 `channel`에 `UI`가 이미 허용됨을 DDL에서 확인.
+- 미결: L1~L5 승인. 코드·DDL·승인 상태 변경 없음.
+
+## 2026-12-20 · P09-04 로그인 설계 L1~L5 승인
+
+- 결정: 사용자 "L1~L5 추천대로 승인"(A, A, A, A, A). 설계 방향 승인이며 구현 착수는 별도 요청.
+- 반영: [설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) `approved`, [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)에 Q2 세부 승인 추가, [시험표](../40-tasks/PRJ-001-P09-04-tests.md)에 IN04-L01~L11, API 계약 6절 참조 갱신. 코드·DDL 변경 없음.

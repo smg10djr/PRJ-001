@@ -379,3 +379,11 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 ## 2026-12-20 · P09-04 1단계 UI 스택 구현
 
 [결과서](../50-results/PRJ-001-P09-04-S1-result.md): Hotwire·daisyUI·ViewComponent를 `app/wms`에 도입(빈 레이아웃·예시 컴포넌트, 라우트 불변). `app/wms` 233건과 `bin/check.rb` 통과. CI(Linux)와 브라우저 동작은 미검증.
+
+## 2026-12-20 · P09-04 2단계 로그인 설계 메모
+
+[설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) 초안: 개발·시연 로그인 방식(개발 전용 발급자, 세션, 루프백, 시도 제한)과 질문 L1~L5. 문서만 변경, 승인 대기.
+
+## 2026-12-20 · P09-04 로그인 설계 승인
+
+[로그인 설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) L1~L5 추천대로 승인. [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md) 반영. 문서만 변경, 구현 전.
