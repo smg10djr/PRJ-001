@@ -1,0 +1,329 @@
+require "test_helper"
+require_relative "../../support/read_api_support"
+
+# P09-04 stage 2 IN04-U01, U02, U05~U07, U09, U10 and the refusal half of L11: the three read screens
+# (/ui/stock, /ui/count-evidences, /ui/audit-events). Expected values are written by hand. Users of the screens are dev
+# users (issuer urn:wms:dev, made through UserAdmin); the JSON side uses the usual test users with the same roles.
+class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
+  include WmsTestDatabase
+  include AuthSupport
+  include ReadApi
+
+  MODERN = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" }.freeze
+  PAIR = { warehouse_id: 1, owner_id: 1 }.freeze
+
+  setup do
+    setup_read_world!
+    @dev_secret = SecureRandom.hex(16)
+    configure_wms(dev_login: true, dev_login_secret: @dev_secret)
+    Ui::SessionsController::ATTEMPT_STORE.clear
+    @dev = {}
+    { "dvera" => %w[VIEWER], "dalice" => %w[COUNTER], "ddina" => %w[AUDITOR], "deve" => [] }.each do |name, roles|
+      id = Wms::UserAdmin.create_user!(@admin, issuer: Wms::DevLogin::ISSUER, subject: name)
+      @dev[name] = id
+      roles.each { |role| Wms::UserAdmin.grant!(@admin, user_id: id, warehouse_id: 1, owner_id: 1, role: role) }
+    end
+    hold!                                   # slices 1..3, one open PICK_SHORTAGE hold on slice 2
+    @e1 = new_evidence("S-1")               # PENDING
+    @e2 = approved_evidence("S-2")          # APPROVED
+    cancel_req(new_evidence("S-3"), as: "carl")
+    @audit_start = audit_rows.size
+    @state_before = read_state
+  end
+
+  teardown do
+    assert_response_shapes!
+    teardown_evidence_world!
+  end
+
+  def login_as(name)
+    reset!
+    post "/ui/login", params: { subject: name, dev_secret: @dev_secret }, headers: MODERN
+    assert_redirected_to "/ui", "login of #{name}"
+  end
+
+  def screen(path, query = {}) = get("#{path}#{query.empty? ? '' : "?#{query.to_query}"}", headers: MODERN)
+  def new_audit = audit_rows.drop(@audit_start)
+  def state = css_select("#screen-state").first&.[]("data-screen-state")
+  def table_rows = css_select("tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
+
+  # --- S1 stock ----------------------------------------------------------------------------------------------------
+
+  test "U01 S1 initial: the form and a prompt, no list" do
+    login_as "dvera"
+    screen("/ui/stock")
+    assert_response :ok
+    assert_equal "initial", state
+    assert_select "table", 0
+    assert_select "input[name=warehouse_id][required]"
+  end
+
+  test "U01 S1 list: the slices of the pair with the availability of the product" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR.merge(product_id: 1))
+    assert_response :ok
+    assert_nil state, "a list needs no state message"
+    assert_equal [%w[3 1 3 1 AVAILABLE 70.000 70.000 0.000], %w[2 1 2 1 AVAILABLE 20.000 0.000 10.000], %w[1 1 1 1 AVAILABLE 0.000 0.000 0.000]],
+                 table_rows
+    assert_select "[data-role=available-qty]", "0.000"
+    assert_select "[data-role=last-page]"
+    assert_select "[data-controller=ag-grid]"
+  end
+
+  test "U01 S1 the grid carries the same rows as the table" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR)
+    grid = css_select("[data-controller=ag-grid]").first
+    rows = JSON.parse(grid["data-ag-grid-rows-value"])
+    columns = JSON.parse(grid["data-ag-grid-columns-value"])
+    assert_equal %w[slice_id product_id location_id lot_id stock_status on_hand_qty allocated_qty hold_qty], columns.map { |c| c["field"] }
+    assert_equal table_rows, rows.map { |row| columns.map { |c| row[c["field"]] } }
+    assert_equal [true, true, true, true, false, true, true, true], columns.map { |c| c["numeric"] }
+  end
+
+  test "U01 S1 next page: the link keeps the conditions and moves the cursor" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR.merge(limit: 2, product_id: 1))
+    assert_equal 2, table_rows.size
+    link = css_select("a[rel=next]").first
+    assert_equal "/ui/stock?before_id=2&limit=2&owner_id=1&product_id=1&warehouse_id=1", link["href"].split("?").then { |p, q| "#{p}?#{q.split('&').sort.join('&')}" }
+    get link["href"], headers: MODERN
+    assert_equal [%w[1 1 1 1 AVAILABLE 0.000 0.000 0.000]], table_rows
+    assert_select "a[rel=next]", 0
+  end
+
+  test "U01 S1 empty and a product without a control row" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR.merge(product_id: 999))
+    assert_response :ok
+    assert_equal "empty", state
+    assert_select "[data-role=availability]", 0
+    assert_select ".badge", text: "NOT_FOUND"
+  end
+
+  test "U01 S1 invalid input: 400, a fixed message, the fields point at it, nothing is echoed" do
+    login_as "dvera"
+    screen("/ui/stock", { warehouse_id: "abc<script>", owner_id: 1 })
+    assert_response :bad_request
+    assert_equal "invalid", state
+    assert_select ".badge", text: "ID"
+    assert_select "#f_warehouse_id[aria-describedby~=screen-state][aria-invalid=true]"
+    refute_includes response.body, "<script>"
+    screen("/ui/stock", { owner_id: 1 })
+    assert_response :bad_request
+    assert_select ".badge", text: "FIELDS"
+    screen("/ui/stock", PAIR.merge(limit: 201))
+    assert_select ".badge", text: "LIMIT"
+    screen("/ui/stock", PAIR.merge(bogus: 1))
+    assert_select ".badge", text: "UNKNOWN_PARAM"
+    refute_includes response.body, "bogus"
+    assert_equal [], new_audit
+  end
+
+  test "U01 S1 blank optional fields are not given" do
+    login_as "dvera"
+    get "/ui/stock?warehouse_id=1&owner_id=1&product_id=&location_id=&limit=", headers: MODERN
+    assert_response :ok
+    assert_equal 3, table_rows.size
+  end
+
+  test "U01 S1 denied: 403, one DENIED row of channel UI for the dev user" do
+    login_as "deve"
+    screen("/ui/stock", PAIR)
+    assert_response :forbidden
+    assert_equal "denied", state
+    assert_select "table", 0
+    row = new_audit.last
+    assert_equal ["DENIED", "STOCK_READ", "DENY", "NO_GRANT", "UI", @dev["deve"], 1, 1],
+                 row.values_at(:kind, :action_code, :decision, :reason_code, :channel, :actor_id, :warehouse_id, :owner_id)
+    assert_equal 1, new_audit.size
+  end
+
+  test "U01 S1 server fault: 500 with a fixed message and no exception text" do
+    login_as "dvera"
+    Wms::StockQuery.stub(:slices, ->(**) { raise ActiveRecord::StatementInvalid, "SELECT leaked-sql FROM stock_slice" }) do
+      screen("/ui/stock", PAIR)
+    end
+    assert_response :internal_server_error
+    assert_equal "fault", state
+    assert_includes response.body, "처리 중 오류가 발생했습니다."
+    refute_includes response.body, "leaked-sql"
+    refute_includes response.body, "StatementInvalid"
+  end
+
+  # --- S2 evidences -----------------------------------------------------------------------------------------------
+
+  test "U01 S2 list: every state newest first, shown only" do
+    login_as "dalice"
+    screen("/ui/count-evidences", PAIR)
+    assert_response :ok
+    assert_equal 3, table_rows.size
+    assert_equal %w[CANCELLED APPROVED PENDING], table_rows.map { |r| r[2] }
+    expected = Wms::Sql.all("SELECT evidence_id FROM count_evidence WHERE warehouse_id=1 AND owner_id=1 ORDER BY evidence_id DESC").map { |r| r[:evidence_id] }
+    assert_equal expected, table_rows.map { |r| r[0].to_i }
+    screen("/ui/count-evidences", PAIR.merge(status: "PENDING"))
+    assert_equal [[@e1.to_s, "SHORTAGE_COUNT", "PENDING"]], table_rows.map { |r| r.first(3) }
+  end
+
+  test "U01 S2 states: initial, empty, invalid, denied for a VIEWER-only user, next page" do
+    login_as "dalice"
+    screen("/ui/count-evidences")
+    assert_equal "initial", state
+    screen("/ui/count-evidences", PAIR.merge(purpose_code: "MISSING"))
+    assert_equal "empty", state
+    screen("/ui/count-evidences", PAIR.merge(status: "pending"))
+    assert_response :bad_request
+    assert_select ".badge", text: "STATUS"
+    screen("/ui/count-evidences", PAIR.merge(limit: 1))
+    assert_select "a[rel=next]"
+    login_as "dvera"
+    screen("/ui/count-evidences", PAIR)
+    assert_response :forbidden
+    assert_equal "EVIDENCE_LIST", new_audit.last[:action_code]
+    assert_equal "UI", new_audit.last[:channel]
+  end
+
+  # --- S3 audit ---------------------------------------------------------------------------------------------------
+
+  test "U01 S3 list, filters, invalid and denied" do
+    login_as "ddina"
+    screen("/ui/audit-events", PAIR)
+    assert_response :ok
+    expected = audit_rows.select { |r| r[:warehouse_id] == 1 && r[:owner_id] == 1 }.map { |r| r[:audit_id] }.sort.reverse.first(50)
+    assert_equal expected, table_rows.map { |r| r[0].to_i }
+    screen("/ui/audit-events", PAIR.merge(kind: "APPROVAL_COMMITTED"))
+    assert_equal [@e2], audit_rows("APPROVAL_COMMITTED").map { |r| r[:evidence_id] }
+    assert_equal ["APPROVAL_COMMITTED"], table_rows.map { |r| r[2] }.uniq
+    screen("/ui/audit-events", PAIR.merge(kind: "NOPE"))
+    assert_response :bad_request
+    assert_select ".badge", text: "KIND"
+    screen("/ui/audit-events", PAIR.merge(from: "2026-12-18"))
+    assert_select ".badge", text: "DATE"
+    screen("/ui/audit-events", PAIR.merge(limit: 1))
+    assert_select "a[rel=next]"
+    login_as "dalice"
+    screen("/ui/audit-events", PAIR)
+    assert_response :forbidden
+    assert_equal ["AUDIT_READ", "UI"], new_audit.last.values_at(:action_code, :channel)
+  end
+
+  # --- all screens ------------------------------------------------------------------------------------------------
+
+  test "U02 and U05 without a session, or with only the shared API token, a screen goes to the login page" do
+    %w[/ui/stock /ui/count-evidences /ui/audit-events].each do |path|
+      reset!
+      screen(path, PAIR)
+      assert_redirected_to "/ui/login"
+      assert_equal "", response.body.gsub(/<[^>]+>/, "").strip.sub(/\AYou are being redirected\.?\z/, "")
+      get "#{path}?#{PAIR.to_query}", headers: MODERN.merge("Authorization" => "Bearer #{WmsTestDatabase::TOKEN}")
+      assert_redirected_to "/ui/login"
+      get "#{path}?#{PAIR.to_query}", headers: MODERN.merge("Authorization" => "Bearer #{token_for('vera')}")
+      assert_redirected_to "/ui/login"
+    end
+  end
+
+  test "U06 the screen and the JSON API show the same rows for the same conditions" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR.merge(limit: 2))
+    html = table_rows
+    read_get(SLICES, PAIR.merge(limit: 2), as: "vera")
+    json = response.parsed_body["slices"].map { |s| s.values_at(*%w[slice_id product_id location_id lot_id stock_status on_hand_qty allocated_qty hold_qty]).map(&:to_s) }
+    assert_equal json, html
+
+    login_as "dalice"
+    screen("/ui/count-evidences", PAIR.merge(status: "APPROVED"))
+    html = table_rows.map { |r| r.first(3) }
+    read_get(EVIDENCES, PAIR.merge(status: "APPROVED"), as: "alice")
+    json = response.parsed_body["evidences"].map { |e| e.values_at("evidence_id", "purpose_code", "status").map(&:to_s) }
+    assert_equal json, html
+
+    login_as "ddina"
+    screen("/ui/audit-events", PAIR.merge(limit: 5))
+    html = table_rows.map { |r| r.first(3) }
+    read_get(AUDIT, PAIR.merge(limit: 5), as: "dina")
+    json = response.parsed_body["events"].map { |e| [e["audit_id"], e["occurred_at"], e["kind"]].map(&:to_s) }
+    assert_equal json, html
+  end
+
+  test "U07 no write form on any screen, only the query form and the logout" do
+    { "dvera" => "/ui/stock", "dalice" => "/ui/count-evidences", "ddina" => "/ui/audit-events" }.each do |user, path|
+      login_as user
+      [{}, PAIR].each do |query|
+        screen(path, query)
+        forms = css_select("form")
+        assert_equal %w[get post], forms.map { |f| f["method"].to_s.downcase }.sort
+        assert_equal [path, "/ui/logout"].sort, forms.map { |f| f["action"] }.sort
+        assert_select "form[method=post]", 1
+        assert_select "form[action='/ui/logout']"
+        assert_select "button, input[type=submit]" do |buttons|
+          assert_equal ["로그아웃", "조회"], buttons.map { |b| (b.text.presence || b["value"]).to_s.strip }.sort
+        end
+        %w[승인 취소 등록 삭제 저장].each { |word| refute_includes css_select("button, input[type=submit], a.btn").map(&:text).join, word }
+      end
+    end
+  end
+
+  # Review P09-04 R-04: the data screens are not cacheable by the browser or by Turbo's snapshot cache.
+  test "U11 the three data screens carry no-store and the turbo no-cache meta" do
+    login_as("dvera")
+    %w[/ui/stock /ui/count-evidences /ui/audit-events].each do |path|
+      get "#{path}?warehouse_id=1&owner_id=1", headers: MODERN
+      assert_includes response.headers["Cache-Control"].to_s, "no-store", path
+      assert_select "meta[name=turbo-cache-control][content=no-cache]", 1, path
+    end
+  end
+
+  test "U09 no token, secret, issuer or source reference in any screen response" do
+    forbidden = ["issuer", "source_ref", "urn:", "Bearer", @dev_secret, WmsTestDatabase::TOKEN, "CNT", "S-1", "S-2"]
+    { "dvera" => "/ui/stock", "dalice" => "/ui/count-evidences", "ddina" => "/ui/audit-events" }.each do |user, path|
+      login_as user
+      [{}, PAIR, PAIR.merge(limit: 1), PAIR.merge(limit: 999), { warehouse_id: 1, owner_id: 9 }].each do |query|
+        screen(path, query)
+        forbidden.each { |word| refute_includes response.body, word, "#{word} in #{path} #{query}" }
+        refute_includes response.headers["set-cookie"].to_s, @dev_secret
+      end
+    end
+  end
+
+  test "U10 accessibility basics: labelled inputs, captions, scoped headers, named navigation" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR)
+    css_select("form[method=get] input[type=text]").each do |input|
+      assert_select "label[for=#{input['id']}]", 1, "label of #{input['name']}"
+    end
+    assert_select "table caption", "구획별 재고"
+    assert_select "thead th[scope=col]", 8
+    assert_select "tbody th[scope=row]", 3
+    assert_select "nav[aria-label]", 2 # screen navigation and paging
+    assert_select "html[lang=ko]"
+    assert_select "h1", 1
+    assert_select "[data-ag-grid-target=grid][role=region][aria-label]"
+  end
+
+  test "screens and refusals change no stock table, no evidence, and a successful read writes no audit row" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR.merge(product_id: 1))
+    login_as "dalice"
+    screen("/ui/count-evidences", PAIR)
+    login_as "ddina"
+    screen("/ui/audit-events", PAIR)
+    assert_equal [], new_audit
+    assert_equal @state_before, read_state
+    login_as "deve"
+    screen("/ui/stock", PAIR)
+    screen("/ui/stock", { warehouse_id: "x" })
+    assert_equal 1, new_audit.size
+    assert_equal @state_before, read_state
+  end
+
+  test "the home page links the three screens and a screen is unreachable when the dev login is off" do
+    login_as "dvera"
+    get "/ui", headers: MODERN
+    assert_select "ul.menu a", 3
+    configure_wms(dev_login: false)
+    %w[/ui/stock /ui/count-evidences /ui/audit-events].each do |path|
+      screen(path, PAIR)
+      assert_response :not_found
+    end
+  end
+end

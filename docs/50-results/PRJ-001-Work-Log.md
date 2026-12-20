@@ -658,6 +658,69 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 산출: [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md), [API 계약](../20-spec/PRJ-001-P09-04-API.md), [시험표 IN04](../40-tasks/PRJ-001-P09-04-tests.md), 작업서 `ready`. 작업서 초안의 "쌍 밖 조회 404"는 기존 감사 조회의 실제 동작(403 DENIED + 감사 1행)에 맞춰 정정.
 - 미결: 개발·시연 로그인의 구현 메커니즘 세부(2단계 PR 첫 설계 메모로 보고), UI 스택 gem의 Rails 8.0.2·Windows 호환(1단계 시작 때 확인). 코드 변경 없음, 구현 시작 전.
 
+
+## 2026-12-20 · P09-04 1단계 UI 스택 도입 구현
+
+- 요구: 사용자 "P09-04 1단계 UI 스택 도입 진행". 브랜치 `p09-04-ui-stack`(문서가 있는 `sv-balance-design`에서 분기).
+- 산출: [결과서](PRJ-001-P09-04-S1-result.md). propshaft·importmap·turbo·stimulus·tailwindcss-rails(daisyUI 5.8.3 번들)·view_component, 빈 레이아웃, 예시 `NoticeComponent`, 시험 8건. 엔진·DDL·라우트·`harness.yml` 변경 없음.
+- 검증: `app/wms` 233건·6241단언 통과(기존 225건 유지), `ruby bin/check.rb` CHECK PASS, PostgreSQL `pg_rails` 통과. CI(Linux)·브라우저 동작은 미검증.
+- 미결: 병합 순서(이 브랜치가 `sv-balance-design` 기반이라 main 병합 방식 결정), 2단계 로그인 설계 메모.
+
+## 2026-12-20 · P09-04 2단계 로그인 설계 메모
+
+- 요구: 사용자 "2단계 로그인 설계 메모 진행". API 계약 6절이 보류한 개발·시연 로그인의 구현 메커니즘.
+- 산출: [설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) draft. `urn:wms:dev` 발급자 사용자 + 공유 개발 비밀, 쿠키 세션(요청마다 ACTIVE 재확인, 유휴 30분·절대 8시간), 루프백 한정, 분당 10회 제한, 로그인 감사는 서버 로그만(DDL 불변), 시험 L01~L11, 질문 L1~L5와 추천. 감사 `channel`에 `UI`가 이미 허용됨을 DDL에서 확인.
+- 미결: L1~L5 승인. 코드·DDL·승인 상태 변경 없음.
+
+## 2026-12-20 · P09-04 로그인 설계 L1~L5 승인
+
+- 결정: 사용자 "L1~L5 추천대로 승인"(A, A, A, A, A). 설계 방향 승인이며 구현 착수는 별도 요청.
+- 반영: [설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) `approved`, [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)에 Q2 세부 승인 추가, [시험표](../40-tasks/PRJ-001-P09-04-tests.md)에 IN04-L01~L11, API 계약 6절 참조 갱신. 코드·DDL 변경 없음.
+
+## 2026-12-20 · P09-04 2단계 개발·시연 로그인 구현
+
+- 요구: 사용자 "2단계 로그인부터 구현". 승인된 설계 메모(L1~L5) 범위만 구현.
+- 산출: [결과서](PRJ-001-P09-04-S2-login-result.md). `Wms::DevLogin`, `/ui/login`·`/ui/logout`·`/ui`, 세션 쿠키(HttpOnly·SameSite Lax), 루프백 한정, 분당 10회, 부팅 거부. 엔진·DDL·harness·API 인증 경로 불변.
+- 검증: `app/wms` 257건·6364단언(신규 24건), `bin/check.rb` PASS, `pg_rails` 통과. 구현을 하나씩 되돌려 L03·L04·L05·L06·L07·L08이 실제로 실패함을 확인. L11의 거절 감사 `UI` 채널은 조회 구현에서 확인(미검증).
+- 미결: 조회 API 3개·화면 3개·AG Grid, `Wms::ReadRefusal`. 브랜치 병합 순서(`sv-balance-design` 기반) 결정 대기.
+
+## 2026-12-21 · P09-04 2단계 조회 API 3개 구현
+
+- 요구: 사용자 "조회 API 3개 구현". 승인된 계약(IN04-01~33) 범위만 구현.
+- 산출: [결과서](PRJ-001-P09-04-S2-api-result.md). `GET /api/v1/stock-availability`·`stock-slices`·`count-evidences`, 조회 객체(`StockQuery`, `EvidenceListQuery`)·`ReadRefusal`·`Qty`. 엔진·DDL·harness·CI 불변.
+- 검증: `app/wms` 296건·7682단언(신규 39건) 통과, `bin/check.rb` PASS, `pg_rails` 통과. 구현을 하나씩 되돌려 대응 시험이 실패함을 확인. IN04-17만 시험 DB의 통제 행을 직접 올림(엔진이 음수 가용량을 만들 수 없음).
+- 정정: 라우트 목록을 고정한 기존 시험 두 곳(IN02-11, S06)에 승인된 GET 3개를 추가(기대값 완화 아님).
+- 미측정·미결: 가용량 뷰가 열린 보류 전체를 읽음, 증빙 목록 쌍별 색인 없음(P08). 화면 3개·AG Grid·거절 감사 `UI` 채널 확인은 다음.
+
+## 2026-12-21 · P09-04 2단계 화면 3개와 AG Grid 구현
+
+- 요구: 사용자 "화면 3개와 AG Grid 진행". 승인된 범위(Q4 화면 3개, Q7 같은 조회 객체, ADR-DEV-020 AG Grid Community)만 구현.
+- 산출: [결과서](PRJ-001-P09-04-S2-screens-result.md). `/ui/stock`·`/ui/count-evidences`·`/ui/audit-events`, `Wms::ReadParams`·`Wms::ReadAccess`(API와 화면 공유, API 동작 불변), 컴포넌트 6개, AG Grid 37.0.0(MIT) 로컬 포함과 `ag-grid` Stimulus 컨트롤러.
+- 검증: `app/wms` 324건·8395단언(신규 28건), `bin/check.rb` PASS, `pg_rails` 통과. 권한·빈 칸·쪽 이동·`scope` 등 5가지를 되돌려 시험이 실패함을 확인. 실제 브라우저(Playwright)로 로그인·그리드 1개 유지(뒤로·앞으로 반복)·정렬·거절 표시를 확인하고 서버는 PID로 종료, 임시 DB 삭제.
+- 발견: 빌드된 CSS가 오래되면 새 클래스가 빠진다 → 시험 준비가 소스가 새로우면 재빌드. `Wms::Sql.insert`가 쿼리 캐시 범위에서 이전 INSERT id를 돌려주는 잠재 결함(웹·시험엔 영향 없음, 수정은 사용자 결정 대기).
+- 미결: 독립 검토, PR과 병합 순서, 스크린리더·키보드 수동 점검, 규모별 성능(P08).
+
+## 2026-12-21 · P09-04 독립 검토 (Claude, 자체 구현 세션의 적대적 검토)
+
+- 요구: 사용자 "P09-04 독립 검토 진행". 기준 `c44188c`. 업무 소스·설계서·DDL·기존 시험은 수정하지 않았다.
+- 산출: [검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md), 반례 [app/labs/review_p09_04](../../app/labs/review_p09_04/README.md)(`counterexamples_test.rb` 13건 56단언, `scale_measure.rb`).
+- 결과: Critical·High 0건. Medium 3(로그인 제한 XFF 우회, 로그아웃 후 쿠키 재사용, 쌍·보류 전체 읽기), Low 4, 정책 결정 1(DENIED 감사 무제한). 부팅 거절 6조건과 거절·적대 입력 6건은 실행으로 확인.
+- 검증: `bin/check.rb` 15단계 PASS, `app/wms` 324건 8395단언 통과. 규모는 SQLite 선형 신호이며 PostgreSQL은 P08.
+- 한계: 구현자 본인의 검토라 독립성이 약하다. 별도 검토 필요. 수정·병합 순서·정책은 사용자 결정 대기.
+
+## 2026-12-21 · P09-04 검토 지적 R-01·R-03·R-04 수정
+
+- 요구: 사용자 "R-01 R-03 R-04 수정 진행". 범위는 이 셋만(R-02·R-05·R-06·R-07, DENIED 감사 정책은 미결 그대로).
+- 수정: 로그인 시도 제한 키를 `request.remote_addr`로(XFF 우회 차단), `require_dev_login!`을 `prepend_before_action`으로(끈 상태에서 구형 브라우저도 404), 화면에 `Cache-Control: no-store`와 `turbo-cache-control: no-cache` 메타. 엔진·DDL·harness 불변.
+- 시험: 신규 L12·L13·L14·U11, 반례 `cx_01·03·04`를 `fixed_*`로 전환. 수정을 하나씩 되돌리면 대응 시험이 실패함을 확인. 전체 결과는 아래 개발현황·결과 참조.
+- 미확인: 실제 브라우저 뒤로 가기 동작.
+
+## 2026-12-21 · P09-04 검토 지적 마무리(R-06 수정, R-05 문서화, 이월 승인)
+
+- 요구·승인: 사용자가 병합 순서·수정·이월 제안을 추천대로 승인. R-06 `Wms::Sql.insert`를 `uncached`로 수정(시험 `sql_insert_test` 2건, 되돌리면 실패 확인), R-05는 API 계약에 의도된 차이로 명시(동작 불변).
+- 이월 승인: R-02(서버 세션 폐기, DDL 필요 → 운영 로그인 P10), R-07·DENIED 감사 정책(→ P08). 영구 색인·감사 정책은 별도 ADR·승인 대상.
+- 병합 순서 승인: `sv-balance-design`을 먼저 PR로 main에 병합 → `p09-04-ui-stack`에 main 반영·재검증 → PR. PR 생성·병합은 건마다 사용자 확인.
+
 ## 2026-12-19 · PF-07 범위 결정 기록
 
 합계 검산 후속 설계 질문 (f)의 하위 선택에서 사용자가 "PF-07은 현행만 재기"를 골랐다. 이번에는 기록만 하고 합격선은 PF-07 결과를 본 뒤 정한다. 대체안 동시 측정은 PF-07 범위에서 제외하고 별도 작업으로 둔다. [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md)의 (f)행과 개정 이력, 위키 미결사항에 반영했다. 구현 승인은 아니다. Wiki는 운영지침과 index를 읽고 적용했다.

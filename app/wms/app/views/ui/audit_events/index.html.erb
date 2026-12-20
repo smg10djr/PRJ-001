@@ -1,0 +1,24 @@
+<% content_for :title, "감사 이벤트 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-3">감사 이벤트</h1>
+<% q = screen_query %>
+<%= render QueryFormComponent.new(action: ui_audit_events_path, invalid: screen_state == :invalid, fields: [
+  { name: "warehouse_id", label: "창고", value: q["warehouse_id"], required: true },
+  { name: "owner_id", label: "화주", value: q["owner_id"], required: true },
+  { name: "kind", label: "종류", value: q["kind"], hint: "예: DENIED, APPROVAL_COMMITTED" },
+  { name: "evidence_id", label: "증빙", value: q["evidence_id"] },
+  { name: "from", label: "시작(포함)", value: q["from"], hint: "2026-12-18T00:00:00Z" },
+  { name: "to", label: "끝(제외)", value: q["to"], hint: "기간은 최대 31일" },
+  { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" }
+]) %>
+<%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+<% if screen_state == :list %>
+  <%= render ResultTableComponent.new(caption: "감사 이벤트", rows: @events, columns: [
+    { key: :audit_id, label: "번호", numeric: true }, { key: :occurred_at, label: "일시" }, { key: :kind, label: "종류" },
+    { key: :action_code, label: "동작" }, { key: :decision, label: "판정" }, { key: :reason_code, label: "사유" },
+    { key: :actor_id, label: "행위자", numeric: true }, { key: :checked_user_id, label: "대상 사용자", numeric: true },
+    { key: :evidence_id, label: "증빙", numeric: true }, { key: :command_id, label: "명령", numeric: true },
+    { key: :channel, label: "채널" }
+  ]) %>
+  <%= render PagerComponent.new(count: @events.size, next_path: @next_path) %>
+<% end %>

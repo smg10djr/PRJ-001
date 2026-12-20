@@ -81,12 +81,14 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
   # only dynamic segment allowed is the evidence id of the two fixed approve and cancel paths: no segment picks a command.
   EVIDENCE_ROUTES = [["POST", "/api/v1/count-evidences"], ["POST", "/api/v1/count-evidences/:id/approve"],
                      ["POST", "/api/v1/count-evidences/:id/cancel"], ["GET", "/api/v1/audit-events"]].freeze
+  # P09-04 (Q1-A) adds exactly three fixed read paths, all GET. The inventory stays exact: nothing else may appear.
+  READ_ROUTES = [["GET", "/api/v1/stock-availability"], ["GET", "/api/v1/stock-slices"], ["GET", "/api/v1/count-evidences"]].freeze
 
   test "IN02-11 exactly four new POST routes exist; no other verb, no dynamic command or action path" do
     routes = Rails.application.routes.routes.map { |r| [r.verb, r.path.spec.to_s.sub("(.:format)", "")] }
     api = routes.select { |_v, path| path.start_with?("/api") }
     assert_equal [["POST", "/api/v1/receipts"], ["POST", "/api/v1/inbound-orders"], ["POST", "/api/v1/arrivals"],
-                  ["POST", "/api/v1/inbound-inspections"], ["POST", "/api/v1/custody-returns"], *EVIDENCE_ROUTES].sort, api.sort
+                  ["POST", "/api/v1/inbound-inspections"], ["POST", "/api/v1/custody-returns"], *EVIDENCE_ROUTES, *READ_ROUTES].sort, api.sort
     assert api.none? { |_v, path| path.include?("*") }, "no wildcard route"
     assert_equal [["POST", "/api/v1/count-evidences/:id/approve"], ["POST", "/api/v1/count-evidences/:id/cancel"]],
                  api.select { |_v, path| path.include?(":") }.sort, "no dynamic segment may pick a command"

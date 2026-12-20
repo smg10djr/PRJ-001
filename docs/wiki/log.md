@@ -375,6 +375,43 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 
 [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)로 Q1~Q8 승인을 기록하고 [API 계약](../20-spec/PRJ-001-P09-04-API.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md)를 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행 갱신. 문서만 변경.
 
+
+## 2026-12-20 · P09-04 1단계 UI 스택 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S1-result.md): Hotwire·daisyUI·ViewComponent를 `app/wms`에 도입(빈 레이아웃·예시 컴포넌트, 라우트 불변). `app/wms` 233건과 `bin/check.rb` 통과. CI(Linux)와 브라우저 동작은 미검증.
+
+## 2026-12-20 · P09-04 2단계 로그인 설계 메모
+
+[설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) 초안: 개발·시연 로그인 방식(개발 전용 발급자, 세션, 루프백, 시도 제한)과 질문 L1~L5. 문서만 변경, 승인 대기.
+
+## 2026-12-20 · P09-04 로그인 설계 승인
+
+[로그인 설계 메모](../20-spec/PRJ-001-P09-04-DevLogin-Design.md) L1~L5 추천대로 승인. [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md) 반영. 문서만 변경, 구현 전.
+
+## 2026-12-20 · P09-04 2단계 개발·시연 로그인 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S2-login-result.md): `/ui` 로그인(`urn:wms:dev` 사용자, 쿠키 세션, 루프백 한정, 분당 10회). `app/wms` 257건·`bin/check.rb` 통과. 조회 API·화면은 다음. 운영 인증 근거 아님.
+
+## 2026-12-21 · P09-04 조회 API 3개 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): 가용량·재고 조각·실사 증빙 목록 GET 3개(user 모드, 거절 감사 `ReadRefusal`). `app/wms` 296건·`bin/check.rb` 통과. 화면·AG Grid는 다음. 규모별 성능은 미측정.
+
+## 2026-12-21 · P09-04 화면 3개와 AG Grid 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): 재고·실사 증빙·감사 화면 3개(JSON API와 같은 조회 객체), S1에 AG Grid Community 37.0.0. `app/wms` 324건·`bin/check.rb` 통과, 브라우저 수동 확인. 잠재 결함 1건(`Wms::Sql.insert` 쿼리 캐시) 기록.
+
+## 2026-12-21 · P09-04 독립 검토
+
+[검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md): Critical·High 0, Medium 3(로그인 제한 XFF 우회, 로그아웃 후 쿠키 재사용, 목록·가용량 쌍 전체 읽기), Low 4, 정책 1. 구현 쪽 자체 검토라 독립성 한계 명시. 수정은 사용자 결정 대기.
+
+## 2026-12-21 · P09-04 검토 지적 R-01·R-03·R-04 수정
+
+로그인 시도 제한 키를 소켓 주소로, 로그인 끈 상태의 404를 `allow_browser`보다 먼저, 화면에 `no-store`·Turbo `no-cache`. 시험 L12~L14·U11 추가. [검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md) 갱신. R-02·R-05~R-07·감사 정책은 결정 대기.
+
+## 2026-12-21 · P09-04 검토 마무리
+
+R-06(`Sql.insert` 쿼리 캐시) 수정, R-05 계약 문서화, R-02·R-07·DENIED 감사 정책 이월 승인. 병합 순서: `sv-balance-design` 먼저, 이어 `p09-04-ui-stack`. [검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md) 갱신.
+
 ## [2026-12-19] decision | PF-07 범위: 현행만 재기
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 질문 (f) 하위 선택을 기록했다. PF-07은 현행 합계 비용만 재고 이번에는 기록만 하며, 합격선은 결과를 본 뒤 정한다. 대체안 동시 측정은 별도 작업이다. 구현 승인 아님. 미결사항에 통합했다.

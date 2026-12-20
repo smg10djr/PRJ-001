@@ -1,0 +1,25 @@
+<% content_for :title, "재고·가용량 · WMS" %>
+<% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-3">재고·가용량</h1>
+<% q = screen_query %>
+<%= render QueryFormComponent.new(action: ui_stock_path, invalid: screen_state == :invalid, fields: [
+  { name: "warehouse_id", label: "창고", value: q["warehouse_id"], required: true },
+  { name: "owner_id", label: "화주", value: q["owner_id"], required: true },
+  { name: "product_id", label: "상품", value: q["product_id"], hint: "입력하면 가용량도 보여 줍니다." },
+  { name: "location_id", label: "구획", value: q["location_id"] },
+  { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" }
+]) %>
+<%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+<% if screen_state == :list || screen_state == :empty %>
+  <% if @query[:product_id] %><%= render AvailabilityComponent.new(availability: @availability, product_id: @query[:product_id]) %><% end %>
+<% end %>
+<% if screen_state == :list %>
+  <%= render ResultTableComponent.new(caption: "구획별 재고", grid: true, rows: @slices, columns: [
+    { key: :slice_id, label: "구획 재고 번호", numeric: true }, { key: :product_id, label: "상품", numeric: true },
+    { key: :location_id, label: "구획", numeric: true }, { key: :lot_id, label: "로트", numeric: true },
+    { key: :stock_status, label: "상태" }, { key: :on_hand_qty, label: "보유량", numeric: true },
+    { key: :allocated_qty, label: "할당량", numeric: true }, { key: :hold_qty, label: "보류량", numeric: true }
+  ]) %>
+  <%= render PagerComponent.new(count: @slices.size, next_path: @next_path) %>
+<% end %>

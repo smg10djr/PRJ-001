@@ -1,0 +1,24 @@
+<div class="bg-base-100 rounded-box shadow p-2 mb-4"
+     <% if grid %>data-controller="ag-grid" data-ag-grid-columns-value="<%= column_defs_json %>" data-ag-grid-rows-value="<%= rows_json %>"<% end %>>
+  <% if grid %><div data-ag-grid-target="grid" hidden role="region" aria-label="<%= caption %>"></div><% end %>
+  <div class="overflow-x-auto" <% if grid %>data-ag-grid-target="table"<% end %>>
+    <table class="table table-zebra table-sm">
+      <caption class="text-left font-semibold p-2"><%= caption %></caption>
+      <thead>
+        <tr>
+          <% columns.each do |column| %><th scope="col" class="<%= cell_class(column) %>"><%= column.label %></th><% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr>
+            <% columns.each_with_index do |column, i| %>
+              <% if i.zero? %><th scope="row" class="<%= cell_class(column) %>"><%= cell(row, column) %></th>
+              <% else %><td class="<%= cell_class(column) %>"><%= cell(row, column) %></td><% end %>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -229,3 +229,27 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 
 사용자가 [P09-04](PRJ-001-P09-04.md) Q1~Q8을 추천안대로 승인했다([ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)). [API 계약](../20-spec/PRJ-001-P09-04-API.md)(GET 3개·화면 3개)과 [시험표 IN04](PRJ-001-P09-04-tests.md)를 확정했고 작업서를 `ready`로 바꿨다. 구현은 1단계 PR(UI 스택 도입) → 2단계 PR(조회 API·화면) 순서이며 시작 전이다.
 
+
+## 2026-12-20 · P09-04 1단계 UI 스택 도입
+
+[결과서](../50-results/PRJ-001-P09-04-S1-result.md): IN04-S01~S06 통과(`app/wms` 233건, `bin/check.rb` PASS). 브랜치 `p09-04-ui-stack`. 다음은 2단계(조회 API·화면, 로그인 설계 메모 먼저).
+
+## 2026-12-21 · P09-04 조회 API 3개
+
+[결과서](../50-results/PRJ-001-P09-04-S2-api-result.md): IN04-01~33 통과(`app/wms` 296건, `bin/check.rb` PASS). 다음은 화면 3개·AG Grid.
+
+## 2026-12-21 · P09-04 화면 3개와 AG Grid
+
+[결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): IN04-U 자동 범위 통과(`app/wms` 324건, `bin/check.rb` PASS), 브라우저 수동 확인. P09-04 구현 범위 완료, 남은 것은 독립 검토와 PR.
+
+## 2026-12-21 · P09-04 독립 검토
+
+[검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md)(기준 `c44188c`, 구현자 본인의 적대적 검토): Critical·High 0, Medium 3, Low 4, 정책 결정 1. 반례 [review_p09_04](../../app/labs/review_p09_04/README.md). 수정·이월·병합 순서는 사용자 결정 대기. 규모는 SQLite 신호이며 PostgreSQL은 P08.
+
+## 2026-12-21 · P09-04 검토 지적 R-01·R-03·R-04 수정
+
+로그인 제한 XFF 우회, 끈 로그인의 406 노출, 화면 캐시 헤더를 수정하고 시험 L12~L14·U11을 추가했다. 나머지 지적(R-02, R-05~R-07, DENIED 감사 정책)은 사용자 결정 대기.
+
+## 2026-12-21 · P09-04 검토 마무리
+
+R-06 수정, R-05 문서화, R-02(P10)·R-07·DENIED 감사 정책(P08) 이월 승인. 다음: `sv-balance-design` PR·병합, 이어 `p09-04-ui-stack`에 main 반영·PR.

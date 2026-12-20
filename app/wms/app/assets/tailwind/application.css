@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* daisyUI 5.8.3 bundle (vendored, no Node). Do not scan the plugin files for class names. */
+@source not "./daisyui{,*}.mjs";
+
+@plugin "./daisyui.mjs";
