@@ -106,6 +106,8 @@ class Sv03PgTest < Minitest::Test
 
   # SV-T05-01 candidate (a): the event-id watermark skips a command that took its id first but committed last.
   def test_t05_01_reverse_commit_a_watermark_misses_b_and_c_do_not
+    holders = Sv03.horizon_holders(@db)
+    flunk Sv03.horizon_message(holders) unless holders.empty? # pre-check (review R-02): a foreign open transaction pins the cluster-wide horizon
     a, s1, s2 = reverse_commit_setup
     h0 = @h0
     rb = s2.result
@@ -265,6 +267,8 @@ class Sv03PgTest < Minitest::Test
 
   # SV-T06 (PostgreSQL addition): candidate (c) on stock_slice sees a direct SQL change outside every command.
   def test_t06_pg_xmin_on_stock_slice_sees_direct_changes_b_does_not
+    holders = Sv03.horizon_holders(@db)
+    flunk Sv03.horizon_message(holders) unless holders.empty? # pre-check (review R-02): a foreign open transaction pins the cluster-wide horizon
     run_to(9)
     Sv03.build_baseline(@db, BASE)
     h0 = Sv03.pg_horizon(@db)

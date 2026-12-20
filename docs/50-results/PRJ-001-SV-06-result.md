@@ -22,7 +22,7 @@ date: 2026-12-19
 | 보류·해제 | 보류 사건은 원장 행이 없다. 사건과 보류 표를 INNER JOIN하면 보류 변화를 잃는다. 변이 `hold_inner`가 시험을 깬다 | §3 T13-02, §7 |
 | 미마감 구간 재조회 비용 | 50만 구획·하루 25만 사건(원장 100만 leg)에서 **1일 12.9초, 3일 28.8초, 7일 50.3초**. 마감 직후는 약 1.5 ms. 읽은 행은 구간 길이와 거의 무관했고(1일 구간에서도 `stock_ledger` 전체를 순차로 읽음) 시간은 구간이 길수록 늘었다(§5.4). 시간이 구간에 비례하는지는 미증명이다 | §5 |
 | 공통 마감 모델 | 10개 시험(SV-T14-01~10) 통과. 마감↔업무 호출 경합, 원자성·재시작, 소급 정정, 여러 개방일, 불일치 차단·해소가 PostgreSQL 두 세션에서 결정적으로(대기 관측 `pg_blocking_pids`, 문 단위 gate) 판정됐다 | §4 |
-| 탐지 시점 | I1~I10 대조표(§6). 마감·독립 전수는 실시간이 놓치는 I3~I7·I9·I10을 마감 시점에 잡는다. **I8(통제키 외 미탐지 변경)은 어느 경로도 못 잡는다** | §6 |
+| 탐지 시점 | I1~I10 대조표(§6). 오류 뷰는 I8을 뺀 모든 변조를 읽을 때 잡는다. 마감 단독은 마감 뒤 호출을 지난 I9·I10만 잡고, 실시간이 놓치거나 통과시킨 I3~I7은 마감+독립 전수(`VERIFY_FAILED`)가 잡는다. I1·I2는 이력까지 같이 바뀌어 마감 단독·마감+전수 모두 통과하고 실시간·이력 직접 대사가 잡는다. **I8(통제키 외 미탐지 변경)은 어느 경로도 못 잡는다** | §6 |
 | 합계 검산(STAGE_DRIFT) 대체 | 설계 초안과 실험까지만. 구획 이력 100만 행에서 현행 480 ms가 대체안 B′ 200 ms, C 178 ms. 대체하면 "기준일 이전 이력 편집"의 호출 시점 거절을 잃는다(독립 전수·마감 합계로 메워야 함) | §8, 설계 초안 |
 | 영구 표·전환·차단 | 시작하지 않았다. 선행 승인 필요 | §13·§14 |
 
@@ -122,15 +122,18 @@ SV-05 §6 I1~I8 변조를 PostgreSQL에서 다시 돌리고, 마감 후 D2 호�
 | 변조 | 실시간 호출 | 오류 뷰 | 운영형 대사(`:keys`) | 독립 전수(`:full`) | 이력 직접 대사 | 마감 | 마감+전수 |
 |---|---|---|---|---|---|---|---|
 | I1 | REJECTED STAGE_DRIFT | `v_invariant_errors` | - | - | S3 | closed | closed |
-| I2 | REJECTED CLAIM_HISTORY | - | - | - | A3,C1037 | closed | closed |
-| I3 | REJECTED STAGE_DRIFT | - | - | S3 | S3 | closed | VERIFY_FAILED |
-| I4 | COMMITTED | - | - | S2 | S2 | closed | VERIFY_FAILED |
-| I5 | REJECTED STAGE_DRIFT | - | - | C1037 | C1037 | closed | VERIFY_FAILED |
-| I6 | COMMITTED | - | - | A2 | A2 | closed | VERIFY_FAILED |
-| I7 | COMMITTED | - | - | U1 | U1 | closed | VERIFY_FAILED |
+| I2 | REJECTED CLAIM_HISTORY | `v_invariant_errors` | - | - | A3,C1037 | closed | closed |
+| I3 | REJECTED STAGE_DRIFT | `v_invariant_errors` | - | S3 | S3 | closed | VERIFY_FAILED |
+| I4 | COMMITTED | `v_invariant_errors` | - | S2 | S2 | closed | VERIFY_FAILED |
+| I5 | REJECTED STAGE_DRIFT | `v_invariant_errors` | - | C1037 | C1037 | closed | VERIFY_FAILED |
+| I6 | COMMITTED | `v_invariant_errors` | - | A2 | A2 | closed | VERIFY_FAILED |
+| I7 | COMMITTED | `v_invariant_errors` | - | U1 | U1 | closed | VERIFY_FAILED |
 | I8 | COMMITTED | - | - | - | - | closed | closed |
-| I9 | (마감 후 D2 호출) | - | S3 | S3 | S3 | VERIFY_FAILED | VERIFY_FAILED |
-| I10 | 〃 | - | C1037 | C1037 | C1037 | VERIFY_FAILED | VERIFY_FAILED |
+| I9 | (마감 후 D2 호출) | `v_invariant_errors` | S3 | S3 | S3 | VERIFY_FAILED | VERIFY_FAILED |
+| I10 | 〃 | `v_invariant_errors` | C1037 | C1037 | C1037 | VERIFY_FAILED | VERIFY_FAILED |
+
+
+> **정정 (2026-12-20, 독립 검토 R-04):** 이 표의 '오류 뷰' 열과 §1 '탐지 시점' 한 줄을 고정 단언([matrix_pg_test.rb](../../app/labs/sql_verification/sv06/matrix_pg_test.rb) `PINNED`)에 맞췄다. 이전 표는 I2~I7·I9·I10의 오류 뷰 칸이 `-`였고 §1은 "마감·독립 전수가 I3~I7·I9·I10을 마감 시점에 잡는다"고 적었으나, 마감 단독은 I9·I10만 잡고 I3~I7은 마감+독립 전수(`CLOSE_FULL`)가 잡는다. 다른 칸은 고정표와 같았다. 아래 '읽기'와 §13 Q6의 "마감 차단"은 마감 단독이 아니라 전수를 포함한 마감일 때만 I3~I7을 막는다([검토서 R-04](../70-review/claude/PRJ-001-SV-05-06-Design-Review-001.md)).
 
 읽기: (1) 운영형 `:keys`는 그날 사건이 안 닿은 키의 직접 변경을 못 본다(I3~I7 `-`) → 독립 전수나 마감+전수가 필요하다. (2) I1·I2는 이력 직접 대사로는 잡히지만 마감 단독으로는 통과(closed)한다. 이력이 같이 바뀐 변조는 마감 합계로는 안 보이고 실시간·독립 검증이 잡는다. (3) I8은 아무도 못 잡는다(SV-05와 같음). 실시간 검산은 줄이거나 끄지 않았다.
 
@@ -204,7 +207,7 @@ SV-05가 남긴 흐름: S7 피킹 부족(승인 실사·보류 해제), S8 CHECK
 | Q3 | 단일 실행 방식과 실패·재시작 | 어드바이저리 락 / 표 기반 임대 / 외부 스케줄러 | **확정: 추천대로.** 어드바이저리 락과 OPEN 부분 유일 인덱스 |
 | Q4 | 합계 검산 대체 조건과 필요 인덱스·기준 | 현행 유지 / B′ / C | **확정: 추천대로.** 합계 검산은 현행 유지. 대체는 별도 승인과 shadow 병행이 선행되어야 한다. 덮개 인덱스는 영구 변경이라 별도 승인 |
 | Q5 | 상쇄 leg 진단·이력 직접 대사를 독립 전수와 CI(`sv03_pg`·`sv05_pg`·`sv06_pg`)에 넣을지 | 넣지 않음 / 독립 전수만 / CI 포함 | **부분 확정.** `sv06_pg`는 CI 포함 후보로 둔다(CI는 새 컨테이너라 xmin 영향 없음). 공유 PostgreSQL 사전 점검(더 오래된 열린 트랜잭션이 있으면 원인을 밝히며 시험을 거절)은 **후속 질문**으로 기록한다. 시험 코드·기대값은 고치지 않았고 CI 변경은 하지 않았으며 별도 승인 대상이다 |
-| Q6 | 차단 정책과 시작 조건 | 사후 대사만 / 마감 차단 / 호출 차단 | **확정: 추천대로.** 마감 차단까지만(OPEN_DISCREPANCY). 호출 차단은 ADR 승인 후 |
+| Q6 | 차단 정책과 시작 조건 | 사후 대사만 / 마감 차단 / 호출 차단 | **확정: 추천대로.** 마감 차단까지만(OPEN_DISCREPANCY). 호출 차단은 ADR 승인 후 *(검토 R-04: 마감 단독은 I3~I7을 통과시키므로 이 "마감 차단"에 독립 전수를 포함하는지 사용자 확인이 필요하다. 확정 내용은 바꾸지 않았다.)* |
 | Q7 | 500만 구획 시험 시점 | 지금 / P08과 함께 | **확정: 추천대로.** P08과 함께 |
 
 Q1~Q4·Q6·Q7은 사용자 "추천대로"(2026-12-19)로 확정했다. 확정은 방향이며 영구 표·인덱스·차단·검산 대체의 구현 승인이 아니다.

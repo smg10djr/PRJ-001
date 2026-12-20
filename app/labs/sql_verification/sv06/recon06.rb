@@ -10,6 +10,7 @@
 # Kinds:  S slice on_hand_qty   C commitment open_qty   A slice allocated_qty   U avail-ctrl unalloc_reserved_qty   H unreleased hold per slice
 require "digest"
 require "json"
+require "set"
 require "bigdecimal"
 require "active_record"
 
@@ -231,13 +232,18 @@ module Sv06
   end
 
   # Resolution is allowed only with an approved correction event id AND a passing re-reconciliation of that very key.
-  # Returns the number resolved. Nothing here changes a quantity.
+  # The re-check uses the independent full scope: the :keys scope only visits keys that have an event, so it can never see a key
+  # with no history (NO_HISTORY) or a direct change to a key without events and would call such a difference "fixed" (review R-01).
+  # One full pass per kind, then each open difference is matched by key. Returns the number resolved. Nothing here changes a quantity.
   def resolve_diffs!(db, correction_event_id:)
     raise ArgumentError, "correction_event_id required" unless correction_event_id
+    open = db.select_rows("SELECT discrepancy_id, kind, k1, k2, k3 FROM lab_sv06_diff WHERE status = 'OPEN'")
+    bad = open.map { |_, kind, *_| kind }.uniq.to_h do |kind|
+      [kind, reconcile(db, nil, kinds: [kind], scope: :full).map { |r| [r[1], r[2], r[3]] }.to_set]
+    end
     n = 0
-    db.select_rows("SELECT discrepancy_id, kind, k1, k2, k3 FROM lab_sv06_diff WHERE status = 'OPEN'").each do |id, kind, k1, k2, k3|
-      still = reconcile(db, nil, kinds: [kind]).any? { |r| r[1] == k1.to_i && r[2] == k2.to_i && r[3] == k3.to_i }
-      next if still
+    open.each do |id, kind, k1, k2, k3|
+      next if bad[kind].include?([k1.to_i, k2.to_i, k3.to_i])
       db.execute("UPDATE lab_sv06_diff SET status = 'RESOLVED', correction_event_id = #{Integer(correction_event_id)}, resolved_at = now() WHERE discrepancy_id = #{Integer(id)}")
       n += 1
     end

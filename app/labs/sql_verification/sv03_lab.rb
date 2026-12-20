@@ -108,6 +108,31 @@ module Sv03
   # row below it has either committed (visible) or aborted (gone). Rows above it wait for the next round.
   def pg_horizon(db) = db.select_value("SELECT pg_snapshot_xmin(pg_current_snapshot())::text::bigint").to_i
 
+  # Pre-check for the tests that assert the cluster-wide xmin horizon (review SV-05-06 R-02). pg_snapshot_xmin is the lowest transaction id
+  # still in progress ANYWHERE on the server, so a client session of any database that holds a transaction id or a snapshot (an IDE connection
+  # left "idle in transaction", another lab running) pins the horizon below everything the test creates and the horizon assertions fail for
+  # reasons that have nothing to do with the code under test. Returns one hash per holder; empty = the server is quiet. Needs a superuser
+  # (backend_xid/backend_xmin are hidden from other roles). This only reports: the expectations of the tests are not relaxed.
+  def horizon_holders(db)
+    sessions = db.select_rows(<<~SQL).map { |pid, dat, usr, app, st, xid, xmin, age| { kind: "session", pid: pid, database: dat, user: usr, application: app, state: st, backend_xid: xid, backend_xmin: xmin, xact_age_s: age && age.to_f.round(1) } }
+      SELECT pid, datname, usename, application_name, state, backend_xid::text, backend_xmin::text,
+             EXTRACT(EPOCH FROM now() - xact_start)
+        FROM pg_stat_activity
+       WHERE pid <> pg_backend_pid() AND backend_type = 'client backend' AND (backend_xid IS NOT NULL OR backend_xmin IS NOT NULL)
+       ORDER BY xact_start NULLS LAST
+    SQL
+    prepared = db.select_rows("SELECT gid, database, transaction::text FROM pg_prepared_xacts").map { |gid, dat, xid| { kind: "prepared transaction", gid: gid, database: dat, backend_xid: xid } }
+    slots = db.select_rows("SELECT slot_name, xmin::text, catalog_xmin::text FROM pg_replication_slots WHERE xmin IS NOT NULL OR catalog_xmin IS NOT NULL")
+              .map { |name, x, c| { kind: "replication slot", slot: name, backend_xmin: x, catalog_xmin: c } }
+    sessions + prepared + slots
+  end
+
+  def horizon_message(holders)
+    lines = holders.map { |h| "  - " + h.map { |k, v| "#{k}=#{v}" }.join(" ") }
+    "The xmin horizon is cluster-wide and #{holders.size} other holder(s) pin it below this test's transactions, so the horizon assertions cannot hold. " \
+    "End or wait for them (for example close the idle-in-transaction session) and run again; the test is NOT skipped or relaxed:\n#{lines.join("\n")}"
+  end
+
   def keys_by_xmin(db, from, to)
     f = Integer(from) & 0xFFFFFFFF
     t = Integer(to) & 0xFFFFFFFF

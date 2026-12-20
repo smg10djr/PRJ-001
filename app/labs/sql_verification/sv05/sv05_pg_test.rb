@@ -57,6 +57,8 @@ class Sv05PgTest < Minitest::Test
   # After A ends the horizon jumps past everything. The measured "lag" is the number of committed commands that candidate (c) cannot
   # yet return and the wall time A stayed open.
   def test_t12_01_long_open_transaction_holds_back_the_xmin_horizon
+    holders = Sv03.horizon_holders(@db)
+    flunk Sv03.horizon_message(holders) unless holders.empty? # pre-check (review R-02): a foreign open transaction pins the cluster-wide horizon
     ENV["PRJ001_PERIOD_LOCK"] = "share"
     run_to(9)
     Sv03.build_baseline(@db, BASE)

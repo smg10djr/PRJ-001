@@ -351,6 +351,30 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 정리와 질문 (a)~(h) 추천대로 확정 기록. 개발현황·미결사항·로드맵 통합. 문서만 변경.
 
+## 2026-12-20 · SV-05·SV-06 독립 검토
+
+[검토서](../70-review/claude/PRJ-001-SV-05-06-Design-Review-001.md) 반영: [개발현황](프로젝트관리/개발현황.md) SV-05 행의 독립 검토 칸 갱신, SV-06 행 추가. 수정 후 재검토(Critical 0, Medium 3). 업무 소스·승인 상태 변경 없음.
+
+## 2026-12-20 · 검토 R-03 수치 정리
+
+[재측정](../50-results/PRJ-001-SV-06-Balance-Remeasure.md) 반영: Balance-Delta-Design·SV-06 합계 검산 설계 초안에 정정 주석과 비율 인용. 승인 상태 변경 없음.
+
+## 2026-12-20 · 검토 R-02 사전 점검
+
+xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜잭션 사전 점검 추가([작업 일지](../50-results/PRJ-001-Work-Log.md)). 기대값 완화 없음, 승인 상태 변경 없음.
+
+## 2026-12-20 · 검토 R-04 결과서 표 정정
+
+[SV-06 결과서](../50-results/PRJ-001-SV-06-result.md) §6 오류 뷰 열과 §1 탐지 시점 문구 정정. Q6 "마감 차단" 범위는 사용자 확인 대기.
+
+## 2026-12-20 · P09-04 설계 초안, ADR-022 승인 전 정리
+
+[P09-04](../40-tasks/PRJ-001-P09-04.md) 초안과 [ADR-DEV-022](../30-decisions/ADR-DEV-022-Delta-Reconciliation-Design.md) 승인 전 정리 항목 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행. 문서만 변경, 승인 상태 불변.
+
+## 2026-12-20 · P09-04 승인, 계약·시험표 확정
+
+[ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)로 Q1~Q8 승인을 기록하고 [API 계약](../20-spec/PRJ-001-P09-04-API.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md)를 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행 갱신. 문서만 변경.
+
 ## [2026-12-19] decision | PF-07 범위: 현행만 재기
 
 [Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 질문 (f) 하위 선택을 기록했다. PF-07은 현행 합계 비용만 재고 이번에는 기록만 하며, 합격선은 결과를 본 뒤 정한다. 대체안 동시 측정은 별도 작업이다. 구현 승인 아님. 미결사항에 통합했다.
