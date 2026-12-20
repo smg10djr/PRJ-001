@@ -6,7 +6,8 @@ module Ui
     # is a fixed rule (L3). Keyed by the client address.
     ATTEMPT_STORE = ActiveSupport::Cache::MemoryStore.new
     skip_before_action :require_login!
-    rate_limit to: 10, within: 1.minute, only: :create, store: ATTEMPT_STORE,
+    # Keyed by the socket address: request.remote_ip follows X-Forwarded-For from a loopback client (R-01).
+    rate_limit to: 10, within: 1.minute, only: :create, store: ATTEMPT_STORE, by: -> { request.remote_addr },
                with: -> { head :too_many_requests }
 
     def new

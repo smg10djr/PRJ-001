@@ -4,7 +4,7 @@
 
 | 파일 | 내용 | 실행(`app/wms`에서) |
 |---|---|---|
-| `counterexamples_test.rb` | `cx_01`~`cx_07` 문제 관찰 7건, `ok_01`~`ok_06` 공격 차단 6건 | `ruby -Itest ../labs/review_p09_04/counterexamples_test.rb` |
+| `counterexamples_test.rb` | `cx_02`, `cx_05`~`cx_07` 문제 관찰 4건, `fixed_01`·`fixed_03`·`fixed_04`(R-01·R-03·R-04 수정 확인, 정규 시험 L12~L14·U11로도 옮김), `ok_01`~`ok_06` 공격 차단 6건 | `ruby -Itest ../labs/review_p09_04/counterexamples_test.rb` |
 | `scale_measure.rb` | 조각 쪽 조회·가용량 뷰·증빙 목록의 SQLite 규모 신호(임시 파일 DB, 외래 키 OFF 대량 삽입) | `ruby ../labs/review_p09_04/scale_measure.rb` |
 
 - 규모 수치는 SQLite 신호다. PostgreSQL 실행계획·성능은 SQL-10·12에 따라 P08에서 확인한다.

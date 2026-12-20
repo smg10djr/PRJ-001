@@ -2,8 +2,12 @@ module Ui
   # Browser screens. Everything here is behind the dev login (docs/20-spec/PRJ-001-P09-04-DevLogin-Design.md):
   # off or non-local requests answer 404 as if the paths did not exist, a missing or expired session goes to the login.
   class BaseController < ApplicationController
-    before_action :require_dev_login!
+    # prepend: the 404 for a closed dev login must come before allow_browser (a 406 would show the path exists, R-03).
+    prepend_before_action :require_dev_login!
     before_action :require_login!
+    # Screens show stock, evidence and audit rows: keep them out of the browser cache (R-04). The layout adds the
+    # matching turbo-cache-control meta for Turbo's own snapshot cache.
+    after_action { response.headers["Cache-Control"] = "no-store" }
 
     private
 

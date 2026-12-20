@@ -29,6 +29,37 @@ class Ui::DevLoginTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = false
   end
 
+  OLD_CHROME = { "User-Agent" => "Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36" }.freeze
+
+  # Review P09-04 R-01: the limit is keyed by the socket address, so a rotating X-Forwarded-For cannot reset it.
+  test "L12 rotating X-Forwarded-For does not reset the login try limit" do
+    codes = (1..40).map do |i|
+      post "/ui/login", params: { subject: "vera", dev_secret: "x" * 16 }, headers: MODERN.merge("X-Forwarded-For" => "10.9.0.#{i}")
+      response.status
+    end
+    assert_equal 10, codes.count(422)
+    assert_equal 30, codes.count(429)
+  end
+
+  # Review P09-04 R-03: a closed dev login is a plain 404 for every browser, an old one included (no 406 from allow_browser).
+  test "L13 a closed dev login answers 404 to an old browser too" do
+    configure_wms(dev_login: false)
+    get "/ui/login", headers: OLD_CHROME
+    assert_response :not_found
+    get "/ui", headers: OLD_CHROME
+    assert_response :not_found
+  end
+
+  # Review P09-04 R-04: the screens are not cacheable by the browser or by Turbo's snapshot cache.
+  test "L14 login and home screens carry no-store and the turbo no-cache meta" do
+    page("/ui/login")
+    assert_includes response.headers["Cache-Control"].to_s, "no-store"
+    assert_select "meta[name=turbo-cache-control][content=no-cache]", 1
+    login
+    page("/ui")
+    assert_includes response.headers["Cache-Control"].to_s, "no-store"
+  end
+
   test "L01 correct secret and a dev user log in, the cookie holds no secret or identity text" do
     login
     assert_redirected_to "/ui"

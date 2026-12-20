@@ -37,7 +37,9 @@ SV-05·06 검토(R-01~R-04 수정 완료, R-05~R-07 이월)는 이 검토 범위
 
 ## 3. 신규 반례
 
-### CX-01 → R-01 · 로그인 시도 제한이 `X-Forwarded-For` 변경으로 우회된다 (Medium, 실행)
+### CX-01 → R-01 · 로그인 시도 제한이 `X-Forwarded-For` 변경으로 우회된다 (Medium, 실행) — **2026-12-21 수정됨**
+
+> **수정:** `rate_limit`의 키를 `request.remote_addr`로 바꿨다(`sessions_controller.rb`). 시험 L12(헤더를 바꿔 40회: 422 10회, 429 30회), 반례 `fixed_01`. 아래는 수정 전 관찰이다.
 
 - **재현:** 같은 loopback 소켓에서 헤더 `X-Forwarded-For` 값을 바꿔 가며 틀린 비밀값으로 40회 `POST /ui/login`.
 - **기대:** 분당 10회를 넘으면 429(설계 메모 3.4, L3-A).
@@ -55,14 +57,18 @@ SV-05·06 검토(R-01~R-04 수정 완료, R-05~R-07 이월)는 이 검토 범위
 - **영향:** 쿠키가 유출되면 로그아웃이 무력하다. 단, 사용자가 비활성이 되면 다음 요청에서 차단된다(시험으로 확인됨, 사용자 재확인).
 - **개선안(결정 필요):** 사용자별 세션 세대 번호를 DB에 두면 DDL 변경이므로 ADR과 승인이 필요하다. DDL 없이는 서버 쪽 폐기가 불가능하다. 개발용 로그인이 운영에 나가지 않는다는 전제로 이월하고, 운영 로그인(P10) 설계에서 server-side 세션으로 다룰 수 있다.
 
-### CX-03 → R-03 · 로그인 끈 상태에서 구형 브라우저 UA가 경로 존재를 드러낸다 (Low, 실행)
+### CX-03 → R-03 · 로그인 끈 상태에서 구형 브라우저 UA가 경로 존재를 드러낸다 (Low, 실행) — **2026-12-21 수정됨**
+
+> **수정:** `Ui::BaseController`가 `prepend_before_action :require_dev_login!`로 `allow_browser`보다 먼저 404를 낸다. 시험 L13, 반례 `fixed_03`. 아래는 수정 전 관찰이다.
 
 - **재현:** `WMS_DEV_LOGIN` 끔. 구형 Chrome UA로 `GET /ui/login`은 **406**, 없는 경로는 404.
 - **근거:** `allow_browser`가 `require_dev_login!`보다 먼저 실행된다(Rails 8).
 - **영향:** 로그인 화면이 있는지 알 수 있다. 정보 노출은 경미하나 "끄면 404"라는 설계 의도와 어긋난다.
 - **개선안:** `Ui::BaseController`에서 `require_dev_login!`을 `allow_browser`보다 앞에 두거나(`prepend_before_action`), `allow_browser`를 로그인 통과 후로 옮긴다.
 
-### CX-04 → R-04 · 데이터 화면에 `Cache-Control: no-store`가 없다 (Low~Medium, 실행)
+### CX-04 → R-04 · 데이터 화면에 `Cache-Control: no-store`가 없다 (Low~Medium, 실행) — **2026-12-21 수정됨**
+
+> **수정:** `Ui::BaseController`의 `after_action`이 `Cache-Control: no-store`를 쓰고, 레이아웃에 `turbo-cache-control: no-cache` 메타를 넣었다. 시험 L14·U11(화면 3개), 반례 `fixed_04`. 실제 브라우저의 뒤로 가기 동작은 실행하지 않았다. 아래는 수정 전 관찰이다.
 
 - **재현:** 로그인 후 `/ui/stock` 응답 헤더 확인, Turbo 캐시 미리보기 메타 확인.
 - **실제:** `no-store`도 `turbo-cache-control: no-cache`도 없다. 로그아웃 뒤 뒤로 가기나 Turbo 캐시로 직전 화면이 보일 수 있다.
@@ -128,7 +134,7 @@ SQLite에서 선형 증가를 실행으로 확인했고, 현재고 500만 행 �
 
 ## 6. 다음 단계
 
-1. R-01(한 줄)과 R-03·R-04를 고칠지 사용자가 결정한다.
+1. ~~R-01·R-03·R-04 수정~~ 완료(2026-12-21, 사용자 승인).
 2. R-02·CX-05는 정책 결정이다. 개발용 로그인 한정 이월 여부를 정한다.
 3. R-06(`Sql.insert`)은 수정 여부 결정.
 4. 병합 순서: 이 브랜치가 `sv-balance-design` 위에 있으므로 그 브랜치를 main에 먼저 병합할지 정한다.
@@ -138,10 +144,10 @@ SQLite에서 선형 증가를 실행으로 확인했고, 현재고 500만 행 �
 
 | ID | 등급 | 확인 | 상태 |
 |---|---|---|---|
-| R-01 로그인 제한 우회(XFF) | Medium | 실행 | 개선안 한 줄, 결정 대기 |
+| R-01 로그인 제한 우회(XFF) | Medium | 실행 | **수정됨(2026-12-21)** |
 | R-02 로그아웃 후 쿠키 재사용 | Medium | 실행 | DDL 필요, 이월 결정 |
-| R-03 `allow_browser` 순서(406) | Low | 실행 | 대기 |
-| R-04 `no-store` 없음 | Low~Medium | 헤더 부재 실행, 브라우저 동작은 예상 | 대기 |
+| R-03 `allow_browser` 순서(406) | Low | 실행 | **수정됨(2026-12-21)** |
+| R-04 `no-store` 없음 | Low~Medium | 헤더 부재 실행, 브라우저 동작은 예상 | **수정됨(2026-12-21)**, 브라우저 동작 미확인 |
 | R-05 빈 `product_id` 화면·API 불일치 | Low | 실행 | 문서화 또는 정렬 |
 | R-06 `Sql.insert` 쿼리 캐시 | Low(잠재) | 실행 | 결정 대기 |
 | R-07 쌍·보류 전체 읽기 | Medium | SQLite 선형 실행, PostgreSQL 예상 | P08 이월 |

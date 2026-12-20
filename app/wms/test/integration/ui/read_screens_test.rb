@@ -263,6 +263,16 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Review P09-04 R-04: the data screens are not cacheable by the browser or by Turbo's snapshot cache.
+  test "U11 the three data screens carry no-store and the turbo no-cache meta" do
+    login_as("dvera")
+    %w[/ui/stock /ui/count-evidences /ui/audit-events].each do |path|
+      get "#{path}?warehouse_id=1&owner_id=1", headers: MODERN
+      assert_includes response.headers["Cache-Control"].to_s, "no-store", path
+      assert_select "meta[name=turbo-cache-control][content=no-cache]", 1, path
+    end
+  end
+
   test "U09 no token, secret, issuer or source reference in any screen response" do
     forbidden = ["issuer", "source_ref", "urn:", "Bearer", @dev_secret, WmsTestDatabase::TOKEN, "CNT", "S-1", "S-2"]
     { "dvera" => "/ui/stock", "dalice" => "/ui/count-evidences", "ddina" => "/ui/audit-events" }.each do |user, path|

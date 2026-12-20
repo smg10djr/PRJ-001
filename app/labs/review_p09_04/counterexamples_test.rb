@@ -37,15 +37,13 @@ class ReviewP0904Test < ActionDispatch::IntegrationTest
   # tries a minute, so the shared dev secret can be guessed without being slowed (design memo 3.4, L3-A).
   # Expected: the eleventh wrong try from the same socket answers 429. Observed: 40 tries, none 429.
   # Source: app/controllers/ui/sessions_controller.rb (rate_limit, default `by: request.remote_ip`).
-  test "cx_01 the dev login rate limit is bypassed by rotating X-Forwarded-For" do
+  test "fixed_01 the dev login rate limit holds when X-Forwarded-For is rotated" do
     codes = (1..40).map do |i|
       login("vera", "x" * 16, headers: MODERN.merge("X-Forwarded-For" => "10.9.#{i / 250}.#{i % 250 + 1}"))
       response.status
     end
-    assert_equal [422], codes.uniq, "no try was throttled"
-    login("vera", "x" * 16) # without the header the same client is throttled after ten tries
-    codes = (1..12).map { login("vera", "x" * 16); response.status }
-    assert_includes codes, 429
+    assert_includes codes, 429, "rotating the header must not reset the limit"
+    assert_equal 10, codes.count(422), "ten tries are answered, the rest are throttled"
   end
 
   # CX-02 · Logout does not end a session that was copied before it. The session is a stateless cookie: reset_session only
@@ -70,26 +68,27 @@ class ReviewP0904Test < ActionDispatch::IntegrationTest
   # first, so a browser the framework calls too old gets 406 instead: the path is shown to exist and the setting to be off.
   # Expected: 404. Observed: 406 (an unknown path gives 404 to the same browser).
   # Source: app/controllers/application_controller.rb (allow_browser) before Ui::BaseController#require_dev_login!.
-  test "cx_03 an old browser sees 406, not 404, on a /ui path while the dev login is off" do
+  test "fixed_03 an old browser sees 404 on a /ui path while the dev login is off" do
     configure_wms(dev_login: false)
     get "/ui/login", headers: MODERN
     assert_response :not_found
     get "/ui/login", headers: OLD_CHROME
-    assert_response 406
+    assert_response :not_found, "the same answer as an unknown path"
     get "/definitely-not-a-route", headers: OLD_CHROME
-    assert_response :not_found, "an unknown path is a plain 404 for the same browser, so 406 tells that /ui/login exists"
+    assert_response :not_found
   end
 
   # CX-04 · Authenticated screens carry no `no-store`. After logout the browser's back button may show the previous page
   # (stock, evidence and audit rows) from its cache, and Turbo keeps its own snapshot. Expected: Cache-Control no-store (or
   # turbo-cache-control no-cache) on the three data screens. Observed: neither.
   # Source: app/controllers/ui/base_controller.rb (no cache header), app/views/layouts/application.html.erb.
-  test "cx_04 data screens are cacheable after logout (no no-store, no turbo no-cache)" do
+  test "fixed_04 data screens are not cacheable after logout (no-store and turbo no-cache)" do
     login
-    get "/ui/stock?warehouse_id=1&owner_id=1", headers: MODERN
-    assert_response :ok
-    refute_includes response.headers["Cache-Control"].to_s, "no-store"
-    assert_select "meta[name=turbo-cache-control]", 0
+    %w[/ui/stock /ui/count-evidences /ui/audit-events].each do |path|
+      get "#{path}?warehouse_id=1&owner_id=1", headers: MODERN
+      assert_includes response.headers["Cache-Control"].to_s, "no-store", path
+      assert_select "meta[name=turbo-cache-control][content=no-cache]", 1, path
+    end
   end
 
   # CX-05 · A user with a session but no grant writes one DENIED row per request, with no limit: the audit table grows with
