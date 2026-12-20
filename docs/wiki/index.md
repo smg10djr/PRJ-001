@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#205](https://github.com/smg10djr/PRJ-001/actions/runs/50656792251) · [2c2860f](https://github.com/smg10djr/PRJ-001/commit/2c2860f65d7fd4949d80546fd557017c3d7c5312) · 총 690건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#207](https://github.com/smg10djr/PRJ-001/actions/runs/50657484531) · [e7219e8](https://github.com/smg10djr/PRJ-001/commit/e7219e8222364c5561bc61f082600cdf3b5de431) · 총 690건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 624건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#74](https://github.com/smg10djr/PRJ-001/pull/74) docs  개발현황 P09-04 행을 main 병합 기준으로 갱신
-- main 변경 · [2c2860f](https://github.com/smg10djr/PRJ-001/commit/2c2860f65d7fd4949d80546fd557017c3d7c5312) Merge pull request  40 from smg10djr p08-design · [b36969a](https://github.com/smg10djr/PRJ-001/commit/b36969aaaf067c7de3a5c55503dd26e2781eebc8) docs(P08)  PQ1·3·4·5·13 추천안 승인 기록 (측정 설계 13.3)
+- 최근 병합 (최근 갱신 100건 기준) · [#75](https://github.com/smg10djr/PRJ-001/pull/75) docs(P08)  설계 독립 검토 반영 지시문 저장 · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
+- main 변경 · [e7219e8](https://github.com/smg10djr/PRJ-001/commit/e7219e8222364c5561bc61f082600cdf3b5de431) Merge pull request  75 from smg10djr claude project-thread · [c88f97b](https://github.com/smg10djr/PRJ-001/commit/c88f97b40595edbbf0b2125ced9bdd46625e5572) docs(P08)  설계 독립 검토 반영 지시문 저장과 Prompt-Index 행
 
 <!-- PM-02 END -->
 
