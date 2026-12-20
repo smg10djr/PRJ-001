@@ -5,7 +5,7 @@
 | 파일 | DB | 시험 | 내용 |
 |---|---|---|---|
 | `counterexamples_test.rb` | SQLite 메모리 | `ok_01` | 반입 문서 경로(`receipt_document.rb`)에서 도착·검수 범위 열을 직접 바꾸면 `BASIS`가 ⑥보다 먼저 거절하고 전체 롤백 (R-05) |
-| `counterexamples_pg_test.rb` | PostgreSQL(`prj001_t_*` 임시 DB) | `cx_02` | `resolve_diffs!`가 이벤트 없는 키의 NO_HISTORY 차이를 고치지 않고 해소하고 마감이 통과 (R-01) |
+| `counterexamples_pg_test.rb` | PostgreSQL(`prj001_t_*` 임시 DB) | `fixed_02` | R-01 수정 확인: `resolve_diffs!`가 이벤트 없는 키의 NO_HISTORY 차이를 고치기 전에는 해소하지 않고 마감도 `OPEN_DISCREPANCY`로 차단(수정 전에는 해소 1건·마감 통과가 관찰됐다) |
 
 ```powershell
 cd app/prj001
