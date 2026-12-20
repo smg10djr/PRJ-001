@@ -3,6 +3,8 @@
 P09 Rails app. It runs the inventory engine in [app/prj001](../prj001) inside the same process. Scope and rules:
 [P09-01 task](../../docs/40-tasks/PRJ-001-P09-01.md), [P09 engine rules E1~E5](../../docs/40-tasks/PRJ-001-P09.md).
 
+UI stack (P09-04 stage 1, ADR-DEV-020): propshaft + importmap, Turbo/Stimulus, Tailwind 4 + daisyUI 5 (standalone binary, no Node), ViewComponent in `app/components`. CSS is built by `bin/rails tailwindcss:build` (output git-ignored; `bin/rails test` builds it when missing). Result: [P09-04 stage 1](../../docs/50-results/PRJ-001-P09-04-S1-result.md).
+
 Prototype and demo only. SQLite results say nothing about PostgreSQL locking or performance (E5).
 
 ## Run

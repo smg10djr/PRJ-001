@@ -229,3 +229,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 
 사용자가 [P09-04](PRJ-001-P09-04.md) Q1~Q8을 추천안대로 승인했다([ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)). [API 계약](../20-spec/PRJ-001-P09-04-API.md)(GET 3개·화면 3개)과 [시험표 IN04](PRJ-001-P09-04-tests.md)를 확정했고 작업서를 `ready`로 바꿨다. 구현은 1단계 PR(UI 스택 도입) → 2단계 PR(조회 API·화면) 순서이며 시작 전이다.
 
+
+## 2026-12-20 · P09-04 1단계 UI 스택 도입
+
+[결과서](../50-results/PRJ-001-P09-04-S1-result.md): IN04-S01~S06 통과(`app/wms` 233건, `bin/check.rb` PASS). 브랜치 `p09-04-ui-stack`. 다음은 2단계(조회 API·화면, 로그인 설계 메모 먼저).

@@ -375,3 +375,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 
 [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)로 Q1~Q8 승인을 기록하고 [API 계약](../20-spec/PRJ-001-P09-04-API.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md)를 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행 갱신. 문서만 변경.
 
+
+## 2026-12-20 · P09-04 1단계 UI 스택 구현
+
+[결과서](../50-results/PRJ-001-P09-04-S1-result.md): Hotwire·daisyUI·ViewComponent를 `app/wms`에 도입(빈 레이아웃·예시 컴포넌트, 라우트 불변). `app/wms` 233건과 `bin/check.rb` 통과. CI(Linux)와 브라우저 동작은 미검증.

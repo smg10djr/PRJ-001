@@ -13,3 +13,7 @@
 *.sqlite3-*
 /.bundle
 /vendor/bundle
+
+# UI stack build output (tailwindcss:build). Rebuilt by `bin/rails tailwindcss:build` and test:prepare.
+/app/assets/builds/*
+!/app/assets/builds/.keep

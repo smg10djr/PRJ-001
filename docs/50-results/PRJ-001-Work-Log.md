@@ -658,3 +658,10 @@ PR 55 독립 검토 뒤 사용자가 "추천대로"로 답해 [반영 지시문]
 - 산출: [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md), [API 계약](../20-spec/PRJ-001-P09-04-API.md), [시험표 IN04](../40-tasks/PRJ-001-P09-04-tests.md), 작업서 `ready`. 작업서 초안의 "쌍 밖 조회 404"는 기존 감사 조회의 실제 동작(403 DENIED + 감사 1행)에 맞춰 정정.
 - 미결: 개발·시연 로그인의 구현 메커니즘 세부(2단계 PR 첫 설계 메모로 보고), UI 스택 gem의 Rails 8.0.2·Windows 호환(1단계 시작 때 확인). 코드 변경 없음, 구현 시작 전.
 
+
+## 2026-12-20 · P09-04 1단계 UI 스택 도입 구현
+
+- 요구: 사용자 "P09-04 1단계 UI 스택 도입 진행". 브랜치 `p09-04-ui-stack`(문서가 있는 `sv-balance-design`에서 분기).
+- 산출: [결과서](PRJ-001-P09-04-S1-result.md). propshaft·importmap·turbo·stimulus·tailwindcss-rails(daisyUI 5.8.3 번들)·view_component, 빈 레이아웃, 예시 `NoticeComponent`, 시험 8건. 엔진·DDL·라우트·`harness.yml` 변경 없음.
+- 검증: `app/wms` 233건·6241단언 통과(기존 225건 유지), `ruby bin/check.rb` CHECK PASS, PostgreSQL `pg_rails` 통과. CI(Linux)·브라우저 동작은 미검증.
+- 미결: 병합 순서(이 브랜치가 `sv-balance-design` 기반이라 main 병합 방식 결정), 2단계 로그인 설계 메모.
