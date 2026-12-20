@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#195](https://github.com/smg10djr/PRJ-001/actions/runs/50643867098) · [0d8af99](https://github.com/smg10djr/PRJ-001/commit/0d8af99e16627b28959e5e1a306d6241d0a489bc) · 총 585건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#197](https://github.com/smg10djr/PRJ-001/actions/runs/50652813754) · [04cce62](https://github.com/smg10djr/PRJ-001/commit/04cce6221009a240fee575b571710a1578dc4c3c) · 총 585건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 519건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
-- 최근 병합 (최근 갱신 100건 기준) · [#68](https://github.com/smg10djr/PRJ-001/pull/68) PRJ-002  auto14-67 · [#65](https://github.com/smg10djr/PRJ-001/pull/65) PRJ-002  pilot-02-replay-64
-- main 변경 · [0d8af99](https://github.com/smg10djr/PRJ-001/commit/0d8af99e16627b28959e5e1a306d6241d0a489bc) Merge pull request  68 from smg10djr auto14-67 · [ded11d4](https://github.com/smg10djr/PRJ-001/commit/ded11d4f7edb9c3764a8ab4d9837248a92990ff5) AUTO-06 local candidate
+- 최근 병합 (최근 갱신 100건 기준) · [#69](https://github.com/smg10djr/PRJ-001/pull/69) docs  SV-05·06 독립 검토 반영과 P09-04 설계 승인 기록 · [#68](https://github.com/smg10djr/PRJ-001/pull/68) PRJ-002  auto14-67
+- main 변경 · [04cce62](https://github.com/smg10djr/PRJ-001/commit/04cce6221009a240fee575b571710a1578dc4c3c) Merge pull request  69 from smg10djr sv-balance-design · [35f9ad4](https://github.com/smg10djr/PRJ-001/commit/35f9ad473e4fd7844c485bb3b1c9a2044ce4aef8) Merge origin main into sv-balance-design
 
 <!-- PM-02 END -->
 
