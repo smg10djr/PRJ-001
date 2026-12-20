@@ -411,3 +411,31 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 ## 2026-12-21 · P09-04 검토 마무리
 
 R-06(`Sql.insert` 쿼리 캐시) 수정, R-05 계약 문서화, R-02·R-07·DENIED 감사 정책 이월 승인. 병합 순서: `sv-balance-design` 먼저, 이어 `p09-04-ui-stack`. [검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md) 갱신.
+
+## [2026-12-19] decision | PF-07 범위: 현행만 재기
+
+[Balance-Delta-Design](../25-model/PRJ-001-Balance-Delta-Design.md) 질문 (f) 하위 선택을 기록했다. PF-07은 현행 합계 비용만 재고 이번에는 기록만 하며, 합격선은 결과를 본 뒤 정한다. 대체안 동시 측정은 별도 작업이다. 구현 승인 아님. 미결사항에 통합했다.
+
+## [2026-12-19] build | P08 설계 초안 충돌 해소와 검토 반영 지시문
+
+[지시문](../40-tasks/PRJ-001-P08-fix-prompt.md). PR 40의 충돌 7건 해소, ChatGPT 검토 H1~H3·M1~M4 반영, PQ8·PF-07(현행만 재기) 연결을 사용자 PC에서 반영하도록 하는 지시문이다. 승인된 결정은 PQ2뿐이며 지식 통합은 반영 PR에서 한다.
+
+## [2026-12-19] ingest | AUTO-01·02 개발 자동화
+
+[AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 A~C안 검토 과정, Claude ERD 수정 의견과 GitHub Actions 설계를 연결했다. [형식 검사와 모의시험](../50-results/PRJ-001-AUTO-01-02-result.md)을 기존 WMS CI와 구분했다.
+
+## [2026-12-19] update | AUTO-03A 작업 선점
+
+[오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 행 잠금과 Lease의 적용 구간, [만료·경합 시험](../50-results/PRJ-001-AUTO-03A-Lease.md)을 반영했다.
+
+## [2026-12-19] update | AUTO-03B 개인 구독 전용
+
+[AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 API 전환 금지와 한도 도달 시 보류, 계정별 확인 조건을 명시했다.
+
+## [2026-12-19] update | AUTO-ENUM 코드값 관리
+
+[오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 PostgreSQL ENUM 결정과 [실제 적용 범위](../50-results/PRJ-001-AUTO-ENUM.md)를 반영했다.
+
+## [2026-12-20] update | GIT-04 프로젝트 간 연결
+
+[지식 지도](index.md)와 [오케스트레이터](아키텍처/AI개발오케스트레이터.md)에 후속 개발 위치와 열람 조건을 표시했다. [점검 결과](../50-results/PRJ-001-GIT-04-result.md)

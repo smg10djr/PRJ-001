@@ -52,7 +52,15 @@ def harness_suites(path = ENV["PRJ001_HARNESS"] || File.join(REPO, "harness.yml"
   end
 end
 
+# AUTO-13-01: run each generated test in a fresh process. Explicit suites
+# (including the pinned pilot01 regression) already cover their own file.
 steps_all = ENGINE_STEPS + harness_suites
+Dir.glob("test/auto_cases/*_test.rb", base: ROOT).sort.each do |file|
+  next if steps_all.any? { |s| s.dir == ROOT && s.argv == [RUBY, file] && !s.requires_env }
+  name = File.basename(file, ".rb")
+  abort "invalid auto case name" unless /\A[a-z0-9_]+\z/.match?(name)
+  steps_all << Step.new(id: "auto_#{name}", label: file, dir: ROOT, argv: [RUBY, file], fast: false, env: {})
+end
 dup = steps_all.map(&:id).tally.select { |_, n| n > 1 }.keys
 abort "duplicate step id: #{dup.join(', ')}" unless dup.empty?
 
