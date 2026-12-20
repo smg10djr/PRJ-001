@@ -399,3 +399,7 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 ## 2026-12-21 · P09-04 화면 3개와 AG Grid 구현
 
 [결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): 재고·실사 증빙·감사 화면 3개(JSON API와 같은 조회 객체), S1에 AG Grid Community 37.0.0. `app/wms` 324건·`bin/check.rb` 통과, 브라우저 수동 확인. 잠재 결함 1건(`Wms::Sql.insert` 쿼리 캐시) 기록.
+
+## 2026-12-21 · P09-04 독립 검토
+
+[검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md): Critical·High 0, Medium 3(로그인 제한 XFF 우회, 로그아웃 후 쿠키 재사용, 목록·가용량 쌍 전체 읽기), Low 4, 정책 1. 구현 쪽 자체 검토라 독립성 한계 명시. 수정은 사용자 결정 대기.

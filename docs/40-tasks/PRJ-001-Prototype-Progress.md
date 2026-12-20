@@ -241,3 +241,7 @@ PostgreSQL 측정과 감축 판단 자료 작성 완료, 독립 검토 대기(�
 ## 2026-12-21 · P09-04 화면 3개와 AG Grid
 
 [결과서](../50-results/PRJ-001-P09-04-S2-screens-result.md): IN04-U 자동 범위 통과(`app/wms` 324건, `bin/check.rb` PASS), 브라우저 수동 확인. P09-04 구현 범위 완료, 남은 것은 독립 검토와 PR.
+
+## 2026-12-21 · P09-04 독립 검토
+
+[검토 보고서](../70-review/claude/PRJ-001-P09-04-Design-Review-001.md)(기준 `c44188c`, 구현자 본인의 적대적 검토): Critical·High 0, Medium 3, Low 4, 정책 결정 1. 반례 [review_p09_04](../../app/labs/review_p09_04/README.md). 수정·이월·병합 순서는 사용자 결정 대기. 규모는 SQLite 신호이며 PostgreSQL은 P08.
