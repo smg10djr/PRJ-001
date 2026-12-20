@@ -1,0 +1,153 @@
+{
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "approval_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scenario_type": {
+      "type": "string",
+      "enum": [
+        "TEST_GENERATE"
+      ]
+    },
+    "spec_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "spec_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "spec_blob_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "policy_version": {
+      "const": "1.3-subscription"
+    },
+    "scope_json": {
+      "type": "object",
+      "properties": {
+        "allow_add": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "allow_modify": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "uniqueItems": true,
+          "maxItems": 0
+        },
+        "forbidden_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "uniqueItems": true
+        },
+        "allow_migration": {
+          "const": false
+        },
+        "allow_test_delete": {
+          "const": false
+        },
+        "max_fixes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "by_kind": {
+          "type": "object",
+          "properties": {
+            "compile": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "test": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "review": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          "required": [
+            "compile",
+            "test",
+            "review"
+          ],
+          "additionalProperties": false
+        },
+        "budget_usd": {
+          "const": 0
+        },
+        "timeout_minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "billing_mode": {
+          "const": "SUBSCRIPTION"
+        },
+        "allow_api_fallback": {
+          "const": false
+        },
+        "on_limit": {
+          "const": "PAUSED"
+        }
+      },
+      "required": [
+        "allow_add",
+        "allow_modify",
+        "forbidden_paths",
+        "allow_migration",
+        "allow_test_delete",
+        "max_fixes",
+        "by_kind",
+        "budget_usd",
+        "timeout_minutes",
+        "billing_mode",
+        "allow_api_fallback",
+        "on_limit"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "task_id",
+    "approval_id",
+    "scenario_type",
+    "spec_path",
+    "spec_sha",
+    "spec_blob_sha",
+    "base_sha",
+    "policy_version",
+    "scope_json"
+  ],
+  "additionalProperties": false
+}

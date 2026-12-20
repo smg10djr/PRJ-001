@@ -2,6 +2,8 @@
 
 ## 프로젝트 종합 현황판
 
+**[AI 개발 오케스트레이터 안내](아키텍처/AI개발오케스트레이터.md)** · [PRJ-002 최신 위키 · 접근 권한 필요](https://github.com/smg10djr/PRJ-002/blob/main/docs/wiki/index.md)
+
 [GitHub가 처음이라면 · 현황판과 일일 보고의 개발 과정 보기](아키텍처/GitHub-PM-01-04.md)
 
 **다음 작업은 P08 설계 보완과 SV-05 출하 측정입니다.**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
@@ -11,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#166](https://github.com/smg10djr/PRJ-001/actions/runs/50438861224) · [192417b](https://github.com/smg10djr/PRJ-001/commit/192417be4367983525a6ed101e497ce77c3328ed) · 총 582건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#195](https://github.com/smg10djr/PRJ-001/actions/runs/50643867098) · [0d8af99](https://github.com/smg10djr/PRJ-001/commit/0d8af99e16627b28959e5e1a306d6241d0a489bc) · 총 585건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 516건 · PostgreSQL 16 성공 66건
+SQLite 성공 519건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 1건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
-- 최근 병합 (최근 갱신 100건 기준) · [#53](https://github.com/smg10djr/PRJ-001/pull/53) docs(SV)  합계 검산 후속 설계 지시문 저장 · [#51](https://github.com/smg10djr/PRJ-001/pull/51) SV-06  이력 직접 대사·합계 검산 대체안 측정 (draft  독립 검토 대기)
-- main 변경 · [192417b](https://github.com/smg10djr/PRJ-001/commit/192417be4367983525a6ed101e497ce77c3328ed) Merge pull request  53 from smg10djr claude project-thread · [aef00cb](https://github.com/smg10djr/PRJ-001/commit/aef00cb29a388e886e95325d8b47cb4f8598e67d) docs(SV)  합계 검산 후속 설계 지시문 저장과 Prompt-Index 행
+- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002)
+- 최근 병합 (최근 갱신 100건 기준) · [#68](https://github.com/smg10djr/PRJ-001/pull/68) PRJ-002  auto14-67 · [#65](https://github.com/smg10djr/PRJ-001/pull/65) PRJ-002  pilot-02-replay-64
+- main 변경 · [0d8af99](https://github.com/smg10djr/PRJ-001/commit/0d8af99e16627b28959e5e1a306d6241d0a489bc) Merge pull request  68 from smg10djr auto14-67 · [ded11d4](https://github.com/smg10djr/PRJ-001/commit/ded11d4f7edb9c3764a8ab4d9837248a92990ff5) AUTO-06 local candidate
 
 <!-- PM-02 END -->
 
@@ -48,6 +50,8 @@ SQLite 성공 516건 · PostgreSQL 16 성공 66건
 처음에는 프로젝트개요를, 작업을 이어갈 때는 [개발현황](프로젝트관리/개발현황.md)을 연다. 각 페이지 아래에서 근거와 이웃 주제로 이동한다.
 
 ## 시작
+
+- [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — PRJ-002 최신 문서 연결과 PRJ-001 초기 검증 기록
 
 - [프로젝트개요](프로젝트개요.md) — 기본 WMS의 목표와 설계 기준선
 
@@ -85,6 +89,8 @@ SQLite 성공 516건 · PostgreSQL 16 성공 66건
 - [업무이벤트](데이터모델/업무이벤트.md) — 명령·사건·원장 행을 구분하는 기준
 
 ## 아키텍처
+
+- [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — [AUTO-03B 개인 구독 전용 설정](../../labs/auto03b_subscription/README.md) · [AUTO-03A 작업 선점](../50-results/PRJ-001-AUTO-03A-Lease.md) · [PostgreSQL ENUM](../50-results/PRJ-001-AUTO-ENUM.md)
 
 - [GitHub 입문과 PM-01~04 아키텍처](아키텍처/GitHub-PM-01-04.md) — Spring Batch와 비교한 자동 시험, 위키 집계, 일일 보고의 구성과 코드
 
