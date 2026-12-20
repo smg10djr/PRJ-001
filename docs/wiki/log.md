@@ -359,3 +359,7 @@ SV-06 [결과서](../50-results/PRJ-001-SV-06-result.md)와 [합계 검산 대�
 
 [재측정](../50-results/PRJ-001-SV-06-Balance-Remeasure.md) 반영: Balance-Delta-Design·SV-06 합계 검산 설계 초안에 정정 주석과 비율 인용. 승인 상태 변경 없음.
 
+## 2026-12-20 · 검토 R-02 사전 점검
+
+xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜잭션 사전 점검 추가([작업 일지](../50-results/PRJ-001-Work-Log.md)). 기대값 완화 없음, 승인 상태 변경 없음.
+
