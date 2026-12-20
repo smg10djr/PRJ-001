@@ -447,3 +447,7 @@ R-06(`Sql.insert` 쿼리 캐시) 수정, R-05 계약 문서화, R-02·R-07·DENI
 ## 2026-12-21 · P09-04 main 병합 반영
 
 [PR #69](https://github.com/smg10djr/PRJ-001/pull/69)(설계·SV 검토)과 [PR #72](https://github.com/smg10djr/PRJ-001/pull/72)(P09-04 구현)를 병합했다. 개발현황 P09-04 행의 Git·다음 조치를 갱신했다. 문서만 변경.
+
+## [2026-12-21] update | P08 PQ 승인과 PR 40 최신화
+
+PQ1·3·4·5·13 추천안 승인을 [측정 설계 13.3](../20-spec/PRJ-001-P08-Performance.md)에 기록했다. `p08-design`에 main을 병합했다(문서만). 독립 설계 검토와 병합 전에는 P08-A에 착수하지 않는다.
