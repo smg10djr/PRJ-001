@@ -15,13 +15,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#232](https://github.com/smg10djr/PRJ-001/actions/runs/50745691937) · [a316d3a](https://github.com/smg10djr/PRJ-001/commit/a316d3a10cc09047c5c8b5b2811571fe49783506) · 총 694건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 진행 중** [#236](https://github.com/smg10djr/PRJ-001/actions/runs/50769465686) · [1b1b6bc](https://github.com/smg10djr/PRJ-001/commit/1b1b6bcbad56cf8d3e9ec86598613d48a2081794) · 전체 건수 미확인
 
-SQLite 성공 628건 · PostgreSQL 16 성공 66건
+SQLite 진행 중 · PostgreSQL 16 진행 중
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#82](https://github.com/smg10djr/PRJ-001/pull/82) PRJ-002  auto18 b87794b7aeea2fc7-0 · [#81](https://github.com/smg10djr/PRJ-001/pull/81) WMS-REPORT-01 창고·화주별 입고 확정량  실사 대기 건수  누적 출고량 조회
-- main 변경 · [a316d3a](https://github.com/smg10djr/PRJ-001/commit/a316d3a10cc09047c5c8b5b2811571fe49783506) AUTO-18 RPT-01 ( 82) · [d0b35be](https://github.com/smg10djr/PRJ-001/commit/d0b35be31e0e8b07c527907ab08b8a47de162a4b) Merge pull request  81 from smg10djr codex wms-watch
+- 최근 병합 (최근 갱신 100건 기준) · [#84](https://github.com/smg10djr/PRJ-001/pull/84) feat(LITE-01)  입고 예정 대비 미입고 수량 조회 · [#83](https://github.com/smg10djr/PRJ-001/pull/83) feat  MD 작업서 기반 경량 자동 개발 에이전트 (orchestrator·planner·develo
+- main 변경 · [1b1b6bc](https://github.com/smg10djr/PRJ-001/commit/1b1b6bcbad56cf8d3e9ec86598613d48a2081794) feat(LITE-01)  입고 예정 대비 미입고 수량 조회 ( 84) · [a5bbe8a](https://github.com/smg10djr/PRJ-001/commit/a5bbe8aeb534f8a8f5cbd9b2f580ee497e12c7b5) feat  MD 작업서 기반 경량 자동 개발 에이전트 추가 (orchestrator  planner  d
 
 <!-- PM-02 END -->
 
