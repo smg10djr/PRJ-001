@@ -6,6 +6,8 @@ module BusinessEngine
   class CountEvidenceStore
     # 증빙 용도: 피킹 부족 실사(SHORTAGE_COUNT), 반출검수 불합격분 분실 처분(MISSING).
     PURPOSES = %w[SHORTAGE_COUNT MISSING].freeze
+    # 증빙 상태 값(list 조건 검증용).
+    STATUSES = %w[PENDING APPROVED CANCELLED CONSUMED].freeze
     # 수량을 1000배한 정수(milli)의 상한. 정수부 12자리 + 소수 3자리.
     MAX_MILLI = 999_999_999_999_999
 
@@ -92,10 +94,28 @@ module BusinessEngine
         ActiveRecord::Base.connection.select_one(sql("SELECT * FROM count_evidence WHERE evidence_id=?", id))&.symbolize_keys
       end
 
-      # 증빙 전체를 evidence_id 오름차순으로 읽는다(각 원소는 fetch 와 같은 심볼 키 해시). 표가 없으면 빈 배열.
-      def list
+      # 증빙을 evidence_id 오름차순으로 읽는다(각 원소는 fetch 와 같은 심볼 키 해시). 표가 없으면 빈 배열.
+      # status, purpose, limit 조건은 모두 AND 이며, 입력 검증은 표 확인과 DB 읽기보다 먼저 한다.
+      def list(status: nil, purpose: nil, limit: nil)
+        raise Error, "EVIDENCE_STATUS" unless status.nil? || STATUSES.include?(status)
+        raise Error, "EVIDENCE_PURPOSE" unless purpose.nil? || PURPOSES.include?(purpose)
+        raise Error, "LIMIT" unless limit.nil? || (limit.is_a?(Integer) && limit >= 1 && limit <= 200)
         return [] unless available?
-        ActiveRecord::Base.connection.select_all(sql("SELECT * FROM count_evidence ORDER BY evidence_id")).map { |r| r.symbolize_keys }
+        conds = []
+        binds = []
+        unless status.nil?
+          conds << "status=?"
+          binds << status
+        end
+        unless purpose.nil?
+          conds << "purpose_code=?"
+          binds << purpose
+        end
+        text = "SELECT * FROM count_evidence"
+        text += " WHERE #{conds.join(' AND ')}" unless conds.empty?
+        text += " ORDER BY evidence_id"
+        text += " LIMIT #{limit}" unless limit.nil?
+        ActiveRecord::Base.connection.select_all(sql(text, *binds)).map { |r| r.symbolize_keys }
       end
 
       # 등록된 번호인지 확인한다.
