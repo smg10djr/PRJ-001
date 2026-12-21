@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#209](https://github.com/smg10djr/PRJ-001/actions/runs/50717788905) · [f8c2236](https://github.com/smg10djr/PRJ-001/commit/f8c223638c855738d0dee5bce498619697e2f175) · 총 691건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#210](https://github.com/smg10djr/PRJ-001/actions/runs/50718614460) · [2a633db](https://github.com/smg10djr/PRJ-001/commit/2a633dbb4219890bfa5c477ff2caba31f5f5fa2b) · 총 692건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 625건 · PostgreSQL 16 성공 66건
+SQLite 성공 626건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#76](https://github.com/smg10djr/PRJ-001/pull/76) TEST-04C · 예약 전량 해제 후 중복 요청과 초과 해제 거절 회귀시험 · [#75](https://github.com/smg10djr/PRJ-001/pull/75) docs(P08)  설계 독립 검토 반영 지시문 저장
-- main 변경 · [f8c2236](https://github.com/smg10djr/PRJ-001/commit/f8c223638c855738d0dee5bce498619697e2f175) Merge pull request  76 from smg10djr test04-full-release-r · [43659d9](https://github.com/smg10djr/PRJ-001/commit/43659d9073252321a7e45f20424ad1c066302948) test(TEST-04C)  예약 전량 해제 재전송 및 초과 해제 거절 검증
+- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#73](https://github.com/smg10djr/PRJ-001/pull/73) PRJ-002  auto14-71 · [#76](https://github.com/smg10djr/PRJ-001/pull/76) TEST-04C · 예약 전량 해제 후 중복 요청과 초과 해제 거절 회귀시험
+- main 변경 · [2a633db](https://github.com/smg10djr/PRJ-001/commit/2a633dbb4219890bfa5c477ff2caba31f5f5fa2b) Merge pull request  73 from smg10djr auto14-71 · [f8c2236](https://github.com/smg10djr/PRJ-001/commit/f8c223638c855738d0dee5bce498619697e2f175) Merge pull request  76 from smg10djr test04-full-release-r
 
 <!-- PM-02 END -->
 
