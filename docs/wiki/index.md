@@ -15,9 +15,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#236](https://github.com/smg10djr/PRJ-001/actions/runs/50769465686) · [1b1b6bc](https://github.com/smg10djr/PRJ-001/commit/1b1b6bcbad56cf8d3e9ec86598613d48a2081794) · 전체 건수 미확인
+**main CI 성공** [#236](https://github.com/smg10djr/PRJ-001/actions/runs/50769465686) · [1b1b6bc](https://github.com/smg10djr/PRJ-001/commit/1b1b6bcbad56cf8d3e9ec86598613d48a2081794) · 총 706건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 진행 중
+SQLite 성공 640건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#84](https://github.com/smg10djr/PRJ-001/pull/84) feat(LITE-01)  입고 예정 대비 미입고 수량 조회 · [#83](https://github.com/smg10djr/PRJ-001/pull/83) feat  MD 작업서 기반 경량 자동 개발 에이전트 (orchestrator·planner·develo
