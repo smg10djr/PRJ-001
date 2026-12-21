@@ -3,6 +3,7 @@ require_relative "period_test"
 require_relative "receipt_document_test"
 require_relative "outbound_policy_test"
 require_relative "count_evidence_test"
+require_relative "pending_inbound_test"
 require_relative "harness_guard_test"
 
 class A7Test < Minitest::Test

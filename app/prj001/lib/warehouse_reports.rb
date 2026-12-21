@@ -13,6 +13,19 @@ module BusinessEngine
       ReceiptLine.where(receipt_id: receipts).group(:receipt_id).sum(:confirmed_qty)
     end
 
+    # Planned minus confirmed receipt quantity per inbound line (LITE-01). Lines with nothing pending are omitted;
+    # a line revised below what was already received counts as 0 and is omitted too.
+    def pending_inbound_by_line
+      lines = InboundLine.where(inbound_id: InboundOrder.where(@scope).select(:inbound_id))
+      planned = lines.group(:inbound_line_id).sum(:plan_base_qty)
+      received = ReceiptLine.joins("JOIN arrival_line ON arrival_line.arrival_line_id = receipt_line.arrival_line_id")
+                            .where("arrival_line.inbound_line_id" => lines.select(:inbound_line_id))
+                            .group("arrival_line.inbound_line_id").sum(:confirmed_qty)
+      planned.filter_map do |id, qty|
+        pending = qty - received.fetch(id, 0)
+        [id, pending] if pending.positive?
+      end.to_h
+    end
     def pending_evidence_by_purpose
       return {} unless CountEvidenceStore.available?
 
