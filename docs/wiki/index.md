@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#223](https://github.com/smg10djr/PRJ-001/actions/runs/50737083108) · [41a1408](https://github.com/smg10djr/PRJ-001/commit/41a140801894179e4c8d6c70fc33605b09cd0a7c) · 총 693건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#227](https://github.com/smg10djr/PRJ-001/actions/runs/50738843686) · [a5846aa](https://github.com/smg10djr/PRJ-001/commit/a5846aaa57b96337548b8977c83ed297d3892086) · 총 694건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 627건 · PostgreSQL 16 성공 66건
+SQLite 성공 628건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#79](https://github.com/smg10djr/PRJ-001/pull/79) PRJ-002  auto18 44a9160545ac683e-0 · [#78](https://github.com/smg10djr/PRJ-001/pull/78) PRJ-002  auto18 534a766cf350f689-0
-- main 변경 · [41a1408](https://github.com/smg10djr/PRJ-001/commit/41a140801894179e4c8d6c70fc33605b09cd0a7c) Merge pull request  79 from smg10djr auto18 44a9160545ac68 · [3f37b56](https://github.com/smg10djr/PRJ-001/commit/3f37b56ebc6ab168d0bf02d844adf7a2f2bd809a) AUTO-18 WMS-02B
+- 최근 병합 (최근 갱신 100건 기준) · [#80](https://github.com/smg10djr/PRJ-001/pull/80) PRJ-002  auto18 30d28dd84340ac32-1 · [#79](https://github.com/smg10djr/PRJ-001/pull/79) PRJ-002  auto18 44a9160545ac683e-0
+- main 변경 · [a5846aa](https://github.com/smg10djr/PRJ-001/commit/a5846aaa57b96337548b8977c83ed297d3892086) Merge pull request  80 from smg10djr auto18 30d28dd84340ac · [9d5e89b](https://github.com/smg10djr/PRJ-001/commit/9d5e89b71166598db186d75ae44732a19b2523a4) AUTO-18 WMS-03
 
 <!-- PM-02 END -->
 
