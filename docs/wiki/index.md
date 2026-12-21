@@ -15,13 +15,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#227](https://github.com/smg10djr/PRJ-001/actions/runs/50738843686) · [a5846aa](https://github.com/smg10djr/PRJ-001/commit/a5846aaa57b96337548b8977c83ed297d3892086) · 총 694건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#229](https://github.com/smg10djr/PRJ-001/actions/runs/50743508753) · [d0b35be](https://github.com/smg10djr/PRJ-001/commit/d0b35be31e0e8b07c527907ab08b8a47de162a4b) · 총 694건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 628건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#80](https://github.com/smg10djr/PRJ-001/pull/80) PRJ-002  auto18 30d28dd84340ac32-1 · [#79](https://github.com/smg10djr/PRJ-001/pull/79) PRJ-002  auto18 44a9160545ac683e-0
-- main 변경 · [a5846aa](https://github.com/smg10djr/PRJ-001/commit/a5846aaa57b96337548b8977c83ed297d3892086) Merge pull request  80 from smg10djr auto18 30d28dd84340ac · [9d5e89b](https://github.com/smg10djr/PRJ-001/commit/9d5e89b71166598db186d75ae44732a19b2523a4) AUTO-18 WMS-03
+- 최근 병합 (최근 갱신 100건 기준) · [#81](https://github.com/smg10djr/PRJ-001/pull/81) WMS-REPORT-01 창고·화주별 입고 확정량  실사 대기 건수  누적 출고량 조회 · [#80](https://github.com/smg10djr/PRJ-001/pull/80) PRJ-002  auto18 30d28dd84340ac32-1
+- main 변경 · [d0b35be](https://github.com/smg10djr/PRJ-001/commit/d0b35be31e0e8b07c527907ab08b8a47de162a4b) Merge pull request  81 from smg10djr codex wms-watch · [a761a9d](https://github.com/smg10djr/PRJ-001/commit/a761a9ddaeb3171299b4c2d025fca46115fa6d89) WMS-REPORT-01 창고·화주별 입고 확정량  실사 대기 건수  누적 출고량 조회
 
 <!-- PM-02 END -->
 
