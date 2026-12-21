@@ -92,6 +92,12 @@ module BusinessEngine
         ActiveRecord::Base.connection.select_one(sql("SELECT * FROM count_evidence WHERE evidence_id=?", id))&.symbolize_keys
       end
 
+      # 증빙 전체를 evidence_id 오름차순으로 읽는다(각 원소는 fetch 와 같은 심볼 키 해시). 표가 없으면 빈 배열.
+      def list
+        return [] unless available?
+        ActiveRecord::Base.connection.select_all(sql("SELECT * FROM count_evidence ORDER BY evidence_id")).map { |r| r.symbolize_keys }
+      end
+
       # 등록된 번호인지 확인한다.
       def registered?(id)
         !fetch(id).nil?
