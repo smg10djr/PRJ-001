@@ -13,13 +13,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#207](https://github.com/smg10djr/PRJ-001/actions/runs/50657484531) · [e7219e8](https://github.com/smg10djr/PRJ-001/commit/e7219e8222364c5561bc61f082600cdf3b5de431) · 총 690건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#209](https://github.com/smg10djr/PRJ-001/actions/runs/50717788905) · [f8c2236](https://github.com/smg10djr/PRJ-001/commit/f8c223638c855738d0dee5bce498619697e2f175) · 총 691건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 624건 · PostgreSQL 16 성공 66건
+SQLite 성공 625건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#75](https://github.com/smg10djr/PRJ-001/pull/75) docs(P08)  설계 독립 검토 반영 지시문 저장 · [#40](https://github.com/smg10djr/PRJ-001/pull/40) docs  P08 대용량·처리량 측정 설계 초안 (draft)
-- main 변경 · [e7219e8](https://github.com/smg10djr/PRJ-001/commit/e7219e8222364c5561bc61f082600cdf3b5de431) Merge pull request  75 from smg10djr claude project-thread · [c88f97b](https://github.com/smg10djr/PRJ-001/commit/c88f97b40595edbbf0b2125ced9bdd46625e5572) docs(P08)  설계 독립 검토 반영 지시문 저장과 Prompt-Index 행
+- 최근 병합 (최근 갱신 100건 기준) · [#76](https://github.com/smg10djr/PRJ-001/pull/76) TEST-04C · 예약 전량 해제 후 중복 요청과 초과 해제 거절 회귀시험 · [#75](https://github.com/smg10djr/PRJ-001/pull/75) docs(P08)  설계 독립 검토 반영 지시문 저장
+- main 변경 · [f8c2236](https://github.com/smg10djr/PRJ-001/commit/f8c223638c855738d0dee5bce498619697e2f175) Merge pull request  76 from smg10djr test04-full-release-r · [43659d9](https://github.com/smg10djr/PRJ-001/commit/43659d9073252321a7e45f20424ad1c066302948) test(TEST-04C)  예약 전량 해제 재전송 및 초과 해제 거절 검증
 
 <!-- PM-02 END -->
 
