@@ -84,11 +84,20 @@ class PendingInboundTest < Minitest::Test
   end
 
   def test_t6_other_scope_is_isolated
+    @db.execute("INSERT OR IGNORE INTO warehouse (warehouse_id) VALUES (2)")
+    @db.execute("INSERT OR IGNORE INTO party (party_id) VALUES (2)")
     e=register([100]); confirm(e,[70])
     assert_equal({},report(warehouse_id:2).pending_inbound_by_line)
     assert_equal({},report(owner_id:2).pending_inbound_by_line)
+    other={}
+    {[2,1]=>"W2",[1,2]=>"O2"}.each do |(w,o),tag|
+      ids=Executor.call("INBOUND_REGISTER",{warehouse_id:w,owner_id:o,request_key:tag,doc_no:tag,lines:[{product_id:1,plan_base_qty:55}]},authorize:->(_,_){true}).fetch("line_ids")
+      other[[w,o]]=ids.first
+    end
+    assert_equal({e[0][0]=>BigDecimal("30")},report.pending_inbound_by_line)
+    assert_equal({other[[2,1]]=>BigDecimal("55")},report(warehouse_id:2).pending_inbound_by_line)
+    assert_equal({other[[1,2]]=>BigDecimal("55")},report(owner_id:2).pending_inbound_by_line)
   end
-
   def test_t7_invalid_ids_rejected
     [{owner_id:nil},{warehouse_id:0},{owner_id:-1},{warehouse_id:"1"}].each do |bad|
       assert_raises(Error){report(**bad)}
@@ -107,13 +116,31 @@ class PendingInboundTest < Minitest::Test
 
   def test_t9_existing_report_unchanged
     e=register([100]); r=confirm(e,[70])
+    assert_equal({r.fetch("receipt_id")=>BigDecimal("70")},report.received_by_receipt)
     assert_equal 70,report.totals[:received]
-    refute_empty r
   end
 
+  # INBOUND_REVISE is rejected with ALREADY_ARRIVED once an arrival exists, so this state cannot be reached through
+  # the business path; the direct UPDATE only checks that the report arithmetic never returns a negative.
   def test_negative_pending_is_not_reported
     e=register([100]); confirm(e,[70])
-    @db.execute("UPDATE inbound_line SET plan_base_qty = 50 WHERE inbound_line_id = #{e[0][0]}") rescue skip("plan cannot be lowered in this schema")
+    @db.execute("UPDATE inbound_line SET plan_base_qty = 50 WHERE inbound_line_id = #{e[0][0]}")
     refute report.pending_inbound_by_line.key?(e[0][0])
+  end
+
+  def test_decimal_quantities_are_exact
+    e=register(["1.000"]); confirm(e,["0.666"]); confirm(e,["0.333"])
+    left=report.pending_inbound_by_line.fetch(e[0][0])
+    assert_kind_of BigDecimal,left
+    assert_equal BigDecimal("0.001"),left
+    confirm(e,["0.001"])
+    refute report.pending_inbound_by_line.key?(e[0][0])
+  end
+
+  def test_same_instance_sees_new_receipts
+    e=register([100]); r=report
+    assert_equal BigDecimal("100"),r.pending_inbound_by_line.fetch(e[0][0])
+    confirm(e,[70])
+    assert_equal BigDecimal("30"),r.pending_inbound_by_line.fetch(e[0][0])
   end
 end

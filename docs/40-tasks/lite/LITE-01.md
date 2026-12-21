@@ -1,4 +1,4 @@
-status: DECISION
+status: DONE
 id: LITE-01
 base: 2d99fda4c47c44c389d9fb9d720b6440dfe9214d
 target: app/prj001/lib/warehouse_reports.rb
@@ -46,8 +46,12 @@ retries: 2
 4. 키는 inbound_line_id로 충분하다.
 
 ## 결과
-- 개발: `WarehouseReports#pending_inbound_by_line` 추가, 시험 `pending_inbound_test.rb` 10건(T1~T9 + 음수 보정). `a7_test.rb`에 등록. 재시도 0회.
-- 시험(직접 실행): `ruby -Ilib -Itest test/pending_inbound_test.rb` 10 runs, 18 assertions, 0 failures. `ruby bin/check.rb` CHECK PASS (22 steps; PostgreSQL 5단계는 DATABASE_URL 없어 미실행).
-- 음수 보정 시험은 `revise` 대신 SQL UPDATE로 예정을 낮춰 확인했다(엔진 경로의 revise 가능 여부는 미확인).
-- Codex 검토: **미실행**. 사용량 한도(`usageLimitExceeded`, 18:08 이후 재시도 가능)로 실패했다. 검토 없이 DONE으로 올리지 않는다.
-- 상태: DECISION (Codex 검토 대기 또는 대체 검토자 결정 필요).
+- 개발: `WarehouseReports#pending_inbound_by_line` 추가. 시험 `pending_inbound_test.rb` 12건, `a7_test.rb`에 등록.
+- Codex 검토 3회(읽기 전용, 한도 해제 후 실행):
+  1. BLOCKER 5건: Ruby에서 예정·확정 해시 대조(SQL-05/08), T6 격리 시험 부족, T9 전표 ID 미검증, 음수 시험의 포괄 rescue, 소수 수량 시험 부재. → DB 측 LEFT JOIN 한 번으로 계산하도록 구현 변경, 시험 보강(소수 0.666+0.333, 같은 인스턴스 재조회).
+  2. BLOCKER 2건: T6 단언 약함, 기록 불일치. → 외부 범위 줄 ID와 수량 55까지 대조, 기록 갱신.
+  3. **BLOCKER 없음.** 재시도 한도(검토 1회)를 넘어 3회 검토했다.
+- 시험(직접 실행): 단독 12 runs, 25 assertions, 0 failures. `ruby bin/check.rb` CHECK PASS (22 steps). PostgreSQL 5단계(pg_engine, pg_rails, sv03_pg, sv05_pg, sv06_pg)는 DATABASE_URL 없어 미실행 — PostgreSQL 잠금·동시성은 검증하지 않았다.
+- 음수 보정: 도착 줄이 있으면 `INBOUND_REVISE`가 `ALREADY_ARRIVED`로 거절되어(documents.rb:242) 업무 경로로는 만들 수 없다. 시험은 SQL UPDATE로 산술만 확인한다.
+- 수량은 SQLite 부동소수 오차를 피하려 `ROUND(...,3)` 후 `BigDecimal`로 변환한다.
+- 상태: DONE. 병합은 사용자 승인 후.

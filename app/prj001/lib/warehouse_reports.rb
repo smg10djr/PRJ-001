@@ -13,18 +13,22 @@ module BusinessEngine
       ReceiptLine.where(receipt_id: receipts).group(:receipt_id).sum(:confirmed_qty)
     end
 
-    # Planned minus confirmed receipt quantity per inbound line (LITE-01). Lines with nothing pending are omitted;
-    # a line revised below what was already received counts as 0 and is omitted too.
+    # Planned minus confirmed receipt quantity per inbound line (LITE-01). The subtraction and the "still pending"
+    # filter run in the database (one grouped query, LEFT JOIN keeps lines with no receipt), so only pending lines
+    # are loaded. Lines with nothing left, or revised below what was already received, are omitted.
     def pending_inbound_by_line
-      lines = InboundLine.where(inbound_id: InboundOrder.where(@scope).select(:inbound_id))
-      planned = lines.group(:inbound_line_id).sum(:plan_base_qty)
-      received = ReceiptLine.joins("JOIN arrival_line ON arrival_line.arrival_line_id = receipt_line.arrival_line_id")
-                            .where("arrival_line.inbound_line_id" => lines.select(:inbound_line_id))
-                            .group("arrival_line.inbound_line_id").sum(:confirmed_qty)
-      planned.filter_map do |id, qty|
-        pending = qty - received.fetch(id, 0)
-        [id, pending] if pending.positive?
-      end.to_h
+      query = ActiveRecord::Base.sanitize_sql_array([<<~SQL, @scope])
+        SELECT l.inbound_line_id,
+               ROUND(l.plan_base_qty - COALESCE(SUM(r.confirmed_qty), 0), 3) AS pending_qty
+        FROM inbound_line l
+        JOIN inbound_order o ON o.inbound_id = l.inbound_id
+        LEFT JOIN arrival_line a ON a.inbound_line_id = l.inbound_line_id
+        LEFT JOIN receipt_line r ON r.arrival_line_id = a.arrival_line_id
+        WHERE o.warehouse_id = :warehouse_id AND o.owner_id = :owner_id
+        GROUP BY l.inbound_line_id, l.plan_base_qty
+        HAVING ROUND(l.plan_base_qty - COALESCE(SUM(r.confirmed_qty), 0), 3) > 0
+      SQL
+      ActiveRecord::Base.connection.select_rows(query).to_h { |id, qty| [id.to_i, BigDecimal(qty.to_s)] }
     end
     def pending_evidence_by_purpose
       return {} unless CountEvidenceStore.available?
