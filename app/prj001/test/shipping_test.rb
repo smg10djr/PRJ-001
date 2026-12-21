@@ -28,6 +28,9 @@ class ShippingTest < Minitest::Test
     assert_equal [10,11,9],[WorkEvent.count,VStockLedger.count,VStockCommitmentTxn.count]
     assert_equal [0,0],StockSlice.find(3).values_at(:on_hand_qty,:allocated_qty)
     assert_equal 80,ShipmentLine.sum(:ship_qty)
+    assert_equal({@ol => 80}, WarehouseReports.new(warehouse_id: 1, owner_id: 1).shipped_by_order_line)
+    assert_empty WarehouseReports.new(warehouse_id: 2, owner_id: 1).shipped_by_order_line
+    assert_empty WarehouseReports.new(warehouse_id: 1, owner_id: 2).shipped_by_order_line
     assert_equal 80,WarehouseTaskLine.find(@tl).completed_qty
     assert_equal [30,20,30],@uses.map(&:last)
     assert_equal @second,ship(19)

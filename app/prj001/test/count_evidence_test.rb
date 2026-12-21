@@ -79,6 +79,9 @@ class CountEvidenceTest < Minitest::Test
     row=ev_row(id)
     assert_equal ["PENDING",5000,0,3,1,1,@check],row.values_at("status","book_milli","counted_milli","slice_id","owner_id","lot_id","check_id")
     assert_equal id,reg_missing(0,ref:"A")                                      # same source, same content
+    assert_equal({"MISSING" => 1}, WarehouseReports.new(warehouse_id: 1, owner_id: 1).pending_evidence_by_purpose)
+    assert_empty WarehouseReports.new(warehouse_id: 2, owner_id: 1).pending_evidence_by_purpose
+    assert_empty WarehouseReports.new(warehouse_id: 1, owner_id: 2).pending_evidence_by_purpose
     reject("EVIDENCE_SOURCE_CONFLICT"){reg_missing(1,ref:"A")}                  # same source, different content
     reject("EVIDENCE_SOURCE_CONFLICT"){Store.register(purpose:"MISSING",issuer:"CNT",source_ref:"A",check_id:@check,counted_qty:0,counted_by:6)}
     reject("EVIDENCE_QTY"){reg_missing(5)}                                      # nothing missing is not a MISSING evidence
@@ -95,6 +98,7 @@ class CountEvidenceTest < Minitest::Test
     reject("MANAGER_REQUIRED"){Store.approve(id,approver_id:7,permission:->(*){raise "down"})}
     approve(id)
     assert_equal ["APPROVED",5000,7],ev_row(id).values_at("status","approved_loss_milli","approved_by")
+    assert_empty WarehouseReports.new(warehouse_id: 1, owner_id: 1).pending_evidence_by_purpose
     reject("EVIDENCE_STATE"){approve(id)}                                                  # no re-approval
     Store.cancel(id,actor_id:7,permission:PERM)
     assert_equal ["CANCELLED",7],ev_row(id).values_at("status","approved_by")              # approval info preserved

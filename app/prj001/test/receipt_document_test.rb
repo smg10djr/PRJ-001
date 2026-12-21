@@ -63,6 +63,10 @@ class ReceiptDocumentTest < Minitest::Test
     result=call(input)
     assert_equal [1,1,2,2,2],[CommandReceipt.count,Receipt.count,ReceiptLine.count,WorkEvent.count,StockLedger.count]
     assert_equal 70,CustodyMovement.where(move_type:"ACCEPT").sum(:qty)
+    assert_equal({result["receipt_id"] => 70}, WarehouseReports.new(warehouse_id: 1, owner_id: 1).received_by_receipt)
+    assert_empty WarehouseReports.new(warehouse_id: 2, owner_id: 1).received_by_receipt
+    assert_empty WarehouseReports.new(warehouse_id: 1, owner_id: 2).received_by_receipt
+    assert_raises(Error) { WarehouseReports.new(warehouse_id: 1, owner_id: nil) }
     assert_equal [40,30],StockSlice.where(lot_id:nil).order(:product_id).pluck(:on_hand_qty)
     assert_equal [1,2],result["lines"].map{|r| r["line_no"]}
     result["lines"].each_with_index do |r,i|

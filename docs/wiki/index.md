@@ -1,5 +1,7 @@
 # PRJ-001 지식 지도
 
+[창고·화주별 입고, 실사 대기, 출고 집계](../50-results/PRJ-001-WMS-REPORT-01.md) · 업무 엔진의 조회 기능과 검증 결과
+
 ## 프로젝트 종합 현황판
 
 **[AI 개발 오케스트레이터 안내](아키텍처/AI개발오케스트레이터.md)** · [PRJ-002 최신 위키 · 접근 권한 필요](https://github.com/smg10djr/PRJ-002/blob/main/docs/wiki/index.md)
