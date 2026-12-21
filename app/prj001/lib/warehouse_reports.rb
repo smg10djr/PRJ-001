@@ -28,5 +28,19 @@ module BusinessEngine
       orders = OutboundOrder.where(@scope).select(:outbound_id)
       ShipmentLine.where(outbound_id: orders).group(:outbound_line_id).sum(:ship_qty)
     end
+
+    def totals
+      {
+        received: sum_to_integer(received_by_receipt),
+        shipped: sum_to_integer(shipped_by_order_line),
+        pending_evidence: sum_to_integer(pending_evidence_by_purpose)
+      }
+    end
+
+    private
+
+    def sum_to_integer(hash)
+      hash.values.sum(0).to_i
+    end
   end
 end
