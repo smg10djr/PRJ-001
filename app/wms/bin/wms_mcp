@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# LLM-03: stdio MCP server for Claude Desktop. Reads WMS through its local HTTP API; it has no database access.
+#   WMS_MCP_TOKEN  token printed by: ruby bin/rails "wms:llm:token[demo-operator]"
+#   WMS_MCP_PORT   port of the WMS server (default 3000)
+# stdout carries protocol messages only. Setup: docs/40-tasks/PRJ-001-LLM-Demo-Guide.md
+Encoding.default_external = Encoding::UTF_8
+Encoding.default_internal = nil
+# Claude Desktop starts this from any directory.
+ENV["BUNDLE_GEMFILE"] = File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require_relative "../lib/wms_mcp/server"
+
+begin
+  client = WmsMcp::Client.from_env(ENV)
+rescue ArgumentError => e
+  abort "[wms_mcp] #{e.message}"
+end
+MCP.configure { |config| config.exception_reporter = WmsMcp::Server.method(:report) }
+MCP::Server::Transports::StdioTransport.new(WmsMcp::Server.build(client)).open

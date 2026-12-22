@@ -4,13 +4,10 @@ module Api
       # LLM-01 (ADR-DEV-025): publish and read a proposal. Only the MCP credential, only from this machine, and no engine
       # command: the arrival is registered when the proposer confirms it in the browser. The internal request key and the
       # stored input are never in a response.
-      class ProposalsController < Api::BaseController
+      class ProposalsController < BaseController
         include StrictRequest
 
         FIELDS = %w[submission_id input].freeze
-
-        # Before the authentication: a closed feature looks like a path that does not exist.
-        prepend_before_action :require_open!
 
         # POST /api/v1/mcp/proposals/arrivals : 201 for a new proposal, 200 for the same submission sent again
         def create_arrival
@@ -26,12 +23,6 @@ module Api
         def show = render(json: present(Wms::Proposals.find(principal, params[:id])))
 
         private
-
-        def accepted_credential = "MCP"
-
-        def require_open!
-          render_error(404, "NOT_FOUND") unless Wms::LlmPropose.enabled? && Wms::DevLogin.loopback?(request.remote_addr)
-        end
 
         # StrictRequest reads with JSON.parse, where the last of two equal keys wins. Here two equal keys are refused.
         def parse_object
@@ -49,9 +40,17 @@ module Api
 
         def present(row)
           status, reason = Wms::Proposals.effective(row)
-          { proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code],
+          clip(proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code],
             expires_at: Time.at(0, row[:expires_at], :millisecond).utc.iso8601(3),
-            summary: Wms::ArrivalPreview.summary(JSON.parse(row[:preview_json])), view_path: "/ui/proposals/#{row[:proposal_id]}" }
+            summary: summary(JSON.parse(row[:preview_json])), view_path: "/ui/proposals/#{row[:proposal_id]}")
+        end
+
+        # line_count is always the full number; the lists have at most ROWS entries and
+        # more_totals or more_plans is there only when something was left out.
+        def summary(preview)
+          full = Wms::ArrivalPreview.summary(preview)
+          full.merge(totals: full[:totals].first(ROWS), more_totals: (true if full[:totals].size > ROWS),
+                     plans: full[:plans].first(ROWS), more_plans: (true if full[:plans].size > ROWS)).compact
         end
       end
     end

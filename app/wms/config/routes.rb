@@ -48,6 +48,12 @@ Rails.application.routes.draw do
       namespace :mcp do
         post "proposals/arrivals", to: "proposals#create_arrival" # proposes ARRIVAL_REGISTER
         get "proposals/:id", to: "proposals#show"
+        # LLM-03: read paths of the MCP tools. Each path has one fixed permission.
+        get "stock-slices", to: "reads#stock_slices"             # STOCK_READ
+        get "stock-availability", to: "reads#stock_availability" # STOCK_READ
+        get "audit-events", to: "reads#audit_events"             # AUDIT_READ
+        get "arrival-candidates", to: "reads#arrival_candidates" # ARRIVAL_REGISTER
+        get "menus", to: "reads#menus"                           # any permission of the screen
       end
     end
   end

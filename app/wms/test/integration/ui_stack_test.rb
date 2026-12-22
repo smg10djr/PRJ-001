@@ -43,9 +43,10 @@ class UiStackTest < ActionDispatch::IntegrationTest
     api = routes.select { |r| r.include?("/api/v1/") }
     # 9 before the UI stack (8 POST, 1 GET). P09-04 stage 2 adds the three approved read paths (Q1-A): 4 GET in all.
     # LLM-01 (ADR-DEV-025) adds the two approved proposal paths, one POST and one GET.
-    assert_equal 14, api.size
+    # LLM-03 adds the five read paths of the MCP tools, all GET.
+    assert_equal 19, api.size
     assert_equal 9, api.count { |r| r.start_with?("POST ") }
-    assert_equal 5, api.count { |r| r.start_with?("GET ") }
+    assert_equal 10, api.count { |r| r.start_with?("GET ") }
     assert_includes routes.map { |r| r.sub(/\(\.:format\)/, "") }, "GET /up"
   end
 end

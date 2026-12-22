@@ -20,6 +20,9 @@ module Wms
     EVIDENCES_NAMES = %w[warehouse_id owner_id status purpose_code product_id limit before_id].freeze
     AUDIT_NAMES = %w[warehouse_id owner_id kind evidence_id from to limit before_id].freeze
 
+    CANDIDATE_NAMES = %w[warehouse_id owner_id doc_no product_code lot_no after_line_no].freeze
+    TEXT_MAX = 120
+
     module_function
 
     def invalid!(code, params = nil) = raise(Invalid.new(code, params))
@@ -54,13 +57,13 @@ module Wms
       { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), product_id: id!(raw["product_id"]) }
     end
 
-    def slices(raw)
+    def slices(raw, max: StockQuery::MAX_LIMIT)
       names!(raw, SLICES_NAMES)
       pair_present!(raw)
       query = { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]),
                 product_id: optional_id(raw, "product_id"), location_id: optional_id(raw, "location_id"),
                 before_id: optional_id(raw, "before_id") }
-      query[:limit] = limit!(raw["limit"], StockQuery::MAX_LIMIT) if raw.key?("limit")
+      query[:limit] = limit!(raw["limit"], max) if raw.key?("limit")
       query
     end
 
@@ -81,7 +84,7 @@ module Wms
       query
     end
 
-    def audit(raw)
+    def audit(raw, max: AuditQuery::MAX_LIMIT)
       names!(raw, AUDIT_NAMES)
       pair_present!(raw)
       query = { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]) }
@@ -91,8 +94,31 @@ module Wms
       end
       query[:evidence_id] = id!(raw["evidence_id"]) if raw.key?("evidence_id")
       query[:before_id] = id!(raw["before_id"]) if raw.key?("before_id")
-      query[:limit] = limit!(raw["limit"], AuditQuery::MAX_LIMIT) if raw.key?("limit")
+      query[:limit] = limit!(raw["limit"], max) if raw.key?("limit")
       query.merge!(period(raw))
+    end
+
+    # LLM-03. The plan document comes first; the product code and the LOT number are exact matches that narrow it.
+    def arrival_candidates(raw)
+      names!(raw, CANDIDATE_NAMES)
+      pair_present!(raw)
+      invalid!("DOC_NO") unless raw["doc_no"].is_a?(String) && ArrivalInput::DOC_NO.match?(raw["doc_no"])
+      { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), doc_no: raw["doc_no"],
+        product_code: optional_text(raw, "product_code"), lot_no: optional_text(raw, "lot_no"),
+        after_line_no: optional_id(raw, "after_line_no") || 0 }
+    end
+
+    def menus(raw)
+      names!(raw, %w[name])
+      { name: optional_text(raw, "name") }
+    end
+
+    def optional_text(raw, name)
+      return nil unless raw.key?(name)
+
+      value = raw[name]
+      invalid!("TEXT", [name]) unless value.is_a?(String) && value.valid_encoding? && !value.match?(/[[:cntrl:]]/) && value.strip.length.between?(1, TEXT_MAX)
+      value.strip
     end
 
     # from is inclusive, to is exclusive. With both, from < to and the width is at most 31 days. With only one the
