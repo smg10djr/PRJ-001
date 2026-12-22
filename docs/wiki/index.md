@@ -21,7 +21,7 @@
 
 SQLite 성공 648건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#85](https://github.com/smg10djr/PRJ-001/pull/85) MVP-S0  시연 환경 (ADR-DEV-024) · [#84](https://github.com/smg10djr/PRJ-001/pull/84) feat(LITE-01)  입고 예정 대비 미입고 수량 조회
 - main 변경 · [8a8e26c](https://github.com/smg10djr/PRJ-001/commit/8a8e26cfbcfbc87c1541db08876d075f95c4e9a6) Merge pull request  85 from smg10djr mvp-s0 · [1cd11f2](https://github.com/smg10djr/PRJ-001/commit/1cd11f23a3e5d33a44f617b30233b061b1a35929) Merge remote-tracking branch  origin main  into mvp-s0
 
