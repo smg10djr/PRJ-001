@@ -3,8 +3,9 @@ require "open3"
 require "puma"
 require "puma/server"
 require_relative "../support/proposal_support"
+require Rails.root.join("lib", "wms_mcp", "server").to_s
 
-# LLM-03: the real bin/wms_mcp process, spoken to over stdin and stdout, reading this Rails app over HTTP.
+# LLM-03, LLM-04: the real bin/wms_mcp process, spoken to over stdin and stdout, calling this Rails app over HTTP.
 class WmsMcpServerTest < ActiveSupport::TestCase
   include WmsTestDatabase
   include ProposalSupport
@@ -37,13 +38,13 @@ class WmsMcpServerTest < ActiveSupport::TestCase
   def tool(name, **arguments) = { method: "tools/call", params: { name: name, arguments: arguments } }
   def content(reply) = JSON.parse(reply.dig("result", "content", 0, "text"))
 
-  test "the tool list is exactly six read tools with closed argument lists" do
+  test "the tool list is exactly six read tools and one proposal tool with closed argument lists" do
     replies, = talk(1, { method: "tools/list" })
     tools = replies[1].dig("result", "tools")
-    assert_equal %w[arrival_candidates audit_events find_menu proposal_status stock_availability stock_slices], tools.pluck("name").sort
+    assert_equal %w[arrival_candidates audit_events find_menu proposal_status propose_arrival stock_availability stock_slices], tools.pluck("name").sort
     tools.each do |t|
       assert_equal ["object", false], t["inputSchema"].values_at("type", "additionalProperties"), t["name"]
-      assert_equal [true, false], t["annotations"].values_at("readOnlyHint", "destructiveHint")
+      assert_equal [t["name"] != "propose_arrival", false], t["annotations"].values_at("readOnlyHint", "destructiveHint"), t["name"]
     end
     assert_equal ["tools"], replies[0].dig("result", "capabilities").keys
   end
@@ -83,6 +84,146 @@ class WmsMcpServerTest < ActiveSupport::TestCase
       (1..bad.size).each { |i| assert replies[i]["error"] || replies[i].dig("result", "isError"), bad[i - 1].inspect }
       assert_equal ["/api/v1/mcp/proposals/#{id}"], asked
     end
+  end
+
+  # The arguments of propose_arrival, as the model sends them.
+  def arrival(**over) = tool("propose_arrival", **arrival_input(**over).transform_keys(&:to_sym))
+
+  test "propose_arrival stores one pending proposal; only the confirmation of the proposer registers the arrival" do
+    arrive_directly("20", 20)
+    before = snapshot("llm_proposal")
+    stock = Wms::Sql.all("SELECT * FROM stock_slice ORDER BY 1")
+    with_server do |port|
+      replies, err = talk(port, arrival)
+      answer = content(replies[1])
+      row = Wms::Sql.one("SELECT * FROM llm_proposal")
+      assert_equal [before, 1], [snapshot("llm_proposal"), table_count("llm_proposal")]
+      assert_equal ["PENDING", "ARRIVAL_REGISTER", "http://localhost:#{port}/ui/proposals/#{row[:proposal_id]}"], answer.values_at("status", "action", "wms_url")
+      assert_equal %w[100.000 20.000 30.000 50.000], answer.dig("summary", "plans", 0).values_at("planned", "prior", "added", "remaining")
+      [@tokens["demo-operator"], row[:request_key], row[:submission_id]].each { |secret| refute_includes JSON.generate(replies.values) + err, secret }
+
+      confirm(row)
+      assert_equal 50, arrived
+      assert_equal stock, Wms::Sql.all("SELECT * FROM stock_slice ORDER BY 1") # an arrival is not stock
+      replies, = talk(port, tool("proposal_status", proposal_id: row[:proposal_id]))
+      assert_equal "CONFIRMED", content(replies[1])["status"]
+    end
+  end
+
+  test "T10 T18 what WMS can tell is wrong is refused with a fixed reason and the line, and stores nothing" do
+    db = ActiveRecord::Base.connection
+    db.execute("INSERT INTO product(product_id,product_code) VALUES (2,'A-SIMILAR')")
+    db.execute("INSERT INTO lot(lot_id,product_id) VALUES (2,2)")
+    db.execute("INSERT OR IGNORE INTO party(party_id) VALUES (2)")
+    db.execute("INSERT INTO inbound_order(inbound_id,warehouse_id,owner_id,doc_no,inbound_type) VALUES (9001,1,2,'OTHER','PURCHASE')")
+    db.execute("INSERT INTO inbound_line(inbound_line_id,inbound_id,line_no,product_id,plan_base_qty) VALUES (9002,9001,1,1,777)")
+    arrive_directly("DUP", 1)
+    good = arrival_input["lines"].first
+    second = ->(**over) { arrival(lines: [good, good.merge(over.transform_keys(&:to_s))]) }
+    cases = [[arrival(doc_no: "DIR-DUP"), "DOCUMENT_CONFLICT", nil], [arrival(dock_location_id: 2), "DOCK", nil], [arrival(owner_id: 2), "DENIED", nil],
+             [second.(arrived_base_qty: "69.001"), "PLAN_LIMIT", 2], [second.(actual_product_id: 2, lot_id: nil), "PRODUCT_MISMATCH", 2],
+             [second.(lot_id: 2), "LOT", 2], [second.(inbound_line_id: 999_999), "NOT_FOUND", 2], [second.(inbound_line_id: 9002), "SCOPE", 2],
+             [second.(arrived_base_qty: "0"), "QTY", 2]]
+    before = snapshot("auth_audit")
+    with_server do |port|
+      replies, = talk(port, *cases.map(&:first))
+      cases.each_with_index do |(_, code, line_no), i|
+        answer = content(replies[i + 1])
+        assert_equal [true, code, line_no], [replies[i + 1].dig("result", "isError"), *answer.values_at("error", "line_no")]
+        assert_equal WmsMcp::Server::PROPOSAL_MESSAGES.fetch(code), answer["message"]
+        assert_empty answer.keys - %w[error message line_no], code # no quantity, owner or document of anybody
+      end
+    end
+    assert_equal before, snapshot("auth_audit")
+    assert_equal ["ARRIVAL_REGISTER"], audits("DENIED").pluck(:action_code)
+  end
+
+  test "a proposal with a field of the server, a missing field or an unclear quantity never reaches the server" do
+    asked = 0
+    spy = lambda do |_env|
+      asked += 1
+      [200, {}, ["{}"]]
+    end
+    good = arrival_input["lines"].first
+    calls = %w[request_key submission_id business_day proposer_id memo url].map { |name| arrival(name => "x") }
+    calls += [30, 30.5, "30 EA", "1,000", "-1", "1.0001", "", nil].map { |qty| arrival(lines: [good.merge("arrived_base_qty" => qty)]) }
+    calls += good.keys.map { |key| arrival(lines: [good.except(key)]) }
+    calls += [good.merge("inbound_line_id" => nil), good.merge("actual_product_id" => "1"), good.merge("unit" => "BOX")].map { |line| arrival(lines: [line]) }
+    calls += [arrival(lines: []), arrival(lines: [good] * 101), arrival(doc_no: "ARR 1"), tool("propose_arrival", warehouse_id: 1)]
+    with_server(spy) do |port|
+      replies, = talk(port, *calls)
+      calls.each_with_index { |call, i| assert replies[i + 1]["error"] || replies[i + 1].dig("result", "isError"), call.inspect }
+    end
+    assert_equal 0, asked
+  end
+
+  test "T14 when the answer is lost the same call returns the stored proposal; after an answer it is a new one" do
+    lost = 0
+    app = lambda do |env|
+      answer = Rails.application.call(env)
+      (lost += 1) == 1 ? [502, {}, ["<html>"]] : answer
+    end
+    with_server(app) do |port|
+      replies, = talk(port, arrival, arrival, arrival(doc_no: "ARR-OTHER"), arrival)
+      assert_equal "WMS_BAD_RESPONSE", content(replies[1])["error"]
+      ids = (2..4).map { |i| content(replies[i])["proposal_id"] }
+      assert_equal [3, 3], [ids.uniq.size, table_count("llm_proposal")]
+      assert_equal ids.sort, Wms::Sql.all("SELECT proposal_id FROM llm_proposal ORDER BY 1").pluck(:proposal_id)
+    end
+  end
+
+  test "T14 a cut connection, a closed feature and a denial do not make a second proposal of the same call" do
+    calls = 0
+    app = lambda do |env|
+      calls += 1
+      configure_wms(llm_propose: calls != 2)
+      revoke!("demo-operator", "INBOUND") if calls == 3
+      Wms::UserAdmin.grant!(@admin, user_id: @users["demo-operator"], warehouse_id: 1, owner_id: 1, role: "INBOUND") if calls == 4
+      answer = Rails.application.call(env)
+      next answer unless calls == 1
+
+      env["rack.hijack"].call.close # stored, but the answer never arrives
+      [200, {}, []]
+    end
+    with_server(app) do |port|
+      replies, = talk(port, arrival, arrival, arrival, arrival)
+      assert_equal %w[WMS_UNREACHABLE NOT_FOUND DENIED], (1..3).map { |i| content(replies[i])["error"] }
+      assert_equal [Wms::Sql.value("SELECT proposal_id FROM llm_proposal"), "PENDING"], content(replies[4]).values_at("proposal_id", "status")
+      assert_equal 1, table_count("llm_proposal")
+    end
+  end
+
+  test "T14 a proposal that ended before the call was repeated is shown as ended, not as a new one" do
+    calls = 0
+    app = lambda do |env|
+      restart_server! if (calls += 1) == 2
+      answer = Rails.application.call(env)
+      calls == 1 ? [200, {}, ["{}"]] : answer
+    end
+    with_server(app) do |port|
+      replies, = talk(port, arrival, arrival, arrival)
+      assert_equal ["WMS_BAD_RESPONSE", %w[CANCELLED INSTANCE_ENDED], ["PENDING", nil]],
+                   [content(replies[1])["error"], *[2, 3].map { |i| content(replies[i]).values_at("status", "reason") }]
+    end
+  end
+
+  test "every refusal of a proposal has its own advice, and what a lost answer means is said" do
+    own = WmsMcp::Server::PROPOSAL_MESSAGES
+    assert_empty %w[SCOPE DOCK LOT PRODUCT_MISMATCH PLAN_LIMIT QTY PRECISION DOC_NO ID DOCUMENT_CONFLICT PROPOSAL_LIMIT CLOSED PERIOD_MISSING] - own.keys
+    %w[WMS_UNREACHABLE WMS_BAD_RESPONSE BUSY].each { |code| assert_includes own.fetch(code), "똑같은 내용으로" }
+    refute_equal WmsMcp::Server::MESSAGES["DENIED"], own["DENIED"]
+  end
+
+  test "a refusal is an answer: the next call with the same input is a new publication" do
+    ids = []
+    app = lambda do |env|
+      ids << JSON.parse(env["rack.input"].read)["submission_id"]
+      status, code = [[503, "BUSY"], [409, "DOCUMENT_CONFLICT"], [201, nil]][ids.size - 1]
+      [status, {}, [JSON.generate(code ? { error: { code: code } } : { proposal_id: "x" })]]
+    end
+    with_server(app) { |port| talk(port, arrival, arrival, arrival) }
+    assert_equal [ids[0], true], [ids[1], ids[2] != ids[0]]
+    assert(ids.all? { |id| Wms::Proposals::SUBMISSION_ID.match?(id) })
   end
 
   test "a wrong token, a stopped server, a redirect and a strange answer are fixed messages" do
@@ -144,7 +285,6 @@ class WmsMcpServerTest < ActiveSupport::TestCase
   end
 
   test "an unexpected error leaves only its class on stderr" do
-    require Rails.root.join("lib", "wms_mcp", "server").to_s
     assert_equal ["", "[wms_mcp] RuntimeError\n"], capture_io { WmsMcp::Server.report(RuntimeError.new("secret"), { request: "secret" }) }
   end
 end

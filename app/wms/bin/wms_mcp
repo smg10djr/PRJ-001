@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# LLM-03: stdio MCP server for Claude Desktop. Reads WMS through its local HTTP API; it has no database access.
+# LLM-03, LLM-04: stdio MCP server for Claude Desktop. Reads WMS and publishes proposals through its local HTTP API; it has no database access.
 #   WMS_MCP_TOKEN  token printed by: ruby bin/rails "wms:llm:token[demo-operator]"
 #   WMS_MCP_PORT   port of the WMS server (default 3000)
 # stdout carries protocol messages only. Setup: docs/40-tasks/PRJ-001-LLM-Demo-Guide.md
