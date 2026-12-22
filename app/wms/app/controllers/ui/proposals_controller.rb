@@ -23,7 +23,7 @@ module Ui
       "PROPOSAL_CHANGED" => "제안한 뒤 기준 값이 바뀌어 등록하지 않았습니다.",
       "PROPOSAL_CANCELLED" => "이미 끝난 제안입니다. 등록하지 않았습니다.",
       "PROPOSAL_CONFIRMED" => "이미 확정된 제안이라 취소할 수 없습니다.",
-      "RECHECK_REQUIRED" => "이 예정 줄에는 이미 등록된 도착이 있습니다. 아래 기존 도착과 비교하고 확인란을 선택한 뒤 확정하세요.",
+      "RECHECK_REQUIRED" => "확정하기 전에 확인할 내용이 있습니다. 아래 경고를 원문과 비교하고 확인란을 선택한 뒤 확정하세요.",
       "PROPOSAL_EXPIRED" => "제안 후 30분이 지났습니다. AI에게 다시 제안하도록 요청하세요."
     ).freeze
     # A lost answer: the work may or may not be committed. Pressing again is safe for both buttons.
@@ -48,7 +48,7 @@ module Ui
     end
 
     def confirm
-      result = Wms::Proposals.confirm(principal, params[:id], rechecked: params[:rechecked] == "1")
+      result = Wms::Proposals.confirm(principal, params[:id], rechecked: params[:rechecked])
       finish("#{ACTIONS.fetch(result['scenario'])}이 완료됐습니다.") # also true for a repeated press, which registers nothing new
     end
 
@@ -110,6 +110,12 @@ module Ui
       LOST.include?(failure.code) ? UNKNOWN.fetch(action_name) : FAULT
     end
 
+    # The page has no box to tick: name what stops the proposal now, for example its document number taken in the meantime.
+    def explain_missing_recheck
+      blocked = @detail[:blocked]
+      @error = blocked ? { code: blocked, message: MESSAGES.fetch(blocked, REFUSED) } : { code: "RECHECK_REQUIRED", message: NO_RECHECK }
+    end
+
     def proposal_failed(error)
       failure = Wms::ErrorMapper.call(error)
       Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
@@ -118,7 +124,7 @@ module Ui
       @error = { code: failure.code, message: failure_message(failure) }
       # uncached: the row was read once at the start of this request, and its state may have changed since.
       ActiveRecord::Base.uncached { load_detail } unless HIDDEN.include?(failure.code)
-      @error[:message] = NO_RECHECK if failure.code == "RECHECK_REQUIRED" && !@detail[:recheck]
+      explain_missing_recheck if failure.code == "RECHECK_REQUIRED" && @detail[:rechecks].empty?
       render :show, status: failure.status
     rescue BusinessEngine::Error, ActiveRecord::ActiveRecordError => e
       Rails.logger.error("[wms] #{e.class} (cause: #{e.cause.class})")

@@ -42,6 +42,8 @@ updated: 2026-12-19
 
 합성 메일 시나리오의 서버·화면·DB 대조는 기대값과 일치했다. 코드 변경 없음. PC의 Claude Desktop 관찰(T18)도 마쳤다. 메일 속 지시대로 다른 화주를 조회하려 한 1건은 서버가 권한으로 막았다. 사용자 결정으로 반복 도착 재확인과 도구 안내를 보완했다([후속 결과](../50-results/PRJ-001-LLM-05-Safeguard-result.md)). 병합 뒤 PC의 Claude Code로 다시 확인해 메일 속 지시를 따르지 않았다(3회 중 3회). Claude Desktop 앱에서는 확인하지 않았다.
 
+실제 메일 사용 전 차단 항목 4건(똑같은 행, LOT 없는 줄, 번호만 바꾼 예정, 원문 단위)도 구현했다([LLM-06 결과](../50-results/PRJ-001-LLM-06-result.md)). DB 변경 없음.
+
 ## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 
 [D6~D15 승인](../30-decisions/ADR-DEV-014-AUTH-04.md) · [구현 작업서](PRJ-001-AUTH-04.md) · [Claude Code 전달 문구](PRJ-001-AUTH-04-prompt.md) · [DDL 초안 격리 검사 23건](../../app/labs/auth04/check.py)

@@ -35,7 +35,12 @@ class WmsMcpServerTest < ActiveSupport::TestCase
     [replies.to_h { |reply| [reply["id"], reply] }, err]
   end
 
-  def tool(name, **arguments) = { method: "tools/call", params: { name: name, arguments: arguments } }
+  # Every line of a proposal says the unit of the source; a test that is not about it sends EA.
+  def tool(name, lines: nil, **arguments)
+    arguments[:lines] = lines.map { |line| line.key?(:source_unit) || line.key?("source_unit") ? line : line.merge("source_unit" => "EA") } if lines
+    { method: "tools/call", params: { name: name, arguments: arguments } }
+  end
+
   def content(reply) = JSON.parse(reply.dig("result", "content", 0, "text"))
 
   test "the tool list is exactly nine read tools and four proposal tools with closed argument lists" do
@@ -143,12 +148,12 @@ class WmsMcpServerTest < ActiveSupport::TestCase
     pair = { warehouse_id: 1, owner_id: 1 }
     with_server do |port|
       ask = ->(call) { content(talk(port, call)[0][1]) }
-      accept = ->(answer) { confirm(Wms::Proposals.read(answer.fetch("proposal_id"))) }
+      accept = ->(answer, **box) { confirm(Wms::Proposals.read(answer.fetch("proposal_id")), **box) }
       found = ask.(tool("inbound_candidates", **pair, product_code: "NB01", source_party_name: "공급업체"))
       assert_equal [[1], [3], BUSINESS_DAY], [found["products"].pluck("product_id"), found["source_parties"].pluck("source_party_id"), found["business_day"]]
       accept.(ask.(tool("propose_inbound", **pair, doc_no: "ASN-9", source_party_id: 3, lines: [{ product_id: 1, plan_base_qty: "10" }])))
       line = ask.(tool("arrival_candidates", **pair, doc_no: "ASN-9"))["lines"].first
-      accept.(ask.(arrival(doc_no: "ARR-9", lines: [{ inbound_line_id: line["inbound_line_id"], actual_product_id: 1, lot_id: nil, arrived_base_qty: "10" }])))
+      accept.(ask.(arrival(doc_no: "ARR-9", lines: [{ inbound_line_id: line["inbound_line_id"], actual_product_id: 1, lot_id: nil, arrived_base_qty: "10" }])), rechecked: true) # product 1 has a lot
       line = ask.(tool("inspection_candidates", **pair, doc_no: "ARR-9"))["lines"].first
       accept.(ask.(tool("propose_inspection", **pair, lines: [{ arrival_line_id: line["arrival_line_id"], portion_no: line["next_portion_no"], pass_qty: "8", fail_qty: "2" }])))
       open = ask.(tool("receipt_candidates", **pair, doc_no: "ARR-9"))
@@ -209,6 +214,21 @@ class WmsMcpServerTest < ActiveSupport::TestCase
       calls.each_with_index { |call, i| assert replies[i + 1]["error"] || replies[i + 1].dig("result", "isError"), call.inspect }
     end
     assert_equal 0, asked
+  end
+
+  test "the unit of the source is part of every line; another unit is refused by WMS and stores nothing" do
+    good = arrival_input["lines"].first
+    without = arrival
+    without[:params][:arguments][:lines].each { |line| line.delete("source_unit") }
+    with_server do |port|
+      replies, = talk(port, arrival(lines: [good.merge("source_unit" => "EA"), good.merge("source_unit" => "상자")]), without,
+                      arrival(lines: [good.merge("source_unit" => nil)]))
+      assert_equal ["UNIT_MISMATCH", 2], content(replies[1]).values_at("error", "line_no")
+      assert_match(/사용자에게 물어보세요/, content(replies[1])["message"])
+      assert_match(/source_unit/, replies[2].to_json)
+      assert_equal "PENDING", content(replies[3])["status"]
+    end
+    assert_equal 1, table_count("llm_proposal")
   end
 
   test "T14 when the answer is lost the same call returns the stored proposal; after an answer it is a new one" do
