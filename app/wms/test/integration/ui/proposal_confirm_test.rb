@@ -17,7 +17,7 @@ class Ui::ProposalConfirmTest < ActionDispatch::IntegrationTest
       row = Wms::Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=?", id)
       confirm_twice(row)
       # the capture works: the request line of the controller is there, its secrets and the proposed content are not
-      assert_includes log.string, %("submission_id"=>"sub-001")
+      assert_match(/"submission_id" *=> *"sub-001"/, log.string)
       [row[:request_key], @tokens["demo-operator"], @secret, "ARR-001", "30.000"].each { |hidden| refute_includes log.string, hidden }
     end
   end
