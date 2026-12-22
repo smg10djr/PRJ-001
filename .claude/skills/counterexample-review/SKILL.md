@@ -20,6 +20,7 @@ description: PRJ-001 구현(커밋, PR, 단계 P0x)을 독립 검토하면서 �
   - `fixed_*`: 이전 지적이 이제 막히는지 확인한다.
 - 각 반례 위에 주석으로 번호(CX-nn), 재현 순서, 기대 동작, 관찰 동작, 근거 파일 경로를 적는다.
 - 반례마다 원장·현재량 불변식(`v_invariant_errors` 등)이 깨졌는지 확인한다. 깨졌다면 Critical 후보다.
+- 재고를 바꾸는 반례는 **테이블별 변경 전후 데이터 추적표**를 README나 보고서에 남긴다. 업무 단계마다 `STOCK_SLICE`(보유·할당), `STOCK_COMMITMENT`(잔량·상태), `STOCK_HOLD`, `STOCK_LEDGER`(추가 행의 `ON_HAND_DELTA`·`COMMITMENT_DELTA`), `COMMAND_RECEIPT`·`WORK_EVENT` 행 수, 가용량을 적고 기대값과 실제값을 나란히 둔다. 거절된 단계는 전 표 무변경(`snapshot`)을 보인다. 점검 관점: 음수·초과 예약·중복 요청·원장=현재량·해제 후 가용량 복원·이동 수량 보존·보류 재고 출고 제한·부분 처리·롤백·재처리·감사 추적. 동시성은 SQLite로 판정하지 않는다.
 
 ## 3. 분류
 

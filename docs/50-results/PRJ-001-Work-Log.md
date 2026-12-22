@@ -783,3 +783,7 @@ PR 40 병합(2c2860f) 뒤 독립 설계 검토에서 ChatGPT 검토의 H2·H3·M
 - 승인: 사용자가 MVP 제안 4건에 "추천대로". [ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md) M1 시연 업무일 환경변수(시연 모드 전용), M2 화면 우선·서비스 직접 호출, M3 역할 3묶음(기존 역할을 시드에서 묶음, `roles.rb` 불변), M4 MVP까지 P08·SV·AUTO·REF 보류, 독립 검토는 MVP 끝에 한 번.
 - 구현: [S0 결과](PRJ-001-MVP-S0-result.md). `WMS_BUSINESS_DAY`, `bin/rails wms:demo:setup`, [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md). S0-01~08 통과, `bin/check.rb` 22단계 PASS(rails 338건), 되돌림 2건 확인, 실제 서버 로그인·조회 확인. 엔진·DDL 불변, PostgreSQL 미실행.
 - 다음: S1 반입 화면.
+
+## 2026-12-22 · 개발 지침·스킬 정비
+
+사용자가 외부 추천안(신규 스킬 4개·공통 지침 문구)을 검토 요청했고, 축소 적용안에 "네 커밋해주세요"로 승인했다. AGENTS.md에 simple-engineering LEVEL 1 기본과 과설계 분류 2줄, CLAUDE.md 현재 상태의 PostgreSQL 문구를 P07 결과에 맞게 정정, 사용자가 준비한 P09 규칙 이전(`app/wms/CLAUDE.md`)을 반영했다. inventory-review는 새로 만들지 않고 counterexample-review에 테이블별 변경 전후 데이터 추적표를 추가했다. data-model-review는 개인 공통 스킬(저장소 밖)로 만들었다. sql-review는 P08 재개 때로 보류. 코드 변경 없음.
