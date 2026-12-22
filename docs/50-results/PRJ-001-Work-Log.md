@@ -845,3 +845,7 @@ ChatGPT 검토 001~003과 Claude 회신 뒤 사용자가 "결정 사항은 공�
 ## 2026-12-22 · LLM-01 도착 등록 제안 서버
 
 사용자가 ADR-DEV-025(A1~A9)와 제안 표 DDL 1개의 적용, LLM-01 시작을 승인했다. MCP 토큰은 제안만 만들고 제안자 본인의 UI 세션이 확정할 때 엔진 명령이 한 번 실행되게 했다. 엔진 소스와 DDL 01~16은 그대로다. SQLite 22단계 PASS(rails 411건), 실제 서버에서 제안·확정·재제출·취소·재기동을 확인했다. 독립 검토는 Critical·High 0건, Medium 3건이며 반영했다(`5ee2e95`). [결과서](PRJ-001-LLM-01-result.md) · [검토](../70-review/claude/PRJ-001-LLM-01-Review-001.md). 미검증: PostgreSQL, 실제 브라우저, 사용자의 기존 시연 DB 설치. 미결: LLM-02 재개 여부.
+
+## 2026-12-22 · LLM-02 제안 확정 화면
+
+사용자가 PR #97 병합과 이어서 작업할 것을 지시했고, AI 메모는 저장·표시하지 않기로 했다. 본인 제안의 목록, 원문 대조, 확정, 취소 화면을 추가했다(`ee7daee`). DB와 엔진 소스는 그대로다. SQLite 22단계 PASS(rails 431건), Chromium에서 두 번 클릭·뒤로 가기·새로고침·기준 변경을 확인했다. 독립 검토는 Critical·High 0건, Medium 4건이며 반영했다. [결과서](PRJ-001-LLM-02-result.md) · [검토](../70-review/claude/PRJ-001-LLM-02-Review-001.md). 미검증: PostgreSQL, Windows, 조치 뒤 재검토. 미결: LLM-03 재개, 문서 번호가 중복된 제안의 자동 종료.
