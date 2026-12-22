@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#296](https://github.com/smg10djr/PRJ-001/actions/runs/51195002145) · [f99d173](https://github.com/smg10djr/PRJ-001/commit/f99d173f168f8ea26a0d25fbdf9130ca5a204d7c) · 총 912건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#298](https://github.com/smg10djr/PRJ-001/actions/runs/51198240587) · [23a59c8](https://github.com/smg10djr/PRJ-001/commit/23a59c8aef4a31af03844e1425839bc572b423cd) · 총 912건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 846건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#105](https://github.com/smg10djr/PRJ-001/pull/105) feat(MVP)  S2~S5 적치·출고·보류 화면과 브라우저 인수 시험(EX-007) · [#104](https://github.com/smg10djr/PRJ-001/pull/104) feat  반복 도착 제안의 재확인과 메일 속 지시 대응
-- main 변경 · [f99d173](https://github.com/smg10djr/PRJ-001/commit/f99d173f168f8ea26a0d25fbdf9130ca5a204d7c) Merge pull request  105 from smg10djr orch MVP-S5 · [713eb65](https://github.com/smg10djr/PRJ-001/commit/713eb65bf7c5b228a210f525090b89ef3faf54d6) docs(MVP)  S2~S5 작업 일지·개발현황·위키 갱신 (PM-03)
+- 최근 병합 (최근 갱신 100건 기준) · [#106](https://github.com/smg10djr/PRJ-001/pull/106) docs  LLM-05 보완 뒤 재확인 결과 · [#105](https://github.com/smg10djr/PRJ-001/pull/105) feat(MVP)  S2~S5 적치·출고·보류 화면과 브라우저 인수 시험(EX-007)
+- main 변경 · [23a59c8](https://github.com/smg10djr/PRJ-001/commit/23a59c8aef4a31af03844e1425839bc572b423cd) Merge pull request  106 from smg10djr claude project-threa · [4cc69ef](https://github.com/smg10djr/PRJ-001/commit/4cc69efef7d9d9db7e734c44382793059d07bd8f) docs  LLM-05 보완 뒤 재확인 결과 기록
 
 <!-- PM-02 END -->
 
