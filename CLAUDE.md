@@ -50,7 +50,7 @@ ruby bin/check.rb --list     # 단계 목록, --only a7,invariants 로 일부만
 
 목표 스택: Rails 8 + Hotwire (프로토타입 SQLite → 이후 PostgreSQL). 기본 WMS Prototype V1.0 개발 우선, 자동화 물류 확장은 이후. 설계 기준은 A7 V2.6 / 통합 ERD V2.3 / EX-007 V2.3. 반입 V1.2 승인 범위는 그대로이며 반출 V1.4 및 공통 물류작업의 미결 정책은 별도 확인한다. 구 ADR-001의 미결 항목은 역사 및 세부 결정 대상으로 보존한다.
 
-Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01에서 해소했다. A7은 app/prj001에서 검토하고 docs/50-results/PRJ-001-REVIEW-003.md와 docs/40-tasks/PRJ-001-Prototype-Progress.md에서 SQLite 검증 결과와 남은 업무를 확인한다. A7 설계 검증과 실제 실행을 혼동하지 말 것. 기존 예제 ZIP은 실행 근거가 아니다. PostgreSQL / Rails 어댑터 / 동시성 / 대용량 실측은 미검증이다.
+Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01에서 해소했다. A7은 app/prj001에서 검토하고 docs/50-results/PRJ-001-REVIEW-003.md와 docs/40-tasks/PRJ-001-Prototype-Progress.md에서 SQLite 검증 결과와 남은 업무를 확인한다. A7 설계 검증과 실제 실행을 혼동하지 말 것. 기존 예제 ZIP은 실행 근거가 아니다. PostgreSQL 16 이식, EX-007 28표 78행 일치, 두 세션 경합, 연결 끊김 복구는 P07에서 검증했고 CI가 PostgreSQL 16 작업을 따로 돌린다([P07-D 결과](docs/50-results/PRJ-001-P07-D-result.md)). 대용량 부하(P08), 서버 강제 종료·WAL 복구, 운영 인증은 미검증이다.
 
 ## 개발 하네스 규칙 (2026-12-17)
 
@@ -64,17 +64,9 @@ Git `BusinessEngine/be`는 A8 V2.5 BE-001 예제이다. 독립 검토 C-1은 P01
 - 검토 보고서는 `docs/70-review/claude/`에 둔다. ChatGPT 교차 검토는 `docs/70-review/chatgpt/`에 있다.
 - 업무 정책은 승인된 ADR-DEV-003(POL-01~10), ADR-DEV-006, ADR-DEV-007 범위에서만 구현하고, 없는 정책은 질문으로 남긴다.
 
-## P09 엔진 연결 규칙 (2026-12-17)
+## P09 엔진 연결 규칙
 
-Rails API·화면에서 `app/prj001` 엔진을 부를 때 지킨다. 근거와 확인 방법은 [P09 작업 문서](docs/40-tasks/PRJ-001-P09.md)에 있다.
-
-- E1 `authorize`, `approval`, `partial_policy`, `business_day`는 서버가 만든다. 요청 파라미터에서 받지 않는다. 실제 역할·증빙 검사 연결 전에는 실사·검수 처분 화면을 시험용으로만 연다.
-- E2 엔진 호출을 `transaction`으로 감싸지 않는다(`OUTER_TRANSACTION`). 엔진 호출 시험은 transactional tests를 끈다.
-- E3 `request_key`는 폼 생성 시 발급하고 재전송 때 그대로 보낸다. `REQUEST_CONFLICT`는 사용자에게 알린다.
-- E4 엔진 사유 코드, `RecordNotFound`, SQLite BUSY를 한 곳에서 API 응답으로 바꾼다. BUSY만 같은 키로 제한 재시도한다.
-- E5 SQLite는 기능 확인용이다. 동시성·성능 판정은 P07·P08(PostgreSQL)에서 한다.
-- E6 (AUTH-04) `authorize:` 자리에는 요청마다 만든 정책 객체(`Wms::ExecutionPolicy`, 다섯 훅)를 넘긴다. user 모드에서 Proc를 엔진에 넘기지 않는다(Proc는 legacy 모드와 기존 시험 전용이며 엔진이 `Legacy`로 감싼다). 성공·재현 감사 행은 엔진 트랜잭션 안에서 쓰고, 거절 감사 행은 롤백 뒤 새 트랜잭션에서 쓴다. BUSY 재시도는 정책 객체를 새로 만든다. 권한 3표에 `REPLACE`·`DELETE`를 쓰지 않는다.
-- 허용 범위 밖 실사 결과는 [ADR-DEV-008](docs/30-decisions/ADR-DEV-008-Count-Out-Of-Range.md)에 따라 `COUNT_VARIANCE`로 거절한다. 화면은 사유와 허용 범위를 보여 주고, 범위 밖 처리를 새로 구현하지 않는다.
+Rails API·화면에서 엔진을 부르는 규칙 E1~E6과 허용 범위 밖 실사 처리는 [app/wms/CLAUDE.md](app/wms/CLAUDE.md)에 있다. `app/wms` 아래 파일을 다룰 때 읽힌다.
 
 `.claude/settings.json`의 훅이 이 규칙 일부를 자동 확인한다. DDL 폴더 수정, `CREATE TRIGGER`, 업무 코드의 스키마 변경 구문은 실행 전에 사용자 확인을 묻는다. `app/prj001`의 코드·설정·DDL을 고친 뒤에는 빠른 검사와 관련 시험이 돌고, 실패하면 결과가 Claude에게 돌아온다. 여러 파일을 한꺼번에 고칠 때는 `PRJ001_HOOK_TESTS=0`으로 끄고 마지막에 `bin/check.rb`를 실행한다. 훅은 Ruby만 쓰므로 Windows에서도 `ruby`가 PATH에 있으면 동작한다.
 
