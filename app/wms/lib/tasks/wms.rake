@@ -10,6 +10,27 @@ namespace :wms do
     end
   end
 
+  # LLM-01 (ADR-DEV-025).
+  namespace :llm do
+    desc "Add the llm_proposal table to an existing demo database (backup first; does nothing when it is there)."
+    task install: :environment do
+      result = Wms::LlmSchemaInstall.call
+      puts result[:status] == :already ? "llm_proposal is already there: nothing to do" : "llm_proposal added. backup: #{result[:backup]}"
+    rescue Wms::LlmSchemaInstall::Refused => e
+      abort "install refused: #{e.message}"
+    end
+
+    desc "Print one random MCP token and its hash. Neither is saved: rake wms:llm:token[demo-operator]"
+    task :token, [:subject] do |_task, args|
+      require "securerandom"
+      require "digest"
+      require "json"
+      token = SecureRandom.urlsafe_base64(32)
+      puts "token (MCP client environment only): #{token}"
+      puts "WMS_LLM_TOKENS=#{JSON.generate((args[:subject] || 'demo-operator') => Digest::SHA256.hexdigest(token))}"
+    end
+  end
+
   namespace :demo do
     desc "MVP demo (ADR-DEV-024): engine tables + lab masters + demo users in an EMPTY development database."
     task setup: :environment do

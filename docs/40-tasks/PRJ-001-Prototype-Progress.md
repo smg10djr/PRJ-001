@@ -12,6 +12,12 @@ updated: 2026-12-19
 
 [승인 3건](../30-decisions/ADR-DEV-011-Count-Required.md) · [통합 ERD V2.4](../25-model/PRJ-001-Integrated-ERD-v2.4.md) · [증빙 필수화 작업서](PRJ-001-P06-B-02-SC.md) · [AUTH-01 초안](../30-decisions/ADR-DEV-012-AUTH-01.md)
 
+## LLM-01 · 도착 등록 제안 서버 (PR #97)
+
+[ADR-DEV-025](../30-decisions/ADR-DEV-025-LLM-Proposal.md) · [결과](../50-results/PRJ-001-LLM-01-result.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-01-Review-001.md)
+
+승인된 도착 등록 한 Action의 제안 발행·확정·취소를 구현했다. SQLite 22단계 통과, PostgreSQL 미지원. 화면(LLM-02)과 MCP 서버(LLM-03·04)는 재개 지시 전이다.
+
 ## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 
 [D6~D15 승인](../30-decisions/ADR-DEV-014-AUTH-04.md) · [구현 작업서](PRJ-001-AUTH-04.md) · [Claude Code 전달 문구](PRJ-001-AUTH-04-prompt.md) · [DDL 초안 격리 검사 23건](../../app/labs/auth04/check.py)

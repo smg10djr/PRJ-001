@@ -24,7 +24,7 @@ module AuthSupport
     id
   end
 
-  def principal_for(name) = Wms::Principal.new(user_id: @users.fetch(name), issuer: ISSUER, subject: name, channel: "API", request_id: "t")
+  def principal_for(name) = Wms::Principal.new(user_id: @users.fetch(name), issuer: ISSUER, subject: name, channel: "API", request_id: "t", credential: "API")
 
   def token_for(name, exp: Time.now.to_i + 600) = @verifier.issue(sub: name, exp: exp)
 

@@ -12,7 +12,7 @@ class Wms::Auth::AuthenticatorTest < ActiveSupport::TestCase
 
   test "AT01 valid token maps to the principal and carries no token" do
     p = Wms::Authenticator.call(request_with("alice"))
-    assert_equal [@users["alice"], ISSUER, "alice", "API", "req-1"], p.to_h.values
+    assert_equal [@users["alice"], ISSUER, "alice", "API", "req-1", "API"], p.to_h.values # the last one is the credential kind (ADR-DEV-025 A3)
     assert_not_includes p.to_h.keys, :token
     assert p.frozen?
   end

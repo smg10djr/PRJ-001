@@ -26,6 +26,23 @@ Rails.application.configure do
     config.x.wms.business_day_provider = demo_day if demo_day
   end
 
+  # LLM-01 (ADR-DEV-025): LLM proposals. Off unless WMS_LLM_PROPOSE=1; any unsafe setting stops the boot. The proposals
+  # of an earlier server run are void, so every boot gets its own instance id.
+  config.x.wms.llm_propose = false
+  config.x.wms.llm_instance_id = nil
+  config.after_initialize do
+    tokens = Wms::LlmPropose.boot(flag: ENV["WMS_LLM_PROPOSE"], tokens: ENV["WMS_LLM_TOKENS"], env: Rails.env,
+                                  auth_mode: config.x.wms.auth_mode, dev_login: config.x.wms.dev_login,
+                                  adapter: ActiveRecord::Base.connection_db_config.adapter)
+    if tokens
+      config.x.wms.verifier = Wms::DemoTokenVerifier.new(tokens)
+      config.x.wms.llm_instance_id = SecureRandom.uuid
+      config.x.wms.llm_propose = true
+      # The debug level writes SQL with its values, which would put request keys and inputs in the log (A9).
+      Rails.logger.level = [Rails.logger.level, Logger::INFO].max
+    end
+  end
+
   # AUTH-04 D17. External identity pairs [issuer, subject] that hold global account authority (ACCOUNT_ADMIN).
   # JSON array in the environment, never committed. Missing or malformed means no global operation is allowed.
   config.x.wms.account_admins = begin

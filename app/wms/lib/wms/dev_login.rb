@@ -65,7 +65,7 @@ module Wms
 
         session["wms_seen"] = now_ms
         Principal.new(user_id: user[:user_id], issuer: ISSUER, subject: user[:subject], channel: "UI",
-                      request_id: request_id.to_s)
+                      request_id: request_id.to_s, credential: "SESSION")
       end
 
       private
