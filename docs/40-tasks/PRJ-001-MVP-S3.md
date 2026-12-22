@@ -72,4 +72,12 @@ PostgreSQL 묶음은 NOT_RUN.
 
 ## 결과
 
-(주 세션 기록)
+**판정: PASS** — 구성: Claude 단독(교차 검토 아님)
+
+- 검토 SHA(reviewedSha): `9da3e0070d64b218673a96ec6489fe47a6f9ad8f`
+- 주 세션 전체 검사: `check.rb` 22단계 PASS, `rails` 519 runs / 10772 assertions / 0 failures.
+- S3-01~11 PASS. 보조 시험 S3-05b(출고 경로 거절이 500이 아님) PASS.
+- 범위 밖 변경 없음. 기존 단언은 새 역할·메뉴에 맞춘 기대값 갱신만 있다. 수정 0회.
+- 동작 변경: 거절 코드 `DESTINATION` 응답이 500에서 422로 바뀌었고 S2 적치 화면에도 적용된다.
+- NOT_RUN: PostgreSQL 묶음, 실제 브라우저 확인.
+- 남은 위험: PostgreSQL에서는 출고 지시번호·피킹지시 번호 중복이 500이다(유일 제약에 이름이 없어 DDL 승인이 필요하다). 현황 표는 최근 20건만 보인다. 시연 DB는 다시 만들어야 한다.
