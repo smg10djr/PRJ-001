@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WMS 전체 화면 시안 + AI 제안 (목업, 동작 없음)</title>
+<style>
+:root{--b1:#fff;--b2:#eef0f3;--b3:#d9dee5;--tx:#1f2937;--mu:#6b7280;--pr:#2563eb;--ok:#15803d;--wa:#b45309;--er:#b91c1c;--ai:#7c3aed;--r:12px}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,"Malgun Gothic",sans-serif;background:var(--b2);color:var(--tx)}
+.wrap{max-width:1120px;margin:auto;padding:16px}
+.navbar{background:var(--b1);border-radius:var(--r);box-shadow:0 1px 3px #0002;padding:8px 16px;display:flex;align-items:center;gap:18px;margin-bottom:16px;flex-wrap:wrap}
+.navbar .logo{font-weight:700}.navbar nav{display:flex;gap:14px;flex:1;flex-wrap:wrap}
+.navbar a{color:var(--tx);text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent;cursor:pointer}.navbar a:hover{border-color:var(--b3)}.navbar a.on{border-color:var(--pr);font-weight:600}
+.navbar a.ai{color:var(--ai)}.navbar a.off{color:#9ca3af;cursor:default}
+.cnt{background:var(--ai);color:#fff;border-radius:99px;font-size:11px;padding:0 7px;margin-left:3px}
+.btn{border:1px solid var(--b3);background:var(--b1);padding:6px 14px;border-radius:8px;font:inherit;cursor:pointer}.btn.sm{padding:3px 10px;font-size:13px}
+.btn.pr{background:var(--pr);color:#fff;border-color:var(--pr)}.btn.ai{background:var(--ai);color:#fff;border-color:var(--ai)}.btn.er{color:var(--er);border-color:#fca5a5}
+.page{display:none}.page.on{display:block}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}p.sub{margin:0 0 14px;color:var(--mu);font-size:13px}
+.box{background:var(--b1);border-radius:var(--r);box-shadow:0 1px 3px #0002;padding:14px;margin-bottom:14px}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 10px;border-bottom:1px solid var(--b3);text-align:left;font-size:13px}th{background:#f7f8fa}.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:nth-child(even){background:#fafbfc}caption{text-align:left;font-weight:600;padding:6px 10px}
+.badge{display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;border:1px solid var(--b3);background:var(--b2)}
+.badge.ai{background:#f5f3ff;color:var(--ai);border-color:#ddd6fe;font-weight:600}.badge.ok{background:#f0fdf4;color:var(--ok);border-color:#bbf7d0}.badge.wa{background:#fffbeb;color:var(--wa);border-color:#fde68a}.badge.er{background:#fef2f2;color:var(--er);border-color:#fecaca}
+.form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.f label{display:block;font-size:12px;color:var(--mu)}.f input,.f select{padding:6px 8px;border:1px solid var(--b3);border-radius:6px;font:inherit;width:140px}.f .hint{font-size:11px;color:var(--mu)}
+.banner{border-radius:8px;padding:10px 14px;margin-bottom:12px;border:1px solid}.banner.wa{background:#fffbeb;border-color:#fde68a}.banner.er{background:#fef2f2;border-color:#fecaca}.banner.ok{background:#f0fdf4;border-color:#bbf7d0}.banner.in{background:#eff6ff;border-color:#bfdbfe}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.tile{background:var(--b1);border-radius:var(--r);box-shadow:0 1px 3px #0002;padding:14px;cursor:pointer}.tile b{display:block;margin-bottom:2px}.tile span{color:var(--mu);font-size:12px}.tile.off{opacity:.5;cursor:default}.tile.ai{border-left:4px solid var(--ai)}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+dl{display:grid;grid-template-columns:110px 1fr;gap:3px 10px;margin:0}dt{color:var(--mu)}dd{margin:0}
+.states{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.states button{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--b3);background:var(--b1);cursor:pointer}.states button.on{background:var(--ai);color:#fff;border-color:var(--ai)}
+.st{display:none}.st.on{display:block}
+.timer{font:600 20px ui-monospace,Consolas,monospace}.ann{font-size:12px;color:var(--mu)}
+.note{position:fixed;right:12px;bottom:12px;background:#111827;color:#e5e7eb;font-size:12px;padding:8px 12px;border-radius:8px;max-width:300px;opacity:.92}
+.aibar{display:flex;gap:12px;align-items:center;background:#faf5ff;border:1px solid #ddd6fe;border-radius:var(--r);padding:8px 14px;margin-bottom:14px;color:var(--ai)}
+.ph{border:2px dashed var(--b3);border-radius:var(--r);padding:30px;text-align:center;color:var(--mu);background:var(--b1)}
+</style></head><body><div class="wrap">
+<div class="navbar"><span class="logo">WMS</span>
+<nav id="nav">
+<a data-p="home">업무 화면</a><a data-p="stock">재고·가용량</a><a data-p="inbound">반입</a><a data-p="evid">실사 증빙</a><a data-p="audit">감사</a>
+<a data-p="plist" class="ai">AI 제안<span class="cnt">2</span></a>
+<a class="off" title="MVP S2~S4 보류">적치·출고·보류(예정)</a></nav>
+<span id="who">kim.operator</span><button class="btn sm">로그아웃</button></div>
+
+<!-- 업무 화면 -->
+<div class="page on" id="home"><h1>업무 화면</h1><p class="sub">현재 구현된 화면 + 새로 추가되는 AI 제안 (보라색 = 신규 시안)</p>
+<div class="aibar"><b>AI 제안 2건이 확인을 기다립니다</b> · 가장 빠른 만료 06:12 <button class="btn ai sm" onclick="go('plist')">확인하러 가기</button></div>
+<div class="menu">
+<div class="tile" onclick="go('stock')"><b>재고·가용량</b><span>구획별 보유·할당·보류 조회 (구현됨)</span></div>
+<div class="tile" onclick="go('inbound')"><b>반입</b><span>예정·도착·검수·확정·반송 (S1 구현됨)</span></div>
+<div class="tile" onclick="go('evid')"><b>실사 증빙</b><span>증빙 목록 조회 (P09-03)</span></div>
+<div class="tile" onclick="go('audit')"><b>감사 조회</b><span>관리자 전용 (구현됨)</span></div>
+<div class="tile ai" onclick="go('plist')"><b>AI 제안 <span class="badge ai">신규</span></b><span>Claude 대화에서 만든 제안을 확인·확정</span></div>
+<div class="tile off"><b>적치 · 출고 · 보류</b><span>MVP S2~S4, 개발 보류 중</span></div></div></div>
+
+<!-- 재고 -->
+<div class="page" id="stock"><h1>재고·가용량</h1><p class="sub">기존 화면 (변경 없음)</p>
+<div class="box form f"><div><label>창고*</label><input value="1"></div><div><label>화주*</label><input value="1"></div><div><label>상품</label><input value="100"><div class="hint">입력하면 가용량도 보여 줍니다.</div></div><div><label>구획</label><input></div><div><label>건수</label><input value="50"></div><button class="btn pr">조회</button></div>
+<div class="box"><table><caption>구획별 재고</caption><thead><tr><th class="n">구획 재고 번호</th><th class="n">상품</th><th class="n">구획</th><th>상태</th><th class="n">보유량</th><th class="n">할당량</th><th class="n">보류량</th></tr></thead><tbody>
+<tr><td class="n">1</td><td class="n">100</td><td class="n">11</td><td>AVAILABLE</td><td class="n">60</td><td class="n">0</td><td class="n">0</td></tr><tr><td class="n">2</td><td class="n">100</td><td class="n">12</td><td>AVAILABLE</td><td class="n">30</td><td class="n">0</td><td class="n">0</td></tr></tbody></table></div></div>
+
+<!-- 반입 -->
+<div class="page" id="inbound"><h1>반입</h1><p class="sub">업무일 2026-12-15 · 위에서 아래 순서로 처리합니다. (기존 화면 + AI 안내 띠 시안)</p>
+<div class="aibar"><span>✨ 대화로 입력하고 싶다면 Claude Desktop에서 요청하세요. 제안은 <a href="#" onclick="go('plist');return false" style="color:var(--ai)">AI 제안</a>에 쌓이고 여기서 직접 확정합니다.</span></div>
+<div class="box"><h2>반입 현황 · 창고 1 · 화주 1</h2><table><thead><tr><th>예정 문서</th><th class="n">줄</th><th class="n">상품</th><th class="n">예정</th><th class="n">도착</th><th class="n">확정</th><th class="n">반송</th><th class="n">미입고</th></tr></thead><tbody>
+<tr><td>ASN-0412</td><td class="n">1</td><td class="n">100</td><td class="n">20</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">20</td></tr><tr><td>ASN-0409</td><td class="n">1</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">90</td><td class="n">10</td><td class="n">0</td></tr></tbody></table></div>
+<div class="box"><h2>② 도착 등록</h2><div class="form f"><div><label>예정 문서</label><input value="ASN-0412"></div><div><label>도착 수량</label><input></div><div><label>도크</label><input></div><button class="btn pr">등록</button></div><p class="ann">다섯 폼(예정·도착·검수·확정·반송) 중 하나만 표시. 폼은 AI 없이도 그대로 쓸 수 있음.</p></div></div>
+
+<div class="page" id="evid"><h1>실사 증빙</h1><p class="sub">기존 목록 화면 (변경 없음)</p><div class="box"><table><thead><tr><th>증빙</th><th>상태</th><th class="n">차이</th></tr></thead><tbody><tr><td>CE-0007</td><td><span class="badge wa">승인 대기</span></td><td class="n">-2</td></tr></tbody></table></div></div>
+<div class="page" id="audit"><h1>감사 조회</h1><p class="sub">관리자 전용. 새 컬럼: 경로(수동/MCP), 제안자 — 확정 행에 제안자가 함께 보임</p><div class="box"><table><thead><tr><th>시각</th><th>업무</th><th>확정자</th><th>경로</th><th>제안자</th><th>결과</th></tr></thead><tbody>
+<tr><td>14:07</td><td>ARRIVAL_REGISTER</td><td>kim.operator</td><td><span class="badge ai">AI 제안</span></td><td>kim.operator</td><td>OK</td></tr>
+<tr><td>13:40</td><td>RECEIPT_CONFIRM</td><td>kim.operator</td><td><span class="badge">수동</span></td><td>–</td><td>OK</td></tr>
+<tr><td>13:12</td><td>INSPECTION_REGISTER</td><td>lee.viewer</td><td><span class="badge">수동</span></td><td>–</td><td><span class="badge er">DENIED</span></td></tr></tbody></table></div></div>
+
+<!-- AI 제안 목록 -->
+<div class="page" id="plist"><h1>AI 제안 <span class="badge ai">신규</span></h1><p class="sub">Claude 대화에서 만든 제안. 실행은 여기서 직접 확정할 때만 됩니다. 대기 최대 20건, 만료 30분.</p>
+<div class="box"><table><thead><tr><th>제안</th><th>업무</th><th>대상</th><th class="n">수량</th><th>상태</th><th>남은 시간</th><th></th></tr></thead><tbody>
+<tr><td>P-7F3A <span class="badge ai">AI 제안</span></td><td>도착 등록</td><td>ASN-0412 / 100</td><td class="n">20</td><td><span class="badge wa">확인 대기</span></td><td>28:41</td><td><button class="btn ai sm" onclick="go('pconf')">확인</button></td></tr>
+<tr><td>P-7F39 <span class="badge ai">AI 제안</span></td><td>검수 등록</td><td>ASN-0411 / 220</td><td class="n">8</td><td><span class="badge wa">확인 대기</span></td><td>06:12</td><td><button class="btn ai sm">확인</button></td></tr>
+<tr><td>P-7F31 <span class="badge ai">AI 제안</span></td><td>반입 확정</td><td>ASN-0409 / 100</td><td class="n">12</td><td><span class="badge ok">확정됨</span></td><td>–</td><td><button class="btn sm">결과</button></td></tr>
+<tr><td>P-7F2B <span class="badge ai">AI 제안</span></td><td>검수 등록</td><td>ASN-0408 / 310</td><td class="n">15</td><td><span class="badge er">거절 · 검수 잔량 초과</span></td><td>–</td><td><button class="btn sm">사유</button></td></tr>
+<tr><td>P-7F20 <span class="badge ai">AI 제안</span></td><td>도착 등록</td><td>ASN-0405 / 100</td><td class="n">5</td><td><span class="badge">만료</span></td><td>–</td><td></td></tr></tbody></table></div></div>
+
+<!-- 확정 -->
+<div class="page" id="pconf"><p class="ann"><a href="#" onclick="go('plist');return false">← AI 제안 목록</a></p>
+<div class="states" id="sts"></div>
+<div class="st on" data-s="대기"><h1>도착 등록 확인 <span class="badge ai">AI가 제안함</span></h1><p class="sub">제안 P-7F3A · 아래 내용은 서버가 계산한 값입니다.</p>
+<div class="banner wa" style="display:flex;justify-content:space-between"><span>⏱ 확정하지 않으면 만료되고 아무것도 바뀌지 않습니다</span><span class="timer">28:41</span></div>
+<div class="grid"><div><div class="box" style="border-left:4px solid var(--ai)"><h2>실행될 업무</h2><dl><dt>업무</dt><dd>도착 등록</dd><dt>창고 / 화주</dt><dd>1 / 1</dd><dt>예정 문서</dt><dd>ASN-0412</dd><dt>상품</dt><dd>100</dd><dt>도착 수량</dt><dd><b>20</b></dd></dl></div>
+<div class="box"><table><caption>영향 미리보기</caption><thead><tr><th>항목</th><th class="n">현재</th><th class="n">실행 후</th></tr></thead><tbody><tr><td>ASN-0412 누계 도착</td><td class="n">0</td><td class="n"><b>20</b> / 20</td></tr><tr><td>확정 보유 재고</td><td class="n">130</td><td class="n">130 <span class="badge">변동 없음</span></td></tr></tbody></table></div></div>
+<aside><div class="box"><h2>확정 결정</h2><button class="btn pr" style="width:100%">확정하여 실행</button><br><br><button class="btn er" style="width:100%">거절</button><p class="ann">확정자 kim.operator가 감사에 남습니다. 확정 때 미리보기를 다시 계산하며 달라졌으면 차단합니다.</p></div>
+<div class="box"><h2>출처</h2><dl><dt>제안자</dt><dd>kim.operator</dd><dt>경로</dt><dd>MCP(Claude Desktop)</dd><dt>제안</dt><dd>14:02</dd></dl><details style="margin-top:8px"><summary class="ann">AI 설명(참고)</summary><p class="ann">"ASN-0412에 20박스 도착 등록"</p></details></div></aside></div></div>
+<div class="st" data-s="만료"><h1>도착 등록 확인 <span class="badge">만료</span></h1><div class="banner er">30분이 지나 만료되었습니다. 재고와 문서는 바뀌지 않았습니다. 대화창에서 다시 제안을 요청하세요.</div></div>
+<div class="st" data-s="업무 규칙 거절"><h1>도착 등록 확인 <span class="badge er">실행 거절</span></h1><div class="banner er"><b>도착 수량이 예정을 초과합니다.</b> <code>ARRIVAL_OVER_PLAN</code> · 예정 20, 기도착 5, 요청 20. 아무것도 반영되지 않았습니다.</div></div>
+<div class="st" data-s="확정됨"><h1>도착 등록 확인 <span class="badge ok">확정됨</span></h1><div class="banner ok">14:07 kim.operator가 확정했습니다. 문서번호 ARV-0210. 같은 제안을 다시 열면 이 저장된 결과를 보여줍니다.</div></div>
+<div class="st" data-s="권한 없음/없는 제안"><h1>제안 확인</h1><div class="banner er">이 제안을 볼 수 없습니다. (존재 여부는 알려주지 않음)</div></div>
+<div class="st" data-s="변조 차단"><h1>확정 차단</h1><div class="banner er">제안 내용이 서명과 일치하지 않아 실행하지 않았습니다. <code>PROPOSAL_TAMPERED</code></div></div>
+<div class="st" data-s="AI 기능 꺼짐"><h1>AI 제안 비활성</h1><div class="banner in">AI 제안 기능이 꺼져 있습니다(비상 차단). 수동 반입 화면은 그대로 사용할 수 있고 새 확정은 받지 않습니다.</div></div>
+</div>
+</div>
+<div class="note">목업 · 동작 없음 · 메뉴를 눌러 화면을 이동하세요. 구현은 보류 중입니다.</div>
+<script>
+const $=s=>document.querySelectorAll(s);
+function go(id){$('.page').forEach(e=>e.classList.toggle('on',e.id==id));$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p==id||(id=='pconf'&&a.dataset.p=='plist')));scrollTo(0,0)}
+$('#nav a[data-p]').forEach(a=>a.onclick=()=>go(a.dataset.p));
+const box=document.getElementById('sts');
+$('.st').forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.s;if(!i)b.className='on';b.onclick=()=>{$('.st').forEach(x=>x.classList.toggle('on',x==s));box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))};box.appendChild(b)});
+go('home')
+</script></body></html>
