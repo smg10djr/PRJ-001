@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#281](https://github.com/smg10djr/PRJ-001/actions/runs/51059837878) · [60e1d1a](https://github.com/smg10djr/PRJ-001/commit/60e1d1a94fddfd4017316e29c08709e2879e5be9) · 총 807건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#283](https://github.com/smg10djr/PRJ-001/actions/runs/51067035034) · [2a6c5dc](https://github.com/smg10djr/PRJ-001/commit/2a6c5dc946b6f801fafc4ced9671a75165a9a035) · 총 830건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 741건 · PostgreSQL 16 성공 66건
+SQLite 성공 764건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#98](https://github.com/smg10djr/PRJ-001/pull/98) feat  LLM-02 제안 확정 화면 · [#97](https://github.com/smg10djr/PRJ-001/pull/97) feat  LLM-01 도착 등록 제안 서버 (ADR-DEV-025)
-- main 변경 · [60e1d1a](https://github.com/smg10djr/PRJ-001/commit/60e1d1a94fddfd4017316e29c08709e2879e5be9) Merge pull request  98 from smg10djr claude project-thread · [90749f0](https://github.com/smg10djr/PRJ-001/commit/90749f085442cf8b2f0eb6ea8640a000c5d7c861) docs  LLM-02 결과서·독립 검토·위키 반영
+- 최근 병합 (최근 갱신 100건 기준) · [#99](https://github.com/smg10djr/PRJ-001/pull/99) feat  LLM-03 제한 조회와 MCP 서버 · [#98](https://github.com/smg10djr/PRJ-001/pull/98) feat  LLM-02 제안 확정 화면
+- main 변경 · [2a6c5dc](https://github.com/smg10djr/PRJ-001/commit/2a6c5dc946b6f801fafc4ced9671a75165a9a035) Merge pull request  99 from smg10djr claude project-thread · [02446ef](https://github.com/smg10djr/PRJ-001/commit/02446efc83fffbeece15fb4a904a4a683f0835f9) docs  LLM-03 결과서·연결 안내·독립 검토·위키 반영
 
 <!-- PM-02 END -->
 
