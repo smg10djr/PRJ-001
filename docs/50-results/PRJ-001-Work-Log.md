@@ -829,3 +829,7 @@ PR 87 병합(main 2b2e230, CI 통과) 뒤 사용자가 추천 6건 반영을 승
 ## 2026-12-22 · LLM 입력 개발내역 보고서와 검토 요청서
 
 사용자가 개발내역 MD와 ChatGPT 검토 요청 문구를 요청했다. `docs/50-results/PRJ-001-LLM-Input-Dev-Report.md`(배경·결정·코드 사실·위험·병합 이력)와 `docs/70-review/chatgpt/PRJ-001-LLM-Input-Review-Request.md`(요청 문구, 응답 형식 Review-001)를 작성했다. 새 결정 없음, 문서만, 시험 미실행. 위키 참조: 운영지침·지식 지도.
+
+## 2026-12-22 · LLM 입력 ChatGPT 검토 001 재검토
+
+사용자가 ChatGPT 검토서(R01~R12) 재검토를 요청했다. 원문은 `docs/70-review/chatgpt/PRJ-001-LLM-Input-Review-001.md`, 응답서는 `docs/70-review/claude/PRJ-001-LLM-Input-Review-001-Response.md`. 판정 조건부, 수용 5·부분 수용 7. 핵심: 제안 소비를 엔진 변경 없이 정책 객체 `record_success!` 훅(엔진 트랜잭션 안)에서 처리 가능, Q2·Q11-3 번복과 Q11-2 부분 번복 권고, 추가 발견 A1~A8(MCP 토큰이 UI와 다른 사용자로 매핑될 위험 등). 분석만 수행, 승인 문서·ADR·스키마·코드 변경 없음, 시험 미실행. 사용자 결정 5건 대기.
