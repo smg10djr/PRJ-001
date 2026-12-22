@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#239](https://github.com/smg10djr/PRJ-001/actions/runs/50944738315) · [55b757d](https://github.com/smg10djr/PRJ-001/commit/55b757d688f41fda804c62604b9dcf1cbc42152a) · 총 706건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#241](https://github.com/smg10djr/PRJ-001/actions/runs/50945508791) · [8a8e26c](https://github.com/smg10djr/PRJ-001/commit/8a8e26cfbcfbc87c1541db08876d075f95c4e9a6) · 총 714건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 640건 · PostgreSQL 16 성공 66건
+SQLite 성공 648건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#84](https://github.com/smg10djr/PRJ-001/pull/84) feat(LITE-01)  입고 예정 대비 미입고 수량 조회 · [#83](https://github.com/smg10djr/PRJ-001/pull/83) feat  MD 작업서 기반 경량 자동 개발 에이전트 (orchestrator·planner·develo
-- main 변경 · [55b757d](https://github.com/smg10djr/PRJ-001/commit/55b757d688f41fda804c62604b9dcf1cbc42152a) docs(GUIDE)  개발 지침·스킬 정비 (simple-engineering  데이터 추적표) · [b7bc1f2](https://github.com/smg10djr/PRJ-001/commit/b7bc1f279b396d52bee90eefc4ca5130bb716cfe) docs(STATUS)  2026-12-22 최종 진척현황과 위키 등록
+- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#85](https://github.com/smg10djr/PRJ-001/pull/85) MVP-S0  시연 환경 (ADR-DEV-024) · [#84](https://github.com/smg10djr/PRJ-001/pull/84) feat(LITE-01)  입고 예정 대비 미입고 수량 조회
+- main 변경 · [8a8e26c](https://github.com/smg10djr/PRJ-001/commit/8a8e26cfbcfbc87c1541db08876d075f95c4e9a6) Merge pull request  85 from smg10djr mvp-s0 · [1cd11f2](https://github.com/smg10djr/PRJ-001/commit/1cd11f23a3e5d33a44f617b30233b061b1a35929) Merge remote-tracking branch  origin main  into mvp-s0
 
 <!-- PM-02 END -->
 
