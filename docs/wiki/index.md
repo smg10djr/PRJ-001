@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#259](https://github.com/smg10djr/PRJ-001/actions/runs/50978781632) · [4ba3932](https://github.com/smg10djr/PRJ-001/commit/4ba3932eb059c09144198d2834c9a383f84e9bc9) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#262](https://github.com/smg10djr/PRJ-001/actions/runs/50979346037) · [a510c1e](https://github.com/smg10djr/PRJ-001/commit/a510c1e46b773ddb630b1f4e0a9b130ab868e68b) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 662건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#91](https://github.com/smg10djr/PRJ-001/pull/91) docs  LLM 입력 계획 구성도·표시 위치 정리 · [#89](https://github.com/smg10djr/PRJ-001/pull/89) docs(LLM)  입력 확정 화면 목업 시안
-- main 변경 · [4ba3932](https://github.com/smg10djr/PRJ-001/commit/4ba3932eb059c09144198d2834c9a383f84e9bc9) Merge pull request  91 from smg10djr llm-input-architectur · [d7936d9](https://github.com/smg10djr/PRJ-001/commit/d7936d9605f04215b1d989e2aab69879de9074d3) docs  LLM 입력 계획 구성도·표시 위치 정리
+- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#90](https://github.com/smg10djr/PRJ-001/pull/90) docs(LLM)  전체 화면 시안에 AI 제안 추가 · [#91](https://github.com/smg10djr/PRJ-001/pull/91) docs  LLM 입력 계획 구성도·표시 위치 정리
+- main 변경 · [a510c1e](https://github.com/smg10djr/PRJ-001/commit/a510c1e46b773ddb630b1f4e0a9b130ab868e68b) Merge pull request  90 from smg10djr llm-full-screens-desi · [d72cf8c](https://github.com/smg10djr/PRJ-001/commit/d72cf8c0867c6112369e6d9cca508d15dae311f6) Merge origin main into llm-full-screens-design
 
 <!-- PM-02 END -->
 
