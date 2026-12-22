@@ -829,3 +829,7 @@ PR 87 병합(main 2b2e230, CI 통과) 뒤 사용자가 추천 6건 반영을 승
 ## 2026-12-22 · LLM 입력 개발내역 보고서와 검토 요청서
 
 사용자가 개발내역 MD와 ChatGPT 검토 요청 문구를 요청했다. `docs/50-results/PRJ-001-LLM-Input-Dev-Report.md`(배경·결정·코드 사실·위험·병합 이력)와 `docs/70-review/chatgpt/PRJ-001-LLM-Input-Review-Request.md`(요청 문구, 응답 형식 Review-001)를 작성했다. 새 결정 없음, 문서만, 시험 미실행. 위키 참조: 운영지침·지식 지도.
+
+## 2026-12-22 · RPT-02 WarehouseReports#totals 합계 회귀시험
+
+PRJ-002 작업서 V1.0 TEST-08. 사용자가 작업서 순서대로 개발·시험을 요청했다. `test/auto_cases/warehouse_reports_totals_test.rb`를 추가했다(Claude Code 직접 작성, AUTO-18 생성 아님). 빈 범위·정상 합계(10, 3, 3)·범위 분리·상태 필터를 엔진 명령으로 만든 행으로 검증한다. SQLite와 PostgreSQL 19.0 모두 2건 31단언 통과, `bin/check.rb` PASS, PG19 pg_engine·pg_rails 통과, 변형 3종 검출. 업무 소스·스키마·CI 변경 없음. CI PostgreSQL 작업 포함 여부와 병합은 사용자 결정. [결과](PRJ-001-RPT-02-result.md). 위키 참조: 운영지침·지식 지도.
