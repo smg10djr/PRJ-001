@@ -1,0 +1,63 @@
+module Wms
+  # LLM-02 화면이 읽는 제안 목록과 상세. 쓰지 않는다. 요청키와 저장 입력 원문은 결과에 넣지 않는다.
+  module ProposalQuery
+    LIMIT = 50
+    # 본인 제안만, 대기 먼저, 최신순 (SQL-01, SQL-02).
+    LIST = <<~SQL.freeze
+      SELECT proposal_id, instance_id, warehouse_id, owner_id, action_code, input_json, status, reason_code, created_at, expires_at
+        FROM llm_proposal WHERE proposer_id=?
+       ORDER BY CASE status WHEN 'PENDING' THEN 0 ELSE 1 END, created_at DESC, proposal_id
+       LIMIT ?
+    SQL
+
+    class << self
+      # 현재 권한이 없는 창고·화주의 제안은 문서와 줄 수를 비운다 (permitted: false).
+      def list(user_id, now: Clock.now_ms)
+        rows = Sql.all(LIST, user_id, LIMIT)
+        open = rows.map { |r| pair(r) }.uniq.to_h { |p| [p, Grants.open_for(user_id, *p, Proposals::ACTION).any?] }
+        rows.map do |row|
+          status, reason = Proposals.effective(row, now)
+          input = open[pair(row)] ? JSON.parse(row[:input_json]) : nil
+          { proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code], created_at: row[:created_at],
+            expires_at: row[:expires_at], permitted: !input.nil?, warehouse_id: input && row[:warehouse_id], owner_id: input && row[:owner_id],
+            doc_no: input && input["doc_no"], line_count: input && input["lines"].size }
+        end
+      end
+
+      # row: Proposals.find 이 권한까지 확인한 행. 확정할 수 있는 제안과 기준 변경으로 끝난 제안은 지금 값과 비교해 보인다.
+      # 확정 때의 판정은 엔진 트랜잭션에서 다시 하므로 여기서의 비교는 안내일 뿐이다.
+      def detail(row, now: Clock.now_ms)
+        status, reason = Proposals.effective(row, now)
+        input = JSON.parse(row[:input_json])
+        preview = JSON.parse(row[:preview_json])
+        compare = status == "PENDING" || reason == "BASIS_CHANGED"
+        changes = compare ? ArrivalPreview.changes(preview, ArrivalPreview.build(input, BusinessDay.current)) : []
+        blocked = status == "PENDING" && changes.empty? ? blocker(input, preview) : nil
+        { proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code], channel: row[:proposal_channel],
+          created_at: row[:created_at], expires_at: row[:expires_at], processed_at: row[:processed_at], doc_no: input["doc_no"],
+          warehouse_id: row[:warehouse_id], warehouse_code: Sql.value("SELECT warehouse_code FROM warehouse WHERE warehouse_id=?", row[:warehouse_id]),
+          owner_id: row[:owner_id], owner_name: Sql.value("SELECT name FROM party WHERE party_id=?", row[:owner_id]),
+          preview: preview, changes: changes, blocked: blocked, confirmable: status == "PENDING" && changes.empty? && blocked.nil?, result: result_of(row) }
+      end
+
+      private
+
+      def pair(row) = row.values_at(:warehouse_id, :owner_id)
+
+      # 값은 그대로인데 지금 확정하면 거절될 사유 코드 (업무일 마감, 문서 번호 중복). 발행 때와 같은 검사다.
+      def blocker(input, preview)
+        ArrivalPreview.validate!(input, preview)
+        nil
+      rescue ProposalError => e
+        e.message
+      end
+
+      # 확정이 만든 도착 문서. 다른 상태에는 없다.
+      def result_of(row)
+        return nil unless row[:doc_request_id]
+
+        JSON.parse(Sql.value("SELECT result_data FROM be_doc_request WHERE request_id=?", row[:doc_request_id])).slice("arrival_id", "line_ids", "business_day")
+      end
+    end
+  end
+end

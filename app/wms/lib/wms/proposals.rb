@@ -9,6 +9,7 @@ module Wms
     LIMIT = 20
     ACTION = "ARRIVAL_REGISTER".freeze # LLM-01 이 여는 유일한 Action. 요청에서 오지 않는다 (E1)
     SUBMISSION_ID = /\A[A-Za-z0-9_-]{1,100}\z/
+    PROPOSAL_ID = /\Ap_\h{32}\z/
     LIVE_COUNT = "SELECT count(*) FROM llm_proposal WHERE proposer_id=? AND status='PENDING' AND instance_id=? AND expires_at>?".freeze
     ENDED = %w[PROPOSAL_CHANGED PROPOSAL_EXPIRED PROPOSAL_CANCELLED].freeze
 
@@ -63,6 +64,9 @@ module Wms
         ["PENDING", nil]
       end
 
+      # 확정을 기다리는 본인 제안 수 (권한과 기준 변경은 보지 않는다). 발행 상한과 화면 메뉴가 같은 값을 쓴다.
+      def live_count(user_id, now = Clock.now_ms) = Sql.value(LIVE_COUNT, user_id, LlmPropose.instance_id, now).to_i
+
       # 엔진에 넘기는 입력. 저장된 내용에 서버가 발급한 요청키를 더한 것이 전부다.
       def engine_input(row) = JSON.parse(row[:input_json]).merge("request_key" => row[:request_key])
 
@@ -81,7 +85,7 @@ module Wms
 
       def own_row!(principal, id)
         open!
-        row = Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=? AND proposer_id=?", id.to_s, principal.user_id)
+        row = Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=? AND proposer_id=?", id, principal.user_id) if PROPOSAL_ID.match?(id.to_s)
         row || raise(ActiveRecord::RecordNotFound)
       end
 
@@ -134,7 +138,7 @@ module Wms
         end
         now = Clock.now_ms
         settle(principal.user_id, now)
-        raise ProposalError, "PROPOSAL_LIMIT" if Sql.value(LIVE_COUNT, principal.user_id, LlmPropose.instance_id, now).to_i >= LIMIT
+        raise ProposalError, "PROPOSAL_LIMIT" if live_count(principal.user_id, now) >= LIMIT
 
         day = BusinessDay.current
         preview = ArrivalPreview.build(data, day)

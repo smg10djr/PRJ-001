@@ -16,7 +16,22 @@ module Ui
 
     NAV = [["반입", :ui_inbound_path], ["재고·가용량", :ui_stock_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path]].freeze
 
-    def nav_links = NAV.map { |label, helper| [label, public_send(helper)] }
+    def nav_links
+      @nav_links ||= NAV.map { |label, helper| [label, public_send(helper)] } + proposal_link
+    end
+
+    # LLM-02: the menu exists only while proposals are on. The number is how many of the user's own proposals are
+    # waiting; whether one can be confirmed is decided on its page. The menu is also part of the fault page, so a database error leaves out the number, not the page.
+    def proposal_link
+      return [] unless Wms::LlmPropose.enabled?
+
+      count = begin
+        Wms::Proposals.live_count(principal.user_id)
+      rescue ActiveRecord::ActiveRecordError
+        nil
+      end
+      [["AI 제안#{" (#{count})" if count}", ui_proposals_path]]
+    end
 
     def require_dev_login!
       return if Wms::DevLogin.enabled? && Wms::DevLogin.loopback?(request.remote_addr)

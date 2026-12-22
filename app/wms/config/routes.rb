@@ -17,6 +17,9 @@ Rails.application.routes.draw do
     post "inbound/inspection", to: "inbound#inspection", as: :inbound_inspection     # INSPECTION_REGISTER
     post "inbound/receipt", to: "inbound#receipt", as: :inbound_receipt              # RECEIPT_CONFIRM
     post "inbound/return", to: "inbound#custody_return", as: :inbound_custody_return # CUSTODY_RETURN
+    # LLM-02: the user's own proposals. Reading changes nothing.
+    get "proposals", to: "proposals#index"
+    get "proposals/:id", to: "proposals#show", as: :proposal
     # LLM-01 (ADR-DEV-025): the proposer's own session confirms or cancels. POST only.
     post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # ARRIVAL_REGISTER
     post "proposals/:id/cancel", to: "proposals#cancel", as: :proposal_cancel

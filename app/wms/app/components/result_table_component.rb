@@ -3,12 +3,12 @@
 # with an AG Grid and puts it back when the grid is torn down; without JavaScript the table stays (progressive
 # enhancement). Cell values come from the rows as given: the caller passes only fields that may be shown.
 class ResultTableComponent < ApplicationComponent
-  Column = Data.define(:key, :label, :numeric)
+  Column = Data.define(:key, :label, :numeric, :link) # link: key of the row that holds the path of the cell
 
   def initialize(caption:, columns:, rows:, grid: false)
     super()
     @caption = caption
-    @columns = columns.map { |c| Column.new(key: c[:key], label: c[:label], numeric: c.fetch(:numeric, false)) }
+    @columns = columns.map { |c| Column.new(key: c[:key], label: c[:label], numeric: c.fetch(:numeric, false), link: c[:link]) }
     @rows = rows
     @grid = grid
   end
@@ -18,6 +18,12 @@ class ResultTableComponent < ApplicationComponent
   def cell(row, column)
     value = row[column.key]
     value.nil? ? "" : value.to_s
+  end
+
+  # The cell in the HTML table. The grid shows plain text only.
+  def cell_content(row, column)
+    path = column.link && row[column.link]
+    path ? link_to(cell(row, column), path, class: "link link-primary") : cell(row, column)
   end
 
   def cell_class(column) = column.numeric ? "text-right tabular-nums" : nil
