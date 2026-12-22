@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#266](https://github.com/smg10djr/PRJ-001/actions/runs/50981536767) · [bd11216](https://github.com/smg10djr/PRJ-001/commit/bd11216bf08cdfca5c80c5c4f665f377f2140fd7) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#269](https://github.com/smg10djr/PRJ-001/actions/runs/50982659762) · [9f67fe7](https://github.com/smg10djr/PRJ-001/commit/9f67fe794065aa085ab58b02e640f9ea71334fd0) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 662건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#92](https://github.com/smg10djr/PRJ-001/pull/92) docs  LLM 입력 계획 사용 예시(업체 메일 반입내역) · [#90](https://github.com/smg10djr/PRJ-001/pull/90) docs(LLM)  전체 화면 시안에 AI 제안 추가
-- main 변경 · [bd11216](https://github.com/smg10djr/PRJ-001/commit/bd11216bf08cdfca5c80c5c4f665f377f2140fd7) Merge pull request  92 from smg10djr llm-input-mail-exampl · [e024d4b](https://github.com/smg10djr/PRJ-001/commit/e024d4bd76afd4246168b849d96ca7bf46b5b486) Merge remote-tracking branch  origin main  into llm-input-
+- [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#93](https://github.com/smg10djr/PRJ-001/pull/93) docs  LLM 개발 작업서 초안 (준비 사항과 LLM-01~05) · [#92](https://github.com/smg10djr/PRJ-001/pull/92) docs  LLM 입력 계획 사용 예시(업체 메일 반입내역)
+- main 변경 · [9f67fe7](https://github.com/smg10djr/PRJ-001/commit/9f67fe794065aa085ab58b02e640f9ea71334fd0) Merge pull request  93 from smg10djr llm-plan-tasks · [a7632fa](https://github.com/smg10djr/PRJ-001/commit/a7632fac7ce64ba691af738bdf0b120daf1a0a03) Merge remote-tracking branch  origin main  into llm-plan-t
 
 <!-- PM-02 END -->
 
