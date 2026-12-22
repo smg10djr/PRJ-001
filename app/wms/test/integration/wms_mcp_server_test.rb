@@ -313,10 +313,16 @@ class WmsMcpServerTest < ActiveSupport::TestCase
   end
 
   test "it does not start without a usable token or port" do
-    [{ "WMS_MCP_TOKEN" => "" }, { "WMS_MCP_TOKEN" => "short" }, { "WMS_MCP_TOKEN" => "a" * 20, "WMS_MCP_PORT" => "80/x" }].each do |env|
+    token_error = "WMS_MCP_TOKEN is missing or is not a token made by wms:llm:token"
+    [
+      [{ "WMS_MCP_TOKEN" => "" }, token_error],
+      [{ "WMS_MCP_TOKEN" => "short" }, token_error],
+      [{ "WMS_MCP_TOKEN" => "a" * 20, "WMS_MCP_PORT" => "80/x" }, "WMS_MCP_PORT must be a port number"]
+    ].each do |env, expected|
       out, err, status = Open3.capture3({ "WMS_MCP_PORT" => "3000" }.merge(env), RbConfig.ruby, Rails.root.join("bin", "wms_mcp").to_s, stdin_data: "")
       assert_equal [false, ""], [status.success?, out]
-      assert_match(/\A\[wms_mcp\] WMS_MCP_/, err)
+      # Ruby may emit startup warnings before the application's diagnostic.
+      assert_equal ["[wms_mcp] #{expected}"], err.lines(chomp: true).grep(/\A\[wms_mcp\]/)
     end
   end
 

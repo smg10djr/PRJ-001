@@ -1,0 +1,361 @@
+require "test_helper"
+
+# MVP-S4 (ADR-DEV-024): the hold screen, EX-007 STEP 16 and 20, after STEP 01~15 through the S1, S2 and S3 forms
+# (storage slice: on hand 40, allocated 30, available 10; 20 sit in staging, 30 are shipped). Expected values are written by hand.
+# Quantities: [on hand in the storage slice, allocated in it, held in it, available of the product, ledger rows].
+class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
+  include WmsTestDatabase
+
+  MODERN = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" }.freeze
+  PATHS = { "order" => "order", "reserve" => "reserve", "allocate" => "allocate", "pick_task" => "pick-task",
+            "pick_execute" => "pick", "check" => "check", "ship" => "ship" }.freeze
+  HOLD_PATHS = { "hold" => "hold", "release" => "release" }.freeze
+
+  setup do
+    @saved_admins = Rails.configuration.x.wms.account_admins
+    @users = Wms::Demo.seed_users!
+    @secret = SecureRandom.hex(16)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: @secret)
+    Ui::SessionsController::ATTEMPT_STORE.clear
+  end
+
+  teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
+
+  def login_as(name)
+    reset!
+    post "/ui/login", params: { subject: name, dev_secret: @secret }, headers: MODERN
+    assert_redirected_to "/ui"
+  end
+
+  def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
+  def key_of(step) = css_select("#outbound_#{step}_request_key").first["value"]
+  def value_of(step, field) = css_select("#outbound_#{step}_#{field}").first["value"]
+  def error_code(step) = css_select("#outbound_#{step}_error .badge").first&.text
+  def outbound_page = get("/ui/outbound", headers: MODERN)
+  def alert_text = css_select("[role=alert]").map(&:text).join(" ").squish
+
+  def location_qty(type) = Wms::Sql.value("SELECT coalesce(sum(s.on_hand_qty),0) FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type=?", type).to_d
+  def sum_of(sql) = Wms::Sql.value(sql).to_d
+  def available = sum_of("SELECT raw_available FROM v_availability WHERE warehouse_id=1 AND owner_id=1 AND product_id=1")
+  def quantities
+    [sum_of("SELECT coalesce(sum(on_hand_qty),0) FROM stock_slice"), sum_of("SELECT coalesce(sum(allocated_qty),0) FROM stock_slice"), available,
+     location_qty("STORAGE"), location_qty("STAGING"), sum_of("SELECT coalesce(sum(issued_qty),0) FROM outbound_line")]
+  end
+
+  # --- S1 and S2 forms (STEP 01~08) ---
+  def s1(step, fields)
+    get "/ui/inbound", headers: MODERN
+    post "/ui/inbound/#{step}", params: fields.merge(request_key: css_select("#inbound_#{step == 'return' ? 'custody_return' : step}_request_key").first["value"]), headers: MODERN
+    assert_response :see_other, alert_text
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  def inbound_value(step, field) = css_select("#inbound_#{step}_#{field}").first["value"]
+
+  def step_01_to_05!
+    s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" })
+    s1("arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-001", dock_location_id: "1", inbound_line_id: inbound_value("arrival", "inbound_line_id"),
+                    actual_product_id: "1", lot_id: "", arrived_base_qty: "100" })
+    s1("inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("inspection", "arrival_line_id"), portion_no: "1", pass_qty: "90", fail_qty: "10" })
+    s1("receipt", { source_id: "RCPT-001", effective_date: inbound_value("receipt", "effective_date"), arrival_line_id: inbound_value("receipt", "arrival_line_id"),
+                    inspection_id: inbound_value("receipt", "inspection_id"), confirmed_qty: "90" })
+    s1("return", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("custody_return", "arrival_line_id"), return_qty: "10" })
+  end
+
+  def putaway(path, fields)
+    get "/ui/putaway", headers: MODERN
+    form = path == "task" ? "putaway_task" : "putaway_execute"
+    post "/ui/putaway/#{path}", params: fields.merge(request_key: css_select("##{form}_request_key").first["value"]), headers: MODERN
+    assert_response :see_other, alert_text
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  def step_06_to_08!
+    get "/ui/putaway", headers: MODERN
+    v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
+    putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP1", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"),
+                      from_slice_id: v.("from_slice_id"), to_location_id: "2", request_qty: "90" })
+    [["PA-001", "60"], ["PA-002", "30"]].each do |source, qty|
+      get "/ui/putaway", headers: MODERN
+      putaway("execute", { source_id: source, effective_date: css_select("#putaway_execute_effective_date").first["value"],
+                           task_line_id: css_select("#putaway_execute_task_line_id").first["value"], move_qty: qty })
+    end
+  end
+
+  def stock_ready!
+    step_01_to_05!
+    step_06_to_08!
+  end
+
+  # --- the outbound forms ---
+  def order_fields(qty = "80", no = "SO1")
+    { warehouse_id: "1", owner_id: "1", ship_to_party_id: "2", ext_order_no: no, split_no: "1", product_id: "1", request_qty: qty }
+  end
+
+  def reserve_fields(qty, source = "RS-001")
+    { source_id: source, effective_date: value_of("reserve", "effective_date"), outbound_line_id: value_of("reserve", "outbound_line_id"), reserve_qty: qty }
+  end
+
+  def allocate_fields(qty, source = "AL-001")
+    { source_id: source, effective_date: value_of("allocate", "effective_date"), outbound_line_id: value_of("allocate", "outbound_line_id"),
+      slice_id: value_of("allocate", "slice_id"), allocate_qty: qty }
+  end
+
+  def task_fields(qty, no = "TK1")
+    { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: value_of("pick_task", "assigned_user_id"), commitment_id: value_of("pick_task", "commitment_id"),
+      from_slice_id: value_of("pick_task", "from_slice_id"), to_location_id: "3", request_qty: qty }
+  end
+
+  def pick_fields(qty, source = "PK-001")
+    { source_id: source, effective_date: value_of("pick_execute", "effective_date"), task_line_id: value_of("pick_execute", "task_line_id"), pick_qty: qty }
+  end
+
+  def check_fields(qty) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty }
+
+  def ship_fields(qty, source = "SH-001")
+    { source_id: source, effective_date: value_of("ship", "effective_date"), outbound_line_id: value_of("ship", "outbound_line_id"),
+      commitment_id: value_of("ship", "commitment_id"), ship_qty: qty }
+  end
+
+  FIELDS = { "order" => :order_fields, "reserve" => :reserve_fields, "allocate" => :allocate_fields, "pick_task" => :task_fields,
+             "pick_execute" => :pick_fields, "check" => :check_fields, "ship" => :ship_fields }.freeze
+
+  # Opens the screen, builds the fields from the prefilled form and posts them.
+  def post_step(step, *args, key: nil, **extra)
+    outbound_page
+    fields = send(FIELDS.fetch(step), *args).merge(extra)
+    post "/ui/outbound/#{PATHS.fetch(step)}", params: fields.merge(request_key: key || key_of(step)), headers: MODERN
+  end
+
+  def do!(step, *args)
+    post_step(step, *args)
+    assert_response :see_other, alert_text
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  def hold_page = get("/ui/holds", headers: MODERN)
+
+  def key_of_holds(step) = css_select("#holds_#{step}_request_key").first["value"]
+  def hvalue(step, field) = css_select("#holds_#{step}_#{field}").first["value"]
+  def herror(step) = css_select("#holds_#{step}_error .badge").first&.text
+  def slice_id = Wms::Sql.value("SELECT slice_id FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type='STORAGE' AND s.on_hand_qty > 0").to_s
+
+  def slice_quantities
+    id = slice_id
+    [sum_of("SELECT on_hand_qty FROM stock_slice WHERE slice_id=#{id}"), sum_of("SELECT allocated_qty FROM stock_slice WHERE slice_id=#{id}"),
+     sum_of("SELECT coalesce(sum(hold_qty),0) FROM stock_hold WHERE slice_id=#{id} AND released_at IS NULL"), available, count("stock_ledger")]
+  end
+
+  def hold_fields(qty = "5", reason = "RECALL_REVIEW", source = "E10", slice: nil)
+    { source_id: source, effective_date: hvalue("hold", "effective_date"), slice_id: slice || hvalue("hold", "slice_id"), hold_qty: qty, hold_reason: reason }
+  end
+
+  def release_fields(source = "E11", hold: nil)
+    { source_id: source, effective_date: hvalue("release", "effective_date"), hold_id: hold || hvalue("release", "hold_id") }
+  end
+
+  HFIELDS = { "hold" => :hold_fields, "release" => :release_fields }.freeze
+
+  # Opens the screen, builds the fields from the prefilled form and posts them.
+  def post_hold(step, *args, key: nil, **extra)
+    hold_page
+    fields = send(HFIELDS.fetch(step), *args, **extra.slice(:slice, :hold)).merge(extra.except(:slice, :hold))
+    post "/ui/holds/#{HOLD_PATHS.fetch(step)}", params: fields.merge(request_key: key || key_of_holds(step)), headers: MODERN
+  end
+
+  def hdo!(step, *args)
+    post_hold(step, *args)
+    assert_response :see_other, alert_text
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  # EX-007 STEP 01~15 through the screens.
+  def stock_to_step_15!
+    stock_ready!
+    do!("order")
+    do!("reserve", "80")
+    do!("allocate", "80")
+    do!("pick_task", "80")
+    do!("pick_execute", "50")
+    do!("check", "50")
+    do!("ship", "30")
+    assert_equal [40, 30, 0, 10], slice_quantities.first(4)
+  end
+
+  test "S4-01 holding 5 of the storage slice leaves on hand 40 and allocated 30, available 10 to 5, no ledger row; the release form is prefilled" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    ledger = count("stock_ledger")
+    hold_page
+    assert_response :ok
+    assert_select "nav a[href='/ui/holds']"
+    assert_equal slice_id, hvalue("hold", "slice_id")
+    assert_equal "RECALL_REVIEW", hvalue("hold", "hold_reason")
+    assert_select "#holds_hold_slice_id_hint", /저장 구획: #{slice_id}/
+    assert_select "#holds_open_title_status ~ *", /열린 보류가 없습니다/
+    hdo!("hold", "5")
+    assert_select "#holds_notice", /1\. 재고 보류 완료 · .*보류 번호 \d+/
+    assert_equal [40, 30, 5, 5, ledger], slice_quantities
+    assert_equal 1, count("stock_hold WHERE released_at IS NULL")
+    assert_equal "RECALL_REVIEW", Wms::Sql.value("SELECT hold_reason FROM stock_hold")
+    assert_equal Wms::Sql.value("SELECT hold_id FROM stock_hold").to_s, hvalue("release", "hold_id")
+    assert_select "#holds_open_title_status ~ * tbody tr td", text: "RECALL_REVIEW"
+    assert_select "#holds_slice_title_status ~ * tbody tr td", text: "5.000"
+    assert_invariants_clean
+  end
+
+  test "S4-02 releasing the hold gives available 10 again, on hand and allocated unchanged, no ledger row" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    ledger = count("stock_ledger")
+    hdo!("hold", "5")
+    hdo!("release")
+    assert_select "#holds_notice", /2\. 보류 해제 완료 · .*해제한 보류 번호 \d+/
+    assert_equal [40, 30, 0, 10, ledger], slice_quantities
+    assert_equal 0, count("stock_hold WHERE released_at IS NULL")
+    assert_equal 1, count("stock_hold WHERE released_at IS NOT NULL")
+    assert_select "#holds_open_title_status ~ *", /열린 보류가 없습니다/
+    assert_invariants_clean
+  end
+
+  test "S4-03 over the free quantity, a second release, PICK_SHORTAGE, a malformed reason and unknown slice and hold numbers are refused, never 500, input and key kept" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    hdo!("hold", "5")
+    hold_id = hvalue("release", "hold_id")
+    refusals = [
+      ["hold", [ "11" ], {}, "FREE_QTY", 422, "hold_qty", "11", /빈 수량/],
+      ["hold", [ "5", "PICK_SHORTAGE" ], {}, "RESERVED_REASON", 422, "hold_reason", "PICK_SHORTAGE", /시스템 전용/],
+      ["hold", [ "5", "lower case" ], {}, "HOLD_REASON", 400, "hold_reason", "lower case", /영문 대문자/],
+      ["hold", [ "5" ], { slice: "999999" }, "NOT_FOUND", 404, "slice_id", "999999", /찾을 수 없습니다/],
+      ["release", [], { hold: "999999" }, "NOT_FOUND", 404, "hold_id", "999999", /찾을 수 없습니다/]
+    ]
+    refusals.each_with_index do |(step, args, extra, code, status, field, value, text), index|
+      hold_page
+      before = table_snapshot
+      key = key_of_holds(step)
+      post_hold(step, *args, key: key, **extra, source_id: "X#{index}")
+      assert_response status, "#{code} #{response.body[/role=.alert.*?<\/div>/m]}"
+      assert_equal code, herror(step), code
+      assert_select "#holds_#{step}_error", text, code
+      assert_equal value, hvalue(step, field), code
+      assert_equal key, key_of_holds(step), code
+      assert_equal before, table_snapshot, "#{code} changes no row"
+    end
+    hdo!("release", "E11")
+    hold_page
+    before = table_snapshot
+    key = key_of_holds("release")
+    post "/ui/holds/release", params: { source_id: "E12", effective_date: hvalue("release", "effective_date"), hold_id: hold_id, request_key: key }, headers: MODERN
+    assert_response :unprocessable_entity
+    assert_equal "ALREADY_RELEASED", herror("release")
+    assert_select "#holds_release_error", /이미 해제/
+    assert_equal hold_id, hvalue("release", "hold_id")
+    assert_equal key, key_of_holds("release")
+    assert_equal before, table_snapshot
+    assert_equal [40, 30, 0, 10], slice_quantities.first(4)
+    assert_invariants_clean
+  end
+
+  test "S4-04 a viewer is refused on both commands (403 DENIED) with audit rows on channel UI" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    hdo!("hold", "5")
+    hold_page
+    fields = { "hold" => hold_fields("2", "RECALL_REVIEW", "E20"), "release" => release_fields("E21") }
+    login_as "demo-viewer"
+    hold_page
+    assert_response :ok
+    before = table_snapshot.except("auth_audit")
+    quantities_before = slice_quantities
+    denied = count("auth_audit WHERE kind='DENIED'")
+    fields.each do |step, params|
+      post "/ui/holds/#{HOLD_PATHS.fetch(step)}", params: params.merge(request_key: key_of_holds(step)), headers: MODERN
+      assert_response :forbidden, step
+      assert_equal "DENIED", herror(step), step
+    end
+    assert_equal denied + 2, count("auth_audit WHERE kind='DENIED'")
+    assert_equal ["UI"] * 2, Wms::Sql.all("SELECT channel FROM auth_audit WHERE kind='DENIED' ORDER BY audit_id DESC LIMIT 2").map { |r| r[:channel] }
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal quantities_before, slice_quantities
+  end
+
+  test "S4-05 without a login the screen and both commands go to the login" do
+    get "/ui/holds", headers: MODERN
+    assert_redirected_to "/ui/login"
+    HOLD_PATHS.each_value do |path|
+      post "/ui/holds/#{path}", params: { request_key: "k" }, headers: MODERN
+      assert_redirected_to "/ui/login", path
+    end
+    assert_equal 0, count("stock_hold")
+  end
+
+  test "S4-06 the same key and content again changes nothing (REPLAY_ALLOWED); the same key with other content is 409 REQUEST_CONFLICT" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    hold_page
+    key = key_of_holds("hold")
+    post_hold("hold", "5", key: key)
+    assert_response :see_other
+    before = table_snapshot.except("auth_audit")
+    post_hold("hold", "5", key: key)
+    assert_response :see_other
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
+    post_hold("hold", "4", key: key)
+    assert_response :conflict
+    assert_equal "REQUEST_CONFLICT", herror("hold")
+    assert_equal key, key_of_holds("hold")
+    assert_equal before, table_snapshot.except("auth_audit")
+
+    hold_page
+    rkey = key_of_holds("release")
+    post_hold("release", key: rkey)
+    assert_response :see_other
+    before = table_snapshot.except("auth_audit")
+    post_hold("release", key: rkey)
+    assert_response :see_other
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 2, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
+    post_hold("release", "E99", key: rkey)
+    assert_response :conflict
+    assert_equal "REQUEST_CONFLICT", herror("release")
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal [40, 30, 0, 10], slice_quantities.first(4)
+  end
+
+  test "S4-07 E1: server-owned keys in the forms are not passed to the engine" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    post_hold("hold", "5", business_day: "2030-01-01", authorize: "1", approval: "1")
+    assert_response :see_other
+    follow_redirect!(headers: MODERN.dup)
+    assert_equal 1, count("stock_hold")
+    assert_equal "2026-12-15", Wms::Sql.value("SELECT effective_date FROM work_event WHERE event_type='HOLD'").to_s
+    post_hold("release", business_day: "2030-01-01", authorize: "1", approval: "1")
+    assert_response :see_other
+    assert_equal "2026-12-15", Wms::Sql.value("SELECT business_day FROM be_period LIMIT 1").to_s
+    assert_equal [40, 30, 0, 10], slice_quantities.first(4)
+  end
+
+  test "S4-08 the demo seed gives HOLDER to the operator and the manager, not to the viewer; the menu follows" do
+    assert_equal %w[STOCK_HOLD RELEASE_HOLD], Wms::Roles::MAP.fetch("HOLDER")
+    roles = Wms::Sql.all("SELECT u.subject, g.role_code FROM scope_grant g JOIN wms_user u ON u.user_id=g.user_id WHERE g.revoked_at IS NULL")
+                    .group_by { |r| r[:subject] }.transform_values { |rows| rows.map { |r| r[:role_code] } }
+    assert_includes roles["demo-operator"], "HOLDER"
+    assert_includes roles["demo-manager"], "HOLDER"
+    refute_includes roles["demo-viewer"], "HOLDER"
+    assert_equal %w[VIEWER], roles["demo-viewer"]
+    assert_equal ["/ui/holds"], Wms::MenuFinder.call(@users["demo-operator"], name: "보류").map { |s| s[:view_path] }
+    assert_empty Wms::MenuFinder.call(@users["demo-viewer"], name: "보류")
+  end
+
+  test "S4-03b the engine reasons of the hold path never answer 500 and have a screen message" do
+    %w[HOLD_REASON RESERVED_REASON FREE_QTY AVAILABLE ALREADY_RELEASED COUNT_REQUIRED RELEASE_DATE HOLD_LOCATION].each do |code|
+      result = Wms::ErrorMapper.call(BusinessEngine::Error.new(code))
+      assert_operator result.status, :<, 500, code
+      assert_equal code, result.code
+      assert Ui::HoldsController::MESSAGES.key?(code), "#{code} needs a screen message"
+    end
+  end
+end

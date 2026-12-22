@@ -1,0 +1,130 @@
+require_relative "application_system_test_case"
+
+# MVP-S5 (docs/40-tasks/PRJ-001-MVP-S5.md): EX-007 STEP 01~20 typed into the screens of S1~S4 in a real browser.
+# Every business command is a form submit. Only the accounts (demo seed) are prepared by test support. The judge is
+# the engine reconciler of app/prj001/test/reconcile.rb, called as it is (compare_step after every step, compare_tables
+# at the end); neither the comparer nor the expected data is copied or changed here.
+#
+# The hidden request key of a form is replaced by the EX007-nn key the reference data uses (decision 4). The product
+# keeps issuing its own keys. The comparer reads the JSON result column back from the same database, so that column
+# proves little by itself; the quantities and the 28 tables are the real check.
+class Ex007BrowserTest < ApplicationSystemTestCase
+  include WmsTestDatabase
+
+  setup do
+    @saved_admins = Rails.configuration.x.wms.account_admins
+    @secret = SecureRandom.hex(16)
+    Wms::Demo.seed_users!
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: @secret)
+    Ui::SessionsController::ATTEMPT_STORE.clear
+    @lab = FullLab.new
+  end
+
+  teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
+
+  def login_as(name)
+    visit "/ui/login"
+    fill_in "subject", with: name
+    fill_in "dev_secret", with: @secret
+    click_button "로그인"
+    assert_current_path "/ui"
+  end
+
+  # Opens the screen, types the given fields (others keep the value the form prefilled), swaps in the reference key,
+  # submits and waits for the result. A refusal shows the alert; the test then stops with its text.
+  def submit(path, form, key, fields, notice:)
+    visit path
+    fields.each { |name, value| fill_in "#{form}_#{name}", with: value }
+    page.execute_script("document.getElementById(arguments[0]).value = arguments[1]", "#{form}_request_key", key)
+    page.execute_script("document.getElementById(arguments[0]).setAttribute('data-s5-old', '1')", form)
+    within("##{form}") { click_button "등록" }
+    wait_for_result(form, key)
+    assert_selector "##{notice[:id]}", text: notice[:text]
+    assert_no_selector "[role=alert]"
+  end
+
+  # Turbo swaps the page for the response, success (new form, new key) or refusal (same form with an alert). The old
+  # form is marked before the click, so "the marked form is gone" means the response has arrived.
+  def wait_for_result(form, key)
+    assert_no_selector "[data-s5-old]", visible: :all, wait: Capybara.default_max_wait_time * 3
+    flunk "#{form} #{key} refused: #{find("##{form} [role=alert]").text}" if page.has_css?("##{form} [role=alert]", wait: 0)
+  end
+
+  # Document commands keep it in be_doc_request, the others in command_receipt.
+  def result_of(request_key)
+    json = %w[be_doc_request command_receipt].filter_map do |table|
+      Wms::Sql.value("SELECT result_data FROM #{table} WHERE request_key=?", request_key)
+    end.first
+    flunk "no stored result for #{request_key}" unless json
+    JSON.parse(json)
+  end
+
+  def done(step, request_key)
+    @lab.results[step] = result_of(request_key)
+    @lab.compare_step(step)
+  end
+
+  test "S5-01 STEP 01~20 through the screens match the reference quantities at every step; S5-02 the 28 tables match after STEP 20" do
+    login_as "demo-operator"
+    @lab.compare_step(0)
+
+    inbound = ->(form, key, fields, title, step = form.delete_prefix("inbound_")) do
+      submit("/ui/inbound", form, key, fields, notice: { id: "inbound_notice", text: "#{title} 완료" })
+    end
+    inbound.("inbound_plan", "EX007-01", { doc_no: "IB1", source_party_id: "3", product_id: "1", plan_base_qty: "100" }, "1. 반입예정 등록")
+    done(1, "EX007-01")
+    inbound.("inbound_arrival", "EX007-02", { doc_no: "AR1", actual_product_id: "1", lot_id: "1", arrived_base_qty: "100" }, "2. 상품도착 등록")
+    done(2, "EX007-02")
+    inbound.("inbound_inspection", "EX007-03", { pass_qty: "90", fail_qty: "10" }, "3. 반입검수 등록")
+    done(3, "EX007-03")
+    inbound.("inbound_receipt", "EX007-04", { source_id: "E01", confirmed_qty: "90" }, "4. 반입확정")
+    done(4, "EX007-04")
+    inbound.("inbound_custody_return", "EX007-05", { return_qty: "10" }, "5. 미인수 반송")
+    done(5, "EX007-05")
+
+    putaway = ->(form, key, fields, title) { submit("/ui/putaway", form, key, fields, notice: { id: "putaway_notice", text: "#{title} 완료" }) }
+    putaway.("putaway_task", "TP1", { task_no: "TP1", assigned_user_id: "1", to_location_id: "2", request_qty: "90" }, "1. 적치지시 만들기")
+    done(6, "TP1")
+    putaway.("putaway_execute", "EX007-07", { source_id: "E02", move_qty: "60" }, "2. 적치 실행")
+    done(7, "EX007-07")
+    putaway.("putaway_execute", "EX007-08", { source_id: "E03", move_qty: "30" }, "2. 적치 실행")
+    done(8, "EX007-08")
+
+    outbound = ->(form, key, fields, title) { submit("/ui/outbound", form, key, fields, notice: { id: "outbound_notice", text: "#{title} 완료" }) }
+    outbound.("outbound_order", "EX007-09", { ship_to_party_id: "2", ext_order_no: "SO1", split_no: "1", product_id: "1", request_qty: "80" }, "1. 출고 지시")
+    done(9, "EX007-09")
+    outbound.("outbound_reserve", "EX007-10", { source_id: "E08", reserve_qty: "80" }, "2. 재고 예약")
+    done(10, "EX007-10")
+    outbound.("outbound_allocate", "EX007-11", { source_id: "E09", allocate_qty: "80" }, "3. 구획 할당")
+    done(11, "EX007-11")
+    outbound.("outbound_pick_task", "TK1", { task_no: "TK1", assigned_user_id: "1", to_location_id: "3", request_qty: "80" }, "4. 피킹지시 만들기")
+    done(12, "TK1")
+    outbound.("outbound_pick_execute", "EX007-13", { source_id: "E04", pick_qty: "50" }, "5. 피킹 실행")
+    done(13, "EX007-13")
+    outbound.("outbound_check", "EX007-14", { pass_qty: "50" }, "6. 출고 검수")
+    done(14, "EX007-14")
+    outbound.("outbound_ship", "EX007-15", { source_id: "E05", ship_qty: "30" }, "7. 출고 확정")
+    done(15, "EX007-15")
+
+    submit("/ui/holds", "holds_hold", "EX007-16", { source_id: "E10", hold_qty: "5", hold_reason: "RECALL_REVIEW" }, notice: { id: "holds_notice", text: "1. 재고 보류 완료" })
+    done(16, "EX007-16")
+
+    outbound.("outbound_pick_execute", "EX007-17", { source_id: "E06", pick_qty: "30" }, "5. 피킹 실행")
+    done(17, "EX007-17")
+    outbound.("outbound_check", "EX007-18", { pass_qty: "30" }, "6. 출고 검수")
+    done(18, "EX007-18")
+    outbound.("outbound_ship", "EX007-19", { source_id: "E07", ship_qty: "50" }, "7. 출고 확정")
+    done(19, "EX007-19")
+
+    submit("/ui/holds", "holds_release", "EX007-20", { source_id: "E11" }, notice: { id: "holds_notice", text: "2. 보류 해제 완료" })
+    done(20, "EX007-20")
+
+    # S5-02
+    sizes = @lab.compare_tables
+    assert_equal 28, sizes.size
+    assert_equal 78, sizes.values.sum
+    assert_equal 11, sizes.fetch("WORK_EVENT")
+    assert_equal 14, sizes.fetch("STOCK_LEDGER")
+    assert_equal (0..20).to_a, @lab.trace.map(&:first)
+  end
+end

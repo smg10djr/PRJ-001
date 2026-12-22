@@ -1,0 +1,37 @@
+<% content_for :title, "적치 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-1">적치</h1>
+<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current %> · 지시를 만든 뒤 나누어 적치할 수 있습니다. 지시를 만들면 지시 줄 번호가 실행 칸에 자동으로 채워집니다.</p>
+<% if flash[:putaway_notice] %>
+  <div class="mb-4" id="putaway_notice"><%= render NoticeComponent.new(state: :info, message: flash[:putaway_notice]) %></div>
+<% end %>
+<% unless receipt_rows.nil? %>
+  <section class="mb-4" aria-labelledby="putaway_receipt_title">
+    <h2 class="font-semibold mb-2" id="putaway_receipt_title">반입 확정 줄 · 창고 <%= status_scope[0] %> · 화주 <%= status_scope[1] %></h2>
+    <% if receipt_rows.empty? %>
+      <%= render NoticeComponent.new(state: :empty, message: "확정된 반입이 없습니다.") %>
+    <% else %>
+      <%= render ResultTableComponent.new(caption: "최근 반입 확정 줄 #{receipt_rows.size}건 (최대 #{Wms::PutawayStatusQuery::DEFAULT_LIMIT}건, 최신순). 지시 가능 = 확정 - 지시", rows: receipt_rows, columns: [
+        { key: :receipt_line_id, label: "반입 줄 번호", numeric: true }, { key: :from_slice_id, label: "출발 구획 번호", numeric: true },
+        { key: :product_id, label: "상품", numeric: true }, { key: :confirmed_qty, label: "확정", numeric: true },
+        { key: :ordered_qty, label: "지시", numeric: true }, { key: :open_qty, label: "지시 가능", numeric: true }
+      ]) %>
+    <% end %>
+  </section>
+  <section class="mb-4" aria-labelledby="putaway_task_title_status">
+    <h2 class="font-semibold mb-2" id="putaway_task_title_status">적치 지시 줄</h2>
+    <% if task_rows.empty? %>
+      <%= render NoticeComponent.new(state: :empty, message: "만든 적치지시가 없습니다.") %>
+    <% else %>
+      <%= render ResultTableComponent.new(caption: "최근 적치 지시 줄 #{task_rows.size}건 (최대 #{Wms::PutawayStatusQuery::DEFAULT_LIMIT}건, 최신순)", rows: task_rows, columns: [
+        { key: :task_no, label: "지시 문서" }, { key: :task_line_id, label: "지시 줄 번호", numeric: true },
+        { key: :receipt_line_id, label: "반입 줄 번호", numeric: true }, { key: :to_location_id, label: "도착 위치", numeric: true },
+        { key: :request_qty, label: "지시", numeric: true }, { key: :completed_qty, label: "적치 완료", numeric: true },
+        { key: :status, label: "상태" }
+      ]) %>
+    <% end %>
+  </section>
+<% end %>
+<% Ui::PutawayController::STEPS.each_key do |step| %>
+  <%= render CommandFormComponent.new(**form_for_step(step)) %>
+<% end %>

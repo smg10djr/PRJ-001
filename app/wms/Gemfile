@@ -37,6 +37,13 @@ group :development, :test do
   gem "minitest", "5.25.5"
 end
 
+# MVP-S5: acceptance test of EX-007 through a real browser (test/system, run as the `mvp_system` suite).
+# Selenium Manager downloads the driver on first use; the cache follows SE_CACHE_PATH.
+group :test do
+  gem "capybara"
+  gem "selenium-webdriver"
+end
+
 # P09-04 stage 1 UI stack (ADR-DEV-020, ADR-DEV-023): Hotwire, daisyUI on Tailwind (standalone binary,
 # no Node), ViewComponent. AG Grid Community is added in stage 2 where the first grid needs it.
 gem "propshaft"

@@ -1,0 +1,37 @@
+<% content_for :title, "보류 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-1">보류</h1>
+<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current %> · 구획의 재고 일부를 보류하면 가용 수량이 줄고 보유·할당은 그대로입니다. 보류하면 번호가 해제 칸에 채워집니다.</p>
+<% if flash[:holds_notice] %>
+  <div class="mb-4" id="holds_notice"><%= render NoticeComponent.new(state: :info, message: flash[:holds_notice]) %></div>
+<% end %>
+<% unless slice_rows.nil? %>
+  <% limit = Wms::HoldStatusQuery::DEFAULT_LIMIT %>
+  <section class="mb-4" aria-labelledby="holds_slice_title_status">
+    <h2 class="font-semibold mb-2" id="holds_slice_title_status">저장 구획 · 창고 <%= status_scope[0] %> · 화주 <%= status_scope[1] %></h2>
+    <% if slice_rows.empty? %>
+      <%= render NoticeComponent.new(state: :empty, message: "저장 위치에 재고가 없습니다. 적치를 먼저 끝내세요.") %>
+    <% else %>
+      <%= render ResultTableComponent.new(caption: "저장 위치의 사용 가능 구획 #{slice_rows.size}건. 빈 수량 = 보유 - 할당 - 보류", rows: slice_rows, columns: [
+        { key: :slice_id, label: "구획 번호", numeric: true }, { key: :product_id, label: "상품", numeric: true },
+        { key: :location_id, label: "위치", numeric: true }, { key: :on_hand_qty, label: "보유", numeric: true },
+        { key: :allocated_qty, label: "할당", numeric: true }, { key: :held_qty, label: "보류", numeric: true },
+        { key: :free_qty, label: "빈 수량", numeric: true }
+      ]) %>
+    <% end %>
+  </section>
+  <section class="mb-4" aria-labelledby="holds_open_title_status">
+    <h2 class="font-semibold mb-2" id="holds_open_title_status">열린 보류</h2>
+    <% if hold_rows.empty? %>
+      <%= render NoticeComponent.new(state: :empty, message: "열린 보류가 없습니다.") %>
+    <% else %>
+      <%= render ResultTableComponent.new(caption: "열린 보류 #{hold_rows.size}건 (최대 #{limit}건, 최신순)", rows: hold_rows, columns: [
+        { key: :hold_id, label: "보류 번호", numeric: true }, { key: :slice_id, label: "구획 번호", numeric: true },
+        { key: :hold_qty, label: "보류 수량", numeric: true }, { key: :hold_reason, label: "사유" }
+      ]) %>
+    <% end %>
+  </section>
+<% end %>
+<% Ui::HoldsController::STEPS.each_key do |step| %>
+  <%= render CommandFormComponent.new(**form_for_step(step)) %>
+<% end %>

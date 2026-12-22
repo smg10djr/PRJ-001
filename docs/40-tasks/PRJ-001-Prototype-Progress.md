@@ -291,3 +291,7 @@ R-06 수정, R-05 문서화, R-02(P10)·R-07·DENIED 감사 정책(P08) 이월 �
 ## 2026-12-22 · MVP 착수 (ADR-DEV-024)
 
 사용자 승인으로 [MVP S0~S5](PRJ-001-MVP.md)를 먼저 한다. P09 쓰기 경로는 화면 우선(M2)으로 진행하고 P08·SV는 보류한다. S0 시연 환경 완료([결과](../50-results/PRJ-001-MVP-S0-result.md)).
+
+## 2026-12-23 · MVP S2~S5 구현
+
+적치·출고·보류 화면과 브라우저 인수 시험을 추가했다([PR #105](https://github.com/smg10djr/PRJ-001/pull/105)). SQLite 23단계 PASS, EX-007 28표 78행 일치. 엔진 소스와 DDL은 그대로다. 로컬 PostgreSQL과 독립 검토(M4)는 남아 있다. [S5 결과](../50-results/PRJ-001-MVP-S5-result.md).
