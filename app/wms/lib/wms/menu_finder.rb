@@ -7,7 +7,7 @@ module Wms
       { name: "재고·가용량", path: "/ui/stock", actions: %w[STOCK_READ] },
       { name: "실사 증빙", path: "/ui/count-evidences", actions: %w[EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL AUDIT_READ] },
       { name: "감사 이벤트", path: "/ui/audit-events", actions: %w[AUDIT_READ] },
-      { name: "AI 제안", path: "/ui/proposals", actions: %w[ARRIVAL_REGISTER] }
+      { name: "AI 제안", path: "/ui/proposals", actions: ProposalKind.actions }
     ].freeze
 
     module_function

@@ -6,7 +6,7 @@
   <%= render NoticeComponent.new(state: :empty, message: "제안이 없습니다.") %>
 <% else %>
   <%= render ResultTableComponent.new(caption: "내 제안 #{@proposals.size}건 (최대 #{Wms::ProposalQuery::LIMIT}건, 대기 먼저)", rows: @proposals, columns: [
-    { key: :name, label: "제안", link: :path }, { key: :state, label: "상태" }, { key: :action, label: "업무" }, { key: :doc_no, label: "도착 문서" },
+    { key: :name, label: "제안", link: :path }, { key: :state, label: "상태" }, { key: :action, label: "업무" }, { key: :doc_no, label: "문서·전표" },
     { key: :warehouse_id, label: "창고", numeric: true }, { key: :owner_id, label: "화주", numeric: true }, { key: :line_count, label: "행 수", numeric: true },
     { key: :created, label: "제안 시각" }, { key: :expires, label: "만료 시각" }
   ]) %>

@@ -21,6 +21,7 @@ module Wms
     AUDIT_NAMES = %w[warehouse_id owner_id kind evidence_id from to limit before_id].freeze
 
     CANDIDATE_NAMES = %w[warehouse_id owner_id doc_no product_code lot_no after_line_no].freeze
+    INBOUND_NAMES = %w[warehouse_id owner_id product_code source_party_name].freeze
     TEXT_MAX = 120
 
     module_function
@@ -102,10 +103,27 @@ module Wms
     def arrival_candidates(raw)
       names!(raw, CANDIDATE_NAMES)
       pair_present!(raw)
-      invalid!("DOC_NO") unless raw["doc_no"].is_a?(String) && ArrivalInput::DOC_NO.match?(raw["doc_no"])
+      invalid!("DOC_NO") unless raw["doc_no"].is_a?(String) && ProposalInput::DOC_NO.match?(raw["doc_no"])
       { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), doc_no: raw["doc_no"],
         product_code: optional_text(raw, "product_code"), lot_no: optional_text(raw, "lot_no"),
         after_line_no: optional_id(raw, "after_line_no") || 0 }
+    end
+
+    # LLM-04. At least one of the two exact values, so the master tables cannot be listed.
+    def inbound_candidates(raw)
+      names!(raw, INBOUND_NAMES)
+      pair_present!(raw)
+      invalid!("FIELDS") unless raw.key?("product_code") || raw.key?("source_party_name")
+      { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), product_code: optional_text(raw, "product_code"),
+        source_party_name: optional_text(raw, "source_party_name") }
+    end
+
+    # LLM-04. The arrival document of the inspection and receipt candidates; after: the name of its page parameter.
+    def arrival_document(raw, after:)
+      names!(raw, %w[warehouse_id owner_id doc_no] + [after])
+      pair_present!(raw)
+      invalid!("DOC_NO") unless raw["doc_no"].is_a?(String) && ProposalInput::DOC_NO.match?(raw["doc_no"])
+      { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), doc_no: raw["doc_no"], after: optional_id(raw, after) || 0 }
     end
 
     def menus(raw)

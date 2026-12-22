@@ -5,6 +5,14 @@ module Wms
     # 화면에 쓰는 도크 유형 이름.
     DOCK_NAMES = { "RECEIVING" => "입고장", "STORAGE" => "보관", "STAGING" => "출고 준비" }.freeze
 
+    # 화면에 보일 변경 항목 (PreviewSupport#changes).
+    COMPARED = { "plans" => { "planned" => "예정 수량", "prior" => "기존 도착", "revision_no" => "예정 개정", "doc_no" => "예정 문서",
+                              "source_party_name" => "거래처" },
+                 "lines" => { "product_code" => "상품코드", "product_name" => "상품명", "unit" => "단위", "lot_no" => "LOT" } }.freeze
+    DERIVED = { "plans" => %w[unit added remaining], "lines" => %w[product_found] }.freeze
+
+    extend PreviewSupport
+
     class << self
       # 정규화된 입력의 검토값. 없는 번호는 nil 로 남기며 거절하지 않는다: 확정 때 값이 사라진 것도 "바뀜"이다.
       def build(input, business_day) = present(input, business_day, facts(input))
@@ -27,44 +35,14 @@ module Wms
           plans: preview["plans"].map { |p| p.slice("inbound_line_id", "unit", "planned", "prior", "added", "remaining") } }
       end
 
-      COMPARED = { "plans" => { "planned" => "예정 수량", "prior" => "기존 도착", "revision_no" => "예정 개정", "doc_no" => "예정 문서",
-                                "source_party_name" => "거래처" },
-                   "lines" => { "product_code" => "상품코드", "product_name" => "상품명", "unit" => "단위", "lot_no" => "LOT" } }.freeze
-
-      # 위 항목에서 계산되는 값. 바뀌어도 따로 알리지 않는다.
-      DERIVED = { "plans" => %w[unit added remaining], "lines" => %w[product_found] }.freeze
-
-      # 화면에 보일 변경 전후. 판정은 전체 비교(old == new)이며 여기서는 사람이 알아볼 항목을 고르고, 나머지가 다르면
-      # "그 밖의 기준 값" 한 줄을 더한다. 옛 버전이 저장하지 않은 항목은 비교하지 않는다.
-      def changes(old, new)
-        return [] if old == new
-
-        found = []
-        found << change("업무일", nil, old["business_day"], new["business_day"]) if old["business_day"] != new["business_day"]
-        docks = [old, new].map { |p| p.dig("dock", "location_type") }
-        found << change("도크 유형", nil, *docks.map { |type| DOCK_NAMES.fetch(type, type) }) if docks.uniq.size > 1
-        rest = false
-        COMPARED.each do |group, fields|
-          old[group].zip(new[group]).each do |a, b|
-            target = group == "plans" ? "예정 줄 #{a['inbound_line_id']}" : "#{a['line_no']}행"
-            differ = a.keys.reject { |key| a[key] == b[key] }
-            fields.each { |key, label| found << change(label, target, a[key], b[key]) if differ.include?(key) }
-            rest ||= (differ - fields.keys - DERIVED.fetch(group)).any?
-          end
-        end
-        found << change("그 밖의 기준 값", nil, nil, nil) if rest || found.empty?
-        found
-      end
-
       private
 
-      def change(label, target, before, after) = { label: label, target: target, before: before, after: after }
-
-      def check_day!(day)
-        status = Sql.value("SELECT status FROM be_period WHERE business_day=?", day)
-        refuse!("PERIOD_MISSING") unless status
-        refuse!("CLOSED") unless status == "OPEN"
+      def head_values(preview)
+        type = preview.dig("dock", "location_type")
+        { "업무일" => preview["business_day"], "도크 유형" => DOCK_NAMES.fetch(type, type) }
       end
+
+      def target(group, row) = group == "plans" ? "예정 줄 #{row['inbound_line_id']}" : "#{row['line_no']}행"
 
       def check_line!(input, line, plan, sums)
         no = line["line_no"]
@@ -81,7 +59,7 @@ module Wms
         plan_ids = ids(lines, "inbound_line_id")
         {
           dock: Sql.one("SELECT location_id, location_type FROM location WHERE location_id=? AND warehouse_id=?", input["dock_location_id"], input["warehouse_id"]),
-          products: rows("SELECT product_id, product_code, name, base_uom FROM product WHERE product_id IN (?)", ids(lines, "actual_product_id"), :product_id),
+          products: products(ids(lines, "actual_product_id")),
           lots: rows("SELECT lot_id, product_id, lot_no FROM lot WHERE lot_id IN (?)", ids(lines, "lot_id"), :lot_id),
           plans: rows(<<~SQL, plan_ids, :inbound_line_id),
             SELECT l.inbound_line_id, l.line_no, l.product_id, l.plan_base_qty, l.revision_no, o.doc_no, o.warehouse_id, o.owner_id,
@@ -93,9 +71,6 @@ module Wms
                       plan_ids, :inbound_line_id)
         }
       end
-
-      def ids(lines, key) = lines.filter_map { |line| line[key] }.uniq
-      def rows(text, ids, key) = Sql.all(text, ids).index_by { |row| row[key] }
 
       def present(input, business_day, facts)
         lines = input["lines"].each_with_index.map { |line, i| line_of(line, i + 1, facts) }
@@ -123,9 +98,7 @@ module Wms
           "added" => Qty.text(now), "remaining" => plan[:plan_base_qty] && Qty.text(decimal(plan[:plan_base_qty]) - prior - now) }
       end
 
-      def added(group) = group.sum(BigDecimal(0)) { |line| line["qty"].to_d }
-      def decimal(value) = BigDecimal(value.to_s)
-      def refuse!(code, no = nil) = raise(ProposalError.new(code, line_no: no))
+      def added(group) = sum(group, "qty")
     end
   end
 end

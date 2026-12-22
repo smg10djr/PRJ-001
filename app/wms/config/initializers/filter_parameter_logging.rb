@@ -9,4 +9,4 @@ Rails.application.config.filter_parameters += [
 
 # LLM-01 (ADR-DEV-025 A9): the content of a proposal stays out of the request log. The match is exact, so no other
 # parameter is affected.
-Rails.application.config.filter_parameters += [/\Ainput\z/, /\A(doc_no|lot_no|product_code)\z/]
+Rails.application.config.filter_parameters += [/\Ainput\z/, /\A(doc_no|lot_no|product_code|source_party_name)\z/]

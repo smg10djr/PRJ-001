@@ -7,27 +7,32 @@ module Wms
   module Proposals
     TTL_MS = 30 * 60 * 1000
     LIMIT = 20
-    ACTION = "ARRIVAL_REGISTER".freeze # LLM-01 이 여는 유일한 Action. 요청에서 오지 않는다 (E1)
     SUBMISSION_ID = /\A[A-Za-z0-9_-]{1,100}\z/
     PROPOSAL_ID = /\Ap_\h{32}\z/
     LIVE_COUNT = "SELECT count(*) FROM llm_proposal WHERE proposer_id=? AND status='PENDING' AND instance_id=? AND expires_at>?".freeze
     ENDED = %w[PROPOSAL_CHANGED PROPOSAL_EXPIRED PROPOSAL_CANCELLED].freeze
 
     class << self
+      # action: 경로가 정한 동작 코드 (ProposalKind). 요청에서 오지 않는다 (E1).
       # 제안 1건을 저장하고 [행, 새로 만들었는지] 를 반환한다. 같은 submission_id 와 같은 내용이면 기존 행이며
       # 만료 시각은 늘지 않는다.
-      def publish(principal, submission_id:, input:)
+      def publish(principal, action:, submission_id:, input:)
         open!
-        broken! unless principal.credential == "MCP" && user_mode?
+        broken!(action) unless principal.credential == "MCP" && user_mode?
         raise ProposalError, "KEY" unless submission_id.is_a?(String) && SUBMISSION_ID.match?(submission_id)
-        data = ArrivalInput.normalize(input)
-        write(principal, data["warehouse_id"], data["owner_id"]) { store(principal, submission_id, data) }
+        data = ProposalInput.normalize(action, input)
+        pairs = pairs_of(data)
+        write(principal, action, pairs) do
+          raise ProposalError, "DOCUMENT_SCOPE" if pairs.size > 1
+
+          store(principal, action, pairs.first, submission_id, data)
+        end
       end
 
       # 본인 제안만 조회한다. 타인의 것은 없는 것과 같다 (404).
       def find(principal, id)
         row = own_row!(principal, id)
-        authorized(principal, row[:warehouse_id], row[:owner_id], &:call)
+        authorized(principal, row[:action_code], [pair(row)], &:call)
         row
       end
 
@@ -35,7 +40,7 @@ module Wms
       # 트랜잭션 안에서 판정한다. 끝난 제안이면 롤백 뒤에 별도로 그 상태를 남긴다.
       def confirm(principal, id)
         row = own_row!(principal, id)
-        EngineGateway.arrival_register(engine_input(row), principal: principal, proposal: row)
+        EngineGateway.public_send(ProposalKind.fetch(row[:action_code]).gateway, engine_input(row), principal: principal, proposal: row)
       rescue ProposalError => e
         record_end(row, e.message) if ENDED.include?(e.message)
         raise
@@ -44,8 +49,8 @@ module Wms
       # 엔진을 부르지 않는 조건부 갱신이다. 같은 취소를 다시 보내면 기존 결과를 돌려준다.
       def cancel(principal, id)
         row = own_row!(principal, id)
-        broken! unless principal.credential == "SESSION" && user_mode?
-        status, reason = write(principal, row[:warehouse_id], row[:owner_id]) do
+        broken!(row[:action_code]) unless principal.credential == "SESSION" && user_mode?
+        status, reason = write(principal, row[:action_code], [pair(row)]) do
           at = Clock.now_ms
           settle(row[:proposer_id], at)
           Sql.run("UPDATE llm_proposal SET status='CANCELLED', reason_code='USER_CANCEL', processed_at=MAX(?,created_at), processed_by=proposer_id " \
@@ -78,8 +83,8 @@ module Wms
       def user_mode? = EngineGateway.auth_mode == "user"
 
       # 호출 코드의 버그다. 외부에는 고정 코드로 500 을 응답한다.
-      def broken!
-        Ops.system_fault(trace: nil, action: ACTION, error: ArgumentError.new("proposal context"))
+      def broken!(action)
+        Ops.system_fault(trace: nil, action: action, error: ArgumentError.new("proposal context"))
         raise ProposalError, "PROPOSAL_BROKEN"
       end
 
@@ -89,10 +94,28 @@ module Wms
         row || raise(ActiveRecord::RecordNotFound)
       end
 
+      def pair(row) = row.values_at(:warehouse_id, :owner_id)
+
+      # 제안이 속한 [창고, 화주]. 입고 확정 입력에는 창고·화주가 없으므로 엔진처럼 도착행에서 읽는다. 둘 이상이면
+      # 권한을 모두 확인한 뒤 거절한다.
+      def pairs_of(data)
+        return [data.values_at("warehouse_id", "owner_id")] if data.key?("warehouse_id")
+
+        ids = data["lines"].map { |line| line["arrival_line_id"] }
+        found = Sql.all("SELECT l.arrival_line_id, a.warehouse_id, l.owner_id FROM arrival_line l JOIN arrival a ON a.arrival_id=l.arrival_id " \
+                        "WHERE l.arrival_line_id IN (?)", ids.uniq).index_by { |row| row[:arrival_line_id] }
+        missing = ids.index { |id| !found.key?(id) }
+        raise ProposalError.new("NOT_FOUND", line_no: missing + 1) if missing
+
+        found.values.map { |row| pair(row) }.uniq
+      end
+
       # 현재 권한을 확인하고 블록을 실행한다. 거절이면 트랜잭션이 끝난 뒤 기존 규칙대로 DENIED 감사 1건을 남긴다.
-      def authorized(principal, warehouse_id, owner_id)
-        policy = ExecutionPolicy.new(principal: principal, action: ACTION, channel: principal.channel)
-        yield -> { policy.call(ACTION, { warehouse_id: warehouse_id, owner_id: owner_id }) == true || raise(BusinessEngine::Error, "DENIED") }
+      def authorized(principal, action, pairs)
+        policy = ExecutionPolicy.new(principal: principal, action: action, channel: principal.channel)
+        yield(lambda do
+          pairs.each { |warehouse, owner| policy.call(action, { warehouse_id: warehouse, owner_id: owner }) == true || raise(BusinessEngine::Error, "DENIED") }
+        end)
       rescue BusinessEngine::Error => e
         policy.record_denied!(e)
         raise
@@ -100,13 +123,13 @@ module Wms
 
       # 제안 표만 쓰는 트랜잭션. 권한도 그 안에서 재시도마다 다시 확인한다. SQLite 는 BEGIN IMMEDIATE 이므로 안의 조회와 쓰기
       # 사이에 다른 연결이 끼어들지 못한다. uncached: 요청 안의 쿼리 캐시가 갱신 전 값을 돌려주지 않게 한다.
-      def write(principal, warehouse_id, owner_id)
+      def write(principal, action, pairs)
         trace = SecureRandom.uuid
         raise BusinessEngine::Error, "OUTER_TRANSACTION" if Sql.conn.transaction_open?
 
-        EngineGateway.with_busy_retry(trace: trace, action: ACTION) do
+        EngineGateway.with_busy_retry(trace: trace, action: action) do
           ActiveRecord::Base.uncached do
-            authorized(principal, warehouse_id, owner_id) do |check|
+            authorized(principal, action, pairs) do |check|
               ActiveRecord::Base.transaction do
                 check.call
                 yield
@@ -115,23 +138,23 @@ module Wms
           end
         end
       rescue StandardError => e
-        report(e, trace)
+        report(e, trace, action)
         raise
       end
 
       # 게이트웨이와 같은 구분 (D18): 업무 거절은 정보, BUSY 소진과 장애는 오류. 권한 거절은 감사 행이 대신한다.
-      def report(error, trace)
+      def report(error, trace, action)
         business = error.is_a?(BusinessEngine::Error) && !Busy.busy?(error) && !ErrorMapper.system_code?(error.message)
-        return Ops.system_fault(trace: trace, action: ACTION, error: error) unless business
+        return Ops.system_fault(trace: trace, action: action, error: error) unless business
 
-        Ops.business_rejection(trace: trace, action: ACTION, code: error.message) unless error.message == "DENIED"
+        Ops.business_rejection(trace: trace, action: action, code: error.message) unless error.message == "DENIED"
       end
 
-      def store(principal, submission_id, data)
+      def store(principal, action, pair, submission_id, data)
         json = JSON.generate(data)
         old = Sql.one("SELECT * FROM llm_proposal WHERE proposer_id=? AND submission_id=?", principal.user_id, submission_id)
         if old
-          same = old.values_at(:action_code, :input_version, :input_json) == [ACTION, ArrivalInput::VERSION, json]
+          same = old.values_at(:action_code, :input_version, :input_json) == [action, ProposalInput::VERSION, json]
           raise ProposalError, "REQUEST_CONFLICT" unless same
 
           return [old, false]
@@ -141,12 +164,13 @@ module Wms
         raise ProposalError, "PROPOSAL_LIMIT" if live_count(principal.user_id, now) >= LIMIT
 
         day = BusinessDay.current
-        preview = ArrivalPreview.build(data, day)
-        ArrivalPreview.validate!(data, preview)
+        kind = ProposalKind.fetch(action)
+        preview = kind.preview.build(data, day)
+        kind.preview.validate!(data, preview)
         id = "p_#{SecureRandom.hex(16)}"
         Sql.insert("llm_proposal", proposal_id: id, instance_id: LlmPropose.instance_id, proposer_id: principal.user_id,
-                                   warehouse_id: data["warehouse_id"], owner_id: data["owner_id"], action_code: ACTION, proposal_channel: "MCP",
-                                   submission_id: submission_id, request_key: SecureRandom.uuid, input_version: ArrivalInput::VERSION, input_json: json,
+                                   warehouse_id: pair[0], owner_id: pair[1], action_code: action, proposal_channel: "MCP",
+                                   submission_id: submission_id, request_key: SecureRandom.uuid, input_version: ProposalInput::VERSION, input_json: json,
                                    preview_json: JSON.generate(preview), business_day: day, status: "PENDING", created_at: now, expires_at: now + TTL_MS)
         [read(id), true]
       end
@@ -162,7 +186,7 @@ module Wms
       # 확정이 거절되어 롤백된 뒤의 별도 트랜잭션. 기준이 바뀐 제안은 값이 우연히 되돌아와도 다시 쓸 수 없게 한다.
       # 여기서 실패해도 호출자는 원래 거절을 받아야 하며, 다음 확정은 다시 비교된다.
       def record_end(row, code)
-        EngineGateway.with_busy_retry(action: ACTION) do
+        EngineGateway.with_busy_retry(action: row[:action_code]) do
           ActiveRecord::Base.transaction do
             now = Clock.now_ms
             settle(row[:proposer_id], now)

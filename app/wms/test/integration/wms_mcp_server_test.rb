@@ -38,13 +38,14 @@ class WmsMcpServerTest < ActiveSupport::TestCase
   def tool(name, **arguments) = { method: "tools/call", params: { name: name, arguments: arguments } }
   def content(reply) = JSON.parse(reply.dig("result", "content", 0, "text"))
 
-  test "the tool list is exactly six read tools and one proposal tool with closed argument lists" do
+  test "the tool list is exactly nine read tools and four proposal tools with closed argument lists" do
     replies, = talk(1, { method: "tools/list" })
     tools = replies[1].dig("result", "tools")
-    assert_equal %w[arrival_candidates audit_events find_menu proposal_status propose_arrival stock_availability stock_slices], tools.pluck("name").sort
+    assert_equal %w[arrival_candidates audit_events find_menu inbound_candidates inspection_candidates proposal_status
+                    propose_arrival propose_inbound propose_inspection propose_receipt receipt_candidates stock_availability stock_slices], tools.pluck("name").sort
     tools.each do |t|
       assert_equal ["object", false], t["inputSchema"].values_at("type", "additionalProperties"), t["name"]
-      assert_equal [t["name"] != "propose_arrival", false], t["annotations"].values_at("readOnlyHint", "destructiveHint"), t["name"]
+      assert_equal [!t["name"].start_with?("propose_"), false], t["annotations"].values_at("readOnlyHint", "destructiveHint"), t["name"]
     end
     assert_equal ["tools"], replies[0].dig("result", "capabilities").keys
   end
@@ -138,6 +139,59 @@ class WmsMcpServerTest < ActiveSupport::TestCase
     assert_equal ["ARRIVAL_REGISTER"], audits("DENIED").pluck(:action_code)
   end
 
+  test "LLM-04 the whole inbound through the tools: each step uses the numbers of the previous answer and waits for the proposer" do
+    pair = { warehouse_id: 1, owner_id: 1 }
+    with_server do |port|
+      ask = ->(call) { content(talk(port, call)[0][1]) }
+      accept = ->(answer) { confirm(Wms::Proposals.read(answer.fetch("proposal_id"))) }
+      found = ask.(tool("inbound_candidates", **pair, product_code: "NB01", source_party_name: "공급업체"))
+      assert_equal [[1], [3], BUSINESS_DAY], [found["products"].pluck("product_id"), found["source_parties"].pluck("source_party_id"), found["business_day"]]
+      accept.(ask.(tool("propose_inbound", **pair, doc_no: "ASN-9", source_party_id: 3, lines: [{ product_id: 1, plan_base_qty: "10" }])))
+      line = ask.(tool("arrival_candidates", **pair, doc_no: "ASN-9"))["lines"].first
+      accept.(ask.(arrival(doc_no: "ARR-9", lines: [{ inbound_line_id: line["inbound_line_id"], actual_product_id: 1, lot_id: nil, arrived_base_qty: "10" }])))
+      line = ask.(tool("inspection_candidates", **pair, doc_no: "ARR-9"))["lines"].first
+      accept.(ask.(tool("propose_inspection", **pair, lines: [{ arrival_line_id: line["arrival_line_id"], portion_no: line["next_portion_no"], pass_qty: "8", fail_qty: "2" }])))
+      open = ask.(tool("receipt_candidates", **pair, doc_no: "ARR-9"))
+      row = open["inspections"].first
+      call = tool("propose_receipt", source_id: "SLIP-9", effective_date: open["effective_date"],
+                                     lines: [{ arrival_line_id: row["arrival_line_id"], inspection_id: row["inspection_id"], confirmed_qty: row["remaining"] }])
+      answer = ask.(call)
+      assert_equal ["PENDING", "RECEIPT_CONFIRM", [{ "unit" => "EA", "added" => "8.000" }]], [*answer.values_at("status", "action"), answer.dig("summary", "totals")]
+      assert_equal 0, Wms::Sql.value("SELECT COALESCE(SUM(on_hand_qty),0) FROM stock_slice"), "a proposal is not stock"
+      accept.(answer)
+      assert_equal 8, Wms::Sql.value("SELECT SUM(on_hand_qty) FROM stock_slice")
+      assert_equal "SOURCE_CONFLICT", ask.(call)["error"]
+      assert_equal [[], []], [ask.(tool("inspection_candidates", **pair, doc_no: "ARR-9"))["lines"], ask.(tool("receipt_candidates", **pair, doc_no: "ARR-9"))["inspections"]]
+    end
+    assert_invariants_clean
+  end
+
+  test "LLM-04 the other proposal tools refuse a field of the server, a missing field and an unclear value before the server" do
+    asked = 0
+    spy = lambda do |_env|
+      asked += 1
+      [200, {}, ["{}"]]
+    end
+    pair = { warehouse_id: 1, owner_id: 1 }
+    good = { "propose_inbound" => { **pair, doc_no: "A", lines: [{ product_id: 1, plan_base_qty: "1" }] },
+             "propose_inspection" => { **pair, lines: [{ arrival_line_id: 1, portion_no: 1, pass_qty: "1", fail_qty: "0" }] },
+             "propose_receipt" => { source_id: "S", effective_date: "2026-12-01", lines: [{ arrival_line_id: 1, inspection_id: 1, confirmed_qty: "1" }] } }
+    with_server(spy) do |port|
+      calls = good.flat_map do |name, args|
+        line = args[:lines].first
+        [tool(name, **args, request_key: "x"), tool(name, **args, business_day: "2026-12-01"), *args.keys.map { |key| tool(name, **args.except(key)) },
+         *line.keys.map { |key| tool(name, **args, lines: [line.except(key)]) }, tool(name, **args, lines: [line.transform_values { |v| v.is_a?(String) ? 1.5 : v }]),
+         tool(name, **args, lines: [line.merge(unit: "BOX")])]
+      end
+      calls << tool("propose_receipt", **good["propose_receipt"], effective_date: "12/01") << tool("propose_receipt", **good["propose_receipt"], warehouse_id: 1)
+      replies, = talk(port, *calls)
+      calls.each_with_index { |call, i| assert replies[i + 1]["error"] || replies[i + 1].dig("result", "isError"), call.inspect }
+      assert_equal 0, asked
+      talk(port, *good.map { |name, args| tool(name, **args) })
+      assert_equal 3, asked
+    end
+  end
+
   test "a proposal with a field of the server, a missing field or an unclear quantity never reaches the server" do
     asked = 0
     spy = lambda do |_env|
@@ -209,7 +263,8 @@ class WmsMcpServerTest < ActiveSupport::TestCase
 
   test "every refusal of a proposal has its own advice, and what a lost answer means is said" do
     own = WmsMcp::Server::PROPOSAL_MESSAGES
-    assert_empty %w[SCOPE DOCK LOT PRODUCT_MISMATCH PLAN_LIMIT QTY PRECISION DOC_NO ID DOCUMENT_CONFLICT PROPOSAL_LIMIT CLOSED PERIOD_MISSING] - own.keys
+    assert_empty %w[SCOPE DOCK LOT PRODUCT_MISMATCH PLAN_LIMIT INSPECTION_LIMIT PASS_LIMIT CUSTODY BASIS INACTIVE MIXED_PLAN DOCUMENT_SCOPE SOURCE_CONFLICT
+                    CTRL_MISSING UNKNOWN_PRODUCT PERIOD_MISMATCH DATE KEY QTY PRECISION DOC_NO ID DOCUMENT_CONFLICT PROPOSAL_LIMIT CLOSED PERIOD_MISSING] - own.keys
     %w[WMS_UNREACHABLE WMS_BAD_RESPONSE BUSY].each { |code| assert_includes own.fetch(code), "똑같은 내용으로" }
     refute_equal WmsMcp::Server::MESSAGES["DENIED"], own["DENIED"]
   end
