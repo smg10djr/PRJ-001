@@ -853,3 +853,7 @@ ChatGPT 검토 001~003과 Claude 회신 뒤 사용자가 "결정 사항은 공�
 ## 2026-12-22 · LLM-03 제한 조회와 MCP 서버
 
 사용자가 PR #98 병합과 LLM-03 시작을 지시했다. 재고·가용량·감사·도착 후보·제안 상태·메뉴 찾기 도구 6개와 공식 Ruby SDK를 쓰는 stdio MCP 서버를 추가했다(`7a933be`). 읽기 전용이며 DB와 엔진 소스는 그대로다. SQLite 22단계 PASS(rails 454건), SDK 클라이언트로 실제 서버 연결을 확인했다. 독립 검토는 Critical·High 0건, Medium 4건이며 반영했다. [결과서](PRJ-001-LLM-03-result.md) · [연결 안내](../40-tasks/PRJ-001-LLM-Demo-Guide.md) · [검토](../70-review/claude/PRJ-001-LLM-03-Review-001.md). 미검증: Windows와 실제 Claude Desktop, PostgreSQL, 조치 뒤 재검토. 미결: LLM-04 재개, LOT 존재 확인 범위, 상품 번호 찾기 도구.
+
+## 2026-12-22 · LLM-04 도착 제안 도구
+
+사용자가 PR #99 병합을 지시한 뒤, PC 연결 확인은 나중에 하고 다음 작업을 진행하라고 했다. MCP 도구 `propose_arrival`을 추가했다(`c774316`). 제안은 대기함에만 저장되고 본인이 화면에서 확정한다. DB, 엔진, 발행 API는 그대로다. SQLite 22단계 PASS(rails 462건), 실제 서버에서 후보 조회와 제안을 확인했다. 독립 검토는 Critical·High 0건, Medium 4건이며 반영했다. [결과서](PRJ-001-LLM-04-result.md) · [검토](../70-review/claude/PRJ-001-LLM-04-Review-001.md). 미검증: Windows와 실제 Claude Desktop, PostgreSQL(로컬), 조치 뒤 재검토. 미결: 중복 제안·중복 행·LOT 누락·단위 불일치를 서버가 거절할지.
