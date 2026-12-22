@@ -66,4 +66,13 @@ PostgreSQL 묶음은 NOT_RUN. 기준 SHA에서 `rails` 는 498건 중 2건 실�
 
 ## 결과
 
-(주 세션 기록)
+**판정: PASS** — 구성: Claude 단독(교차 검토 아님)
+
+- 검토 SHA(reviewedSha): `8a3ab723e6dbc22dd66a4e84ee3d1b55fbda2774`
+- 주 세션 전체 검사: `check.rb` 22단계 PASS, `rails` 507 runs / 10351 assertions / 0 failures.
+- S2-01~09 PASS. 수정 중 더한 S2-10(지시번호 중복 → 409 `DOCUMENT_CONFLICT`) PASS.
+- 범위 밖 변경 없음. 기존 단언은 새 역할·메뉴에 맞춘 기대값 갱신과 Ruby 3.4 단언 2건만 바뀌었다.
+- 수정 1회: F1(적치 지시번호 중복이 500 `DB_ERROR`) 해결, F2(S2-04 무변경 단언 보강) 해결.
+- NOT_RUN: PostgreSQL 묶음, 실제 브라우저 확인.
+- 남은 위험: PostgreSQL에서는 적치 지시번호 중복이 여전히 500이다(해당 유일 제약에 이름이 없어 DDL 승인이 필요하다). 현황 표는 최근 20건만 보인다. 시연 DB는 다시 만들어야 한다.
+- 기준 이동: 검사 시점의 `origin/main`은 `f4d7f65`로 문서 13개만 바뀌었고 이 작업의 파일과 겹치지 않는다. 재배치하지 않았다.
