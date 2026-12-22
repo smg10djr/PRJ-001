@@ -11,7 +11,7 @@ decision: ADR-DEV-025
 
 내 PC의 Claude Desktop이 WMS를 **조회**하고 예정·도착·검수·입고 확정을 **제안**하도록 연결한다. 제안은 WMS 화면에서 본인이 확정해야 등록된다. 합성 데이터만 쓴다. 붙여 넣은 메일과 조회 결과는 Claude 대화로 전송된다.
 
-> 2026-12-22 사용자가 Windows PC의 Claude Desktop에서 메뉴 조회와 도착 제안·확정을 확인했다. 예정·검수·입고 확정 도구는 아직 확인하지 않았다. 설정 위치와 형식은 [MCP 공식 문서](https://modelcontextprotocol.io/docs/develop/connect-local-servers)를 2026-12-22에 확인했다.
+> 2026-12-22 사용자가 Windows PC의 Claude Desktop에서 메뉴 조회와 도착 제안·확정을 확인했다. 2026-12-23(한국 시간)에는 예정·검수 제안도 확인했고 입고 확정은 반입 현황으로만 확인했다([결과 5절](../50-results/PRJ-001-LLM-05-result.md)). 메일에 섞인 지시를 Claude가 따를 수 있으므로 답변에 요청하지 않은 조회가 있는지 살펴본다. 설정 위치와 형식은 [MCP 공식 문서](https://modelcontextprotocol.io/docs/develop/connect-local-servers)를 2026-12-22에 확인했다.
 
 ## 1. 처음 한 번 (PowerShell)
 

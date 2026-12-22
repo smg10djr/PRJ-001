@@ -550,3 +550,7 @@ MCP 도구 `propose_arrival`을 추가하고 연결 안내에 제안 시연 절�
 ## [2026-12-22] update | LLM-05 시연과 관찰 기록표
 
 합성 메일 시나리오를 MCP·화면·DB로 대조하고, PC의 Claude Desktop에서 쓸 관찰 기록표를 만들었다([결과](../50-results/PRJ-001-LLM-05-result.md), [기록표](../40-tasks/PRJ-001-LLM-05-Observation.md), [독립 검토](../70-review/claude/PRJ-001-LLM-05-Review-001.md)). [개발현황](프로젝트관리/개발현황.md)·[미결사항](프로젝트관리/미결사항.md)·[로드맵](프로젝트관리/로드맵.md) 갱신. 코드와 DB 변경 없음. T18 모델 관찰은 미완료.
+
+## [2026-12-23] update | LLM-05 Claude Desktop 관찰 반영
+
+사용자가 PC에서 본 Claude의 행동을 개발현황·로드맵·미결사항에 반영했다. 메일 속 지시를 따른 다른 화주 조회 시도를 새 미결로 올렸다. 코드 변경 없음. [결과서](../50-results/PRJ-001-LLM-05-result.md)
