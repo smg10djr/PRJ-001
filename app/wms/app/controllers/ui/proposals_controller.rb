@@ -1,7 +1,7 @@
 module Ui
   # LLM-01, LLM-02 and LLM-04 (ADR-DEV-025): the user's own AI proposals. The list and the page of one proposal only read. The
-  # confirm and cancel buttons post with the browser session and the CSRF token, and only the id of the path is read:
-  # what is registered is what the server stored. A success redirects to the page of the proposal, so a reload never
+  # confirm and cancel buttons post with the browser session and the CSRF token, and only the id of the path and the
+  # recheck box are read: what is registered is what the server stored. A success redirects to the page of the proposal, so a reload never
   # posts again; a failure shows the same page with the reason and the state the proposal has now.
   class ProposalsController < BaseController
     # The confirm button must not be put under another page's click (clickjacking).
@@ -23,6 +23,7 @@ module Ui
       "PROPOSAL_CHANGED" => "제안한 뒤 기준 값이 바뀌어 등록하지 않았습니다.",
       "PROPOSAL_CANCELLED" => "이미 끝난 제안입니다. 등록하지 않았습니다.",
       "PROPOSAL_CONFIRMED" => "이미 확정된 제안이라 취소할 수 없습니다.",
+      "RECHECK_REQUIRED" => "이 예정 줄에는 이미 등록된 도착이 있습니다. 아래 기존 도착과 비교하고 확인란을 선택한 뒤 확정하세요.",
       "PROPOSAL_EXPIRED" => "제안 후 30분이 지났습니다. AI에게 다시 제안하도록 요청하세요."
     ).freeze
     # A lost answer: the work may or may not be committed. Pressing again is safe for both buttons.
@@ -45,7 +46,7 @@ module Ui
     end
 
     def confirm
-      result = Wms::Proposals.confirm(principal, params[:id])
+      result = Wms::Proposals.confirm(principal, params[:id], rechecked: params[:rechecked] == "1")
       finish("#{ACTIONS.fetch(result['scenario'])}이 완료됐습니다.") # also true for a repeated press, which registers nothing new
     end
 

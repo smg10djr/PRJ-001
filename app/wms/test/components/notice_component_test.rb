@@ -25,6 +25,12 @@ class NoticeComponentTest < ActiveSupport::TestCase
     assert_select "span", text: "조회했습니다."
   end
 
+  test "S05 warning state is a status, not a refusal" do
+    render_inline(NoticeComponent.new(state: :warning, message: "확인하세요."))
+    assert_select "div.alert.alert-warning[data-state=warning][role=status]"
+    assert_select "span", text: "확인하세요."
+  end
+
   test "S05 error state shows the reason code and an alert role" do
     render_inline(NoticeComponent.new(state: :error, code: "DENIED", message: "권한이 없습니다."))
     assert_select "div.alert.alert-error[data-state=error][role=alert]"

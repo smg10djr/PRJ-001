@@ -61,7 +61,8 @@ module ProposalSupport
     Wms::Proposals.publish(mcp(name), action: action, submission_id: "sub-#{tag}", input: input).first
   end
 
-  def confirm(row, name: "demo-operator") = Wms::Proposals.confirm(ui(name), row[:proposal_id])
+  # rechecked: what the box of the screen sends. Only the arrival of a plan line with earlier arrivals needs it.
+  def confirm(row, name: "demo-operator", rechecked: true) = Wms::Proposals.confirm(ui(name), row[:proposal_id], rechecked: rechecked)
   def cancel(row, name: "demo-operator") = Wms::Proposals.cancel(ui(name), row[:proposal_id])
   def proposal(row) = Wms::Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=?", row[:proposal_id])
   def state(row) = proposal(row).values_at(:status, :reason_code)

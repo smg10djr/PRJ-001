@@ -38,8 +38,10 @@ module Wms
 
       # 저장된 입력으로 엔진을 한 번 실행한다. 권한, 상태, 검토값, 소비는 모두 ProposalExecutionPolicy 가 엔진
       # 트랜잭션 안에서 판정한다. 끝난 제안이면 롤백 뒤에 별도로 그 상태를 남긴다.
-      def confirm(principal, id)
+      # rechecked: 기존 도착과 다른 반입임을 사람이 화면에서 확인했는지. 필요한데 없으면 엔진을 부르지 않는다.
+      def confirm(principal, id, rechecked: false)
         row = own_row!(principal, id)
+        require_recheck!(principal, row) unless rechecked
         EngineGateway.public_send(ProposalKind.fetch(row[:action_code]).gateway, engine_input(row), principal: principal, proposal: row)
       rescue ProposalError => e
         record_end(row, e.message) if ENDED.include?(e.message)
@@ -95,6 +97,17 @@ module Wms
       end
 
       def pair(row) = row.values_at(:warehouse_id, :owner_id)
+
+      # 문서 번호만 바뀐 같은 도착은 서버가 분할 도착과 구분할 수 없어 사람의 확인을 한 번 더 받는다. 저장된 검토값으로
+      # 판단해도 된다: 그 뒤 도착이 늘었으면 확정이 PROPOSAL_CHANGED 로 거절된다. 끝난 제안은 원래 사유로 응답한다.
+      def require_recheck!(principal, row)
+        action = row[:action_code]
+        return unless effective(row).first == "PENDING" && ProposalKind.fetch(action).preview.recheck?(JSON.parse(row[:preview_json]))
+
+        authorized(principal, action, [pair(row)], &:call)
+        Ops.business_rejection(trace: nil, action: action, code: "RECHECK_REQUIRED")
+        raise ProposalError, "RECHECK_REQUIRED"
+      end
 
       # 제안이 속한 [창고, 화주]. 입고 확정 입력에는 창고·화주가 없으므로 엔진처럼 도착행에서 읽는다. 둘 이상이면
       # 권한을 모두 확인한 뒤 거절한다.
