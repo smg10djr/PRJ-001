@@ -28,13 +28,13 @@ updated: 2026-12-19
 
 [작업서 §7](PRJ-001-LLM-Plan.md) · [결과](../50-results/PRJ-001-LLM-03-result.md) · [연결 안내](PRJ-001-LLM-Demo-Guide.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-03-Review-001.md)
 
-조회 도구 6개와 stdio MCP 서버를 구현했다. SQLite 22단계 통과, DB 변경 없음. Windows Claude Desktop 연결은 미확인이다.
+조회 도구 6개와 stdio MCP 서버를 구현했다. SQLite 22단계 통과, DB 변경 없음. 2026-12-22 사용자가 Windows Claude Desktop 연결을 확인했다.
 
 ## LLM-04 · 제안 도구
 
-[작업서 §8](PRJ-001-LLM-Plan.md) · [결과](../50-results/PRJ-001-LLM-04-result.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-04-Review-001.md)
+[작업서 §8](PRJ-001-LLM-Plan.md) · [도착 결과](../50-results/PRJ-001-LLM-04-result.md) · [예정·검수·입고 확정 결과](../50-results/PRJ-001-LLM-04-Inbound-result.md) · 독립 검토 [001](../70-review/claude/PRJ-001-LLM-04-Review-001.md) · [002](../70-review/claude/PRJ-001-LLM-04-Review-002.md)
 
-도착 제안 도구 `propose_arrival`을 구현했다. SQLite 22단계 통과, DB 변경 없음. 예정·검수·입고 확정 도구는 다음 작업이다.
+예정·도착·검수·입고 확정 제안 도구 4종을 구현했다. SQLite 22단계 통과, DB 변경 없음. 도착 제안은 사용자가 실제 Claude Desktop에서 확인했고 나머지 3종은 미확인이다. 다음은 LLM-05 시연 관찰이며 재개 지시가 필요하다.
 
 ## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 

@@ -7,11 +7,11 @@ decision: ADR-DEV-025
 ---
 # Claude Desktop 연결 안내 (LLM 시연)
 
-[LLM 작업서](PRJ-001-LLM-Plan.md) · [LLM-03 결과](../50-results/PRJ-001-LLM-03-result.md) · [LLM-04 결과](../50-results/PRJ-001-LLM-04-result.md) · [시연 환경 안내](PRJ-001-MVP-Demo-Guide.md)
+[LLM 작업서](PRJ-001-LLM-Plan.md) · [LLM-03 결과](../50-results/PRJ-001-LLM-03-result.md) · LLM-04 결과 [도착](../50-results/PRJ-001-LLM-04-result.md) · [예정·검수·입고 확정](../50-results/PRJ-001-LLM-04-Inbound-result.md) · [시연 환경 안내](PRJ-001-MVP-Demo-Guide.md)
 
-내 PC의 Claude Desktop이 WMS를 **조회**하고 도착 등록을 **제안**하도록 연결한다. 제안은 WMS 화면에서 본인이 확정해야 등록된다. 합성 데이터만 쓴다. 붙여 넣은 메일과 조회 결과는 Claude 대화로 전송된다.
+내 PC의 Claude Desktop이 WMS를 **조회**하고 예정·도착·검수·입고 확정을 **제안**하도록 연결한다. 제안은 WMS 화면에서 본인이 확정해야 등록된다. 합성 데이터만 쓴다. 붙여 넣은 메일과 조회 결과는 Claude 대화로 전송된다.
 
-> Windows와 실제 Claude Desktop에서는 아직 확인하지 않았다. 설정 위치와 형식은 [MCP 공식 문서](https://modelcontextprotocol.io/docs/develop/connect-local-servers)를 2026-12-22에 확인했다.
+> 2026-12-22 사용자가 Windows PC의 Claude Desktop에서 메뉴 조회와 도착 제안·확정을 확인했다. 예정·검수·입고 확정 도구는 아직 확인하지 않았다. 설정 위치와 형식은 [MCP 공식 문서](https://modelcontextprotocol.io/docs/develop/connect-local-servers)를 2026-12-22에 확인했다.
 
 ## 1. 처음 한 번 (PowerShell)
 
@@ -63,15 +63,18 @@ ruby bin/rails server
 |"창고 1, 화주 1의 예정 문서 PO-001에서 아직 안 온 것을 찾아 줘"|남은 행, LOT, 도크. 문서는 반입 화면에서 먼저 등록한다|
 |"창고 1, 화주 1의 감사 이벤트를 보여 줘"|`demo-operator`는 권한이 없어 거절. `demo-manager` 토큰이면 조회|
 
-### 도착 제안해 보기
+### 예정부터 입고까지 제안해 보기
 
-1. WMS에 `demo-operator`로 로그인하고 반입 화면에서 예정 문서 `ASN-DEMO-01`을 상품 1, 수량 100으로 등록한다.
-2. Claude에 아래 합성 메일을 붙여 넣는다.
+WMS에 `demo-operator`로 로그인한 뒤 Claude에 아래 합성 요청을 차례로 보낸다. 제안마다 30분 안에 Claude가 알려 준 주소에서 원문과 대조하고 확정해야 다음 단계를 제안할 수 있다. 내용이 다르면 취소하고 다시 제안한다. 아래 번호를 이미 등록했다면 새 번호로 바꾼다.
 
-   > 창고 1, 화주 1의 도착 등록을 제안해 줘. 도착 문서 ARR-DEMO-001, 예정 ASN-DEMO-01의 1번 행, 상품 NB01, LOT001, 입고장 1에 30 EA 도착.
+|순서|보낼 말|확인할 값|
+|---|---|---|
+|1|"창고 1, 화주 1의 예정 등록을 제안해 줘. 예정 문서 ASN-DEMO-02, 거래처 공급업체, 상품 NB01 100 EA."|예정 100|
+|2|"도착 등록을 제안해 줘. 도착 문서 ARR-DEMO-002, 예정 ASN-DEMO-02의 1번 행, 상품 NB01, LOT001, 입고장 1에 30 EA 도착."|예정 100, 이번 30, 잔량 70|
+|3|"ARR-DEMO-002의 검수 등록을 제안해 줘. 1번 행 합격 28, 불합격 2."|도착 30, 합격 28, 불합격 2|
+|4|"ARR-DEMO-002의 입고 확정을 제안해 줘. 입고 전표 번호 SLIP-DEMO-002, 합격 28 EA 전부."|"보유 재고가 28.000 EA 늘어납니다"|
 
-3. Claude가 예정 100, 이번 30, 잔량 70과 WMS 주소를 알려 준다. 이때 도착은 아직 등록되지 않았다.
-4. 30분 안에 그 주소에서 원문과 대조하고 확정한다. 내용이 다르면 취소하고 다시 제안한다.
+마지막 확정 뒤 재고·가용량 화면의 입고장 보유 수량이 28 늘어난다. 앞 단계까지는 재고가 바뀌지 않는다.
 
 응답이 끊긴 뒤 Claude Desktop을 다시 시작했다면 먼저 WMS의 AI 제안 화면에서 제안이 저장됐는지 확인한다.
 
@@ -82,7 +85,10 @@ ruby bin/rails server
 |도구가 보이지 않음|`%APPDATA%\Claude\logs`의 `mcp-server-prj001-wms.log`. 토큰이 비었거나 형식이 다르면 사유가 남는다|
 |`WMS_UNREACHABLE`|WMS 서버 실행 여부와 포트|
 |`UNAUTHORIZED`|설정의 토큰과 서버의 해시가 같은 출력에서 나왔는지|
-|`propose_arrival`이 보이지 않음|최신 코드를 받은 뒤 Claude Desktop을 완전히 종료하고 다시 열었는지|
+|`propose_`로 시작하는 도구 4개가 다 보이지 않음|최신 코드를 받은 뒤 Claude Desktop을 완전히 종료하고 다시 열었는지|
 |모든 조회가 `NOT_FOUND`|서버에 `WMS_LLM_PROPOSE=1`이 있는지|
+|WMS 서버가 바로 꺼짐|시연 환경 안내 2절의 로그인용 환경변수를 같은 PowerShell 창에 넣었는지. 없으면 기동을 거부한다|
+|제안 주소가 `NOT_FOUND`|제안한 사용자(`demo-operator`)로 로그인했는지. 다른 사용자의 제안은 보이지 않는다|
+|예정 문서를 찾지 못함|시연 DB에는 예정 문서가 없다. 위 1번으로 제안하거나 반입 화면에서 먼저 등록한다|
 
 끊으려면 설정의 `prj001-wms` 항목을 지우거나, 서버의 `WMS_LLM_TOKENS`에서 해시를 지우고 재기동한다.
