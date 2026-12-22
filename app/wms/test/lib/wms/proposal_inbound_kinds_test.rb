@@ -119,6 +119,49 @@ class Wms::ProposalInboundKindsTest < ActiveSupport::TestCase
     assert_invariants_clean
   end
 
+  # Rows no engine command makes today. Each is refused at publish with the code the engine gives for the same input.
+  test "T10 receipt: a cancelled inspection, a missing control row, an unknown product, a plan that does not match and a closed day" do
+    basis = prepare_receipt_basis("R", arrived_qty: 10)
+    input = receipt_input(basis)
+    line = basis[:arrival_line_id]
+    { "UPDATE inspection SET status='CANCELLED'" => ["INACTIVE", 1], "DELETE FROM stock_avail_ctrl" => ["CTRL_MISSING", 1],
+      "UPDATE arrival_line SET actual_product_id=NULL WHERE arrival_line_id=#{line}" => ["UNKNOWN_PRODUCT", 1],
+      "UPDATE inbound_order SET owner_id=2 WHERE doc_no='PR'" => ["BASIS", 1], "UPDATE be_period SET status='CLOSED'" => ["CLOSED", nil] }.each do |sql, (code, no)|
+      Wms::Sql.conn.execute("PRAGMA foreign_keys=OFF")
+      ActiveRecord::Base.transaction do
+        exec(sql)
+        preview = Wms::ReceiptPreview.build(Wms::ProposalInput.normalize("RECEIPT_CONFIRM", input), BUSINESS_DAY)
+        error = assert_code(code, sql) { Wms::ReceiptPreview.validate!(input, preview) }
+        assert_equal [no], [error.line_no], sql
+        raise ActiveRecord::Rollback
+      end
+      Wms::Sql.conn.execute("PRAGMA foreign_keys=ON")
+    end
+    # the engine alone answers the same for the first one
+    exec("UPDATE inspection SET status='CANCELLED'")
+    error = assert_raises(BusinessEngine::Error) { Wms::EngineGateway.receipt_confirm(input.merge("request_key" => "k"), principal: ui) }
+    assert_equal "INACTIVE", error.message
+  end
+
+  test "T10 receipt: arrivals without a plan belong together by the arrival document" do
+    one, two = prepare_receipt_basis("R1", arrived_qty: 10).stringify_keys, prepare_receipt_basis("R2", arrived_qty: 10).stringify_keys
+    exec("UPDATE arrival_line SET inbound_line_id=NULL")
+    lines = [one, two].map { |basis| basis.merge("confirmed_qty" => "1") }
+    assert_refused("MIXED_PLAN", "RECEIPT_CONFIRM", receipt_input(one, lines: lines), line_no: 2)
+    exec("UPDATE arrival_line SET arrival_id=(SELECT arrival_id FROM arrival WHERE doc_no='AR1'), line_no=2 WHERE arrival_line_id=#{two['arrival_line_id']}")
+    preview = JSON.parse(publish("RECEIPT_CONFIRM", receipt_input(one, lines: lines))[:preview_json])
+    assert_equal [[nil, 1], [nil, 1]], preview["arrivals"].map { |a| a.values_at("plan_doc_no", "dock_location_id") }
+  end
+
+  test "T10 inspection: a closed day, and a cancelled first revision keeps its portion number" do
+    line = arrived_line("I", 10)
+    engine_issue("INSPECTION_REGISTER", "PRE", [{ arrival_line_id: line, portion_no: 1, pass_qty: 2, fail_qty: 1 }])
+    exec("UPDATE inspection SET status='CANCELLED'")
+    assert_refused("DOCUMENT_CONFLICT", "INSPECTION_REGISTER", inspection_input(line), line_no: 1)
+    exec("UPDATE be_period SET status='CLOSED'")
+    assert_refused("CLOSED", "INSPECTION_REGISTER", inspection_input(line, portion: 2))
+  end
+
   test "T10 receipt: goods that left the dock before the receipt are not received again" do
     basis = prepare_receipt_basis("R", arrived_qty: 10)
     exec("INSERT INTO custody_movement SELECT #{custody_columns} FROM custody_movement WHERE arrival_line_id=#{basis[:arrival_line_id]}")

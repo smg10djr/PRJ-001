@@ -5,7 +5,8 @@ module Wms
   module InboundCandidates
     LIMIT = ArrivalCandidates::LIMIT
 
-    # 상품과 거래처 기준정보에는 화주가 없다. 그래서 목록을 보여 주지 않고 원문에서 읽은 값으로만 찾게 한다.
+    # 상품과 거래처 기준정보에는 화주가 없다. 여기서는 원문에서 읽은 값으로만 찾게 한다. 비슷한 값을 고르지 못하게 하려는
+    # 것이며 기준정보를 숨기는 장치는 아니다. 제안의 요약과 반입 화면도 번호로 상품과 거래처의 이름을 보여 준다.
     PRODUCTS = "SELECT product_id, product_code, name AS product_name, base_uom AS unit FROM product WHERE product_code=? ORDER BY product_id LIMIT ?".freeze
     PARTIES = "SELECT party_id AS source_party_id, name AS source_party_name FROM party WHERE name=? ORDER BY party_id LIMIT ?".freeze
 
@@ -30,9 +31,10 @@ module Wms
     # 합격 수량이 남은 유효한 검수.
     TO_RECEIVE = <<~SQL.freeze
       SELECT * FROM (
-        SELECT #{FACTS}, i.inspection_id, i.portion_no, i.pass_qty AS passed,
+        SELECT #{FACTS}, i.inspection_id, i.portion_no, o.doc_no AS plan_doc_no, i.pass_qty AS passed,
                ROUND(COALESCE((SELECT SUM(r.confirmed_qty) FROM receipt_line r WHERE r.inspection_id=i.inspection_id), 0), 3) AS prior
         #{FROM} JOIN inspection i ON i.arrival_line_id=l.arrival_line_id AND i.status='ACTIVE'
+              LEFT JOIN inbound_line n ON n.inbound_line_id=l.inbound_line_id LEFT JOIN inbound_order o ON o.inbound_id=n.inbound_id
          WHERE a.warehouse_id=? AND a.doc_no=? AND l.owner_id=? AND i.inspection_id>?) x
        WHERE ROUND(x.passed - x.prior, 3) > 0 ORDER BY x.inspection_id LIMIT ?
     SQL

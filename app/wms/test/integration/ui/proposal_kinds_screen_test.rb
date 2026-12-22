@@ -17,12 +17,13 @@ class Ui::ProposalKindsScreenTest < ActionDispatch::IntegrationTest
 
   test "T08 T16 inbound order: supplier, day and lines, then the registration" do
     exec("INSERT INTO product(product_id,product_code,base_uom,name) VALUES (2,'BX2','BOX','<script>alert(1)</script>')")
-    row = publish("INBOUND_REGISTER", inbound_input(source_party_id: 3, lines: [{ "product_id" => 1, "plan_base_qty" => "2.5" }, { "product_id" => 2, "plan_base_qty" => 4 }]))
+    exec("INSERT INTO be_period VALUES ('2026-12-20','OPEN')")
+    row = publish("INBOUND_REGISTER", inbound_input(source_party_id: 3, effective_date: "2026-12-20", lines: [{ "product_id" => 1, "plan_base_qty" => "2.5" }, { "product_id" => 2, "plan_base_qty" => 4 }]))
     login_as "demo-operator"
     open_page(row)
     assert_response :ok
     assert_select "h1", /예정 등록 제안/
-    assert_equal ["ASN-NEW", BUSINESS_DAY, "3 공급업체", "1 W1", "1 A사(화주)"], facts.values_at("예정 문서 번호", "예정일", "거래처", "창고", "화주")
+    assert_equal ["ASN-NEW", "2026-12-20", "3 공급업체", "1 W1", "1 A사(화주)"], facts.values_at("예정 문서 번호", "예정일", "거래처", "창고", "화주")
     assert_equal [["1", "NB01", "노트북", "2.500", "EA"], ["2", "BX2", "<script>alert(1)</script>", "4.000", "BOX"]], cells("예정 행")
     assert_select "[data-role=totals]", "2.500 EA · 4.000 BOX"
     refute_includes response.body, "<script>alert"
@@ -32,13 +33,29 @@ class Ui::ProposalKindsScreenTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#proposal_notice", /예정 등록이 완료됐습니다/
     order = Wms::Sql.one("SELECT inbound_id FROM inbound_order WHERE doc_no='ASN-NEW'")
-    assert_select "#proposal_result", /예정 번호 #{order[:inbound_id]} · 예정 줄 번호 \d+, \d+ · 업무일 #{BUSINESS_DAY}/
+    assert_select "#proposal_result", /예정 번호 #{order[:inbound_id]} · 예정 줄 번호 \d+, \d+ · 예정일 2026-12-20/
   end
 
-  test "T08 an inbound order without a supplier says so" do
+  test "T08 an inbound order without a supplier or a day says so" do
     login_as "demo-operator"
     open_page(publish("INBOUND_REGISTER", inbound_input))
-    assert_equal "지정하지 않음", facts["거래처"]
+    assert_equal ["지정하지 않음", "지정하지 않음 (업무일 적용)"], facts.values_at("거래처", "예정일")
+  end
+
+  test "T04 a user with one role sees the values of that role's proposals only, and still has the menu" do
+    mine = publish("RECEIPT_CONFIRM", receipt_input(prepare_receipt_basis("R", arrived_qty: 10)))
+    hidden = publish("INBOUND_REGISTER", inbound_input)
+    revoke!("demo-operator", "INBOUND")
+    assert_equal ["AI 제안"], Wms::MenuFinder.call(@users["demo-operator"], name: "AI").pluck(:name)
+    login_as "demo-operator"
+    open_page
+    rows = css_select("table tbody tr").map(&:text)
+    assert_equal [1, 1, 0], ["SLIP-1", "권한 없음", "ASN-NEW"].map { |value| rows.count { |row| row.include?(value) } }
+    open_page(mine)
+    assert_equal ["입고 확정하기", "제안 취소"], buttons
+    open_page(hidden)
+    assert_response :forbidden
+    refute_includes response.body, "ASN-NEW"
   end
 
   test "T08 T16 inspection: passed and failed beside what arrived, then the registration" do
@@ -82,7 +99,7 @@ class Ui::ProposalKindsScreenTest < ActionDispatch::IntegrationTest
     login_as "demo-operator"
     open_page
     text = css_select("table tbody tr").map(&:text).join("\n")
-    ["예정 등록", "검수 등록", "입고 확정", "ASN-NEW", "SLIP-1"].each { |value| assert_includes text, value }
+    ["예정 등록", "검수 등록", "입고 확정", "ASN-NEW", "AL-I", "SLIP-1"].each { |value| assert_includes text, value }
   end
 
   test "T15 a used slip and a changed inspection are shown before the button is pressed" do

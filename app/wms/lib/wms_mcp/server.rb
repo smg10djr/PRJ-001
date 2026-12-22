@@ -41,9 +41,9 @@ module WmsMcp
                                "lines가 비면 모두 도착했거나 조건에 맞는 행이 없는 것이고, lines가 있는데 lot_no로 찾은 lots가 비면 등록되지 않은 LOT입니다. " \
                                "비슷한 번호로 대신하지 마세요. more_lots가 true이면 일부만 나온 것이니 product_code나 lot_no로 좁히고, " \
                                "more_docks가 true이면 도크 번호를 사용자에게 물어보세요. 다음 쪽은 next_after_line_no를 after_line_no로 보냅니다.",
-                               PAIR.merge(doc_no: { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$", description: "예정 문서 번호" },
-                                          product_code: { type: "string", minLength: 1, maxLength: 120, description: "상품코드(정확히 일치)" },
-                                          lot_no: { type: "string", minLength: 1, maxLength: 120, description: "LOT 번호(정확히 일치)" },
+                               PAIR.merge(doc_no: DOC_NO.merge(description: "예정 문서 번호"),
+                                          product_code: TEXT.merge(description: "상품코드(정확히 일치)"),
+                                          lot_no: TEXT.merge(description: "LOT 번호(정확히 일치)"),
                                           after_line_no: ID), %w[warehouse_id owner_id doc_no]],
       "inbound_candidates" => ["inbound-candidates",
                                "예정 등록에 필요한 상품 번호와 거래처 번호를 원문의 상품코드나 거래처 이름으로 찾습니다. 둘 다 정확히 일치해야 하며 하나는 꼭 보내야 합니다. " \
@@ -55,7 +55,7 @@ module WmsMcp
                                   PAIR.merge(doc_no: DOC_NO.merge(description: "도착 문서 번호"), after_line_no: ID), %w[warehouse_id owner_id doc_no]],
       "receipt_candidates" => ["receipt-candidates",
                                "도착 문서 하나에서 합격 수량 중 아직 입고 확정하지 않은 검수를 찾습니다. passed는 합격, prior는 이미 확정한 수량, remaining은 남은 수량이고 effective_date는 입고 확정에 쓸 적용일입니다. " \
-                               "inspections가 비면 검수하지 않았거나 모두 확정한 것입니다. 다음 쪽은 next_after_inspection_id를 after_inspection_id로 보냅니다.",
+                               "inspections가 비면 검수하지 않았거나 모두 불합격이거나 모두 확정한 것입니다. plan_doc_no는 예정 문서 번호입니다. 다음 쪽은 next_after_inspection_id를 after_inspection_id로 보냅니다.",
                                PAIR.merge(doc_no: DOC_NO.merge(description: "도착 문서 번호"), after_inspection_id: ID), %w[warehouse_id owner_id doc_no]],
       "proposal_status" => ["proposals/%s", "내가 만든 제안 하나의 상태와 요약을 조회합니다. 확정과 취소는 사용자가 WMS 화면에서 합니다.",
                             { proposal_id: { type: "string", pattern: "^p_[0-9a-f]{32}$" } }, %w[proposal_id]],
@@ -106,7 +106,7 @@ module WmsMcp
                                %w[warehouse_id owner_id lines]],
       "propose_receipt" => ["proposals/receipts",
                             "입고 확정 제안 1건을 WMS 대기함에 저장합니다. 사용자가 화면에서 확정하면 보유 재고가 늘어나는 업무입니다. #{ASK}번호는 먼저 receipt_candidates로 찾은 것만 쓰세요. " \
-                            "한 제안에는 같은 예정 문서의 도착만 넣을 수 있습니다. #{AFTER}",
+                            "한 제안에는 같은 예정 문서(plan_doc_no)의 도착만 넣을 수 있습니다. 같은 도착행의 검수를 여러 제안으로 나누면 하나를 확정할 때 나머지는 확정할 수 없게 되니 함께 넣으세요. #{AFTER}",
                             { source_id: { type: "string", pattern: "^[A-Za-z0-9_-]{1,100}$", description: "입고 전표 번호. 원문이나 사용자에게서 받은 번호만 쓰고 만들지 마세요." },
                               effective_date: DAY.merge(description: "적용일. receipt_candidates의 effective_date"),
                               lines: lines({ arrival_line_id: ID.merge(description: "도착행 번호. receipt_candidates의 inspections"),

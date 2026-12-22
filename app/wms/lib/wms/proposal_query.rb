@@ -4,7 +4,7 @@ module Wms
     LIMIT = 50
     # 본인 제안만, 대기 먼저, 최신순 (SQL-01, SQL-02).
     LIST = <<~SQL.freeze
-      SELECT proposal_id, instance_id, warehouse_id, owner_id, action_code, input_json, status, reason_code, created_at, expires_at
+      SELECT proposal_id, instance_id, warehouse_id, owner_id, action_code, input_json, preview_json, status, reason_code, created_at, expires_at
         FROM llm_proposal WHERE proposer_id=?
        ORDER BY CASE status WHEN 'PENDING' THEN 0 ELSE 1 END, created_at DESC, proposal_id
        LIMIT ?
@@ -20,7 +20,7 @@ module Wms
           input = open[need(row)] ? JSON.parse(row[:input_json]) : nil
           { proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code], created_at: row[:created_at],
             expires_at: row[:expires_at], permitted: !input.nil?, warehouse_id: input && row[:warehouse_id], owner_id: input && row[:owner_id],
-            doc_no: input && doc_no(input), line_count: input && input["lines"].size }
+            doc_no: input && doc_no(input, row), line_count: input && input["lines"].size }
         end
       end
 
@@ -35,7 +35,7 @@ module Wms
         changes = compare ? view.changes(preview, view.build(input, BusinessDay.current)) : []
         blocked = status == "PENDING" && changes.empty? ? blocker(view, input, preview) : nil
         { proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code], channel: row[:proposal_channel],
-          created_at: row[:created_at], expires_at: row[:expires_at], processed_at: row[:processed_at], doc_no: doc_no(input),
+          created_at: row[:created_at], expires_at: row[:expires_at], processed_at: row[:processed_at], doc_no: doc_no(input, row),
           warehouse_id: row[:warehouse_id], warehouse_code: Sql.value("SELECT warehouse_code FROM warehouse WHERE warehouse_id=?", row[:warehouse_id]),
           owner_id: row[:owner_id], owner_name: Sql.value("SELECT name FROM party WHERE party_id=?", row[:owner_id]),
           preview: preview, changes: changes, blocked: blocked, confirmable: status == "PENDING" && changes.empty? && blocked.nil?, result: result_of(row) }
@@ -44,8 +44,13 @@ module Wms
       private
 
       def need(row) = row.values_at(:warehouse_id, :owner_id, :action_code)
-      # 입고 확정은 문서 번호 대신 전표 번호를 쓰고, 검수에는 번호가 없다.
-      def doc_no(input) = input["doc_no"] || input["source_id"]
+      # 입고 확정은 문서 번호 대신 전표 번호를 쓴다. 검수에는 번호가 없어 검수한 도착 문서로 구분한다.
+      def doc_no(input, row)
+        return input["doc_no"] || input["source_id"] unless row[:action_code] == "INSPECTION_REGISTER"
+
+        first, *more = JSON.parse(row[:preview_json])["arrivals"].map { |a| a["doc_no"] }.uniq
+        more.empty? ? first : "#{first} 외 #{more.size}건"
+      end
 
       # 값은 그대로인데 지금 확정하면 거절될 사유 코드 (업무일 마감, 문서 번호 중복). 발행 때와 같은 검사다.
       def blocker(view, input, preview)

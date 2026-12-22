@@ -105,7 +105,10 @@ module Wms
         found = Sql.all("SELECT l.arrival_line_id, a.warehouse_id, l.owner_id FROM arrival_line l JOIN arrival a ON a.arrival_id=l.arrival_id " \
                         "WHERE l.arrival_line_id IN (?)", ids.uniq).index_by { |row| row[:arrival_line_id] }
         missing = ids.index { |id| !found.key?(id) }
-        raise ProposalError.new("NOT_FOUND", line_no: missing + 1) if missing
+        if missing
+          Ops.business_rejection(trace: nil, action: "RECEIPT_CONFIRM", code: "NOT_FOUND")
+          raise ProposalError.new("NOT_FOUND", line_no: missing + 1)
+        end
 
         found.values.map { |row| pair(row) }.uniq
       end

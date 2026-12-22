@@ -2,7 +2,7 @@
 class InboundReviewComponent < ProposalReviewComponent
   private
 
-  def document_facts = [["예정 문서 번호", detail[:doc_no]], ["예정일", preview["effective_date"]]]
+  def document_facts = [["예정 문서 번호", detail[:doc_no]], ["예정일", preview["date_given"] ? preview["effective_date"] : "지정하지 않음 (업무일 적용)"]]
 
   def place_facts
     party = preview["source_party"]

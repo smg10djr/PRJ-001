@@ -89,11 +89,14 @@ class Api::V1::McpInboundProposalsTest < ActionDispatch::IntegrationTest
     body = read("receipt-candidates", { doc_no: "AR" })
     assert_equal BUSINESS_DAY, body["effective_date"]
     assert_equal [{ "arrival_line_id" => basis[:arrival_line_id], "line_no" => 1, "product_code" => "NB01", "product_name" => "노트북", "unit" => "EA", "lot_no" => nil,
-                    "inspection_id" => basis[:inspection_id], "portion_no" => 1, "passed" => "7.000", "prior" => "4.000", "remaining" => "3.000" }], body["inspections"]
+                    "inspection_id" => basis[:inspection_id], "portion_no" => 1, "plan_doc_no" => "PR", "passed" => "7.000", "prior" => "4.000", "remaining" => "3.000" }], body["inspections"]
     confirm(publish("RECEIPT_CONFIRM", receipt_input(basis, qty: "3", source_id: "SLIP-2")))
     assert_empty read("receipt-candidates", { doc_no: "AR" })["inspections"]
     failed = prepare_receipt_basis("F", arrived_qty: 5, pass_qty: 0)
     assert_empty read("receipt-candidates", { doc_no: "AF" })["inspections"], failed.inspect
+    cancelled = prepare_receipt_basis("C", arrived_qty: 5)
+    exec("UPDATE inspection SET status='CANCELLED' WHERE inspection_id=#{cancelled[:inspection_id]}")
+    assert_empty read("receipt-candidates", { doc_no: "AC" })["inspections"]
     many = prepare_receipt_bases("M", [1] * 21).pluck(:inspection_id)
     first = read("receipt-candidates", { doc_no: "AM" })
     rest = read("receipt-candidates", { doc_no: "AM", after_inspection_id: first["next_after_inspection_id"] })

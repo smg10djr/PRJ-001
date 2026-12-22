@@ -15,7 +15,7 @@ module Wms
           { "line_no" => i + 1, "product_id" => line["product_id"], "product_found" => !product.nil?, "product_code" => product&.dig(:product_code),
             "product_name" => product&.dig(:name), "unit" => product&.dig(:base_uom), "qty" => line["plan_base_qty"] }
         end
-        { "business_day" => business_day, "effective_date" => input["effective_date"] || business_day, "source_party" => party&.stringify_keys, "lines" => lines,
+        { "business_day" => business_day, "effective_date" => input["effective_date"] || business_day, "date_given" => input.key?("effective_date"), "source_party" => party&.stringify_keys, "lines" => lines,
           "totals" => lines.group_by { |l| l["unit"] }.map { |unit, group| { "unit" => unit, "added" => Qty.text(sum(group, "qty")) } } }
       end
 

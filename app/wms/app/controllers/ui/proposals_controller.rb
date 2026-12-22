@@ -18,7 +18,8 @@ module Ui
       "NOT_FOUND" => "제안을 찾을 수 없습니다.",
       "DOCUMENT_CONFLICT" => "같은 문서 번호나 검수 회차가 이미 있어 이 제안은 확정할 수 없습니다. 취소한 뒤 AI에게 다른 번호로 다시 제안하도록 요청하세요.",
       "SOURCE_CONFLICT" => "같은 전표 번호로 이미 입고를 확정했습니다. 이미 처리된 입고인지 확인하고, 아니면 취소한 뒤 다른 전표 번호로 다시 제안하도록 요청하세요.",
-      "CLOSED" => "제안의 업무일이 마감되어 지금은 확정할 수 없습니다.",
+      "CLOSED" => "제안의 업무일이나 예정일이 마감되어 지금은 확정할 수 없습니다.",
+      "PERIOD_MISSING" => "제안의 업무일이나 예정일이 열려 있지 않아 지금은 확정할 수 없습니다. 관리자에게 알려 주세요.",
       "PROPOSAL_CHANGED" => "제안한 뒤 기준 값이 바뀌어 등록하지 않았습니다.",
       "PROPOSAL_CANCELLED" => "이미 끝난 제안입니다. 등록하지 않았습니다.",
       "PROPOSAL_CONFIRMED" => "이미 확정된 제안이라 취소할 수 없습니다.",
@@ -65,7 +66,7 @@ module Ui
       result = detail[:result]
       numbers = RESULT_NUMBERS.filter_map { |key, label| "#{label} #{result[key]}" if result[key] }
       lines = result["line_ids"] || result["lines"].map { |line| line["receipt_line_id"] }
-      [*numbers, "#{LINE_NUMBERS.fetch(detail[:action])} #{lines.join(', ')}", ("업무일 #{result['business_day']}" if result["business_day"])].compact.join(" · ")
+      [*numbers, "#{LINE_NUMBERS.fetch(detail[:action])} #{lines.join(', ')}", ("#{detail[:action] == 'INBOUND_REGISTER' ? '예정일' : '업무일'} #{result['business_day']}" if result["business_day"])].compact.join(" · ")
     end
 
     # The feature switch and the bearer refusal belong to the same first gate: closed is 404 before anything else, and a
