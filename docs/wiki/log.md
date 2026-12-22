@@ -514,3 +514,7 @@ PR #86 병합(CI 2작업 통과). 사용자 지시로 S2 적치부터 개발을 
 ## [2026-12-22] update | LLM 입력 개발내역 보고서와 ChatGPT 검토 요청서
 
 LLM 입력 작업(PR 87~93)을 자체 완결형으로 정리한 [개발내역 보고서](../50-results/PRJ-001-LLM-Input-Dev-Report.md)와 [ChatGPT 검토 요청서](../70-review/chatgpt/PRJ-001-LLM-Input-Review-Request.md)를 만들었다. 새 결정 없음. [로드맵](프로젝트관리/로드맵.md) 링크 추가.
+
+## [2026-12-22] update | RPT-02 창고 보고서 합계 회귀시험
+
+`WarehouseReports#totals` 시험을 추가하고 SQLite와 PostgreSQL 19.0에서 실행했다([결과](../50-results/PRJ-001-RPT-02-result.md)). [개발현황](프로젝트관리/개발현황.md)에 RPT-02 행 추가. 새 결정 없음.
