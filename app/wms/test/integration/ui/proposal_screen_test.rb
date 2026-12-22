@@ -220,7 +220,7 @@ class Ui::ProposalScreenTest < ActionDispatch::IntegrationTest
       result_of(on_connection(:other) { cancel(row) })
       raise ActiveRecord::StatementTimeout, "x"
     end
-    Wms::EngineGateway.stub(:arrival_register, lost) { press("confirm", row[:proposal_id]) }
+    Wms::EngineGateway.stub(:arrival_register, lost) { press("confirm", row[:proposal_id], params: { rechecked: "1" }) } # 30 arrived above
     assert_equal [503, "BUSY"], [response.status, code]
     assert_select "[data-proposal-status=CANCELLED]", "직접 취소함"
     assert_empty buttons
@@ -326,7 +326,7 @@ class Ui::ProposalScreenTest < ActionDispatch::IntegrationTest
     end
     # committed, then the answer was lost: the same button brings the stored result
     engine = Wms::Proposals.method(:confirm)
-    Wms::Proposals.stub(:confirm, ->(*a) { engine.call(*a); raise ActiveRecord::StatementInvalid, "lost" }) { press("confirm", row[:proposal_id]) }
+    Wms::Proposals.stub(:confirm, ->(*a, **k) { engine.call(*a, **k); raise ActiveRecord::StatementInvalid, "lost" }) { press("confirm", row[:proposal_id]) }
     assert_equal 500, response.status
     assert_select "[data-proposal-status=CONFIRMED]", 1
     press("confirm", row[:proposal_id])

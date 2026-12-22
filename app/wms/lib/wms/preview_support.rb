@@ -22,6 +22,10 @@ module Wms
       found
     end
 
+    # 확정 전에 사람이 한 번 더 확인해야 하는지와, 그때 보여 줄 기존 등록. 필요한 업무만 다시 정한다.
+    def recheck?(_preview) = false
+    def history(_preview) = []
+
     private
 
     def change(label, target, before, after) = { label: label, target: target, before: before, after: after }

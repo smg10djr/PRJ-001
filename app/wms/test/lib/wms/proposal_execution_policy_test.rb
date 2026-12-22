@@ -160,14 +160,14 @@ class Wms::ProposalExecutionPolicyTest < ActiveSupport::TestCase
     row = propose
     confirm(row)
     other = propose("002")
-    confirm(other)
+    confirm(other, rechecked: true)
     conn = ActiveRecord::Base.connection
     ids = [proposal(row), proposal(other)].map { |r| r[:doc_request_id] }
     conn.execute("UPDATE llm_proposal SET doc_request_id=NULL,status='PENDING',processed_at=NULL,processed_by=NULL WHERE proposal_id='#{other[:proposal_id]}'")
     conn.execute("UPDATE llm_proposal SET doc_request_id=#{ids[1]} WHERE proposal_id='#{row[:proposal_id]}'")
     before = snapshot
     assert_code("PROPOSAL_BROKEN", "confirmed, other result") { confirm(row) }
-    assert_code("PROPOSAL_BROKEN", "pending, result exists") { confirm(other) }
+    assert_code("PROPOSAL_BROKEN", "pending, result exists") { confirm(other, rechecked: true) }
     assert_equal before, snapshot
   end
 

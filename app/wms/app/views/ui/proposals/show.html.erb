@@ -29,9 +29,20 @@
     </section>
   <% end %>
   <%= render review_of(@detail) %>
+  <% if @detail[:recheck] %>
+    <section id="proposal_recheck">
+      <div class="mb-2"><%= render NoticeComponent.new(state: :warning, message: "이 예정 줄에는 이미 등록된 도착이 있습니다. 문서 번호만 바뀐 같은 반입이면 확정하지 말고 제안을 취소하세요.") %></div>
+      <%= render ArrivalHistoryComponent.new(rows: @detail[:history], preview: @detail[:preview]) %>
+    </section>
+  <% end %>
   <% if @detail[:status] == "PENDING" %>
     <div class="flex flex-wrap gap-3 items-center" id="proposal_actions">
-      <% if @detail[:confirmable] %>
+      <% if @detail[:recheck] %>
+        <%= form_with url: ui_proposal_confirm_path(@detail[:proposal_id]), class: "flex flex-wrap gap-3 items-center" do |form| %>
+          <label class="flex gap-2 items-center"><%= form.check_box :rechecked, { class: "checkbox", required: true, include_hidden: false } %> 위의 기존 도착과 다른 반입입니다.</label>
+          <%= form.button "#{action_name_of(@detail)} 확정", class: "btn btn-primary", data: { turbo_submits_with: "등록하는 중" } %>
+        <% end %>
+      <% elsif @detail[:confirmable] %>
         <%= button_to(@detail[:action] == "RECEIPT_CONFIRM" ? "입고 확정하기" : "#{action_name_of(@detail)} 확정", ui_proposal_confirm_path(@detail[:proposal_id]), method: :post, class: "btn btn-primary",
               data: { turbo_submits_with: "등록하는 중" }) %>
       <% end %>
