@@ -33,6 +33,9 @@ module Wms
     def self.pick_execute(input, principal: nil) = execute("PICK_EXECUTE", input, principal: principal)
     def self.outbound_check(input, principal: nil) = execute("OUTBOUND_CHECK", input, principal: principal)
     def self.ship_confirm(input, principal: nil) = execute("SHIP_CONFIRM", input, principal: principal)
+  # MVP S4: 보류·해제.
+  def self.stock_hold(input, principal: nil) = execute("STOCK_HOLD", input, principal: principal)
+  def self.release_hold(input, principal: nil) = execute("RELEASE_HOLD", input, principal: principal)
 
     # 엔진 호출 1회를 수행한다.
     # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.

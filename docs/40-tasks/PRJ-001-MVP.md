@@ -91,6 +91,21 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |S3-10|서버 소유 키·불합격 수량을 폼에 넣음|엔진에 전달 안 됨, 불합격 0|
 |S3-11|시연 시드 묶음 권한·메뉴|작업자·관리자에 `OUTBOUND`·`PICKER`·`SHIPPER`, 조회에 없음|
 
+## S4 시험
+
+작업서 [MVP-S4](PRJ-001-MVP-S4.md)의 S4-01~08을 따른다. 시험 파일은 `app/wms/test/integration/ui/holds_screen_test.rb`다. EX-007 STEP 01~15를 화면으로 처리한 뒤(저장 구획 보유 40, 할당 30, 가용 10) 실행한다. 수량 = 저장 구획 보유 / 할당 / 보류 / 가용 / 원장 행.
+
+|ID|조작|기대|
+|---|---|---|
+|S4-01|저장 구획 보류 5|40 / 30 / 5 / 5 / 무증가|
+|S4-02|보류 해제|40 / 30 / 0 / 10 / 무증가|
+|S4-03|가용 초과·`PICK_SHORTAGE`·형식 틀린 사유·없는 구획·없는 보류 번호, 이중 해제|`FREE_QTY`·`RESERVED_REASON`·`HOLD_REASON`·404 `NOT_FOUND`·`ALREADY_RELEASED`, 무변경, 입력·키 유지|
+|S4-04|조회 사용자가 두 명령 실행|403 `DENIED`, 감사 2건(채널 `UI`), 무변경|
+|S4-05|로그인 없음|로그인으로 이동|
+|S4-06|같은 키 재전송 / 다른 내용|`REPLAY_ALLOWED` / 409 `REQUEST_CONFLICT`|
+|S4-07|서버 소유 키를 폼에 넣음|엔진에 전달 안 됨|
+|S4-08|시연 시드 묶음 권한·메뉴|작업자·관리자에 `HOLDER`, 조회에 없음|
+
 ## 허용 파일 (S0)
 
 `app/wms/config/initializers/wms.rb`, `app/wms/lib/wms/demo.rb`(신규), `app/wms/lib/tasks/wms.rake`, `app/wms/test/lib/wms/demo_test.rb`·`app/wms/test/integration/ui/demo_login_test.rb`(신규), 이 작업서, [실행 안내서](PRJ-001-MVP-Demo-Guide.md), 결과서, 위키·일지.
@@ -103,4 +118,5 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |S1|구현·시험 완료, PR #86 병합 (2026-12-22)|[결과서](../50-results/PRJ-001-MVP-S1-result.md)|
 |S2|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S2-result.md)|
 |S3|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S3-result.md)|
-|S4~S5|보류 해제 (2026-12-23 승인), 작업서 대기|—|
+|S4|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S4-result.md)|
+|S5|해제 (2026-12-23 승인), 작업서 대기|—|

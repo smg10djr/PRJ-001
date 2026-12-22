@@ -30,6 +30,10 @@ Rails.application.routes.draw do
     post "outbound/pick", to: "outbound#pick_execute", as: :outbound_pick_execute  # PICK_EXECUTE
     post "outbound/check", to: "outbound#check", as: :outbound_check              # OUTBOUND_CHECK
     post "outbound/ship", to: "outbound#ship", as: :outbound_ship                 # SHIP_CONFIRM
+    # MVP S4: hold screen. One fixed path per engine command.
+    get "holds", to: "holds#show"
+    post "holds/hold", to: "holds#hold", as: :holds_hold          # STOCK_HOLD
+    post "holds/release", to: "holds#release", as: :holds_release # RELEASE_HOLD
     # LLM-02: the user's own proposals. Reading changes nothing.
     get "proposals", to: "proposals#index"
     get "proposals/:id", to: "proposals#show", as: :proposal
