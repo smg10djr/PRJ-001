@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#291](https://github.com/smg10djr/PRJ-001/actions/runs/51127892178) · [f1abb9e](https://github.com/smg10djr/PRJ-001/commit/f1abb9e0981a7805e53f34c9e291c5a61baf4039) · 총 874건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#294](https://github.com/smg10djr/PRJ-001/actions/runs/51192270183) · [1deb03c](https://github.com/smg10djr/PRJ-001/commit/1deb03cf185769ccb3bf89fb3c81e5e1ecb741d1) · 총 881건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 808건 · PostgreSQL 16 성공 66건
+SQLite 성공 815건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#103](https://github.com/smg10djr/PRJ-001/pull/103) docs  LLM-05 Claude Desktop 관찰 결과 · [#102](https://github.com/smg10djr/PRJ-001/pull/102) docs  LLM-05 시연 결과와 Claude Desktop 관찰 기록표
-- main 변경 · [f1abb9e](https://github.com/smg10djr/PRJ-001/commit/f1abb9e0981a7805e53f34c9e291c5a61baf4039) Merge pull request  103 from smg10djr claude project-threa · [00ae161](https://github.com/smg10djr/PRJ-001/commit/00ae161167c215d22e8cae8ddcc44d39f48e7382) docs  LLM-05 Claude Desktop 관찰 결과와 남은 위험 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#104](https://github.com/smg10djr/PRJ-001/pull/104) feat  반복 도착 제안의 재확인과 메일 속 지시 대응 · [#103](https://github.com/smg10djr/PRJ-001/pull/103) docs  LLM-05 Claude Desktop 관찰 결과
+- main 변경 · [1deb03c](https://github.com/smg10djr/PRJ-001/commit/1deb03cf185769ccb3bf89fb3c81e5e1ecb741d1) Merge pull request  104 from smg10djr claude project-threa · [f132f36](https://github.com/smg10djr/PRJ-001/commit/f132f36ac70abd0e281a4c4a6f6343183dde0777) docs  LLM-05 후속 보완 결과·독립 검토·위키 반영
 
 <!-- PM-02 END -->
 
