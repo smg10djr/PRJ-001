@@ -379,7 +379,6 @@ xmin 지평을 단언하는 PostgreSQL lab 시험 3건에 외부 열린 트랜�
 
 [ADR-DEV-023](../30-decisions/ADR-DEV-023-P09-04-Read-API-Screens.md)로 Q1~Q8 승인을 기록하고 [API 계약](../20-spec/PRJ-001-P09-04-API.md)·[시험표](../40-tasks/PRJ-001-P09-04-tests.md)를 추가, [개발현황](프로젝트관리/개발현황.md) P09-04 행 갱신. 문서만 변경.
 
-
 ## 2026-12-20 · P09-04 1단계 UI 스택 구현
 
 [결과서](../50-results/PRJ-001-P09-04-S1-result.md): Hotwire·daisyUI·ViewComponent를 `app/wms`에 도입(빈 레이아웃·예시 컴포넌트, 라우트 불변). `app/wms` 233건과 `bin/check.rb` 통과. CI(Linux)와 브라우저 동작은 미검증.
@@ -495,3 +494,7 @@ PR #86 병합(CI 2작업 통과). 사용자 지시로 S2 적치부터 개발을 
 ## [2026-12-22] update | 전체 화면 시안에 AI 제안 추가
 
 현재 app/wms 화면 틀에 AI 제안 메뉴·목록·확정 화면을 더한 [전체 화면 시안](../../app/labs/llm_confirm_ui/full_screens.html)을 그렸다. 구현·스키마 미승인, 감사 경로·제안자 컬럼은 후속 ADR 대상. 위키 참조: 운영지침, 지식 지도, ADR-DEV-020 / 다른 주제 영향 없음.
+
+## [2026-12-22] update | LLM 입력 계획 구성도·표시 위치
+
+사용자 질문(조회 결과가 어디에 표시되는가, 아키텍처)의 답을 [계획](../20-spec/PRJ-001-LLM-Input-Plan.md) 3.1·3.2절에 정리했다. 조회는 대화창에만 표시, 입력은 제안+확인 링크. 미결 Q10("WMS에서 보기" 링크)을 기록했다. [인증권한](아키텍처/인증권한.md)·[미결사항](프로젝트관리/미결사항.md) 갱신.
