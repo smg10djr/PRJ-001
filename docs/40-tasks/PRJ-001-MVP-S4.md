@@ -66,4 +66,13 @@ PostgreSQL 묶음은 NOT_RUN.
 
 ## 결과
 
-(주 세션 기록)
+**판정: PASS** — 구성: Claude 단독(교차 검토 아님)
+
+- 검토 SHA(reviewedSha): `b5adf44d03b5753a1248040530fddbe50e680d58`
+- 주 세션 전체 검사: `check.rb` 22단계 PASS, `rails` 528 runs / 11038 assertions / 0 failures.
+- S4-01~08 PASS. 보조 시험 S4-03b PASS.
+- 범위 밖 변경 없음. 기존 단언은 새 역할·메뉴에 맞춘 기대값 갱신만 있다. 수정 0회.
+- 참고(비차단): `engine_gateway.rb`의 S4 진입점 두 줄과 주석의 들여쓰기가 주변과 다르다.
+- NOT_RUN: PostgreSQL 묶음, 실제 브라우저 확인.
+- 확인하지 못한 것: 부족 보류의 해제 거절(`COUNT_REQUIRED`), `HOLD_LOCATION`, `RELEASE_DATE` 는 매핑과 문구만 있고 화면 시험이 없다.
+- 남은 위험: 현황 표는 20건만 보인다. 시연 DB는 다시 만들어야 한다.
