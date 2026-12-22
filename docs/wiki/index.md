@@ -8,7 +8,7 @@
 
 [GitHub가 처음이라면 · 현황판과 일일 보고의 개발 과정 보기](아키텍처/GitHub-PM-01-04.md)
 
-**다음 작업은 MVP S2 적치 화면입니다. P08·SV·AUTO·REF는 MVP까지 보류합니다([ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md)).**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
+**MVP는 S1(반입 화면)까지 병합했고 S2 적치부터 사용자 지시로 보류 중입니다. P08·SV·AUTO·REF도 MVP까지 보류합니다([ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md)).**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
 
 **[최종 진척현황 2026-12-22](프로젝트관리/개발현황.md#최종-진척현황-2026-12-22)** · 엔진은 반입~반출 SQLite 동작, `bin/check.rb` 22단계 PASS. 실무 사용 불가·시연만 가능, 반출 쪽 API·실행 화면 필요 · [전체 보고서·개발 계획·테스트 시나리오](../50-results/PRJ-001-Status-2026-12-22.md)
 
@@ -37,7 +37,7 @@ SQLite 성공 648건 · PostgreSQL 16 성공 66건
 
 | 과제 | 확인한 상태 | 다음 확인 사항 |
 |---|---|---|
-| [MVP 브라우저 시연](../40-tasks/PRJ-001-MVP.md) | 🟢 S0 시연 환경 · [S1 반입 화면](../50-results/PRJ-001-MVP-S1-result.md) 완료 · [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md) | S2 적치 |
+| [MVP 브라우저 시연](../40-tasks/PRJ-001-MVP.md) | 🟢 S0 시연 환경 · [S1 반입 화면](../50-results/PRJ-001-MVP-S1-result.md) 완료 · [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md) | S2 적치 (보류) |
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
 | [SV-04 일·월마감 V1.1](../25-model/PRJ-001-SV-04-Daily-Monthly.md) | 🟡 [SV-06 분리형 추가 검증](../50-results/PRJ-001-SV-06-DM-Additional.md) · [SV-06-DM 보완 검증](../50-results/PRJ-001-SV-06-DM-R1.md) · 업무 통합 전 | [경합·복구·성능 인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md) |

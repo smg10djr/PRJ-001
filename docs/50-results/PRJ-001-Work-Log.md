@@ -795,3 +795,7 @@ S0 PR #85 병합(사용자 "네"). S1: `/ui/inbound` 반입 5단계 화면과 �
 ## 2026-12-22 · MVP S1 추가 · 있는 번호 안내와 반입 현황 표
 
 사용자 시연 중 없는 상품 번호(200) 입력으로 NOT_FOUND, 반입 재고 확인 방법 문의가 나왔다. 사용자 "네 추가 해주세요"에 따라 칸 옆 "있는 번호" 안내(`Wms::MasterHints`)와 반입 현황 표(`Wms::InboundStatusQuery`, SQL 1문·20줄 한도, `STOCK_READ` 권한자에게만)를 더했다. 시험 S1-10~12 통과, `bin/check.rb` 22단계 PASS(rails 352건), 권한 확인 제거 시 S1-12 실패 확인, 브라우저 확인. 엔진·DDL·roles.rb 불변, PostgreSQL 미실행. [결과](PRJ-001-MVP-S1-result.md).
+
+## 2026-12-22 · MVP S1 병합, S2 보류
+
+사용자 "병합하고 개발은 보류": PR #86 병합(main `41c16d4`, CI SQLite·PostgreSQL 16 통과). S2~S5는 재개 지시까지 보류. 진행표·개발현황·지식 지도 갱신.
