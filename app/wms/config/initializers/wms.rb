@@ -21,6 +21,9 @@ Rails.application.configure do
   config.after_initialize do
     Wms::DevLogin.validate!(enabled: config.x.wms.dev_login, env: Rails.env, auth_mode: config.x.wms.auth_mode,
                             secret: config.x.wms.dev_login_secret)
+    # MVP S0 (ADR-DEV-024 M1): demo-only business day. Set without the dev login, or not YYYY-MM-DD, stops the boot.
+    demo_day = Wms::Demo.business_day_provider(value: ENV["WMS_BUSINESS_DAY"], dev_login: config.x.wms.dev_login)
+    config.x.wms.business_day_provider = demo_day if demo_day
   end
 
   # AUTH-04 D17. External identity pairs [issuer, subject] that hold global account authority (ACCOUNT_ADMIN).
