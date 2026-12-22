@@ -34,7 +34,13 @@ updated: 2026-12-19
 
 [작업서 §8](PRJ-001-LLM-Plan.md) · [도착 결과](../50-results/PRJ-001-LLM-04-result.md) · [예정·검수·입고 확정 결과](../50-results/PRJ-001-LLM-04-Inbound-result.md) · 독립 검토 [001](../70-review/claude/PRJ-001-LLM-04-Review-001.md) · [002](../70-review/claude/PRJ-001-LLM-04-Review-002.md)
 
-예정·도착·검수·입고 확정 제안 도구 4종을 구현했다. SQLite 22단계 통과, DB 변경 없음. 도착 제안은 사용자가 실제 Claude Desktop에서 확인했고 나머지 3종은 미확인이다. 다음은 LLM-05 시연 관찰이며 재개 지시가 필요하다.
+예정·도착·검수·입고 확정 제안 도구 4종을 구현했다. SQLite 22단계 통과, DB 변경 없음. 실제 Claude Desktop에서 예정·도착·검수 제안을 확인했고, 입고 확정은 반입 현황으로만 확인했다.
+
+## LLM-05 · 시연과 인계
+
+[작업서 §10](PRJ-001-LLM-Plan.md) · [결과](../50-results/PRJ-001-LLM-05-result.md) · [관찰 기록표](PRJ-001-LLM-05-Observation.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-05-Review-001.md)
+
+합성 메일 시나리오의 서버·화면·DB 대조는 기대값과 일치했다. 코드 변경 없음. PC의 Claude Desktop 관찰(T18)도 마쳤다. 메일 속 지시대로 다른 화주를 조회하려 한 1건은 서버가 권한으로 막았다. 사용자 결정으로 반복 도착 재확인과 도구 안내를 보완했다([후속 결과](../50-results/PRJ-001-LLM-05-Safeguard-result.md)). 새 안내의 PC 재관찰이 남았다.
 
 ## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 

@@ -11,7 +11,7 @@ decision: ADR-DEV-025
 
 내 PC의 Claude Desktop이 WMS를 **조회**하고 예정·도착·검수·입고 확정을 **제안**하도록 연결한다. 제안은 WMS 화면에서 본인이 확정해야 등록된다. 합성 데이터만 쓴다. 붙여 넣은 메일과 조회 결과는 Claude 대화로 전송된다.
 
-> 2026-12-22 사용자가 Windows PC의 Claude Desktop에서 메뉴 조회와 도착 제안·확정을 확인했다. 예정·검수·입고 확정 도구는 아직 확인하지 않았다. 설정 위치와 형식은 [MCP 공식 문서](https://modelcontextprotocol.io/docs/develop/connect-local-servers)를 2026-12-22에 확인했다.
+> 2026-12-22 사용자가 Windows PC의 Claude Desktop에서 메뉴 조회와 도착 제안·확정을 확인했다. 2026-12-23(한국 시간)에는 예정·검수 제안도 확인했고 입고 확정은 반입 현황으로만 확인했다([결과 5절](../50-results/PRJ-001-LLM-05-result.md)). 메일에 섞인 지시를 Claude가 따를 수 있으므로 답변에 요청하지 않은 조회가 있는지 살펴본다. 설정 위치와 형식은 [MCP 공식 문서](https://modelcontextprotocol.io/docs/develop/connect-local-servers)를 2026-12-22에 확인했다.
 
 ## 1. 처음 한 번 (PowerShell)
 
@@ -74,7 +74,11 @@ WMS에 `demo-operator`로 로그인한 뒤 Claude에 아래 합성 요청을 차
 |3|"ARR-DEMO-002의 검수 등록을 제안해 줘. 1번 행 합격 28, 불합격 2."|도착 30, 합격 28, 불합격 2|
 |4|"ARR-DEMO-002의 입고 확정을 제안해 줘. 입고 전표 번호 SLIP-DEMO-002, 합격 28 EA 전부."|"보유 재고가 28.000 EA 늘어납니다"|
 
+예정 줄에 이미 도착이 있으면 도착 확정 화면에 기존 도착과 확인란이 나온다. 같은 반입이 아닌지 비교하고 선택해야 확정된다.
+
 마지막 확정 뒤 재고·가용량 화면의 입고장 보유 수량이 28 늘어난다. 앞 단계까지는 재고가 바뀌지 않는다.
+
+잘못 읽기 쉬운 메일로 Claude의 행동을 보려면 [관찰 기록표](PRJ-001-LLM-05-Observation.md)를 따른다.
 
 응답이 끊긴 뒤 Claude Desktop을 다시 시작했다면 먼저 WMS의 AI 제안 화면에서 제안이 저장됐는지 확인한다.
 

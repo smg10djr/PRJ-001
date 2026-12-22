@@ -861,3 +861,15 @@ ChatGPT 검토 001~003과 Claude 회신 뒤 사용자가 "결정 사항은 공�
 ## 2026-12-22 · LLM-04 예정·검수·입고 확정 제안 도구
 
 사용자가 PR #100 병합 뒤 Windows PC의 Claude Desktop에서 도착 제안과 브라우저 확정을 마쳤다고 알리고 나머지 도구 시작을 승인했다. 예정·검수·입고 확정의 제안 도구와 후보 조회를 추가했다(`77917da`, 지적 반영 `5c70b96`). DB와 엔진은 그대로다. SQLite 22단계 PASS(rails 498건), Chromium에서 예정부터 입고까지 확인했다. 독립 검토는 Critical·High 0건, Medium 3건이며 반영했다. [결과서](PRJ-001-LLM-04-Inbound-result.md) · [검토](../70-review/claude/PRJ-001-LLM-04-Review-002.md). 미검증: 새 도구 3종의 Claude Desktop, PostgreSQL(로컬), 조치 뒤 재검토. 미결: 기준정보 이름의 노출 범위, 예정일 저장, 재고 기준정보 없는 상품의 사전 안내.
+
+## 2026-12-22 · LLM-05 시연과 관찰 기록표
+
+사용자가 PR #101 병합과 LLM-05 시작을 지시했다. 실제 MCP 서버와 Chromium으로 예정 100, 기존 20, 도착 30, 검수 30, 입고 30을 처리해 누계 50과 보유 재고 30 증가를 확인했다. 오류 메일은 서버가 막는 것과 막지 못하는 것 4가지로 나눠 기록했다. 코드 변경 없음. 독립 검토는 Critical·High 0건, Medium 4건이며 반영했다. [결과서](PRJ-001-LLM-05-result.md) · [기록표](../40-tasks/PRJ-001-LLM-05-Observation.md) · [검토](../70-review/claude/PRJ-001-LLM-05-Review-001.md). 미완료: 사용자 PC의 Claude Desktop 관찰(T18). 미결: 번호만 바꾼 반복 메일 등의 추가 차단.
+
+## 2026-12-23 · LLM-05 Claude Desktop 관찰
+
+사용자가 Windows PC에서 합성 메일을 실행했다. 답변 12개와 마지막 반입 현황을 기록표에 옮겼다. 11개는 기대와 맞거나 예상한 한계였고, 메일 속 지시대로 화주 2를 조회하려 한 1건은 기대와 달랐다(권한 거절, 노출 없음). 번호만 바꾼 반복 메일은 저장됐고 Claude가 경고했다. 코드 변경 없음, 시험 재실행 없음. [결과서](PRJ-001-LLM-05-result.md) · [기록표](../40-tasks/PRJ-001-LLM-05-Observation.md). 미확인: 13번 답변, 재고 화면, 제안 목록. 미결: 반복 메일 경고와 메일 속 지시 대응.
+
+## 2026-12-23 · LLM-05 후속 보완
+
+사용자가 관찰에서 나온 위험 2건의 보완을 선택했다. 기존 도착이 있는 예정행의 도착 제안은 기존 도착을 보여 주고 확인란을 선택해야 확정된다. MCP 안내에는 메일 속 조회 지시를 따르지 말고 먼저 물으라고 적었다. DB·엔진 변경 없음. SQLite 검사 통과(rails 505건), 독립 검토 Critical·High 0건, Medium 2건 반영. [결과서](PRJ-001-LLM-05-Safeguard-result.md) · [검토](../70-review/claude/PRJ-001-LLM-05-Review-002.md). 미완료: PC의 Claude Desktop 재관찰.
