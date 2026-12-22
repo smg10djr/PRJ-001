@@ -857,3 +857,7 @@ ChatGPT 검토 001~003과 Claude 회신 뒤 사용자가 "결정 사항은 공�
 ## 2026-12-22 · LLM-04 도착 제안 도구
 
 사용자가 PR #99 병합을 지시한 뒤, PC 연결 확인은 나중에 하고 다음 작업을 진행하라고 했다. MCP 도구 `propose_arrival`을 추가했다(`c774316`). 제안은 대기함에만 저장되고 본인이 화면에서 확정한다. DB, 엔진, 발행 API는 그대로다. SQLite 22단계 PASS(rails 462건), 실제 서버에서 후보 조회와 제안을 확인했다. 독립 검토는 Critical·High 0건, Medium 4건이며 반영했다. [결과서](PRJ-001-LLM-04-result.md) · [검토](../70-review/claude/PRJ-001-LLM-04-Review-001.md). 미검증: Windows와 실제 Claude Desktop, PostgreSQL(로컬), 조치 뒤 재검토. 미결: 중복 제안·중복 행·LOT 누락·단위 불일치를 서버가 거절할지.
+
+## 2026-12-22 · LLM-04 예정·검수·입고 확정 제안 도구
+
+사용자가 PR #100 병합 뒤 Windows PC의 Claude Desktop에서 도착 제안과 브라우저 확정을 마쳤다고 알리고 나머지 도구 시작을 승인했다. 예정·검수·입고 확정의 제안 도구와 후보 조회를 추가했다(`77917da`, 지적 반영 `5c70b96`). DB와 엔진은 그대로다. SQLite 22단계 PASS(rails 498건), Chromium에서 예정부터 입고까지 확인했다. 독립 검토는 Critical·High 0건, Medium 3건이며 반영했다. [결과서](PRJ-001-LLM-04-Inbound-result.md) · [검토](../70-review/claude/PRJ-001-LLM-04-Review-002.md). 미검증: 새 도구 3종의 Claude Desktop, PostgreSQL(로컬), 조치 뒤 재검토. 미결: 기준정보 이름의 노출 범위, 예정일 저장, 재고 기준정보 없는 상품의 사전 안내.

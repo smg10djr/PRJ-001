@@ -37,7 +37,28 @@ module ProposalSupport
 
   # Publishes through the service and returns the stored row.
   def propose(tag = "001", name: "demo-operator", **input)
-    Wms::Proposals.publish(mcp(name), submission_id: "sub-#{tag}", input: arrival_input(doc_no: "ARR-#{tag}", **input)).first
+    Wms::Proposals.publish(mcp(name), action: "ARRIVAL_REGISTER", submission_id: "sub-#{tag}", input: arrival_input(doc_no: "ARR-#{tag}", **input)).first
+  end
+
+  # LLM-04: the other three commands. basis: { arrival_line_id:, inspection_id: } of prepare_receipt_bases.
+  def inbound_input(**over)
+    { "warehouse_id" => 1, "owner_id" => 1, "doc_no" => "ASN-NEW", "lines" => [{ "product_id" => 1, "plan_base_qty" => "5" }] }.merge(over.transform_keys(&:to_s))
+  end
+
+  def inspection_input(arrival_line, pass: "6", fail: "1", portion: 1, **over)
+    { "warehouse_id" => 1, "owner_id" => 1, "lines" => [{ "arrival_line_id" => arrival_line, "portion_no" => portion, "pass_qty" => pass, "fail_qty" => fail }] }
+      .merge(over.transform_keys(&:to_s))
+  end
+
+  def receipt_input(basis, qty: "4", **over)
+    { "source_id" => "SLIP-1", "effective_date" => WmsTestDatabase::BUSINESS_DAY, "lines" => [basis.stringify_keys.merge("confirmed_qty" => qty)] }.merge(over.transform_keys(&:to_s))
+  end
+
+  # An arrival line of product 1 with nothing inspected.
+  def arrived_line(tag, qty) = engine_issue("ARRIVAL_REGISTER", "AL-#{tag}", [{ inbound_line_id: @plan_line, actual_product_id: 1, lot_id: 1, arrived_base_qty: qty }], doc_no: "AL-#{tag}", dock_location_id: 1).first
+
+  def publish(action, input, tag: SecureRandom.hex(4), name: "demo-operator")
+    Wms::Proposals.publish(mcp(name), action: action, submission_id: "sub-#{tag}", input: input).first
   end
 
   def confirm(row, name: "demo-operator") = Wms::Proposals.confirm(ui(name), row[:proposal_id])

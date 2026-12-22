@@ -9,12 +9,12 @@
 <% end %>
 <% if @detail %>
   <h1 class="text-xl font-semibold mb-3 flex flex-wrap items-center gap-2">
-    도착 등록 제안 <span class="badge badge-outline" data-role="ai-origin">AI가 제안함</span>
+    <%= action_name_of(@detail) %> 제안 <span class="badge badge-outline" data-role="ai-origin">AI가 제안함</span>
     <%= render ProposalStatusComponent.new(status: @detail[:status], reason: @detail[:reason]) %>
   </h1>
   <% if @detail[:result] %>
     <div class="mb-4" id="proposal_result"><%= render NoticeComponent.new(state: :info,
-      message: "도착 번호 #{@detail[:result]['arrival_id']} · 도착 줄 번호 #{@detail[:result]['line_ids'].join(', ')} · 업무일 #{@detail[:result]['business_day']}") %></div>
+      message: result_text(@detail)) %></div>
   <% end %>
   <% if @detail[:blocked] && !@error %>
     <div class="mb-4" id="proposal_blocked"><%= render NoticeComponent.new(state: :error, code: @detail[:blocked],
@@ -28,12 +28,12 @@
       ]) %>
     </section>
   <% end %>
-  <%= render ProposalReviewComponent.new(detail: @detail, proposer: principal.subject) %>
+  <%= render review_of(@detail) %>
   <% if @detail[:status] == "PENDING" %>
     <div class="flex flex-wrap gap-3 items-center" id="proposal_actions">
       <% if @detail[:confirmable] %>
-        <%= button_to "도착 등록 확정", ui_proposal_confirm_path(@detail[:proposal_id]), method: :post, class: "btn btn-primary",
-              data: { turbo_submits_with: "등록하는 중" } %>
+        <%= button_to(@detail[:action] == "RECEIPT_CONFIRM" ? "입고 확정하기" : "#{action_name_of(@detail)} 확정", ui_proposal_confirm_path(@detail[:proposal_id]), method: :post, class: "btn btn-primary",
+              data: { turbo_submits_with: "등록하는 중" }) %>
       <% end %>
       <%= button_to "제안 취소", ui_proposal_cancel_path(@detail[:proposal_id]), method: :post, class: "btn btn-outline",
             data: { turbo_submits_with: "취소하는 중" } %>

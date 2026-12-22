@@ -14,13 +14,13 @@ module Wms
     BACKOFF_SECONDS = 0.05
 
     # 입고 확정(RECEIPT_CONFIRM) 명령을 실행한다.
-    def self.receipt_confirm(input, principal: nil) = execute("RECEIPT_CONFIRM", input, principal: principal)
+    # proposal: 저장된 제안 행 (Wms::Proposals.confirm 만 넘긴다, ADR-DEV-025). 요청에서 오는 값이 아니다.
+    def self.receipt_confirm(input, principal: nil, proposal: nil) = execute("RECEIPT_CONFIRM", input, principal: principal, proposal: proposal)
 
     # P09-02: 문서 명령마다 고정된 진입점 하나씩. 명령 이름은 요청에서 가져오지 않는다.
-    def self.inbound_register(input, principal: nil) = execute("INBOUND_REGISTER", input, principal: principal)
-    # proposal: 저장된 제안 행 (Wms::Proposals.confirm 만 넘긴다, ADR-DEV-025). 요청에서 오는 값이 아니다.
+    def self.inbound_register(input, principal: nil, proposal: nil) = execute("INBOUND_REGISTER", input, principal: principal, proposal: proposal)
     def self.arrival_register(input, principal: nil, proposal: nil) = execute("ARRIVAL_REGISTER", input, principal: principal, proposal: proposal)
-    def self.inspection_register(input, principal: nil) = execute("INSPECTION_REGISTER", input, principal: principal)
+    def self.inspection_register(input, principal: nil, proposal: nil) = execute("INSPECTION_REGISTER", input, principal: principal, proposal: proposal)
     def self.custody_return(input, principal: nil) = execute("CUSTODY_RETURN", input, principal: principal)
 
     # 엔진 호출 1회를 수행한다.

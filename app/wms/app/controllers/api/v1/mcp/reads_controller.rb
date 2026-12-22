@@ -44,6 +44,29 @@ module Api
           result ? answer(result, "/ui/inbound") : render_error(404, "NOT_FOUND")
         end
 
+        def inbound_candidates
+          query = parse_read { Wms::ReadParams.inbound_candidates(request.query_parameters) }
+          return unless pair_allowed!(query, "INBOUND_REGISTER", refusal: "INBOUND_CANDIDATES")
+
+          answer Wms::InboundCandidates.inbound(**query), "/ui/inbound"
+        end
+
+        def inspection_candidates
+          query = parse_read { Wms::ReadParams.arrival_document(request.query_parameters, after: "after_line_no") }
+          return unless pair_allowed!(query, "INSPECTION_REGISTER", refusal: "INSPECTION_CANDIDATES")
+
+          result = Wms::InboundCandidates.inspection(**query)
+          result ? answer(result, "/ui/inbound") : render_error(404, "NOT_FOUND")
+        end
+
+        def receipt_candidates
+          query = parse_read { Wms::ReadParams.arrival_document(request.query_parameters, after: "after_inspection_id") }
+          return unless pair_allowed!(query, "RECEIPT_CONFIRM", refusal: "RECEIPT_CANDIDATES")
+
+          result = Wms::InboundCandidates.receipt(**query)
+          result ? answer(result, "/ui/inbound") : render_error(404, "NOT_FOUND")
+        end
+
         def menus
           query = parse_read { Wms::ReadParams.menus(request.query_parameters) }
           render json: clip(menus: Wms::MenuFinder.call(principal.user_id, **query))

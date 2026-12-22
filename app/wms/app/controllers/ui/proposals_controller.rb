@@ -1,5 +1,5 @@
 module Ui
-  # LLM-01 and LLM-02 (ADR-DEV-025): the user's own AI proposals. The list and the page of one proposal only read. The
+  # LLM-01, LLM-02 and LLM-04 (ADR-DEV-025): the user's own AI proposals. The list and the page of one proposal only read. The
   # confirm and cancel buttons post with the browser session and the CSRF token, and only the id of the path is read:
   # what is registered is what the server stored. A success redirects to the page of the proposal, so a reload never
   # posts again; a failure shows the same page with the reason and the state the proposal has now.
@@ -8,12 +8,18 @@ module Ui
     content_security_policy { |policy| policy.frame_ancestors :none }
     before_action :harden_response
 
-    ACTIONS = { "ARRIVAL_REGISTER" => "도착 등록" }.freeze
+    ACTIONS = { "INBOUND_REGISTER" => "예정 등록", "ARRIVAL_REGISTER" => "도착 등록", "INSPECTION_REGISTER" => "검수 등록", "RECEIPT_CONFIRM" => "입고 확정" }.freeze
+    REVIEWS = { "INBOUND_REGISTER" => InboundReviewComponent, "ARRIVAL_REGISTER" => ArrivalReviewComponent, "INSPECTION_REGISTER" => InspectionReviewComponent,
+                "RECEIPT_CONFIRM" => ReceiptReviewComponent }.freeze
+    RESULT_NUMBERS = { "inbound_id" => "예정 번호", "arrival_id" => "도착 번호", "receipt_id" => "입고 번호" }.freeze
+    LINE_NUMBERS = { "INBOUND_REGISTER" => "예정 줄 번호", "ARRIVAL_REGISTER" => "도착 줄 번호", "INSPECTION_REGISTER" => "검수 번호", "RECEIPT_CONFIRM" => "입고 줄 번호" }.freeze
     MESSAGES = InboundController::MESSAGES.merge(
-      "DENIED" => "이 제안의 창고·화주에 도착 등록 권한이 없습니다. 내용은 표시하지 않습니다.",
+      "DENIED" => "이 제안의 창고·화주에 이 업무의 권한이 없습니다. 내용은 표시하지 않습니다.",
       "NOT_FOUND" => "제안을 찾을 수 없습니다.",
-      "DOCUMENT_CONFLICT" => "같은 도착 문서 번호가 이미 있어 이 제안은 확정할 수 없습니다. 취소한 뒤 AI에게 다른 번호로 다시 제안하도록 요청하세요.",
-      "CLOSED" => "제안의 업무일이 마감되어 지금은 확정할 수 없습니다.",
+      "DOCUMENT_CONFLICT" => "같은 문서 번호나 검수 회차가 이미 있어 이 제안은 확정할 수 없습니다. 취소한 뒤 AI에게 다른 번호로 다시 제안하도록 요청하세요.",
+      "SOURCE_CONFLICT" => "같은 전표 번호로 이미 입고를 확정했습니다. 이미 처리된 입고인지 확인하고, 아니면 취소한 뒤 다른 전표 번호로 다시 제안하도록 요청하세요.",
+      "CLOSED" => "제안의 업무일이나 예정일이 마감되어 지금은 확정할 수 없습니다.",
+      "PERIOD_MISSING" => "제안의 업무일이나 예정일이 열려 있지 않아 지금은 확정할 수 없습니다. 관리자에게 알려 주세요.",
       "PROPOSAL_CHANGED" => "제안한 뒤 기준 값이 바뀌어 등록하지 않았습니다.",
       "PROPOSAL_CANCELLED" => "이미 끝난 제안입니다. 등록하지 않았습니다.",
       "PROPOSAL_CONFIRMED" => "이미 확정된 제안이라 취소할 수 없습니다.",
@@ -39,16 +45,29 @@ module Ui
     end
 
     def confirm
-      Wms::Proposals.confirm(principal, params[:id])
-      finish("도착 등록이 완료됐습니다.") # also true for a repeated press, which registers nothing new
+      result = Wms::Proposals.confirm(principal, params[:id])
+      finish("#{ACTIONS.fetch(result['scenario'])}이 완료됐습니다.") # also true for a repeated press, which registers nothing new
     end
 
     def cancel
       Wms::Proposals.cancel(principal, params[:id])
-      finish("제안을 취소했습니다. 등록된 도착은 없습니다.")
+      finish("제안을 취소했습니다. 등록된 내용은 없습니다.")
     end
 
+    helper_method :action_name_of, :result_text, :review_of
+
     private
+
+    def action_name_of(detail) = ACTIONS.fetch(detail[:action])
+    def review_of(detail) = REVIEWS.fetch(detail[:action]).new(detail: detail, proposer: principal.subject)
+
+    # The numbers the engine gave, in one line. A receipt gives one object per line, a document a list of line numbers.
+    def result_text(detail)
+      result = detail[:result]
+      numbers = RESULT_NUMBERS.filter_map { |key, label| "#{label} #{result[key]}" if result[key] }
+      lines = result["line_ids"] || result["lines"].map { |line| line["receipt_line_id"] }
+      [*numbers, "#{LINE_NUMBERS.fetch(detail[:action])} #{lines.join(', ')}", ("#{detail[:action] == 'INBOUND_REGISTER' ? '예정일' : '업무일'} #{result['business_day']}" if result["business_day"])].compact.join(" · ")
+    end
 
     # The feature switch and the bearer refusal belong to the same first gate: closed is 404 before anything else, and a
     # request that carries a token is never treated as the person at the browser, even next to a valid session.

@@ -20,22 +20,24 @@ module Wms
       super
       @stored = Proposals.read(@proposal[:proposal_id])
       broken! unless intact?(code, scopes)
-      @result_id = Sql.value("SELECT request_id FROM be_doc_request WHERE source_system='WMS' AND request_key=?", @stored[:request_key])
+      @kind = ProposalKind.fetch(code)
+      broken! unless @kind.resource == resource
+      @result_id = @kind.result_id(@stored[:request_key])
       if @stored[:status] == "CONFIRMED" # 재현 후보. 새 업무가 생기지 않으므로 만료와 서버 실행을 묻지 않는다.
-        broken! unless @result_id && @result_id == @stored[:doc_request_id]
+        broken! unless @result_id && @result_id == @stored[@kind.column]
         return
       end
 
       broken! if @stored[:status] == "PENDING" && @result_id
       status, = Proposals.effective(@stored)
       refuse_proposal!("PROPOSAL_#{status}") unless status == "PENDING"
-      current = ArrivalPreview.build(JSON.parse(@stored[:input_json]), @business_day)
+      current = @kind.preview.build(JSON.parse(@stored[:input_json]), @business_day)
       refuse_proposal!("PROPOSAL_CHANGED") unless current == JSON.parse(@stored[:preview_json])
     end
 
     def authorize_replay!(resource, row, scopes)
       super
-      broken! unless @stored[:status] == "CONFIRMED" && @stored[:doc_request_id] == row.id
+      broken! unless @stored[:status] == "CONFIRMED" && @stored[@kind.column] == row.id
     end
 
     # 제안을 정확히 1건 소비한 뒤에만 성공 감사를 남긴다. 어느 쪽이 실패해도 엔진 트랜잭션 전체가 롤백된다.
@@ -43,7 +45,7 @@ module Wms
       now = Clock.now_ms
       refuse_proposal!("PROPOSAL_EXPIRED") if now >= @stored[:expires_at]
       changed = Sql.run(<<~SQL, now, @principal.user_id, row.id, @stored[:proposal_id], @principal.user_id, @stored[:request_key], LlmPropose.instance_id, now)
-        UPDATE llm_proposal SET status='CONFIRMED', processed_at=MAX(?,created_at), processed_by=?, doc_request_id=?
+        UPDATE llm_proposal SET status='CONFIRMED', processed_at=MAX(?,created_at), processed_by=?, #{@kind.column}=?
          WHERE proposal_id=? AND status='PENDING' AND proposer_id=? AND request_key=? AND instance_id=? AND expires_at>?
       SQL
       broken! unless changed == 1
@@ -54,7 +56,7 @@ module Wms
 
     def intact?(code, scopes)
       @stored && @stored.slice(*FIXED) == @proposal.slice(*FIXED) && @stored[:proposer_id] == @principal.user_id &&
-        @stored[:action_code] == code && scopes.map { |s| pair_of(s) } == [@stored.values_at(:warehouse_id, :owner_id)]
+        @stored[:action_code] == code && scopes.map { |s| pair_of(s) }.uniq == [@stored.values_at(:warehouse_id, :owner_id)]
     end
 
     def refuse_proposal!(code) = raise(ProposalError, code)

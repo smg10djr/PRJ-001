@@ -7,12 +7,7 @@
 </section>
 <p class="mb-2" id="proposal_totals">모두 <strong data-role="line-count"><%= line_count %>행</strong>, 합계 <strong data-role="totals"><%= totals %></strong>
   <span class="text-sm opacity-70">(기준단위 수량이며 단위를 환산하지 않았습니다)</span></p>
-<%= render ResultTableComponent.new(caption: "도착 행", rows: line_rows, columns: [
-  { key: :no, label: "행", numeric: true }, { key: :plan, label: "예정 문서" }, { key: :sku, label: "상품코드" }, { key: :name, label: "상품명" },
-  { key: :lot, label: "LOT" }, { key: :qty, label: "이번 도착", numeric: true }, { key: :unit, label: "단위" }
-]) %>
-<%= render ResultTableComponent.new(caption: "예정 대비 수량 (같은 예정 줄은 합산, 제안한 시점 기준)", rows: plan_rows, columns: [
-  { key: :plan, label: "예정 문서" }, { key: :id, label: "예정 줄 번호", numeric: true }, { key: :count, label: "합산 행 수", numeric: true },
-  { key: :planned, label: "예정", numeric: true }, { key: :prior, label: "기존 도착", numeric: true }, { key: :added, label: "이번 도착", numeric: true },
-  { key: :remaining, label: "남는 수량", numeric: true }, { key: :unit, label: "단위" }
-]) %>
+<% if effect %><p class="mb-2" id="proposal_effect"><%= effect %></p><% end %>
+<% tables.each do |table| %>
+  <%= render ResultTableComponent.new(**table) %>
+<% end %>

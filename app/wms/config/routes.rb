@@ -21,7 +21,7 @@ Rails.application.routes.draw do
     get "proposals", to: "proposals#index"
     get "proposals/:id", to: "proposals#show", as: :proposal
     # LLM-01 (ADR-DEV-025): the proposer's own session confirms or cancels. POST only.
-    post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # ARRIVAL_REGISTER
+    post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # the command the server stored
     post "proposals/:id/cancel", to: "proposals#cancel", as: :proposal_cancel
     root to: "home#show"
   end
@@ -47,12 +47,19 @@ Rails.application.routes.draw do
       # LLM-01 (ADR-DEV-025): proposals of the local MCP server. Nothing here runs an engine command.
       namespace :mcp do
         post "proposals/arrivals", to: "proposals#create_arrival" # proposes ARRIVAL_REGISTER
+        # LLM-04: one fixed path per proposed command.
+        post "proposals/inbound-orders", to: "proposals#create_inbound"  # proposes INBOUND_REGISTER
+        post "proposals/inspections", to: "proposals#create_inspection"  # proposes INSPECTION_REGISTER
+        post "proposals/receipts", to: "proposals#create_receipt"        # proposes RECEIPT_CONFIRM
         get "proposals/:id", to: "proposals#show"
         # LLM-03: read paths of the MCP tools. Each path has one fixed permission.
         get "stock-slices", to: "reads#stock_slices"             # STOCK_READ
         get "stock-availability", to: "reads#stock_availability" # STOCK_READ
         get "audit-events", to: "reads#audit_events"             # AUDIT_READ
         get "arrival-candidates", to: "reads#arrival_candidates" # ARRIVAL_REGISTER
+        get "inbound-candidates", to: "reads#inbound_candidates"       # INBOUND_REGISTER
+        get "inspection-candidates", to: "reads#inspection_candidates" # INSPECTION_REGISTER
+        get "receipt-candidates", to: "reads#receipt_candidates"       # RECEIPT_CONFIRM
         get "menus", to: "reads#menus"                           # any permission of the screen
       end
     end
