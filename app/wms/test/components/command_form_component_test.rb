@@ -1,0 +1,42 @@
+require "test_helper"
+require "view_component/test_helpers"
+require "rails-dom-testing"
+
+# MVP-S1-C01~C02: state-by-state rendering of the command form (ready, error). No database.
+class CommandFormComponentTest < ActiveSupport::TestCase
+  include ViewComponent::TestHelpers
+  include Rails::Dom::Testing::Assertions
+
+  def document_root_element
+    Nokogiri::HTML5.parse(rendered_content)
+  end
+
+  def build(error: nil)
+    CommandFormComponent.new(id: "f", title: "1. 예정", action: "/ui/inbound/plan", request_key: "key-1", error: error,
+                             fields: [{ name: "doc_no", label: "문서 번호", value: "PO-1" },
+                                      { name: "lot_id", label: "로트", required: false, hint: "없으면 비워 둡니다" }])
+  end
+
+  test "C01 ready: POST form, hidden request key, labelled inputs, required mark only on required fields, no alert" do
+    render_inline(build)
+    assert_select "section[data-form-state=ready][aria-labelledby=f_title]"
+    assert_select "form[method=post][action='/ui/inbound/plan']"
+    assert_select "input[type=hidden][name=request_key][value=key-1]"
+    assert_select "label[for=f_doc_no]", /문서 번호/
+    assert_select "input#f_doc_no[required][value=PO-1]"
+    assert_select "input#f_lot_id:not([required])"
+    assert_select "input#f_lot_id[aria-describedby=f_lot_id_hint]"
+    assert_select "[role=alert]", 0
+    assert_select "input[aria-invalid]", 0
+    assert_select "button[type=submit]", text: "등록"
+  end
+
+  test "C02 error: code and message in an alert, every input points at it and is marked invalid" do
+    render_inline(build(error: { code: "PASS_LIMIT", message: "검수 합격 수량을 넘습니다." }))
+    assert_select "section[data-form-state=error]"
+    assert_select "#f_error[role=alert] .badge", text: "PASS_LIMIT"
+    assert_select "#f_error", /검수 합격 수량을 넘습니다/
+    assert_select "input#f_doc_no[aria-invalid=true][aria-describedby=f_error]"
+    assert_select "input#f_lot_id[aria-describedby='f_lot_id_hint f_error']"
+  end
+end

@@ -1,0 +1,25 @@
+<section class="card bg-base-100 shadow mb-4" id="<%= id %>" aria-labelledby="<%= id %>_title" data-form-state="<%= error ? "error" : "ready" %>">
+  <%= form_with url: action, method: :post, class: "card-body gap-3" do %>
+    <h2 class="card-title text-base" id="<%= id %>_title"><%= title %></h2>
+    <% if error %>
+      <div class="alert alert-error" role="alert" id="<%= error_id %>">
+        <span class="badge badge-outline"><%= error[:code] %></span><span><%= error[:message] %></span>
+      </div>
+    <% end %>
+    <%= hidden_field_tag "request_key", request_key, id: "#{id}_request_key" %>
+    <div class="grid gap-3 md:grid-cols-4">
+      <% fields.each do |field| %>
+        <div class="form-control">
+          <label class="label-text" for="<%= input_id(field) %>">
+            <%= field.label %><% if field.required %> <span aria-hidden="true">*</span><span class="sr-only">(필수)</span><% end %>
+          </label>
+          <%= text_field_tag field.name, field.value, id: input_id(field), class: "input input-bordered w-full",
+                autocomplete: "off", required: field.required,
+                "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
+          <% if field.hint %><span id="<%= hint_id(field) %>" class="text-xs opacity-70"><%= field.hint %></span><% end %>
+        </div>
+      <% end %>
+    </div>
+    <div><button type="submit" class="btn btn-primary"><%= submit %></button></div>
+  <% end %>
+</section>

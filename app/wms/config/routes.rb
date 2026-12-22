@@ -10,6 +10,13 @@ Rails.application.routes.draw do
     get "stock", to: "stock#show"
     get "count-evidences", to: "count_evidences#index"
     get "audit-events", to: "audit_events#index"
+    # MVP S1 (ADR-DEV-024 M2): inbound command screen. One fixed path per engine command.
+    get "inbound", to: "inbound#show"
+    post "inbound/plan", to: "inbound#plan", as: :inbound_plan                       # INBOUND_REGISTER
+    post "inbound/arrival", to: "inbound#arrival", as: :inbound_arrival              # ARRIVAL_REGISTER
+    post "inbound/inspection", to: "inbound#inspection", as: :inbound_inspection     # INSPECTION_REGISTER
+    post "inbound/receipt", to: "inbound#receipt", as: :inbound_receipt              # RECEIPT_CONFIRM
+    post "inbound/return", to: "inbound#custody_return", as: :inbound_custody_return # CUSTODY_RETURN
     root to: "home#show"
   end
 
