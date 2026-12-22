@@ -3,7 +3,8 @@ module Wms
   # (which stays unchanged): the controller decides, this object writes one DENIED row in its own transaction through
   # Wms::Audit.write!. The read objects never write. A successful read is never recorded (AU-07).
   module ReadRefusal
-    ACTIONS = %w[STOCK_READ EVIDENCE_LIST].freeze
+    # ARRIVAL_CANDIDATES (LLM-03) names the refused read; its permission is ARRIVAL_REGISTER (R18).
+    ACTIONS = %w[STOCK_READ EVIDENCE_LIST ARRIVAL_CANDIDATES].freeze
 
     module_function
 

@@ -45,3 +45,7 @@ gem "turbo-rails"
 gem "stimulus-rails"
 gem "tailwindcss-rails"
 gem "view_component"
+
+# LLM-03 (ADR-DEV-025): official MCP SDK (Apache-2.0) for bin/wms_mcp, the stdio adapter Claude Desktop starts. It is a
+# separate process that never loads Rails, and the Rails process never loads this gem.
+gem "mcp", "1.14.0", require: false

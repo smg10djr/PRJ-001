@@ -16,13 +16,19 @@ updated: 2026-12-19
 
 [ADR-DEV-025](../30-decisions/ADR-DEV-025-LLM-Proposal.md) · [결과](../50-results/PRJ-001-LLM-01-result.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-01-Review-001.md)
 
-승인된 도착 등록 한 Action의 제안 발행·확정·취소를 구현했다. SQLite 22단계 통과, PostgreSQL 미지원. MCP 서버(LLM-03·04)는 재개 지시 전이다.
+승인된 도착 등록 한 Action의 제안 발행·확정·취소를 구현했다. SQLite 22단계 통과, PostgreSQL 미지원.
 
 ## LLM-02 · 제안 확정 화면
 
 [작업서 §6](PRJ-001-LLM-Plan.md) · [결과](../50-results/PRJ-001-LLM-02-result.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-02-Review-001.md)
 
 본인 제안의 목록·원문 대조·확정·취소 화면을 구현했다. SQLite 22단계와 Chromium 확인 통과, DB 변경 없음. AI 메모는 사용자 결정으로 제외했다.
+
+## LLM-03 · 제한 조회와 MCP 서버
+
+[작업서 §7](PRJ-001-LLM-Plan.md) · [결과](../50-results/PRJ-001-LLM-03-result.md) · [연결 안내](PRJ-001-LLM-Demo-Guide.md) · [독립 검토](../70-review/claude/PRJ-001-LLM-03-Review-001.md)
+
+조회 도구 6개와 stdio MCP 서버를 구현했다. SQLite 22단계 통과, DB 변경 없음. Windows Claude Desktop 연결은 미확인이고 제안 도구(LLM-04)는 재개 지시 전이다.
 
 ## AUTH-04 · 권한 구현 (PR #14 병합, 후속 #16 병합)
 
