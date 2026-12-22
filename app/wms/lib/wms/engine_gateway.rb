@@ -19,10 +19,7 @@ module Wms
     # P09-02: 문서 명령마다 고정된 진입점 하나씩. 명령 이름은 요청에서 가져오지 않는다.
     def self.inbound_register(input, principal: nil) = execute("INBOUND_REGISTER", input, principal: principal)
     # proposal: 저장된 제안 행 (Wms::Proposals.confirm 만 넘긴다, ADR-DEV-025). 요청에서 오는 값이 아니다.
-    def self.arrival_register(input, principal: nil, proposal: nil)
-      proposal_ready!("ARRIVAL_REGISTER", input, principal, proposal) if proposal
-      execute("ARRIVAL_REGISTER", input, principal: principal, proposal: proposal)
-    end
+    def self.arrival_register(input, principal: nil, proposal: nil) = execute("ARRIVAL_REGISTER", input, principal: principal, proposal: proposal)
     def self.inspection_register(input, principal: nil) = execute("INSPECTION_REGISTER", input, principal: principal)
     def self.custody_return(input, principal: nil) = execute("CUSTODY_RETURN", input, principal: principal)
 
@@ -31,6 +28,7 @@ module Wms
     # 증빙 기반 명령 코드에는 저장된 증빙 출처(ADR-DEV-011)가 전달되고,
     # user 모드에서는 정책의 승인자 재검증이 함께 전달된다.
     def self.execute(code, input, principal: nil, proposal: nil)
+      proposal_ready!(code, input, principal, proposal) if proposal
       business_day = BusinessDay.current
       trace = SecureRandom.uuid # 최초 시도와 BUSY 재시도를 묶는다. 시도마다 고유한 attempt_id 를 따로 가진다 (D18)
       attempts = 0

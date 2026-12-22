@@ -9,7 +9,8 @@ module Wms
 
     class << self
       # {status: :already} 또는 {status: :installed, backup: 경로}
-      def call(connection = ActiveRecord::Base.connection)
+      def call(connection = ActiveRecord::Base.connection, env: Rails.env)
+        raise Refused, "demo databases only (development or test)" unless LlmPropose::ENVIRONMENTS.include?(env.to_s)
         raise Refused, "SQLite only" unless connection.adapter_name == "SQLite"
 
         tables = connection.tables
@@ -22,6 +23,9 @@ module Wms
 
           return { status: :already }
         end
+        # 이미 문제가 있는 DB 는 백업을 만들기 전에 거절한다.
+        raise Refused, "the database already breaks its foreign keys or integrity" unless sound?(db)
+
         backup = backup!(db)
         install!(db)
         { status: :installed, backup: backup }
@@ -36,8 +40,7 @@ module Wms
           before = counts(db)
           db.execute_batch(ddl)
           raise Refused, "row counts changed" unless counts(db).except(TABLE) == before
-          raise Refused, "foreign keys" if rows(db, "PRAGMA foreign_key_check").any?
-          raise Refused, "integrity" unless healthy?(db)
+          raise Refused, "foreign keys or integrity" unless sound?(db)
         end
       end
 
@@ -48,7 +51,7 @@ module Wms
         backup = "#{path}.llm01-backup-#{Time.now.utc.strftime('%Y%m%dT%H%M%S%6NZ')}"
         db.execute("VACUUM INTO '#{backup.gsub("'", "''")}'")
         copy = SQLite3::Database.new(backup, readonly: true)
-        raise Refused, "backup check" unless healthy?(copy) && counts(copy) == counts(db)
+        raise Refused, "backup check" unless sound?(copy) && counts(copy) == counts(db)
 
         backup
       ensure
@@ -58,7 +61,7 @@ module Wms
       # Active Record 의 연결은 행을 Hash 로, 직접 연 연결은 Array 로 준다.
       def rows(db, sql) = db.execute(sql).map { |row| row.is_a?(Hash) ? row.values : row }
 
-      def healthy?(db) = rows(db, "PRAGMA integrity_check").flatten == ["ok"]
+      def sound?(db) = rows(db, "PRAGMA foreign_key_check").empty? && rows(db, "PRAGMA integrity_check").flatten == ["ok"]
 
       def counts(db)
         names = rows(db, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").flatten

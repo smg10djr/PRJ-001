@@ -33,7 +33,8 @@ module Wms
         refuse!("WMS_LLM_TOKENS has the same token for two users") unless map.values.uniq.size == map.size
         map.invert.freeze
       rescue JSON::ParserError
-        refuse!("WMS_LLM_TOKENS is not valid JSON or names a user twice") # 값은 메시지에 싣지 않는다
+        # 파서의 메시지에는 설정값이 들어 있다. 원인 예외로도 출력되지 않게 끊는다.
+        raise BootRefused, "WMS_LLM_TOKENS is not valid JSON or names a user twice", cause: nil
       end
 
       def refuse!(message) = raise(BootRefused, message)

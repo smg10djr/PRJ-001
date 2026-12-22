@@ -64,6 +64,40 @@ class Api::V1::McpArrivalProposalsTest < ActionDispatch::IntegrationTest
     assert_equal 0, table_count("llm_proposal")
   end
 
+  test "T07 a plan line of another owner, a closed day and a day that was never opened are refused at publish" do
+    db = ActiveRecord::Base.connection
+    db.execute("INSERT OR IGNORE INTO party(party_id) VALUES (2)")
+    db.execute("INSERT INTO inbound_order(inbound_id,warehouse_id,owner_id,doc_no,inbound_type) VALUES (9001,1,2,'OTHER','PURCHASE')")
+    db.execute("INSERT INTO inbound_line(inbound_line_id,inbound_id,line_no,product_id,plan_base_qty) VALUES (9002,9001,1,1,10)")
+    post_proposal(input: arrival_input(lines: [arrival_input["lines"].first.merge("inbound_line_id" => 9002)]))
+    assert_equal [403, "SCOPE"], [response.status, error_code]
+    configure_wms(business_day_provider: -> { "2026-12-20" })
+    post_proposal
+    assert_equal [422, "PERIOD_MISSING"], [response.status, error_code]
+    configure_wms(business_day_provider: -> { BUSINESS_DAY })
+    db.execute("UPDATE be_period SET status='CLOSED'")
+    post_proposal
+    assert_equal [422, "CLOSED"], [response.status, error_code]
+    assert_equal 0, table_count("llm_proposal")
+  end
+
+  test "business refusals and faults of a publish reach the operations channel, a denial only the audit" do
+    seen = []
+    sub = ActiveSupport::Notifications.subscribe(/\Awms\./) { |name, *, p| seen << [name, p[:code] || p[:error_class]] }
+    post_proposal(input: arrival_input(qty: "101"))
+    post_proposal("v", name: "demo-viewer")
+    Wms::ArrivalPreview.stub(:build, ->(*) { raise ActiveRecord::StatementInvalid, "x" }) { post_proposal }
+    assert_equal [["wms.business_rejection", "PLAN_LIMIT"], ["wms.system_fault", "ActiveRecord::StatementInvalid"]], seen
+    assert_equal 1, audits("DENIED").size
+  ensure
+    ActiveSupport::Notifications.unsubscribe(sub)
+  end
+
+  test "a body that is not valid UTF-8 is BAD_JSON" do
+    post PATH, params: %({"submission_id":"s","input":{"\xFF":1}}).b, headers: bearer("demo-operator").merge("Content-Type" => "text/plain")
+    assert_equal [400, "BAD_JSON"], [response.status, error_code]
+  end
+
   test "T01 server owned fields, unknown fields and duplicate JSON keys are refused" do
     %w[request_key business_day policy channel proposer_id].each do |name|
       post_proposal(input: arrival_input.merge(name => "x"))

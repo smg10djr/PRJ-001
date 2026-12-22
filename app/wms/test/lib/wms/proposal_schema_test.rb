@@ -87,4 +87,14 @@ class Wms::ProposalSchemaTest < ActiveSupport::TestCase
     fake = Struct.new(:adapter_name, :raw_connection, :tables).new("SQLite", other, [])
     assert_raises(Wms::LlmSchemaInstall::Refused) { Wms::LlmSchemaInstall.call(fake) }
   end
+
+  test "production and a database that is already broken are refused without a backup" do
+    conn = ActiveRecord::Base.connection
+    conn.execute("DROP TABLE llm_proposal")
+    assert_raises(Wms::LlmSchemaInstall::Refused) { Wms::LlmSchemaInstall.call(conn, env: "production") }
+    conn.disable_referential_integrity { conn.execute("INSERT INTO lot(lot_id,product_id) VALUES (9,999)") }
+    assert_raises(Wms::LlmSchemaInstall::Refused) { Wms::LlmSchemaInstall.call(conn) }
+    assert_empty Dir["#{wms_db_path}.llm01-backup-*"]
+    refute_includes conn.tables, "llm_proposal"
+  end
 end

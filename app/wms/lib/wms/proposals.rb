@@ -26,7 +26,7 @@ module Wms
       # 본인 제안만 조회한다. 타인의 것은 없는 것과 같다 (404).
       def find(principal, id)
         row = own_row!(principal, id)
-        authorize!(principal, row[:warehouse_id], row[:owner_id])
+        authorized(principal, row[:warehouse_id], row[:owner_id], &:call)
         row
       end
 
@@ -85,27 +85,42 @@ module Wms
         row || raise(ActiveRecord::RecordNotFound)
       end
 
-      # 현재 권한. 거절이면 기존 규칙대로 DENIED 감사 1건을 남긴다.
-      def authorize!(principal, warehouse_id, owner_id)
+      # 현재 권한을 확인하고 블록을 실행한다. 거절이면 트랜잭션이 끝난 뒤 기존 규칙대로 DENIED 감사 1건을 남긴다.
+      def authorized(principal, warehouse_id, owner_id)
         policy = ExecutionPolicy.new(principal: principal, action: ACTION, channel: principal.channel)
-        return if policy.call(ACTION, { warehouse_id: warehouse_id, owner_id: owner_id }) == true
-
-        error = BusinessEngine::Error.new("DENIED")
-        policy.record_denied!(error)
-        raise error
+        yield -> { policy.call(ACTION, { warehouse_id: warehouse_id, owner_id: owner_id }) == true || raise(BusinessEngine::Error, "DENIED") }
+      rescue BusinessEngine::Error => e
+        policy.record_denied!(e)
+        raise
       end
 
-      # 제안 표만 쓰는 트랜잭션. 권한은 재시도마다 다시 확인한다. SQLite 는 BEGIN IMMEDIATE 이므로 안의 조회와 쓰기 사이에
-      # 다른 연결이 끼어들지 못한다. uncached: 요청 안의 쿼리 캐시가 갱신 전 값을 돌려주지 않게 한다.
+      # 제안 표만 쓰는 트랜잭션. 권한도 그 안에서 재시도마다 다시 확인한다. SQLite 는 BEGIN IMMEDIATE 이므로 안의 조회와 쓰기
+      # 사이에 다른 연결이 끼어들지 못한다. uncached: 요청 안의 쿼리 캐시가 갱신 전 값을 돌려주지 않게 한다.
       def write(principal, warehouse_id, owner_id)
+        trace = SecureRandom.uuid
         raise BusinessEngine::Error, "OUTER_TRANSACTION" if Sql.conn.transaction_open?
 
-        EngineGateway.with_busy_retry(trace: SecureRandom.uuid, action: ACTION) do
+        EngineGateway.with_busy_retry(trace: trace, action: ACTION) do
           ActiveRecord::Base.uncached do
-            authorize!(principal, warehouse_id, owner_id)
-            ActiveRecord::Base.transaction { yield }
+            authorized(principal, warehouse_id, owner_id) do |check|
+              ActiveRecord::Base.transaction do
+                check.call
+                yield
+              end
+            end
           end
         end
+      rescue StandardError => e
+        report(e, trace)
+        raise
+      end
+
+      # 게이트웨이와 같은 구분 (D18): 업무 거절은 정보, BUSY 소진과 장애는 오류. 권한 거절은 감사 행이 대신한다.
+      def report(error, trace)
+        business = error.is_a?(BusinessEngine::Error) && !Busy.busy?(error) && !ErrorMapper.system_code?(error.message)
+        return Ops.system_fault(trace: trace, action: ACTION, error: error) unless business
+
+        Ops.business_rejection(trace: trace, action: ACTION, code: error.message) unless error.message == "DENIED"
       end
 
       def store(principal, submission_id, data)

@@ -12,9 +12,28 @@ class Ui::ProposalConfirmTest < ActionDispatch::IntegrationTest
 
   test "T06 propose, confirm, press again: one arrival, one origin row tied to the proposal, one replay row" do
     log = StringIO.new
-    saved = Rails.logger
-    Rails.logger = ActiveSupport::Logger.new(log, level: Logger::INFO)
-    row = propose
+    capture_logs(log) do
+      id = post_proposal["proposal_id"]
+      row = Wms::Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=?", id)
+      confirm_twice(row)
+      # the capture works: the request line of the controller is there, its secrets and the proposed content are not
+      assert_includes log.string, %("submission_id"=>"sub-001")
+      [row[:request_key], @tokens["demo-operator"], @secret, "ARR-001", "30.000"].each { |hidden| refute_includes log.string, hidden }
+    end
+  end
+
+  # At info, the level of a server with proposals on.
+  def capture_logs(io)
+    owners = [Rails, ActionController::Base, ActionController::API, ActiveRecord::Base]
+    saved = owners.map(&:logger)
+    logger = ActiveSupport::Logger.new(io, level: Logger::INFO)
+    owners.each { |owner| owner.logger = logger }
+    yield
+  ensure
+    owners.zip(saved) { |owner, old| owner.logger = old }
+  end
+
+  def confirm_twice(row)
     login_as "demo-operator"
     press("confirm", row[:proposal_id])
     assert_response :see_other
@@ -33,12 +52,9 @@ class Ui::ProposalConfirmTest < ActionDispatch::IntegrationTest
     assert_equal 0, Wms::Sql.value("SELECT COALESCE(SUM(on_hand_qty),0) FROM stock_slice"), "an arrival adds no stock"
     assert_equal 0, table_count("stock_ledger")
     [row[:request_key], @tokens["demo-operator"]].each do |secret|
-      refute_includes log.string, secret
       refute_includes audits("COMMAND_COMMITTED").to_s + audits("REPLAY_ALLOWED").to_s, secret
     end
     assert_invariants_clean
-  ensure
-    Rails.logger = saved
   end
 
   test "T02 a bearer token never confirms or cancels, alone or next to a session" do
@@ -107,8 +123,11 @@ class Ui::ProposalConfirmTest < ActionDispatch::IntegrationTest
     assert_equal [409, "PROPOSAL_CONFIRMED"], [response.status, code]
 
     late = propose("003")
-    at_ms(late[:expires_at]) { press("confirm", late[:proposal_id]) }
-    assert_includes [302, 410], response.status # the login itself may have aged out at that time
+    at_ms(late[:expires_at]) do
+      login_as "demo-operator" # a session as old as the proposal would have ended with it
+      press("confirm", late[:proposal_id])
+      assert_equal [410, "PROPOSAL_EXPIRED"], [response.status, code]
+    end
     assert_equal 30, arrived
   end
 

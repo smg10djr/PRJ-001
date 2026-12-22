@@ -10,7 +10,12 @@ module Wms
       end
     end
 
-    def self.parse(text) = plain(JSON.parse(text, object_class: UniqueHash))
+    def self.parse(text)
+      utf8 = text.dup.force_encoding(Encoding::UTF_8)
+      raise JSON::ParserError, "encoding" unless utf8.valid_encoding?
+
+      plain(JSON.parse(utf8, object_class: UniqueHash))
+    end
 
     # 이후 코드가 일반 Hash 로 다루도록 되돌린다.
     def self.plain(value)

@@ -45,6 +45,8 @@ class Wms::ProposalExecutionPolicyTest < ActiveSupport::TestCase
     [mcp, principal("demo-operator", credential: "API")].each do |who|
       assert_code("PROPOSAL_BROKEN") { Wms::Proposals.confirm(who, row[:proposal_id]) }
       assert_code("PROPOSAL_BROKEN") { Wms::Proposals.cancel(who, row[:proposal_id]) }
+      # below the fixed entry too: no caller of the gateway can bring another credential
+      assert_code("PROPOSAL_BROKEN") { Wms::EngineGateway.execute("ARRIVAL_REGISTER", Wms::Proposals.engine_input(row), principal: who, proposal: row) }
     end
     # the proposal's key used without the proposal policy commits the arrival once; the proposal must then never run
     assert_equal before, snapshot
@@ -190,7 +192,7 @@ class Wms::ProposalExecutionPolicyTest < ActiveSupport::TestCase
   end
 
   test "T15 each compared value blocks when it changes" do
-    { "product name" => "UPDATE product SET name='x' WHERE product_id=1", "unit" => "UPDATE product SET base_uom='BOX' WHERE product_id=1",
+    { "product code" => "UPDATE product SET product_code='x' WHERE product_id=1", "product name" => "UPDATE product SET name='x' WHERE product_id=1", "unit" => "UPDATE product SET base_uom='BOX' WHERE product_id=1",
       "lot number" => "UPDATE lot SET lot_no='x' WHERE lot_id=1", "plan quantity" => "UPDATE inbound_line SET plan_base_qty=101",
       "plan revision" => "UPDATE inbound_line SET revision_no=2" }.each_with_index do |(name, sql), i|
       row = propose("C#{i}")
