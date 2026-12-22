@@ -1,0 +1,177 @@
+require "test_helper"
+
+# MVP-S1 (ADR-DEV-024 M2): the inbound command screen. EX-007 STEP 01~05 through the browser forms
+# (plan 100 -> arrival 100 -> inspection 90/10 -> receipt 90 -> return 10). Expected values are written by hand.
+class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
+  include WmsTestDatabase
+
+  MODERN = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" }.freeze
+
+  setup do
+    @saved_admins = Rails.configuration.x.wms.account_admins
+    @users = Wms::Demo.seed_users!
+    @secret = SecureRandom.hex(16)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: @secret)
+    Ui::SessionsController::ATTEMPT_STORE.clear
+  end
+
+  teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
+
+  def login_as(name)
+    reset!
+    post "/ui/login", params: { subject: name, dev_secret: @secret }, headers: MODERN
+    assert_redirected_to "/ui"
+  end
+
+  def page = get("/ui/inbound", headers: MODERN)
+  def key_of(step) = css_select("##{step}_request_key").first["value"]
+  def value_of(step, field) = css_select("##{step}_#{field}").first["value"]
+  def error_code(step) = css_select("##{step}_error .badge").first&.text
+  def on_hand = Wms::Sql.value("SELECT coalesce(sum(on_hand_qty),0) FROM stock_slice WHERE warehouse_id=1 AND owner_id=1").to_d
+  def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
+
+  def submit(step, path, fields, key: nil)
+    page if key.nil?
+    key ||= key_of("inbound_#{step}")
+    post "/ui/inbound/#{path}", params: fields.merge(request_key: key), headers: MODERN
+    key
+  end
+
+  def succeed(step, path, fields)
+    key = submit(step, path, fields)
+    assert_response :see_other, "#{step}: #{css_select("[role=alert]").map(&:text).join(" ").squish}"
+    follow_redirect!(headers: MODERN.dup)
+    assert_response :ok
+    key
+  end
+
+  def plan! = succeed("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" })
+
+  def through_inspection!
+    plan!
+    succeed("arrival", "arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-001", dock_location_id: "1",
+                                    inbound_line_id: value_of("inbound_arrival", "inbound_line_id"), actual_product_id: "1",
+                                    lot_id: "", arrived_base_qty: "100" })
+    succeed("inspection", "inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: value_of("inbound_inspection", "arrival_line_id"),
+                                          portion_no: "1", pass_qty: "90", fail_qty: "10" })
+  end
+
+  def receipt_fields(qty)
+    { source_id: "RCPT-001", effective_date: value_of("inbound_receipt", "effective_date"),
+      arrival_line_id: value_of("inbound_receipt", "arrival_line_id"), inspection_id: value_of("inbound_receipt", "inspection_id"),
+      confirmed_qty: qty }
+  end
+
+  test "S1-01 the screen shows five forms, each with its own request key and the business day" do
+    login_as "demo-operator"
+    page
+    assert_response :ok
+    keys = %w[plan arrival inspection receipt custody_return].map { |s| key_of("inbound_#{s}") }
+    assert_equal 5, keys.uniq.size
+    assert_select "form[method=post]", 6 # five commands and the logout
+    assert_select "#inbound_receipt_effective_date[value=?]", WmsTestDatabase::BUSINESS_DAY
+    assert_select "nav a[href='/ui/inbound']"
+  end
+
+  test "S1-02 EX-007 STEP 01~05 through the forms: on hand 90, ids carried to the next forms, invariants clean" do
+    login_as "demo-operator"
+    through_inspection!
+    assert_equal 0, on_hand, "arrival and inspection do not add confirmed stock"
+    refute_empty value_of("inbound_receipt", "inspection_id")
+    assert_equal value_of("inbound_inspection", "arrival_line_id"), value_of("inbound_custody_return", "arrival_line_id")
+
+    succeed("receipt", "receipt", receipt_fields("90"))
+    assert_equal 90, on_hand
+    assert_select "#inbound_notice", /4\. 반입확정 완료 · 반입 번호 \d+/
+
+    succeed("custody_return", "return", { warehouse_id: "1", owner_id: "1",
+                                         arrival_line_id: value_of("inbound_custody_return", "arrival_line_id"), return_qty: "10" })
+    assert_equal 90, on_hand
+    assert_select "#inbound_notice", /5\. 미인수 반송 완료/
+    assert_equal 1, count("receipt")
+    assert_invariants_clean
+  end
+
+  test "S1-03 sending the same form again (same key, same content) changes nothing" do
+    login_as "demo-operator"
+    page
+    key = key_of("inbound_plan")
+    fields = { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" }
+    submit("plan", "plan", fields, key: key)
+    assert_response :see_other
+    before = table_snapshot.except("auth_audit")
+    submit("plan", "plan", fields, key: key)
+    assert_response :see_other
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'"), "E6: the replay is audited"
+  end
+
+  test "S1-04 the same key with other content is refused as REQUEST_CONFLICT and the key is kept" do
+    login_as "demo-operator"
+    page
+    key = key_of("inbound_plan")
+    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" }, key: key)
+    before = table_snapshot
+    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "99" }, key: key)
+    assert_response :conflict
+    assert_equal "REQUEST_CONFLICT", error_code("inbound_plan")
+    assert_equal key, key_of("inbound_plan")
+    assert_equal before, table_snapshot
+  end
+
+  test "S1-05 confirming more than passed is refused (PASS_LIMIT), nothing changes, posted values stay" do
+    login_as "demo-operator"
+    through_inspection!
+    fields = receipt_fields("91")
+    before = table_snapshot
+    key = submit("receipt", "receipt", fields, key: key_of("inbound_receipt"))
+    assert_response :unprocessable_entity
+    assert_equal "PASS_LIMIT", error_code("inbound_receipt")
+    assert_select "#inbound_receipt_error", /합격 수량/
+    assert_equal "91", value_of("inbound_receipt", "confirmed_qty")
+    assert_equal key, key_of("inbound_receipt")
+    assert_equal before, table_snapshot
+    assert_equal 0, on_hand
+  end
+
+  test "S1-06 a viewer is refused (403 DENIED) with one DENIED audit row on channel UI, no document" do
+    login_as "demo-viewer"
+    page
+    denied_before = count("auth_audit WHERE kind='DENIED'")
+    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" },
+           key: key_of("inbound_plan"))
+    assert_response :forbidden
+    assert_equal "DENIED", error_code("inbound_plan")
+    assert_equal 0, count("inbound_order")
+    assert_equal denied_before + 1, count("auth_audit WHERE kind='DENIED'")
+    assert_equal "UI", Wms::Sql.value("SELECT channel FROM auth_audit WHERE kind='DENIED' ORDER BY audit_id DESC LIMIT 1")
+  end
+
+  test "S1-07 E1: server-owned keys in the form are not passed to the engine" do
+    login_as "demo-operator"
+    page
+    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100",
+                             business_day: "2030-01-01", authorize: "1", approval: "1" }, key: key_of("inbound_plan"))
+    assert_response :see_other
+    follow_redirect!(headers: MODERN.dup)
+    assert_select "#inbound_notice", /업무일 2026-12-15/
+  end
+
+  test "S1-08 bad input answers the engine code with a message (ID), not a server error" do
+    login_as "demo-operator"
+    page
+    submit("plan", "plan", { warehouse_id: "x", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" },
+           key: key_of("inbound_plan"))
+    assert_includes [400, 422], response.status
+    refute_nil error_code("inbound_plan")
+    assert_equal 0, count("inbound_order")
+  end
+
+  test "S1-09 without a login the screen and the commands go to the login" do
+    get "/ui/inbound", headers: MODERN
+    assert_redirected_to "/ui/login"
+    post "/ui/inbound/plan", params: { request_key: "k" }, headers: MODERN
+    assert_redirected_to "/ui/login"
+    assert_equal 0, count("inbound_order")
+  end
+end

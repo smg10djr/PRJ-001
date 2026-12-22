@@ -39,6 +39,21 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |MVP-S0-07|비어 있지 않은 DB, 운영·시험 환경|시드 거부, 변경 없음|
 |MVP-S0-08|시드 사용자로 개발 로그인 → `/ui/stock`|200, 조회 화면|
 
+## S1 시험
+
+|ID|시험|기대|
+|---|---|---|
+|MVP-S1-01|화면|폼 5개, 서로 다른 요청키, 확정 적용일 = 업무일|
+|MVP-S1-02|EX-007 STEP 01~05|확정 뒤 보유 90, 반송 10, 번호 자동 채움, 불변식 뷰 0행|
+|MVP-S1-03|같은 키·같은 내용 재전송|업무 표 무변경, REPLAY_ALLOWED 감사|
+|MVP-S1-04|같은 키·다른 내용|409 REQUEST_CONFLICT, 키 유지, 무변경|
+|MVP-S1-05|합격량 초과 확정|422 PASS_LIMIT, 입력값·키 유지, 무변경|
+|MVP-S1-06|조회 사용자 등록|403 DENIED, 감사 1행(UI)|
+|MVP-S1-07|서버 소유 키를 폼에 넣음|엔진에 전달 안 됨|
+|MVP-S1-08|잘못된 번호|코드·문구, 서버 오류 아님|
+|MVP-S1-09|로그인 없음|로그인으로 이동|
+|MVP-S1-C01~C02|명령 폼 컴포넌트|준비·오류 상태 렌더링|
+
 ## 허용 파일 (S0)
 
 `app/wms/config/initializers/wms.rb`, `app/wms/lib/wms/demo.rb`(신규), `app/wms/lib/tasks/wms.rake`, `app/wms/test/lib/wms/demo_test.rb`·`app/wms/test/integration/ui/demo_login_test.rb`(신규), 이 작업서, [실행 안내서](PRJ-001-MVP-Demo-Guide.md), 결과서, 위키·일지.
@@ -48,4 +63,5 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |조각|상태|근거|
 |---|---|---|
 |S0|구현·시험 완료 (2026-12-22)|[결과서](../50-results/PRJ-001-MVP-S0-result.md)|
-|S1~S5|대기|—|
+|S1|구현·시험 완료 (2026-12-22)|[결과서](../50-results/PRJ-001-MVP-S1-result.md)|
+|S2~S5|대기|—|

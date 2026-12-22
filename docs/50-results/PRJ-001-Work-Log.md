@@ -787,3 +787,7 @@ PR 40 병합(2c2860f) 뒤 독립 설계 검토에서 ChatGPT 검토의 H2·H3·M
 ## 2026-12-22 · 개발 지침·스킬 정비
 
 사용자가 외부 추천안(신규 스킬 4개·공통 지침 문구)을 검토 요청했고, 축소 적용안에 "네 커밋해주세요"로 승인했다. AGENTS.md에 simple-engineering LEVEL 1 기본과 과설계 분류 2줄, CLAUDE.md 현재 상태의 PostgreSQL 문구를 P07 결과에 맞게 정정, 사용자가 준비한 P09 규칙 이전(`app/wms/CLAUDE.md`)을 반영했다. inventory-review는 새로 만들지 않고 counterexample-review에 테이블별 변경 전후 데이터 추적표를 추가했다. data-model-review는 개인 공통 스킬(저장소 밖)로 만들었다. sql-review는 P08 재개 때로 보류. 코드 변경 없음.
+
+## 2026-12-22 · MVP S1 반입 화면
+
+S0 PR #85 병합(사용자 "네"). S1: `/ui/inbound` 반입 5단계 화면과 공통 명령 폼 컴포넌트, 화면이 `EngineGateway`를 직접 호출(M2). 시험 S1-01~09·C01~02 통과, 되돌림 확인, 브라우저로 5단계와 초과 확정 거절 확인. 확정 재고는 입고장 위치라 가용량 0이며 S2 적치 뒤 생긴다. [결과](PRJ-001-MVP-S1-result.md). 엔진·DDL 불변, PostgreSQL 미실행.

@@ -316,12 +316,13 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     assert_equal @state_before, read_state
   end
 
-  test "the home page links the three screens and a screen is unreachable when the dev login is off" do
+  test "the home page links the four screens and a screen is unreachable when the dev login is off" do
     login_as "dvera"
     get "/ui", headers: MODERN
-    assert_select "ul.menu a", 3
+    assert_select "ul.menu a", 4 # MVP S1 added the inbound screen
+    assert_select "ul.menu a[href='/ui/inbound']"
     configure_wms(dev_login: false)
-    %w[/ui/stock /ui/count-evidences /ui/audit-events].each do |path|
+    %w[/ui/inbound /ui/stock /ui/count-evidences /ui/audit-events].each do |path|
       screen(path, PAIR)
       assert_response :not_found
     end

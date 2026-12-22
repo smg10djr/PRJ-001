@@ -467,3 +467,7 @@ PQ1·3·4·5·13 추천안 승인을 [측정 설계 13.3](../20-spec/PRJ-001-P08
 ## [2026-12-22] decision | MVP 착수와 S0 시연 환경
 
 [ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md) M1~M4 승인을 지식 지도 첫 줄·업무별 판단, [개발현황](프로젝트관리/개발현황.md), [로드맵](프로젝트관리/로드맵.md), [시험 방법](프로젝트관리/테스트방법.md)에 반영했다. P08·SV·AUTO·REF는 MVP까지 보류. [S0 결과](../50-results/PRJ-001-MVP-S0-result.md)
+
+## [2026-12-22] update | MVP S1 반입 화면
+
+[S1 결과](../50-results/PRJ-001-MVP-S1-result.md)를 [개발현황](프로젝트관리/개발현황.md) MVP 행과 지식 지도 업무별 판단에 반영했다. 다음은 S2 적치.

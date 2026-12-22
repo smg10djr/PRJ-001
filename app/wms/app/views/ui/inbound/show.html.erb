@@ -1,0 +1,10 @@
+<% content_for :title, "반입 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-1">반입</h1>
+<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current %> · 위에서 아래 순서로 처리합니다. 등록이 끝나면 다음 단계의 번호가 자동으로 채워집니다.</p>
+<% if flash[:inbound_notice] %>
+  <div class="mb-4" id="inbound_notice"><%= render NoticeComponent.new(state: :info, message: flash[:inbound_notice]) %></div>
+<% end %>
+<% Ui::InboundController::STEPS.each_key do |step| %>
+  <%= render CommandFormComponent.new(**form_for_step(step)) %>
+<% end %>
