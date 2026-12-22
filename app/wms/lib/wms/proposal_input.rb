@@ -8,6 +8,7 @@ module Wms
     DOC_NO = /\A[A-Za-z0-9_-]{1,40}\z/
     SOURCE_ID = /\A[A-Za-z0-9_-]{1,100}\z/
     QUANTITY = /\A\d{1,12}(\.\d{1,3})?\z/
+    UNIT = "source_unit" # 원문에 적힌 단위. 발행 때 기준단위와 비교만 하고 저장하지 않는다 (Proposals, PreviewSupport#check_units!)
     PAIR = { "warehouse_id" => :id, "owner_id" => :id }.freeze
 
     # 동작 => 머리 필드, 생략할 수 있는 머리 필드, 줄 필드 (작업서 8절). 값은 아래 검사 메서드의 이름이다.
@@ -24,7 +25,10 @@ module Wms
 
     class << self
       def fields(action) = FORMS.fetch(action).then { |form| [*form[:head].keys, *form[:optional].keys, "lines"] }
-      def line_fields(action) = FORMS.fetch(action)[:line].keys
+      def line_fields(action) = [*FORMS.fetch(action)[:line].keys, UNIT]
+
+      # 줄마다 원문 단위. 보내지 않았거나 원문에 없으면 nil. normalize 가 받아들인 입력에만 쓴다.
+      def units(input) = input["lines"].each_with_index.map { |line, i| unit(line[UNIT], i + 1) }
 
       def normalize(action, input)
         form = FORMS.fetch(action)
@@ -42,7 +46,7 @@ module Wms
       private
 
       def line(checks, raw, no)
-        refuse!("LINE_FIELDS", no) unless raw.is_a?(Hash) && raw.keys.sort == checks.keys.sort
+        refuse!("LINE_FIELDS", no) unless raw.is_a?(Hash) && (raw.keys - [UNIT]).sort == checks.keys.sort
         row = checks.to_h { |name, check| [name, send(check, raw[name], no)] }
         refuse!("QTY", no) if row.key?("pass_qty") && (row["pass_qty"].to_d + row["fail_qty"].to_d).zero?
         row
@@ -58,6 +62,13 @@ module Wms
 
       def portion(value, no)
         refuse!("RANGE", no) if id(value, no) > MAX_PORTION
+        value
+      end
+
+      def unit(value, no)
+        return if value.nil?
+
+        refuse!("UNIT", no) unless value.is_a?(String) && value.valid_encoding? && value.strip.length.between?(1, 20)
         value
       end
 

@@ -38,8 +38,12 @@ module Wms
           plans: preview["plans"].map { |p| p.slice("inbound_line_id", "unit", "planned", "prior", "added", "remaining") } }
       end
 
-      # 예정행에 이미 도착이 있으면 분할 도착일 수도, 같은 도착의 반복일 수도 있다.
-      def recheck?(preview) = preview["plans"].any? { |p| p["prior"].to_d.positive? }
+      # prior_arrival: 예정행에 이미 도착이 있으면 분할 도착일 수도, 같은 도착의 반복일 수도 있다.
+      # no_lot: 등록된 LOT 가 있는 상품인데 LOT 가 없는 줄의 번호. 상품에 LOT 관리 여부가 없어 LOT 표로 판단한다.
+      def rechecks(input, preview)
+        prior = preview["plans"].any? { |p| p["prior"].to_d.positive? }
+        { prior_arrival: (history(preview) if prior), no_lot: without_lot(preview["lines"]) }.compact_blank.merge(super)
+      end
 
       # 예정행마다 기존 도착을 최신순으로. total 은 그 예정행의 전체 도착 행 수다. 한 예정행에 도착이 많아도 다른 예정행의
       # 도착이 빠지지 않게 행 수를 예정행별로 제한한다 (SQL-01, SQL-02).
@@ -56,6 +60,14 @@ module Wms
       end
 
       private
+
+      def without_lot(lines)
+        open = lines.reject { |line| line["lot_id"] }
+        return [] if open.empty?
+
+        known = Sql.all("SELECT product_id FROM product p WHERE product_id IN (?) AND EXISTS (SELECT 1 FROM lot t WHERE t.product_id=p.product_id)", ids(open, "product_id")).pluck(:product_id)
+        open.filter_map { |line| line["line_no"] if known.include?(line["product_id"]) }
+      end
 
       def head_values(preview)
         type = preview.dig("dock", "location_type")
