@@ -68,6 +68,7 @@ module Wms
     DOCUMENT_UNIQUE = [
       /UNIQUE constraint failed: inbound_order\.warehouse_id, inbound_order\.owner_id, inbound_order\.doc_no/,
       /UNIQUE constraint failed: arrival\.warehouse_id, arrival\.doc_no/,
+      /UNIQUE constraint failed: warehouse_task\.warehouse_id, warehouse_task\.owner_id, warehouse_task\.task_no/, # MVP S2: 적치지시 문서 번호
       /UNIQUE constraint failed: index 'uk_inspection_active'/,
       /UNIQUE constraint failed: inspection\.arrival_line_id, inspection\.portion_no, inspection\.revision_no/
     ].freeze

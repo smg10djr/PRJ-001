@@ -20,13 +20,14 @@ decision: ADR-DEV-024
 - Ruby 3.4 단언 2건(`proposal_confirm_test.rb`, `wms_mcp_server_test.rb`)을 `2c650bc`의 방식으로 별도 커밋(175883f)했다.
 - 새 동작의 직접 결과로 기대값이 바뀐 기존 시험 4건(약화·삭제 아님, 같은 강도의 정확한 값): `read_screens_test`(홈 메뉴 링크 4→5와 `/ui/putaway` 확인), `demo_test`(GRANTED 감사 11→13, 권한 행 `1+5+6+1`, 적치 권한 단언 추가), `mcp_reads_test` T09(메뉴 목록에 적치 추가, 작업자·조회 인덱스 이동, "적치" 이름 검색 추가), `inbound_documents_lib_test`(역할 수 11→12).
 
-## 시험 (`app/wms/test/integration/ui/putaway_screen_test.rb`, 8 runs / 143 assertions, 모두 통과)
+## 시험 (`app/wms/test/integration/ui/putaway_screen_test.rb`, 9 runs / 163 assertions, 모두 통과)
 
 |ID|시험 이름|결과|
 |---|---|---|
 |S2-01|`S2-01 a task for 90 changes no stock: one task, no new ledger row; the form is prefilled`|통과|
 |S2-02, S2-03|`S2-02 and S2-03 split putaway 60 then 30 moves 90 to storage and finishes the task` (30/60/60/60 → 0/90/90/90, 줄·작업 DONE)|통과|
 |S2-04|`S2-04 over the received quantity (RECEIPT_LIMIT) and over the task quantity (TASK_LIMIT) are refused, input and key kept`|통과|
+|S2-10|`S2-10 the same task number with a new request key is refused as DOCUMENT_CONFLICT (409), nothing changes, input and key kept` (검토 F1)|통과|
 |S2-05|`S2-05 a viewer is refused on both commands (403 DENIED) with audit rows on channel UI`|통과|
 |S2-06|`S2-06 without a login the screen and both commands go to the login`|통과|
 |S2-07|`S2-07 the same key and content again changes nothing (REPLAY_ALLOWED); the same key with other content is 409 REQUEST_CONFLICT`|통과|
@@ -34,6 +35,11 @@ decision: ADR-DEV-024
 |S2-09|`S2-09 the demo seed gives PUTAWAY to the operator and the manager, not to the viewer; the menu follows`|통과|
 
 S2-01~03·04에서 `assert_invariants_clean`(`v_invariant_errors`, `v_restriction_errors`, `v_inbound_errors`, `v_ship_errors` 0행)을 확인했다. 입력은 S1 시험과 같은 EX-007 STEP 01~05를 S1 폼으로 수행했다.
+
+## 검토 반영 (reviewSha 47d87a9)
+
+- F1: 같은 지시 문서 번호를 새 요청키로 다시 지시하면 500 DB_ERROR였다. `ErrorMapper::DOCUMENT_UNIQUE`에 SQLite `warehouse_task`의 (창고, 화주, task_no) 유일 규칙을 추가해 409 `DOCUMENT_CONFLICT`와 중복 문구를 보인다. 시험 S2-10 추가(무변경·입력·키 유지·불변식 0행). **PostgreSQL은 미처리:** `app/prj001/db_pg/02_lab.sql`의 이 유일 규칙은 이름이 없는 `unique(...)`라 제약 이름을 확인할 수 없어 `DOCUMENT_CONSTRAINTS`에 추측해 넣지 않았다. PostgreSQL에서는 기존처럼 500 DB_ERROR로 남으며, 이름 부여는 DDL 변경이라 별도 승인이 필요하다.
+- F2: S2-04의 지시 거절 부분이 `table_snapshot` 전체를 거절 직후 비교한다.
 
 ## 검사 명령
 

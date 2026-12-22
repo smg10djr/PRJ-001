@@ -143,6 +143,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_select "#putaway_task_error", /반입 확정 수량/
     assert_equal "91", value_of("putaway_task", "request_qty")
     assert_equal key, key_of("putaway_task")
+    assert_equal before, table_snapshot, "a refused task changes no row"
     assert_equal 0, count("warehouse_task")
     assert_equal 0, count("warehouse_task_line")
 
@@ -157,6 +158,24 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_equal key, key_of("putaway_execute")
     assert_equal before, table_snapshot
     assert_equal [90, 0, 0, 0], quantities
+  end
+
+  test "S2-10 the same task number with a new request key is refused as DOCUMENT_CONFLICT (409), nothing changes, input and key kept" do
+    login_as "demo-operator"
+    step_01_to_05!
+    create_task!("10")
+    putaway_page
+    before = table_snapshot
+    key = key_of("putaway_task")
+    post_task(task_fields("10"), key: key)
+    assert_response :conflict
+    assert_equal "DOCUMENT_CONFLICT", error_code("putaway_task")
+    assert_select "#putaway_task_error", /같은 문서 번호/
+    assert_equal "TP1", value_of("putaway_task", "task_no")
+    assert_equal key, key_of("putaway_task")
+    assert_equal before, table_snapshot
+    assert_equal 1, count("warehouse_task")
+    assert_invariants_clean
   end
 
   test "S2-05 a viewer is refused on both commands (403 DENIED) with audit rows on channel UI" do
