@@ -17,9 +17,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#245](https://github.com/smg10djr/PRJ-001/actions/runs/50957966272) · [721fc76](https://github.com/smg10djr/PRJ-001/commit/721fc764af76f9585914e52c4ccbc211ae55cb90) · 전체 건수 미확인
+**main CI 성공** [#245](https://github.com/smg10djr/PRJ-001/actions/runs/50957966272) · [721fc76](https://github.com/smg10djr/PRJ-001/commit/721fc764af76f9585914e52c4ccbc211ae55cb90) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 진행 중
+SQLite 성공 662건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 3건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#86](https://github.com/smg10djr/PRJ-001/pull/86) MVP-S1  반입 화면 (ADR-DEV-024) · [#85](https://github.com/smg10djr/PRJ-001/pull/85) MVP-S0  시연 환경 (ADR-DEV-024)
