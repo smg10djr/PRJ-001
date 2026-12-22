@@ -18,7 +18,11 @@ module Wms
 
     # P09-02: 문서 명령마다 고정된 진입점 하나씩. 명령 이름은 요청에서 가져오지 않는다.
     def self.inbound_register(input, principal: nil) = execute("INBOUND_REGISTER", input, principal: principal)
-    def self.arrival_register(input, principal: nil) = execute("ARRIVAL_REGISTER", input, principal: principal)
+    # proposal: 저장된 제안 행 (Wms::Proposals.confirm 만 넘긴다, ADR-DEV-025). 요청에서 오는 값이 아니다.
+    def self.arrival_register(input, principal: nil, proposal: nil)
+      proposal_ready!("ARRIVAL_REGISTER", input, principal, proposal) if proposal
+      execute("ARRIVAL_REGISTER", input, principal: principal, proposal: proposal)
+    end
     def self.inspection_register(input, principal: nil) = execute("INSPECTION_REGISTER", input, principal: principal)
     def self.custody_return(input, principal: nil) = execute("CUSTODY_RETURN", input, principal: principal)
 
@@ -26,7 +30,7 @@ module Wms
     # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.
     # 증빙 기반 명령 코드에는 저장된 증빙 출처(ADR-DEV-011)가 전달되고,
     # user 모드에서는 정책의 승인자 재검증이 함께 전달된다.
-    def self.execute(code, input, principal: nil)
+    def self.execute(code, input, principal: nil, proposal: nil)
       business_day = BusinessDay.current
       trace = SecureRandom.uuid # 최초 시도와 BUSY 재시도를 묶는다. 시도마다 고유한 attempt_id 를 따로 가진다 (D18)
       attempts = 0
@@ -34,7 +38,11 @@ module Wms
         with_busy_retry(trace: trace, action: code) do
           attempts += 1
           # 시도마다 새 정책(user 모드) 또는 기존 람다(legacy 모드)를 만든다.
-          policy = authorize_for(principal, action_for(code, input))
+          policy = if proposal
+                     ProposalExecutionPolicy.new(principal: principal, action: code, proposal: proposal, business_day: business_day)
+                   else
+                     authorize_for(principal, action_for(code, input))
+                   end
           policy.trace_id = trace if policy.respond_to?(:trace_id=)
           begin
             plan_required!(code, input, policy)
@@ -127,12 +135,23 @@ module Wms
     # legacy: 기존 람다를 그대로 쓴다. user: 새 정책 객체를 만든다. principal 이 없으면 프로그래밍 오류다.
     def self.authorize_for(principal, action)
       return AccessPolicy.authorizer if auth_mode == "legacy"
-      unless principal.is_a?(Principal)
-        Ops.system_fault(trace: nil, action: action, error: ArgumentError.new("no principal")) # 호출자의 버그이지 거절이 아니다
+      # MCP 자격은 제안만 할 수 있다. 컨트롤러가 먼저 막으며, 여기까지 왔다면 호출자의 버그다 (ADR-DEV-025 A4).
+      unless principal.is_a?(Principal) && principal.credential != "MCP"
+        Ops.system_fault(trace: nil, action: action, error: ArgumentError.new("no usable principal")) # 호출자의 버그이지 거절이 아니다
         raise BusinessEngine::Error, "DENIED"
       end
 
       ExecutionPolicy.new(principal: principal, action: action, channel: principal.channel)
+    end
+
+    # 제안 확정은 user 모드의 브라우저 세션에서만 실행된다. 다른 조건으로 불리거나 엔진에 넘길 입력이 저장된 제안과
+    # 다르면 호출자의 버그이므로 엔진을 부르기 전에 멈춘다. 일반 정책으로 대체 실행하지 않는다.
+    def self.proposal_ready!(code, input, principal, proposal)
+      return if auth_mode == "user" && LlmPropose.enabled? && principal.is_a?(Principal) && principal.credential == "SESSION" &&
+                proposal[:action_code] == code && input == Proposals.engine_input(proposal)
+
+      Ops.system_fault(trace: nil, action: code, error: ArgumentError.new("proposal context"))
+      raise ProposalError, "PROPOSAL_BROKEN"
     end
 
     # 정책이 승인 재검증(verify_approval!)을 제공하면 엔진의 approval: 인자로 전달할 해시를 만든다.

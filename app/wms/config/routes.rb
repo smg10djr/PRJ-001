@@ -17,6 +17,9 @@ Rails.application.routes.draw do
     post "inbound/inspection", to: "inbound#inspection", as: :inbound_inspection     # INSPECTION_REGISTER
     post "inbound/receipt", to: "inbound#receipt", as: :inbound_receipt              # RECEIPT_CONFIRM
     post "inbound/return", to: "inbound#custody_return", as: :inbound_custody_return # CUSTODY_RETURN
+    # LLM-01 (ADR-DEV-025): the proposer's own session confirms or cancels. POST only.
+    post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # ARRIVAL_REGISTER
+    post "proposals/:id/cancel", to: "proposals#cancel", as: :proposal_cancel
     root to: "home#show"
   end
 
@@ -38,6 +41,11 @@ Rails.application.routes.draw do
       get "stock-availability", to: "stock_availability#show"
       get "stock-slices", to: "stock_slices#index"
       get "count-evidences", to: "count_evidence_list#index"
+      # LLM-01 (ADR-DEV-025): proposals of the local MCP server. Nothing here runs an engine command.
+      namespace :mcp do
+        post "proposals/arrivals", to: "proposals#create_arrival" # proposes ARRIVAL_REGISTER
+        get "proposals/:id", to: "proposals#show"
+      end
     end
   end
 end

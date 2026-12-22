@@ -20,11 +20,12 @@ module Wms
       end
 
       # 테스트용 토큰을 발급한다. iss/aud 는 기본값을 쓰되, 잘못된 값 시나리오를 위해 덮어쓸 수 있다.
-      def issue(sub:, exp:, iss: @issuer, aud: @audience)
-        @signer.generate({ "iss" => iss, "sub" => sub, "aud" => aud, "exp" => exp })
+      # credential 은 자격 종류(ADR-DEV-025 A3)이며 허용 여부는 Authenticator 가 판정한다.
+      def issue(sub:, exp:, iss: @issuer, aud: @audience, credential: "API")
+        @signer.generate({ "iss" => iss, "sub" => sub, "aud" => aud, "exp" => exp, "cred" => credential })
       end
 
-      # 토큰을 검증하고 {issuer:, subject:, expires_at:} 을 반환한다.
+      # 토큰을 검증하고 {issuer:, subject:, expires_at:, credential:} 을 반환한다.
       # 실패 사유별로 Invalid 를 발생시킨다: SIGNATURE / ISSUER / AUDIENCE / EXPIRED / SUBJECT.
       def verify(token)
         claims = @signer.verified(token.to_s)
@@ -37,7 +38,7 @@ module Wms
         raise Invalid, "EXPIRED" unless exp.is_a?(Integer) && exp > @clock.call
         raise Invalid, "SUBJECT" unless claims["sub"].is_a?(String) && !claims["sub"].strip.empty?
 
-        { issuer: claims["iss"], subject: claims["sub"], expires_at: exp }
+        { issuer: claims["iss"], subject: claims["sub"], expires_at: exp, credential: claims["cred"] }
       rescue ActiveSupport::MessageVerifier::InvalidSignature, JSON::ParserError
         # 서명 위조나 JSON 손상은 모두 SIGNATURE 로 통일하여 상세 원인을 노출하지 않는다.
         raise Invalid, "SIGNATURE"

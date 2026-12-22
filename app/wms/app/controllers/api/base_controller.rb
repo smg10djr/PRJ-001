@@ -30,6 +30,7 @@ module Api
     # user mode: the verifier and the wms_user table only. There is no way to reach the shared token here.
     def authenticate_user!
       @principal = Wms::Authenticator.call(request)
+      render_error(403, "FORBIDDEN") unless @principal.credential == accepted_credential
     rescue Wms::Auth::Invalid
       render_error(401, "UNAUTHORIZED")
     rescue Wms::Auth::Forbidden
@@ -39,6 +40,9 @@ module Api
     end
 
     attr_reader :principal
+
+    # ADR-DEV-025 A4: every API path takes API credentials. Only the proposal controller overrides this.
+    def accepted_credential = "API"
 
     def authenticate_legacy!
       expected = Rails.configuration.x.wms.api_token.to_s

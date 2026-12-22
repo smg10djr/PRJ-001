@@ -7,7 +7,8 @@ module PgBundle
   ROOT = File.expand_path("..", __dir__)
   # PostgreSQL translation exists for these files; every other name is read from db/.
   TRANSLATED = %w[00_sequences 01_schema 02_lab 07_documents 10_shipping 12_ex007 15_count_evidence 16_auth].freeze
-  # Same set and order as Wms::EngineSchema::FILES (Rails) with the sequence file first.
+  # Same set and order as Wms::EngineSchema::FILES (Rails) with the sequence file first, except 17_llm_proposal:
+  # LLM proposals run on SQLite only and have no PostgreSQL translation (ADR-DEV-025 A8).
   ENGINE = %w[00_sequences 01_schema 02_lab 03_masters 07_documents 10_shipping 12_ex007 15_count_evidence 16_auth].freeze
   # Tables whose id the database makes (SQLite rowid, PostgreSQL IDENTITY). All other ids come from lab_seq.
   IDENTITY = { "scope_grant" => "grant_id", "auth_audit" => "audit_id" }.freeze

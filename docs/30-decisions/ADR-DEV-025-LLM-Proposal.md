@@ -1,13 +1,13 @@
 ---
 id: ADR-DEV-025
 project: PRJ-001
-status: draft
+status: approved
 date: 2026-12-22
-scope: LLM-01 도착 등록 제안 서버의 저장·인증·정책·오류 (구현·DDL 적용은 승인 후)
+scope: LLM-01 도착 등록 제안 서버의 저장·인증·정책·오류 (2026-12-22 승인)
 ---
 # LLM 제안은 기존 DB의 제안 표 1개에 두고, 제안 전용 정책이 엔진 트랜잭션 안에서 한 번만 소비한다
 
-**초안이며 아직 승인되지 않았다.** [결정 001](PRJ-001-LLM-Input-Decision-001.md)에서 승인된 설계 5건을 실제 코드에 맞춰 구체화했다. 새로 승인이 필요한 것은 물리 스키마, 적용 방법과 아래 A1~A9의 세부 규칙이다. 근거는 [설계서 §9](../20-spec/PRJ-001-LLM-Input-Plan.md), [작업서](../40-tasks/PRJ-001-LLM-Plan.md), [LLM-00 결과서](../50-results/PRJ-001-LLM-00-result.md)다. 범위는 SQLite, 합성 데이터 시연, 도착 등록(`ARRIVAL_REGISTER`) 한 Action이며 복잡도는 LEVEL 1이다.
+**2026-12-22 사용자가 결정 카드에서 "둘 다 승인하고 LLM-01 시작"을 골라 승인했다.** 범위는 A1~A9와 아래 DDL 1개 파일의 추가·적용이다. [결정 001](PRJ-001-LLM-Input-Decision-001.md)에서 승인된 설계 5건을 실제 코드에 맞춰 구체화했다. 이번에 새로 승인된 것은 물리 스키마, 적용 방법과 아래 A1~A9의 세부 규칙이다. 근거는 [설계서 §9](../20-spec/PRJ-001-LLM-Input-Plan.md), [작업서](../40-tasks/PRJ-001-LLM-Plan.md), [LLM-00 결과서](../50-results/PRJ-001-LLM-00-result.md)다. 범위는 SQLite, 합성 데이터 시연, 도착 등록(`ARRIVAL_REGISTER`) 한 Action이며 복잡도는 LEVEL 1이다.
 
 ## 결정
 
@@ -25,9 +25,9 @@ scope: LLM-01 도착 등록 제안 서버의 저장·인증·정책·오류 (구
 
 결정 001에 따라 이미 기각된 안도 유지한다. 무상태 서명 토큰은 개별 취소와 대기 상한을 보장하지 못한다. `agent_id`에 제안자를 넣는 안은 대행자와 제안자의 뜻이 달라 쓰지 않는다. 완료 추적은 결과 ID로 충분하므로 새 감사 `kind`도 만들지 않는다.
 
-## 물리 스키마 초안
+## 물리 스키마
 
-아래는 승인 뒤 `17_llm_proposal.sql`에 그대로 옮길 원문이다. 승인 전에는 어느 업무 DB에도 적용하지 않는다.
+아래는 `17_llm_proposal.sql`에 그대로 옮긴 원문이다.
 
 ```sql
 -- PRJ-001 LLM-01 | ADR-DEV-025. SQLite STRICT. Loaded right after 16_auth.sql. No trigger (ADR-DEV-004).
@@ -165,10 +165,9 @@ CREATE INDEX ix_llm_proposal_pending ON llm_proposal(proposer_id,status,expires_
 - 로그인된 브라우저를 다른 자동화 도구가 조작하면 사람의 확정을 보장할 수 없다. 시연 전에 그런 도구를 끈다.
 - 제안 행은 감사 행을 보존하는 동안 함께 보존한다. 자동 삭제는 만들지 않는다.
 
-## 승인 요청
+## 승인 기록
 
-|번호|질문|추천|
+|번호|질문|답(2026-12-22)|
 |---|---|---|
-|1|ADR-DEV-025의 A1~A9를 승인하는가|승인|
-|2|위 DDL을 `app/prj001/db/17_llm_proposal.sql`로 추가하고 새 DB와 기존 시연 DB에 적용하는 것을 승인하는가|승인|
-|3|서버 재기동 시 대기 제안을 모두 무효로 하는 A2를 받아들이는가|승인. 1번에 포함되며, 아니면 설정 ID와 별도 무효화 절차가 필요하다|
+|1|ADR-DEV-025의 A1~A9를 승인하는가(재기동 시 대기 제안 무효 포함)|승인|
+|2|DDL을 `app/prj001/db/17_llm_proposal.sql`로 추가하고 새 DB와 기존 시연 DB에 적용하는 것을 승인하는가|승인|
