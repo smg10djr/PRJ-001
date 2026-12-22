@@ -71,6 +71,7 @@ module Ui
     def show
       @errors = {}
       @keys = {}
+      load_page
     end
 
     STEPS.each_key do |step|
@@ -135,10 +136,34 @@ module Ui
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
       @errors = { @step => { code: failure.code, message: message } }
       @keys = { @step => params[:request_key].to_s } # E3: the same key on the next try
+      load_page
       render :show, status: failure.status
     end
 
-    helper_method :form_for_step
+    helper_method :form_for_step, :status_rows, :status_scope
+
+    # MVP scope (ADR-DEV-024): warehouse 1, owner 1. The status table needs STOCK_READ on that pair; without it the
+    # table is not read at all (nothing to refuse, so no audit row).
+    STATUS_SCOPE = [1, 1].freeze
+    # Form field => master hint kind.
+    HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "product_id" => :product, "actual_product_id" => :product,
+                  "dock_location_id" => :location, "lot_id" => :lot }.freeze
+
+    attr_reader :status_rows
+
+    def status_scope = STATUS_SCOPE
+
+    def load_page
+      @hints = Wms::MasterHints.all
+      wh, owner = STATUS_SCOPE
+      @status_rows = Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any? ? Wms::InboundStatusQuery.lines(warehouse_id: wh, owner_id: owner) : nil
+    end
+
+    def hint_for(field)
+      kind = HINT_KIND[field[:name]]
+      text = kind && @hints[kind].presence
+      [field[:hint], text && "있는 번호: #{text}"].compact.join(" / ").presence
+    end
 
     # Builds the component arguments of one step: posted values after a failure, otherwise defaults and prefill.
     def form_for_step(step)
@@ -147,7 +172,7 @@ module Ui
       prefill = session[SESSION_KEY] || {}
       fields = ((definition[:scope] ? SCOPE_FIELDS.map { |f| f.merge(default: "1") } : []) + definition[:header] + definition[:line]).map do |f|
         default = f[:day] ? Wms::BusinessDay.current : (prefill[f[:name]] || f[:default])
-        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: f[:hint],
+        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: hint_for(f),
           value: failed ? params[f[:name]] : default }
       end
       { id: "inbound_#{step}", title: definition[:title], action: public_send("ui_inbound_#{step}_path"),

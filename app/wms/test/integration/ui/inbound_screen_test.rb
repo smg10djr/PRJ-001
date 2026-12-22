@@ -174,4 +174,42 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/ui/login"
     assert_equal 0, count("inbound_order")
   end
+
+  def status_cells = css_select("#inbound_status_title ~ * tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
+
+  test "S1-10 form hints list the master numbers that exist" do
+    login_as "demo-operator"
+    page
+    assert_select "#inbound_plan_product_id_hint", /있는 번호: 1 노트북 \(NB01\)/
+    assert_select "#inbound_plan_owner_id_hint", /1 A사\(화주\)/
+    assert_select "#inbound_arrival_dock_location_id_hint", /1 입고장 · 2 보관 · 3 출고 준비/
+    assert_select "#inbound_arrival_lot_id_hint", /없으면 비워 둡니다 \/ 있는 번호: 1 LOT001, 상품 1/
+    assert_select "#inbound_plan_warehouse_id_hint", /1 W1/
+  end
+
+  test "S1-11 status table: plan, arrived, confirmed, returned and pending per plan line" do
+    login_as "demo-operator"
+    page
+    assert_select "#inbound_status_title", /반입 현황/
+    assert_select "#inbound_status_title ~ [data-state=empty]"
+    through_inspection!
+    line = value_of("inbound_arrival", "inbound_line_id")
+    assert_equal [["PO-001", line, "1", "100.000", "100.000", "0.000", "0.000", "100.000"]], status_cells
+    succeed("receipt", "receipt", receipt_fields("90"))
+    succeed("custody_return", "return", { warehouse_id: "1", owner_id: "1",
+                                         arrival_line_id: value_of("inbound_custody_return", "arrival_line_id"), return_qty: "10" })
+    assert_equal [["PO-001", line, "1", "100.000", "100.000", "90.000", "10.000", "10.000"]], status_cells
+  end
+
+  test "S1-12 a user without STOCK_READ gets the forms but no status table, and nothing is read or audited" do
+    login_as "demo-viewer" # has STOCK_READ: sees the table
+    page
+    assert_select "#inbound_status_title", 1
+    login_as "demo-admin"  # USER_ADMIN only
+    before = count("auth_audit")
+    page
+    assert_response :ok
+    assert_select "#inbound_status_title", 0
+    assert_equal before, count("auth_audit")
+  end
 end

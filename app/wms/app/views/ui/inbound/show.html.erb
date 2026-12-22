@@ -5,6 +5,21 @@
 <% if flash[:inbound_notice] %>
   <div class="mb-4" id="inbound_notice"><%= render NoticeComponent.new(state: :info, message: flash[:inbound_notice]) %></div>
 <% end %>
+<% unless status_rows.nil? %>
+  <section class="mb-4" aria-labelledby="inbound_status_title">
+    <h2 class="font-semibold mb-2" id="inbound_status_title">반입 현황 · 창고 <%= status_scope[0] %> · 화주 <%= status_scope[1] %></h2>
+    <% if status_rows.empty? %>
+      <%= render NoticeComponent.new(state: :empty, message: "등록된 반입예정이 없습니다.") %>
+    <% else %>
+      <%= render ResultTableComponent.new(caption: "최근 예정 줄 #{status_rows.size}건 (최대 #{Wms::InboundStatusQuery::DEFAULT_LIMIT}건, 최신순). 미입고 = 예정 - 확정", rows: status_rows, columns: [
+        { key: :doc_no, label: "예정 문서" }, { key: :inbound_line_id, label: "예정 줄 번호", numeric: true },
+        { key: :product_id, label: "상품", numeric: true }, { key: :plan_qty, label: "예정", numeric: true },
+        { key: :arrived_qty, label: "도착", numeric: true }, { key: :confirmed_qty, label: "확정", numeric: true },
+        { key: :returned_qty, label: "반송", numeric: true }, { key: :pending_qty, label: "미입고", numeric: true }
+      ]) %>
+    <% end %>
+  </section>
+<% end %>
 <% Ui::InboundController::STEPS.each_key do |step| %>
   <%= render CommandFormComponent.new(**form_for_step(step)) %>
 <% end %>

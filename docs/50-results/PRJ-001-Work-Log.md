@@ -791,3 +791,7 @@ PR 40 병합(2c2860f) 뒤 독립 설계 검토에서 ChatGPT 검토의 H2·H3·M
 ## 2026-12-22 · MVP S1 반입 화면
 
 S0 PR #85 병합(사용자 "네"). S1: `/ui/inbound` 반입 5단계 화면과 공통 명령 폼 컴포넌트, 화면이 `EngineGateway`를 직접 호출(M2). 시험 S1-01~09·C01~02 통과, 되돌림 확인, 브라우저로 5단계와 초과 확정 거절 확인. 확정 재고는 입고장 위치라 가용량 0이며 S2 적치 뒤 생긴다. [결과](PRJ-001-MVP-S1-result.md). 엔진·DDL 불변, PostgreSQL 미실행.
+
+## 2026-12-22 · MVP S1 추가 · 있는 번호 안내와 반입 현황 표
+
+사용자 시연 중 없는 상품 번호(200) 입력으로 NOT_FOUND, 반입 재고 확인 방법 문의가 나왔다. 사용자 "네 추가 해주세요"에 따라 칸 옆 "있는 번호" 안내(`Wms::MasterHints`)와 반입 현황 표(`Wms::InboundStatusQuery`, SQL 1문·20줄 한도, `STOCK_READ` 권한자에게만)를 더했다. 시험 S1-10~12 통과, `bin/check.rb` 22단계 PASS(rails 352건), 권한 확인 제거 시 S1-12 실패 확인, 브라우저 확인. 엔진·DDL·roles.rb 불변, PostgreSQL 미실행. [결과](PRJ-001-MVP-S1-result.md).
