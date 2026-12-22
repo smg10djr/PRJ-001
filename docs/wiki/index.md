@@ -10,6 +10,8 @@
 
 **다음 작업은 P08 설계 보완과 SV-05 출하 측정입니다.**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
 
+**[최종 진척현황 2026-12-22](프로젝트관리/개발현황.md#최종-진척현황-2026-12-22)** · 엔진은 반입~반출 SQLite 동작, `bin/check.rb` 22단계 PASS. 실무 사용 불가·시연만 가능, 반출 쪽 API·실행 화면 필요 · [전체 보고서·개발 계획·테스트 시나리오](../50-results/PRJ-001-Status-2026-12-22.md)
+
 [단계별 현황과 담당 업무](프로젝트관리/개발현황.md) · [승인할 사항](프로젝트관리/미결사항.md) · [로드맵](프로젝트관리/로드맵.md) · [열린 PR](https://github.com/smg10djr/PRJ-001/pulls) · [최근 커밋](https://github.com/smg10djr/PRJ-001/commits/main/)
 
 <!-- PM-02 START -->
@@ -111,7 +113,7 @@ SQLite 성공 640건 · PostgreSQL 16 성공 66건
 
 - [프로젝트 종합 현황판](#프로젝트-종합-현황판) — 우선 작업과 승인 대기, CI 확인
 
-- [개발현황](프로젝트관리/개발현황.md) — 승인·구현·검증을 브랜치별로 확인
+- [개발현황](프로젝트관리/개발현황.md) — 승인·구현·검증을 브랜치별로 확인, [최종 진척현황 2026-12-22](../50-results/PRJ-001-Status-2026-12-22.md)
 - [로드맵](프로젝트관리/로드맵.md) — 검증 순서, SQL 전환 계획과 확장 시점
 - [미결사항](프로젝트관리/미결사항.md) — 결정이 필요한 항목과 증적이 필요한 항목
 - [시험 방법](프로젝트관리/테스트방법.md) — 반입부터 반출까지 확인하는 명령과 해석의 한계
