@@ -25,6 +25,14 @@ module Wms
     # MVP S2: 적치. 지시 생성(문서)과 실행(명령)은 각각 고정 진입점이다.
     def self.putaway_task_create(input, principal: nil) = execute("PUTAWAY_TASK_CREATE", input, principal: principal)
     def self.putaway_execute(input, principal: nil) = execute("PUTAWAY_EXECUTE", input, principal: principal)
+    # MVP S3: 출고. 명령마다 고정 진입점 하나씩.
+    def self.outbound_register(input, principal: nil) = execute("OUTBOUND_REGISTER", input, principal: principal)
+    def self.stock_reserve(input, principal: nil) = execute("STOCK_RESERVE", input, principal: principal)
+    def self.stock_allocate(input, principal: nil) = execute("STOCK_ALLOCATE", input, principal: principal)
+    def self.pick_task_create(input, principal: nil) = execute("PICK_TASK_CREATE", input, principal: principal)
+    def self.pick_execute(input, principal: nil) = execute("PICK_EXECUTE", input, principal: principal)
+    def self.outbound_check(input, principal: nil) = execute("OUTBOUND_CHECK", input, principal: principal)
+    def self.ship_confirm(input, principal: nil) = execute("SHIP_CONFIRM", input, principal: principal)
 
     # 엔진 호출 1회를 수행한다.
     # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.

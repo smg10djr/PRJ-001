@@ -55,9 +55,9 @@ class DemoSetupTest < ActiveSupport::TestCase
     assert_equal "2026-12-15", Wms::Sql.value("SELECT business_day FROM be_period WHERE status='OPEN'")
     assert_equal 5, count("SELECT count(*) FROM wms_user") # system (DISABLED), admin, three bundle users
     assert_equal 4, count("SELECT count(*) FROM wms_user WHERE status='ACTIVE' AND issuer='urn:wms:dev'")
-    assert_equal 1 + 5 + 6 + 1, count("SELECT count(*) FROM scope_grant WHERE revoked_at IS NULL")
+    assert_equal 1 + 8 + 9 + 1, count("SELECT count(*) FROM scope_grant WHERE revoked_at IS NULL")
     assert_equal 3, count("SELECT count(*) FROM auth_audit WHERE kind='USER_CREATED'")
-    assert_equal 13, count("SELECT count(*) FROM auth_audit WHERE kind='GRANTED'")
+    assert_equal 19, count("SELECT count(*) FROM auth_audit WHERE kind='GRANTED'")
     assert_equal 0, count("SELECT count(*) FROM auth_audit WHERE kind='DENIED'")
     assert_equal @saved_admins, Rails.configuration.x.wms.account_admins, "global authority is not left behind"
   end
@@ -71,6 +71,11 @@ class DemoSetupTest < ActiveSupport::TestCase
       assert allowed?(mg, action), "manager #{action}"
     end
     %w[PUTAWAY_TASK_CREATE PUTAWAY_EXECUTE].each do |action| # MVP S2
+      assert allowed?(op, action), "operator #{action}"
+      assert allowed?(mg, action), "manager #{action}"
+      refute allowed?(vw, action), "viewer #{action}"
+    end
+    %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE PICK_TASK_CREATE PICK_EXECUTE OUTBOUND_CHECK SHIP_CONFIRM].each do |action| # MVP S3
       assert allowed?(op, action), "operator #{action}"
       assert allowed?(mg, action), "manager #{action}"
       refute allowed?(vw, action), "viewer #{action}"

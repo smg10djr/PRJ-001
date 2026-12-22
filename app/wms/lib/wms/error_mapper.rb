@@ -36,6 +36,12 @@ module Wms
       "INSPECTION_LIMIT" => 422, "FAIL_LIMIT" => 422, "CTRL_MISSING" => 422,
       "UNKNOWN_PRODUCT" => 422, "PERIOD_MISMATCH" => 422, "PERIOD_MISSING" => 422,
       "PERIOD_AMBIGUOUS" => 422, "CLOSED" => 422,
+      # MVP S3: 출고 경로에서 호출자의 입력이 부를 수 있는 거절. DESTINATION 은 지시의 도착 위치가 맞지 않을 때다(적치·피킹).
+      "ORDER_NO" => 400, "SPLIT" => 400, "DESTINATION" => 422, "ORDER" => 422, "ORDER_LIMIT" => 422, "AVAILABLE" => 422,
+      "FREE_QTY" => 422, "POOL" => 422, "NOT_STORAGE" => 422, "STAGE" => 422, "PICK_BASIS" => 422, "ASSIGNED_LIMIT" => 422,
+      "PICK_STAGE" => 422, "CLAIM_LIMIT" => 422, "IDENTITY" => 422, "NOT_PICKED" => 422, "CHECK_LIMIT" => 422,
+      "PASS_SHORTAGE" => 422, "CHECK_DRIFT" => 422, "ORDER_CLOSED" => 422, "ORDER_REQUIRED" => 422, "PICKED_LIMIT" => 422,
+      "SHIP_BASIS" => 422, "COUNT_REQUIRED" => 422,
       "NOT_OPEN_SHORTAGE" => 422, "CHECK_BASIS" => 422, "EVIDENCE_QTY" => 422, "EVIDENCE_NO_BASIS" => 422,
       # 서버 측 결함 (설정 또는 프로그래밍 오류이며 호출자의 입력 탓이 아님, 500)
       "OUTER_TRANSACTION" => 500, "UNSUPPORTED_LAB_DATABASE" => 500, "DOCUMENT_SCHEMA" => 500,
@@ -45,7 +51,7 @@ module Wms
     # 엔진 자체의 정합성 검사(verify 단계, 마스터 데이터 결함)에서 나오는 코드.
     # 호출자의 실수가 아니고 이름도 내부용이므로, 고정된 코드 하나로 500 을 응답하고
     # 원래 코드는 에러 로그에만 남긴다.
-    INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE DESTINATION INVALID_LEG LEGS MOVEMENT_ONLY
+    INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE INVALID_LEG LEGS MOVEMENT_ONLY
                   OUTPUT OUTPUT_ID STALE_BALANCE
                   RETURN_BALANCE PROFILE DOCUMENT TYPE HEADER WRITE_CONTRACT UNKNOWN_CODE UNAPPROVED ACTION
                   EVIDENCE_ID_COLLISION PROPOSAL_BROKEN].freeze
@@ -69,6 +75,7 @@ module Wms
       /UNIQUE constraint failed: inbound_order\.warehouse_id, inbound_order\.owner_id, inbound_order\.doc_no/,
       /UNIQUE constraint failed: arrival\.warehouse_id, arrival\.doc_no/,
       /UNIQUE constraint failed: warehouse_task\.warehouse_id, warehouse_task\.owner_id, warehouse_task\.task_no/, # MVP S2: 적치지시 문서 번호
+      /UNIQUE constraint failed: outbound_order\.warehouse_id, outbound_order\.owner_id, outbound_order\.source_system, outbound_order\.ext_order_no, outbound_order\.split_no/, # MVP S3: 출고 지시 번호
       /UNIQUE constraint failed: index 'uk_inspection_active'/,
       /UNIQUE constraint failed: inspection\.arrival_line_id, inspection\.portion_no, inspection\.revision_no/
     ].freeze

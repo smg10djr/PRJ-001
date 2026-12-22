@@ -13,8 +13,8 @@ module Wms
     ADMIN = "demo-admin".freeze
     # M3: three bundles made of existing roles. roles.rb is not changed; later slices add their roles here.
     BUNDLES = {
-      "demo-operator" => %w[INBOUND RECEIVER RETURNER PUTAWAY VIEWER],
-      "demo-manager" => %w[INBOUND RECEIVER RETURNER PUTAWAY VIEWER AUDITOR],
+      "demo-operator" => %w[INBOUND RECEIVER RETURNER PUTAWAY OUTBOUND PICKER SHIPPER VIEWER],
+      "demo-manager" => %w[INBOUND RECEIVER RETURNER PUTAWAY OUTBOUND PICKER SHIPPER VIEWER AUDITOR],
       "demo-viewer" => %w[VIEWER]
     }.freeze
 
