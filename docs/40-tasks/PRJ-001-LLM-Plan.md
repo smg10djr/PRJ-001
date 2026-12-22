@@ -1,7 +1,7 @@
 ---
 project: PRJ-001
 id: LLM-PLAN
-status: draft
+status: approved
 date: 2026-12-22
 baseline: main + PR 92 (LLM 입력 계획 3.3절)
 database: SQLite (기능 확인) → PostgreSQL (이후)
@@ -10,7 +10,7 @@ database: SQLite (기능 확인) → PostgreSQL (이후)
 
 [LLM 입력 계획(설계 기준)](../20-spec/PRJ-001-LLM-Input-Plan.md) · [MVP 범위 ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md) · [P09-03 작업서(형식 참고)](PRJ-001-P09-03.md) · [인증권한](../wiki/아키텍처/인증권한.md)
 
-**상태: 초안이며 승인 전이다. 문서만 작성했고 코드는 없으며 개발은 ADR-DEV-024에 따라 보류한다.** 이 문서는 구현 승인이 아니다. 단계마다 아래 승인 지점을 거친다. 기본 복잡도는 simple-engineering LEVEL 1이다.
+**상태: 2026-12-22 사용자가 1.3절 Q11-1~3·Q10·Q12를 "추천대로"로 승인했다. 구현은 승인하지 않았다. 코드는 없고 개발은 ADR-DEV-024에 따라 보류하며 재개는 MVP S2 적치 이후다.** 이 문서는 구현 승인이 아니다. 단계마다 아래 승인 지점을 거친다. 기본 복잡도는 simple-engineering LEVEL 1이다.
 
 ## 1. 준비 사항 (착수 전 확인 목록)
 
@@ -33,15 +33,15 @@ database: SQLite (기능 확인) → PostgreSQL (이후)
 - [ ] 개인 토큰을 넣을 위치(MCP 설정의 환경변수). 저장소에 올리지 않는다.
 - [ ] 업체 메일 예시는 고객 원문을 올리지 않고 가짜 데이터로 시험한다.
 
-### 1.3 착수 전에 필요한 승인
+### 1.3 착수 전 결정 (추천안 승인, 2026-12-22)
 
-| 번호 | 결정 | 추천 |
+| 번호 | 결정 | 결정 내용 |
 |---|---|---|
 | Q11-1 | 개인 토큰 발급·검증 방식: ① 시연 모드 전용 로컬 verifier(환경변수로 사용자별 토큰 매핑, production 거부) ② AUTH-05(외부 인증기관) 선행 | ①. 개인 PC 단일 사용자 시연 한정이며 운영은 AUTH-05 이후. ADR 필요. |
 | Q11-2 | LLM-03 조회 도구 범위: 반입 예정 상세(미완료 줄), 상품·LOT·도크 위치 목록(화주 범위), 재고 구획. 필요한 동작 코드(`STOCK_READ` 재사용 또는 신규) | `STOCK_READ` 재사용, 열 허용 목록과 건수 한도 적용. 신규 역할은 만들지 않는다. |
 | Q11-3 | 제안·AI 구분 기록: `channel='AI'`, `agent_id`=제안자 id를 감사에 쓰는 것(DDL 변경 없음) | 승인. 열 추가가 필요해지면 별도 ADR. |
-| Q10 | "WMS에서 보기" 링크·"메뉴 찾기" 도구(계획 문서 미결) | 정하면 LLM-03에 포함, 아니면 보류. |
-| Q12 | 개발 보류 해제 범위: MVP S2~S5 전에 LLM-01~02만 먼저 할지 | MVP S2 적치 이후 재개 권장. 순서는 사용자 결정. |
+| Q10 | "WMS에서 보기" 링크·"메뉴 찾기" 도구 | 채택. LLM-03에 포함하며 화면 경로 규칙은 그 단계 설계에서 정한다. |
+| Q12 | 개발 보류 해제 범위 | MVP S2 적치 이후 재개. 그 전에는 착수하지 않는다. |
 
 ## 2. 목표
 
@@ -87,4 +87,4 @@ MCP 서버가 조회와 제안만 하고, 로그인한 사용자가 화면에서
 
 - 근거: 위 1.1의 코드 확인 파일은 `app/wms/config/initializers/wms.rb`, `lib/wms/authenticator.rb`, `lib/wms/master_hints.rb`, `lib/wms/inbound_status_query.rb`, `lib/wms/execution_policy.rb`, `app/prj001/db/16_auth.sql`(auth_audit)다.
 - Claude Desktop 설정 형식과 MCP SDK의 gem 이름·버전은 확인하지 않았다. 착수 때 해당 버전의 문서로 확인한다.
-- 이 작업서는 승인 전 초안이며 구현·스키마 변경·배포 권한을 주지 않는다.
+- 이 작업서는 결정까지만 담으며 구현·스키마 변경·배포 권한을 주지 않는다.
