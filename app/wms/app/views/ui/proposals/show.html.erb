@@ -38,7 +38,7 @@
     <div class="flex flex-wrap gap-3 items-center" id="proposal_actions">
       <% if @detail[:rechecks].any? %>
         <%= form_with url: ui_proposal_confirm_path(@detail[:proposal_id]), class: "flex flex-wrap gap-3 items-center" do |form| %>
-          <label class="flex gap-2 items-center"><%= form.check_box :rechecked, { class: "checkbox", required: true, include_hidden: false }, @detail[:recheck_code] %> 위의 경고를 원문과 비교했으며, 이대로 등록해도 됩니다.</label>
+          <label class="flex gap-2 items-center"><%= form.check_box :rechecked, { class: "checkbox", required: true, autocomplete: "off", include_hidden: false }, @detail[:recheck_code] %> 위의 경고를 원문과 비교했으며, 이대로 등록해도 됩니다.</label>
           <%= form.button "#{action_name_of(@detail)} 확정", class: "btn btn-primary", data: { turbo_submits_with: "등록하는 중" } %>
         <% end %>
       <% elsif @detail[:confirmable] %>
