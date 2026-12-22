@@ -57,6 +57,22 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |MVP-S1-12|현황 표 권한|STOCK_READ 없으면 표·조회·감사 없음|
 |MVP-S1-C01~C02|명령 폼 컴포넌트|준비·오류 상태 렌더링|
 
+## S2 시험
+
+작업서 [MVP-S2](PRJ-001-MVP-S2.md)의 S2-01~09를 따른다. 시험 파일은 `app/wms/test/integration/ui/putaway_screen_test.rb`다. 수량 = 입고 대기 구획 / 저장 구획 / 가용 / 적치 완료.
+
+|ID|조작|기대|
+|---|---|---|
+|S2-01|적치지시 90|재고 무변경, 작업 1건, 원장 행 증가 없음|
+|S2-02|적치 실행 60|30 / 60 / 60 / 60|
+|S2-03|적치 실행 30|0 / 90 / 90 / 90, 작업 완료|
+|S2-04|90 초과 지시, 지시량 초과 실행|`RECEIPT_LIMIT`·`TASK_LIMIT`, 무변경, 입력·키 유지|
+|S2-05|조회 사용자 실행|403 `DENIED`, 감사 채널 `UI`|
+|S2-06|로그인 없음|로그인으로 이동|
+|S2-07|같은 키 재전송 / 다른 내용|`REPLAY_ALLOWED` / 409 `REQUEST_CONFLICT`|
+|S2-08|서버 소유 키를 폼에 넣음|엔진에 전달 안 됨|
+|S2-09|시연 시드 묶음 권한|작업자·관리자에 `PUTAWAY`, 조회에 없음|
+
 ## 허용 파일 (S0)
 
 `app/wms/config/initializers/wms.rb`, `app/wms/lib/wms/demo.rb`(신규), `app/wms/lib/tasks/wms.rake`, `app/wms/test/lib/wms/demo_test.rb`·`app/wms/test/integration/ui/demo_login_test.rb`(신규), 이 작업서, [실행 안내서](PRJ-001-MVP-Demo-Guide.md), 결과서, 위키·일지.
@@ -67,4 +83,5 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |---|---|---|
 |S0|구현·시험 완료 (2026-12-22)|[결과서](../50-results/PRJ-001-MVP-S0-result.md)|
 |S1|구현·시험 완료, PR #86 병합 (2026-12-22)|[결과서](../50-results/PRJ-001-MVP-S1-result.md)|
-|S2~S5|보류 (2026-12-22 사용자 지시 "개발은 보류", 재개 지시 대기)|—|
+|S2|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S2-result.md)|
+|S3~S5|보류 해제 (2026-12-23 승인), 작업서 대기|—|

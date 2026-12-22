@@ -1,0 +1,258 @@
+require "test_helper"
+
+# MVP-S2 (ADR-DEV-024): the putaway screen, EX-007 STEP 06~08, after STEP 01~05 through the S1 forms
+# (plan 100 -> arrival 100 -> inspection 90/10 -> receipt 90 -> return 10). Expected values are written by hand.
+# Quantities: [receiving location, storage location, available in storage, completed on the task line].
+class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
+  include WmsTestDatabase
+
+  MODERN = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" }.freeze
+
+  setup do
+    @saved_admins = Rails.configuration.x.wms.account_admins
+    @users = Wms::Demo.seed_users!
+    @secret = SecureRandom.hex(16)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: @secret)
+    Ui::SessionsController::ATTEMPT_STORE.clear
+  end
+
+  teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
+
+  def login_as(name)
+    reset!
+    post "/ui/login", params: { subject: name, dev_secret: @secret }, headers: MODERN
+    assert_redirected_to "/ui"
+  end
+
+  def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
+  def key_of(step) = css_select("##{step}_request_key").first["value"]
+  def value_of(step, field) = css_select("##{step}_#{field}").first["value"]
+  def error_code(step) = css_select("##{step}_error .badge").first&.text
+  def putaway_page = get("/ui/putaway", headers: MODERN)
+
+  def location_qty(type, column = "on_hand_qty")
+    Wms::Sql.value("SELECT coalesce(sum(s.#{column}),0) FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type=?", type).to_d
+  end
+
+  def available_in_storage = Wms::Sql.value("SELECT coalesce(sum(s.on_hand_qty-s.allocated_qty),0) FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type='STORAGE' AND s.stock_status='AVAILABLE'").to_d
+  def completed = Wms::Sql.value("SELECT coalesce(sum(completed_qty),0) FROM warehouse_task_line").to_d
+  def quantities = [location_qty("RECEIVING"), location_qty("STORAGE"), available_in_storage, completed]
+
+  # --- S1 forms (STEP 01~05), same input as the S1 test ---
+  def s1(step, fields)
+    get "/ui/inbound", headers: MODERN
+    post "/ui/inbound/#{step}", params: fields.merge(request_key: css_select("#inbound_#{step == 'return' ? 'custody_return' : step}_request_key").first["value"]), headers: MODERN
+    assert_response :see_other, css_select("[role=alert]").map(&:text).join(" ").squish
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  def inbound_value(step, field) = css_select("#inbound_#{step}_#{field}").first["value"]
+
+  def step_01_to_05!
+    s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" })
+    s1("arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-001", dock_location_id: "1", inbound_line_id: inbound_value("arrival", "inbound_line_id"),
+                    actual_product_id: "1", lot_id: "", arrived_base_qty: "100" })
+    s1("inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("inspection", "arrival_line_id"), portion_no: "1", pass_qty: "90", fail_qty: "10" })
+    s1("receipt", { source_id: "RCPT-001", effective_date: inbound_value("receipt", "effective_date"), arrival_line_id: inbound_value("receipt", "arrival_line_id"),
+                    inspection_id: inbound_value("receipt", "inspection_id"), confirmed_qty: "90" })
+    s1("return", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("custody_return", "arrival_line_id"), return_qty: "10" })
+  end
+
+  def task_fields(qty, extra = {})
+    { warehouse_id: "1", owner_id: "1", task_no: "TP1", assigned_user_id: value_of("putaway_task", "assigned_user_id"),
+      receipt_line_id: value_of("putaway_task", "receipt_line_id"), from_slice_id: value_of("putaway_task", "from_slice_id"),
+      to_location_id: "2", request_qty: qty }.merge(extra)
+  end
+
+  def execute_fields(qty, source = "PA-001")
+    { source_id: source, effective_date: value_of("putaway_execute", "effective_date"), task_line_id: value_of("putaway_execute", "task_line_id"), move_qty: qty }
+  end
+
+  def post_task(fields, key: nil)
+    putaway_page
+    post "/ui/putaway/task", params: fields.merge(request_key: key || key_of("putaway_task")), headers: MODERN
+  end
+
+  def post_execute(fields, key: nil)
+    putaway_page
+    post "/ui/putaway/execute", params: fields.merge(request_key: key || key_of("putaway_execute")), headers: MODERN
+  end
+
+  def create_task!(qty = "90")
+    putaway_page
+    post_task(task_fields(qty))
+    assert_response :see_other, css_select("[role=alert]").map(&:text).join(" ").squish
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  def execute!(qty, source)
+    putaway_page
+    post_execute(execute_fields(qty, source))
+    assert_response :see_other, css_select("[role=alert]").map(&:text).join(" ").squish
+    follow_redirect!(headers: MODERN.dup)
+  end
+
+  test "S2-01 a task for 90 changes no stock: one task, no new ledger row; the form is prefilled" do
+    login_as "demo-operator"
+    step_01_to_05!
+    putaway_page
+    assert_response :ok
+    assert_select "nav a[href='/ui/putaway']"
+    assert_equal @users["demo-operator"].to_s, value_of("putaway_task", "assigned_user_id")
+    assert_equal "90.000", value_of("putaway_task", "request_qty")
+    assert_equal [90, 0, 0, 0], [location_qty("RECEIVING"), location_qty("STORAGE"), available_in_storage, completed]
+    ledger = count("stock_ledger")
+    post_task(task_fields("90"))
+    assert_response :see_other
+    follow_redirect!(headers: MODERN.dup)
+    assert_select "#putaway_notice", /1\. 적치지시 만들기 완료 · .*지시 줄 번호 \d+/
+    assert_equal 1, count("warehouse_task")
+    assert_equal 1, count("warehouse_task_line")
+    assert_equal ledger, count("stock_ledger")
+    assert_equal [90, 0, 0, 0], quantities
+    assert_equal @users["demo-operator"], Wms::Sql.value("SELECT assigned_user_id FROM warehouse_task").to_i
+    assert_equal Wms::Sql.value("SELECT task_line_id FROM warehouse_task_line").to_s, value_of("putaway_execute", "task_line_id")
+    assert_invariants_clean
+  end
+
+  test "S2-02 and S2-03 split putaway 60 then 30 moves 90 to storage and finishes the task" do
+    login_as "demo-operator"
+    step_01_to_05!
+    create_task!
+    execute!("60", "PA-001")
+    assert_select "#putaway_notice", /2\. 적치 실행 완료 · 사건 \d+/
+    assert_equal [30, 60, 60, 60], quantities
+    assert_equal "IN_PROGRESS", Wms::Sql.value("SELECT status FROM warehouse_task_line")
+    assert_invariants_clean
+    execute!("30", "PA-002")
+    assert_equal [0, 90, 90, 90], quantities
+    assert_equal %w[DONE DONE], [Wms::Sql.value("SELECT status FROM warehouse_task_line"), Wms::Sql.value("SELECT status FROM warehouse_task")]
+    assert_select "#putaway_task_title_status ~ * tbody tr td", text: "DONE"
+    assert_invariants_clean
+  end
+
+  test "S2-04 over the received quantity (RECEIPT_LIMIT) and over the task quantity (TASK_LIMIT) are refused, input and key kept" do
+    login_as "demo-operator"
+    step_01_to_05!
+    putaway_page
+    before = table_snapshot
+    key = key_of("putaway_task")
+    post_task(task_fields("91"), key: key)
+    assert_response :unprocessable_entity
+    assert_equal "RECEIPT_LIMIT", error_code("putaway_task")
+    assert_select "#putaway_task_error", /반입 확정 수량/
+    assert_equal "91", value_of("putaway_task", "request_qty")
+    assert_equal key, key_of("putaway_task")
+    assert_equal 0, count("warehouse_task")
+    assert_equal 0, count("warehouse_task_line")
+
+    create_task!("90")
+    putaway_page
+    before = table_snapshot
+    key = key_of("putaway_execute")
+    post_execute(execute_fields("91"), key: key)
+    assert_response :unprocessable_entity
+    assert_equal "TASK_LIMIT", error_code("putaway_execute")
+    assert_equal "91", value_of("putaway_execute", "move_qty")
+    assert_equal key, key_of("putaway_execute")
+    assert_equal before, table_snapshot
+    assert_equal [90, 0, 0, 0], quantities
+  end
+
+  test "S2-05 a viewer is refused on both commands (403 DENIED) with audit rows on channel UI" do
+    login_as "demo-operator"
+    step_01_to_05!
+    create_task!
+    line_id = Wms::Sql.value("SELECT task_line_id FROM warehouse_task_line").to_s
+    login_as "demo-viewer"
+    putaway_page
+    assert_response :ok
+    before = business_counts
+    denied = count("auth_audit WHERE kind='DENIED'")
+    post_task(task_fields("10", assigned_user_id: "1", task_no: "TP2", receipt_line_id: "1", from_slice_id: "1"))
+    assert_response :forbidden
+    assert_equal "DENIED", error_code("putaway_task")
+    post_execute({ source_id: "PA-009", effective_date: WmsTestDatabase::BUSINESS_DAY, task_line_id: line_id, move_qty: "10" })
+    assert_response :forbidden
+    assert_equal "DENIED", error_code("putaway_execute")
+    assert_equal denied + 2, count("auth_audit WHERE kind='DENIED'")
+    assert_equal %w[UI UI], Wms::Sql.all("SELECT channel FROM auth_audit WHERE kind='DENIED' ORDER BY audit_id DESC LIMIT 2").map { |r| r[:channel] }
+    assert_equal before, business_counts
+    assert_equal 1, count("warehouse_task")
+    assert_equal [90, 0, 0, 0], quantities
+  end
+
+  test "S2-06 without a login the screen and both commands go to the login" do
+    get "/ui/putaway", headers: MODERN
+    assert_redirected_to "/ui/login"
+    post "/ui/putaway/task", params: { request_key: "k" }, headers: MODERN
+    assert_redirected_to "/ui/login"
+    post "/ui/putaway/execute", params: { request_key: "k" }, headers: MODERN
+    assert_redirected_to "/ui/login"
+    assert_equal 0, count("warehouse_task")
+  end
+
+  test "S2-07 the same key and content again changes nothing (REPLAY_ALLOWED); the same key with other content is 409 REQUEST_CONFLICT" do
+    login_as "demo-operator"
+    step_01_to_05!
+    putaway_page
+    key = key_of("putaway_task")
+    fields = task_fields("90")
+    post_task(fields, key: key)
+    assert_response :see_other
+    before = table_snapshot.except("auth_audit")
+    post_task(fields, key: key)
+    assert_response :see_other
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
+    post_task(fields.merge(request_qty: "80"), key: key)
+    assert_response :conflict
+    assert_equal "REQUEST_CONFLICT", error_code("putaway_task")
+    assert_equal key, key_of("putaway_task")
+    assert_equal before, table_snapshot.except("auth_audit")
+
+    putaway_page
+    ekey = key_of("putaway_execute")
+    efields = execute_fields("60")
+    post_execute(efields, key: ekey)
+    assert_response :see_other
+    before = table_snapshot.except("auth_audit")
+    post_execute(efields, key: ekey)
+    assert_response :see_other
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 2, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
+    post_execute(efields.merge(move_qty: "50"), key: ekey)
+    assert_response :conflict
+    assert_equal "REQUEST_CONFLICT", error_code("putaway_execute")
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal [30, 60, 60, 60], quantities
+  end
+
+  test "S2-08 E1: server-owned keys in the forms are not passed to the engine" do
+    login_as "demo-operator"
+    step_01_to_05!
+    putaway_page
+    post_task(task_fields("90", business_day: "2030-01-01", authorize: "1", approval: "1", effective_date: "2030-01-01"))
+    assert_response :see_other
+    follow_redirect!(headers: MODERN.dup)
+    assert_equal 1, count("warehouse_task")
+    post_execute(execute_fields("60").merge(business_day: "2030-01-01", authorize: "1", approval: "1"))
+    assert_response :see_other
+    follow_redirect!(headers: MODERN.dup)
+    assert_select "#putaway_notice", /2\. 적치 실행 완료/
+    assert_equal [30, 60, 60, 60], quantities
+    assert_equal "2026-12-15", Wms::Sql.value("SELECT business_day FROM be_period LIMIT 1").to_s
+  end
+
+  test "S2-09 the demo seed gives PUTAWAY to the operator and the manager, not to the viewer; the menu follows" do
+    assert_equal %w[PUTAWAY_TASK_CREATE PUTAWAY_EXECUTE], Wms::Roles::MAP.fetch("PUTAWAY")
+    roles = Wms::Sql.all("SELECT u.subject, g.role_code FROM scope_grant g JOIN wms_user u ON u.user_id=g.user_id WHERE g.revoked_at IS NULL")
+                    .group_by { |r| r[:subject] }.transform_values { |rows| rows.map { |r| r[:role_code] } }
+    assert_includes roles["demo-operator"], "PUTAWAY"
+    assert_includes roles["demo-manager"], "PUTAWAY"
+    refute_includes roles["demo-viewer"], "PUTAWAY"
+    assert_equal %w[VIEWER], roles["demo-viewer"]
+    assert_equal ["/ui/putaway"], Wms::MenuFinder.call(@users["demo-operator"], name: "적치").map { |s| s[:view_path] }
+    assert_empty Wms::MenuFinder.call(@users["demo-viewer"], name: "적치")
+  end
+end

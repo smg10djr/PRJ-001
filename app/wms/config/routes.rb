@@ -17,6 +17,10 @@ Rails.application.routes.draw do
     post "inbound/inspection", to: "inbound#inspection", as: :inbound_inspection     # INSPECTION_REGISTER
     post "inbound/receipt", to: "inbound#receipt", as: :inbound_receipt              # RECEIPT_CONFIRM
     post "inbound/return", to: "inbound#custody_return", as: :inbound_custody_return # CUSTODY_RETURN
+    # MVP S2: putaway screen. One fixed path per engine command.
+    get "putaway", to: "putaway#show"
+    post "putaway/task", to: "putaway#task", as: :putaway_task              # PUTAWAY_TASK_CREATE
+    post "putaway/execute", to: "putaway#execute", as: :putaway_execute     # PUTAWAY_EXECUTE
     # LLM-02: the user's own proposals. Reading changes nothing.
     get "proposals", to: "proposals#index"
     get "proposals/:id", to: "proposals#show", as: :proposal

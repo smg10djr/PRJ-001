@@ -145,12 +145,12 @@ class Api::V1::McpReadsTest < ActionDispatch::IntegrationTest
   end
 
   test "T09 menus: fixed screens the user has a permission for, without values in the link" do
-    all = [%w[반입 /ui/inbound], %w[재고·가용량 /ui/stock], ["실사 증빙", "/ui/count-evidences"], ["감사 이벤트", "/ui/audit-events"], ["AI 제안", "/ui/proposals"]]
+    all = [%w[반입 /ui/inbound], %w[적치 /ui/putaway], %w[재고·가용량 /ui/stock], ["실사 증빙", "/ui/count-evidences"], ["감사 이벤트", "/ui/audit-events"], ["AI 제안", "/ui/proposals"]]
     pairs = ->(body) { body["menus"].map { |menu| menu.values_at("name", "view_path") } }
     assert_equal all, pairs.(read("menus", {}))
-    assert_equal all.values_at(0, 1, 4), pairs.(read("menus", {}, name: "demo-operator"))
-    assert_equal [all[1]], pairs.(read("menus", {}, name: "demo-viewer"))
-    { "실사증빙" => all[2], "재고/가용량" => all[1], "ai제안" => all[4] }.each { |name, menu| assert_equal [menu], pairs.(read("menus", { name: name })), name }
+    assert_equal all.values_at(0, 1, 2, 5), pairs.(read("menus", {}, name: "demo-operator"))
+    assert_equal [all[2]], pairs.(read("menus", {}, name: "demo-viewer"))
+    { "실사증빙" => all[3], "재고/가용량" => all[2], "ai제안" => all[5], "적치" => all[1] }.each { |name, menu| assert_equal [menu], pairs.(read("menus", { name: name })), name }
     assert_empty read("menus", { name: "관리자" })["menus"]
     # the same screens as the menu of the browser
     login_as "demo-manager"

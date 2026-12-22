@@ -22,6 +22,9 @@ module Wms
     def self.arrival_register(input, principal: nil, proposal: nil) = execute("ARRIVAL_REGISTER", input, principal: principal, proposal: proposal)
     def self.inspection_register(input, principal: nil, proposal: nil) = execute("INSPECTION_REGISTER", input, principal: principal, proposal: proposal)
     def self.custody_return(input, principal: nil) = execute("CUSTODY_RETURN", input, principal: principal)
+    # MVP S2: 적치. 지시 생성(문서)과 실행(명령)은 각각 고정 진입점이다.
+    def self.putaway_task_create(input, principal: nil) = execute("PUTAWAY_TASK_CREATE", input, principal: principal)
+    def self.putaway_execute(input, principal: nil) = execute("PUTAWAY_EXECUTE", input, principal: principal)
 
     # 엔진 호출 1회를 수행한다.
     # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.
