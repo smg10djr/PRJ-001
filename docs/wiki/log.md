@@ -554,3 +554,7 @@ MCP 도구 `propose_arrival`을 추가하고 연결 안내에 제안 시연 절�
 ## [2026-12-23] update | LLM-05 Claude Desktop 관찰 반영
 
 사용자가 PC에서 본 Claude의 행동을 개발현황·로드맵·미결사항에 반영했다. 메일 속 지시를 따른 다른 화주 조회 시도를 새 미결로 올렸다. 코드 변경 없음. [결과서](../50-results/PRJ-001-LLM-05-result.md)
+
+## [2026-12-23] update | LLM-05 후속 보완 반영
+
+반복 도착의 재확인과 도구 안내 강화를 개발현황·로드맵·미결사항·[반입](업무/반입.md)에 반영했다. [결과서](../50-results/PRJ-001-LLM-05-Safeguard-result.md)

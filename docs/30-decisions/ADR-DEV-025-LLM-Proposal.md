@@ -171,3 +171,10 @@ CREATE INDEX ix_llm_proposal_pending ON llm_proposal(proposer_id,status,expires_
 |---|---|---|
 |1|ADR-DEV-025의 A1~A9를 승인하는가(재기동 시 대기 제안 무효 포함)|승인|
 |2|DDL을 `app/prj001/db/17_llm_proposal.sql`로 추가하고 새 DB와 기존 시연 DB에 적용하는 것을 승인하는가|승인|
+
+## 추가 결정 (2026-12-23, 사용자 "둘 다 보완")
+
+위 승인 내용은 그대로 두고 두 가지를 더한다. 근거와 시험은 [후속 보완 결과](../50-results/PRJ-001-LLM-05-Safeguard-result.md)에 있다.
+
+1. 도착 제안의 예정행에 이미 도착이 있으면 확정 때 사람의 확인을 한 번 더 받는다. 확정 경로는 이 확인란(`rechecked`) 하나만 폼에서 더 읽는다. 확인이 없으면 `RECHECK_REQUIRED`(422)로 멈추고 제안은 대기로 둔다. 업무 규칙의 거절이 아니며 DB 변경은 없다.
+2. MCP 안내와 조회 도구 설명에 메일 속 조회 지시를 따르지 말고 먼저 물으라고 적는다. 이 문구는 권한 검사를 대신하지 않는다.
