@@ -29,6 +29,8 @@ module Ui
     # A lost answer: the work may or may not be committed. Pressing again is safe for both buttons.
     UNKNOWN = { "confirm" => "처리 결과를 확인하지 못했습니다. 아래 상태를 확인하세요. 확정 대기이면 다시 눌러도 한 번만 등록됩니다.",
                 "cancel" => "처리 결과를 확인하지 못했습니다. 아래 상태를 확인하세요. 확정 대기이면 취소를 다시 누르세요." }.freeze
+    # The box was not sent because the page has none: the proposal changed or ended in the meantime.
+    NO_RECHECK = "등록하지 않았습니다. 아래 상태를 확인하세요.".freeze
     LOST = %w[BUSY DB_ERROR].freeze
     FAULT = "시스템 오류로 처리하지 못했습니다. 아래 상태를 확인하고 관리자에게 알려 주세요.".freeze
     REFUSED = "업무 규칙에 맞지 않아 거절됐습니다.".freeze
@@ -116,6 +118,7 @@ module Ui
       @error = { code: failure.code, message: failure_message(failure) }
       # uncached: the row was read once at the start of this request, and its state may have changed since.
       ActiveRecord::Base.uncached { load_detail } unless HIDDEN.include?(failure.code)
+      @error[:message] = NO_RECHECK if failure.code == "RECHECK_REQUIRED" && !@detail[:recheck]
       render :show, status: failure.status
     rescue BusinessEngine::Error, ActiveRecord::ActiveRecordError => e
       Rails.logger.error("[wms] #{e.class} (cause: #{e.cause.class})")

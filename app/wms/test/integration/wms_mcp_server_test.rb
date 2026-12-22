@@ -103,7 +103,7 @@ class WmsMcpServerTest < ActiveSupport::TestCase
       assert_equal %w[100.000 20.000 30.000 50.000], answer.dig("summary", "plans", 0).values_at("planned", "prior", "added", "remaining")
       [@tokens["demo-operator"], row[:request_key], row[:submission_id]].each { |secret| refute_includes JSON.generate(replies.values) + err, secret }
 
-      confirm(row)
+      confirm(row, rechecked: true)
       assert_equal 50, arrived
       assert_equal stock, Wms::Sql.all("SELECT * FROM stock_slice ORDER BY 1") # an arrival is not stock
       replies, = talk(port, tool("proposal_status", proposal_id: row[:proposal_id]))

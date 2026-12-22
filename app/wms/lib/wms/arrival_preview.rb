@@ -5,8 +5,8 @@ module Wms
     # 화면에 쓰는 도크 유형 이름.
     DOCK_NAMES = { "RECEIVING" => "입고장", "STORAGE" => "보관", "STAGING" => "출고 준비" }.freeze
 
-    # 확정 화면에 보이는 기존 도착 행의 최대 수.
-    HISTORY_LIMIT = 20
+    # 확정 화면에 보이는 예정행별 기존 도착 행의 최대 수.
+    HISTORY_LIMIT = 10
 
     # 화면에 보일 변경 항목 (PreviewSupport#changes).
     COMPARED = { "plans" => { "planned" => "예정 수량", "prior" => "기존 도착", "revision_no" => "예정 개정", "doc_no" => "예정 문서",
@@ -41,13 +41,17 @@ module Wms
       # 예정행에 이미 도착이 있으면 분할 도착일 수도, 같은 도착의 반복일 수도 있다.
       def recheck?(preview) = preview["plans"].any? { |p| p["prior"].to_d.positive? }
 
-      # 그 예정행의 기존 도착, 최신순. 한 건 더 읽어 화면이 일부만 보였는지 알 수 있게 한다 (SQL-01, SQL-02).
+      # 예정행마다 기존 도착을 최신순으로. total 은 그 예정행의 전체 도착 행 수다. 한 예정행에 도착이 많아도 다른 예정행의
+      # 도착이 빠지지 않게 행 수를 예정행별로 제한한다 (SQL-01, SQL-02).
       def history(preview)
-        Sql.all(<<~SQL, ids(preview["plans"], "inbound_line_id"), HISTORY_LIMIT + 1)
-          SELECT l.inbound_line_id, a.doc_no, l.line_no, l.lot_id, t.lot_no, l.arrived_base_qty
-            FROM arrival_line l JOIN arrival a ON a.arrival_id=l.arrival_id LEFT JOIN lot t ON t.lot_id=l.lot_id
-           WHERE l.inbound_line_id IN (?)
-           ORDER BY l.arrival_line_id DESC LIMIT ?
+        Sql.all(<<~SQL, ids(preview["plans"], "inbound_line_id"), HISTORY_LIMIT)
+          SELECT h.inbound_line_id, h.total, a.doc_no, h.line_no, a.arrived_at, h.lot_id, t.lot_no, h.arrived_base_qty
+            FROM (SELECT arrival_line_id, arrival_id, inbound_line_id, line_no, lot_id, arrived_base_qty, COUNT(*) OVER (PARTITION BY inbound_line_id) AS total,
+                         ROW_NUMBER() OVER (PARTITION BY inbound_line_id ORDER BY arrival_line_id DESC) AS place
+                    FROM arrival_line WHERE inbound_line_id IN (?)) h
+            JOIN arrival a ON a.arrival_id=h.arrival_id LEFT JOIN lot t ON t.lot_id=h.lot_id
+           WHERE h.place<=?
+           ORDER BY h.inbound_line_id, h.arrival_line_id DESC
         SQL
       end
 
