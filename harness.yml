@@ -35,6 +35,16 @@ suites:
     fast: false
     watch: ["app/wms/app/", "app/wms/config/", "app/wms/lib/", "app/wms/test/"]
     env: { RAILS_ENV: test }
+  # MVP-S5: EX-007 STEP 01~20 through the screens in headless Chrome (Capybara + Selenium). `bin/rails test` does not run
+  # test/system. Selenium Manager downloads the browser driver on first use; its cache follows SE_CACHE_PATH.
+  # watch is only the system test folder, so an ordinary edit never starts a browser.
+  - id: mvp_system
+    label: MVP-S5 browser acceptance of EX-007 (S5-01, S5-02), SQLite only
+    dir: app/wms
+    command: ["ruby", "bin/rails", "test", "test/system"]
+    fast: false
+    watch: ["app/wms/test/system/"]
+    env: { RAILS_ENV: test }
   - id: auth
     label: AUTH-04 engine policy contract EB01~EB09 (SQLite)
     dir: app/prj001

@@ -102,6 +102,19 @@ ruby bin/rails server
 
 보류 5 뒤 가용 10→5이고 보유·할당은 그대로이며 원장 행은 늘지 않는다. 해제하면 가용 10으로 돌아온다. 빈 수량을 넘는 보류는 FREE_QTY, 사유 `PICK_SHORTAGE`는 RESERVED_REASON, 이중 해제는 ALREADY_RELEASED로 거절된다. 부족 보류의 해소(실사)와 일부 해제 화면은 없다.
 
+## 3-5. 브라우저 인수 시험 (S5)
+
+EX-007 STEP 01~20을 위 화면들로 자동 처리하고 기준 데이터와 비교한다. 시연 DB와 무관하다(시험마다 폐기용 DB를 새로 만든다). 이 PC에 Chrome이 있어야 한다.
+
+```powershell
+# 저장소 루트에서 (드라이버 캐시 위치는 원하는 폴더로)
+$env:SE_CACHE_PATH = "<드라이버를 둘 폴더>"
+ruby app/prj001/bin/check.rb --only mvp_system
+# 또는 app/wms 에서: ruby bin/rails test test/system
+```
+
+시험이 폼의 숨은 요청키를 `EX007-nn`으로 바꿔 넣는 것 외에는 사람이 하는 입력과 같다. 실패하면 화면 사진이 `app/wms/tmp/screenshots`에 남는다. 반입예정 화면의 선택 칸 "공급처"(EX-007은 `3`)는 S5에서 더해졌다.
+
 ## 4. 문제가 생기면
 
 |증상|원인과 조치|
@@ -110,6 +123,7 @@ ruby bin/rails server
 |부팅 시 `WMS_BUSINESS_DAY is accepted only with WMS_DEV_LOGIN=1`|시연 모드가 아닌데 업무일을 넣었다. `WMS_DEV_LOGIN=1`을 넣거나 업무일 변수를 지운다|
 |부팅 시 `WMS_DEV_LOGIN_SECRET must be at least 16 characters`|비밀값을 16자 이상으로|
 |화면 모양이 깨짐|`ruby bin/rails tailwindcss:build`|
+|`bin/rails test`가 브라우저 시험을 안 돌림|정상이다. `test/system`은 따로 `ruby bin/rails test test/system`|
 |로그인 화면이 404|`WMS_DEV_LOGIN=1`이 없거나 다른 PC에서 접속했다|
 
 처음부터 다시 하려면 서버를 끄고 1부터 반복한다.

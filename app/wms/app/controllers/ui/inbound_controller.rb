@@ -12,7 +12,8 @@ module Ui
     STEPS = {
       "plan" => {
         title: "1. 반입예정 등록", gateway: :inbound_register, scope: true,
-        header: [{ name: "doc_no", label: "예정 문서 번호" }],
+        header: [{ name: "doc_no", label: "예정 문서 번호" },
+                 { name: "source_party_id", label: "공급처", required: false, hint: "모르면 비워 둡니다" }],
         line: [{ name: "product_id", label: "상품" }, { name: "plan_base_qty", label: "예정 수량" }]
       },
       "arrival" => {
@@ -28,7 +29,7 @@ module Ui
                { name: "pass_qty", label: "합격 수량" }, { name: "fail_qty", label: "불합격 수량" }]
       },
       "receipt" => {
-        title: "4. 반입확정", gateway: :receipt_confirm, scope: false,
+        title: "4. 반입확정", gateway: :receipt_confirm, scope: false, flat: true,
         header: [{ name: "source_id", label: "반입 전표 번호" }, { name: "effective_date", label: "적용일", day: true }],
         line: [{ name: "arrival_line_id", label: "도착 줄 번호" }, { name: "inspection_id", label: "검수 번호" },
                { name: "confirmed_qty", label: "확정 수량" }]
@@ -39,7 +40,7 @@ module Ui
       }
     }.freeze
     # Fields typed as integers when they are plain digits. Anything else is passed as text so the engine answers ID.
-    INTEGER_FIELDS = %w[warehouse_id owner_id dock_location_id product_id inbound_line_id actual_product_id lot_id
+    INTEGER_FIELDS = %w[warehouse_id owner_id source_party_id dock_location_id product_id inbound_line_id actual_product_id lot_id
                         arrival_line_id portion_no inspection_id].freeze
     # After a success, ids of the result fill the matching fields of the next forms.
     PREFILL = { "plan" => "inbound_line_id", "arrival" => "arrival_line_id", "inspection" => "inspection_id" }.freeze
@@ -95,7 +96,9 @@ module Ui
       definition[:header].each { |f| put(input, f[:name]) }
       line = {}
       definition[:line].each { |f| put(line, f[:name], optional: f[:required] == false) }
-      input["lines"] = [line]
+      # flat: the single-line form of the engine (no "lines" array). EX-007 STEP 04 is defined in that form, and the
+      # stored result of it carries event_id and receipt_line_id at the top level, which the reconciler reads.
+      definition[:flat] ? input.merge!(line) : input["lines"] = [line]
       input
     end
 
@@ -146,7 +149,7 @@ module Ui
     # table is not read at all (nothing to refuse, so no audit row).
     STATUS_SCOPE = [1, 1].freeze
     # Form field => master hint kind.
-    HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "product_id" => :product, "actual_product_id" => :product,
+    HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "source_party_id" => :party, "product_id" => :product, "actual_product_id" => :product,
                   "dock_location_id" => :location, "lot_id" => :lot }.freeze
 
     attr_reader :status_rows

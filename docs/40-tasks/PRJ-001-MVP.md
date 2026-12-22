@@ -106,6 +106,15 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |S4-07|서버 소유 키를 폼에 넣음|엔진에 전달 안 됨|
 |S4-08|시연 시드 묶음 권한·메뉴|작업자·관리자에 `HOLDER`, 조회에 없음|
 
+## S5 시험
+
+작업서 [MVP-S5](PRJ-001-MVP-S5.md)의 S5-01·S5-02를 따른다. 시험 파일은 `app/wms/test/system/ex007_browser_test.rb`(headless Chrome, Capybara + Selenium)다. 실행: `ruby app/prj001/bin/check.rb --only mvp_system` 또는 `app/wms`에서 `ruby bin/rails test test/system`(`bin/rails test`만으로는 돌지 않는다). 첫 실행에 Selenium Manager가 브라우저 드라이버를 내려받으며 캐시 위치는 환경변수 `SE_CACHE_PATH`를 따른다.
+
+|ID|조작|기대|
+|---|---|---|
+|S5-01|STEP 01~20을 화면으로 처리|단계마다(00~20) `compare_step` 수량 19개 일치|
+|S5-02|STEP 20 뒤 `compare_tables`|28표 78행 일치, 사건 11, 원장 14|
+
 ## 허용 파일 (S0)
 
 `app/wms/config/initializers/wms.rb`, `app/wms/lib/wms/demo.rb`(신규), `app/wms/lib/tasks/wms.rake`, `app/wms/test/lib/wms/demo_test.rb`·`app/wms/test/integration/ui/demo_login_test.rb`(신규), 이 작업서, [실행 안내서](PRJ-001-MVP-Demo-Guide.md), 결과서, 위키·일지.
@@ -119,4 +128,4 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 |S2|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S2-result.md)|
 |S3|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S3-result.md)|
 |S4|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S4-result.md)|
-|S5|해제 (2026-12-23 승인), 작업서 대기|—|
+|S5|구현·시험 완료, 로컬 커밋 (2026-12-23, 독립 검토·병합 전)|[결과서](../50-results/PRJ-001-MVP-S5-result.md)|

@@ -82,7 +82,7 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
 
     succeed("receipt", "receipt", receipt_fields("90"))
     assert_equal 90, on_hand
-    assert_select "#inbound_notice", /4\. 반입확정 완료 · 반입 번호 \d+/
+    assert_select "#inbound_notice", /4\. 반입확정 완료 · .*반입 번호 \d+/
 
     succeed("custody_return", "return", { warehouse_id: "1", owner_id: "1",
                                          arrival_line_id: value_of("inbound_custody_return", "arrival_line_id"), return_qty: "10" })
