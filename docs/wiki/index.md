@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#251](https://github.com/smg10djr/PRJ-001/actions/runs/50975860279) · [065304a](https://github.com/smg10djr/PRJ-001/commit/065304a1885d936cf615e76a06b1ba538507aece) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#255](https://github.com/smg10djr/PRJ-001/actions/runs/50977062663) · [ebdf2dc](https://github.com/smg10djr/PRJ-001/commit/ebdf2dce7f6899719864d9acda37bdb2e0bf1fd0) · 총 728건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 662건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 4건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#88](https://github.com/smg10djr/PRJ-001/pull/88) docs  LLM 입력 계획 Q9 반영 (참고 저장소 비교 6건) · [#87](https://github.com/smg10djr/PRJ-001/pull/87) docs  LLM 대화형 입력 계획 MCP 방식 초안
-- main 변경 · [065304a](https://github.com/smg10djr/PRJ-001/commit/065304a1885d936cf615e76a06b1ba538507aece) Merge pull request  88 from smg10djr llm-input-mcp-plan-q9 · [3ae2d13](https://github.com/smg10djr/PRJ-001/commit/3ae2d13c84f2a2f36a33d03df5849cff713bf97c) docs  LLM 입력 계획 Q9 반영 (참고 저장소 비교 6건)
+- 최근 병합 (최근 갱신 100건 기준) · [#89](https://github.com/smg10djr/PRJ-001/pull/89) docs(LLM)  입력 확정 화면 목업 시안 · [#88](https://github.com/smg10djr/PRJ-001/pull/88) docs  LLM 입력 계획 Q9 반영 (참고 저장소 비교 6건)
+- main 변경 · [ebdf2dc](https://github.com/smg10djr/PRJ-001/commit/ebdf2dce7f6899719864d9acda37bdb2e0bf1fd0) Merge pull request  89 from smg10djr llm-confirm-ui-design · [70001eb](https://github.com/smg10djr/PRJ-001/commit/70001eba4673893d1a8477de78d9e9ec59fe14ba) docs(LLM)  확정 화면 시안 미결 3건 추천안 확정
 
 <!-- PM-02 END -->
 
