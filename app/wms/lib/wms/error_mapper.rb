@@ -83,7 +83,12 @@ module Wms
     ].freeze
     # PostgreSQL(P07, 이식 설계 6.2): 메시지 문자열이 아니라 SQLSTATE 23505 와 제약 이름으로 판별한다.
     # 이름은 app/prj001/db_pg 의 명시 이름이며 위 SQLite 규칙 4개와 같은 대상이다.
-    DOCUMENT_CONSTRAINTS = %w[uk_inbound_doc_no uk_arrival_doc_no uk_inspection_active uk_inspection_part].freeze
+    # 적치·피킹 지시(warehouse_task)와 출고 지시(outbound_order)의 유일 제약은 DDL에서 이름을 주지 않아 PostgreSQL이 붙인
+    # 자동 이름이다(MVP-FIX-01). 출고 지시 쪽은 63바이트 제한으로 열 이름 끝이 잘린다.
+    # test/pg 의 시험이 pg_constraint 의 실제 이름이 이 목록에 있는지 확인한다.
+    DOCUMENT_CONSTRAINTS = %w[uk_inbound_doc_no uk_arrival_doc_no uk_inspection_active uk_inspection_part
+                              warehouse_task_warehouse_id_owner_id_task_no_key
+                              outbound_order_warehouse_id_owner_id_source_system_ext_orde_key].freeze
     # 문서 중복을 호출자에게 알릴 때 쓰는 고정 코드.
     DOCUMENT_CONFLICT_CODE = "DOCUMENT_CONFLICT".freeze
 
