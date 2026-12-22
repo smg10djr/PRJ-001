@@ -1,0 +1,13 @@
+<% content_for :title, "AI 제안 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-1">AI 제안</h1>
+<p class="text-sm opacity-70 mb-3">AI가 만든 내 제안입니다. 열어서 원문과 대조하고 확정해야 등록됩니다. 제안은 30분 뒤 만료됩니다.</p>
+<% if @proposals.empty? %>
+  <%= render NoticeComponent.new(state: :empty, message: "제안이 없습니다.") %>
+<% else %>
+  <%= render ResultTableComponent.new(caption: "내 제안 #{@proposals.size}건 (최대 #{Wms::ProposalQuery::LIMIT}건, 대기 먼저)", rows: @proposals, columns: [
+    { key: :name, label: "제안", link: :path }, { key: :state, label: "상태" }, { key: :action, label: "업무" }, { key: :doc_no, label: "도착 문서" },
+    { key: :warehouse_id, label: "창고", numeric: true }, { key: :owner_id, label: "화주", numeric: true }, { key: :line_count, label: "행 수", numeric: true },
+    { key: :created, label: "제안 시각" }, { key: :expires, label: "만료 시각" }
+  ]) %>
+<% end %>

@@ -8,7 +8,7 @@ class Ui::ProposalConfirmTest < ActionDispatch::IntegrationTest
 
   setup { setup_proposals! }
 
-  def code = response.body[/\A[A-Z_]+/]
+  def code = css_select("#proposal_error .badge").first&.text
 
   test "T06 propose, confirm, press again: one arrival, one origin row tied to the proposal, one replay row" do
     log = StringIO.new
@@ -37,9 +37,9 @@ class Ui::ProposalConfirmTest < ActionDispatch::IntegrationTest
     login_as "demo-operator"
     press("confirm", row[:proposal_id])
     assert_response :see_other
-    assert_redirected_to "/ui/inbound"
+    assert_redirected_to "/ui/proposals/#{row[:proposal_id]}"
     follow_redirect!(headers: MODERN.dup)
-    assert_select "#inbound_notice", /도착 등록/
+    assert_select "#proposal_notice", /도착 등록이 완료됐습니다/
     press("confirm", row[:proposal_id])
     assert_response :see_other
 

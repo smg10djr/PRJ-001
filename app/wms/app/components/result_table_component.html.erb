@@ -13,8 +13,8 @@
         <% rows.each do |row| %>
           <tr>
             <% columns.each_with_index do |column, i| %>
-              <% if i.zero? %><th scope="row" class="<%= cell_class(column) %>"><%= cell(row, column) %></th>
-              <% else %><td class="<%= cell_class(column) %>"><%= cell(row, column) %></td><% end %>
+              <% if i.zero? %><th scope="row" class="<%= cell_class(column) %>"><%= cell_content(row, column) %></th>
+              <% else %><td class="<%= cell_class(column) %>"><%= cell_content(row, column) %></td><% end %>
             <% end %>
           </tr>
         <% end %>

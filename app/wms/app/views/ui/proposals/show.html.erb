@@ -1,0 +1,43 @@
+<% content_for :title, "AI 제안 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<p class="mb-2"><%= link_to "내 제안 목록", ui_proposals_path, class: "link" %></p>
+<% if @error %>
+  <div class="mb-4" id="proposal_error"><%= render NoticeComponent.new(state: :error, code: @error[:code], message: @error[:message]) %></div>
+<% end %>
+<% if flash[:proposal_notice] %>
+  <div class="mb-4" id="proposal_notice"><%= render NoticeComponent.new(state: :info, message: flash[:proposal_notice]) %></div>
+<% end %>
+<% if @detail %>
+  <h1 class="text-xl font-semibold mb-3 flex flex-wrap items-center gap-2">
+    도착 등록 제안 <span class="badge badge-outline" data-role="ai-origin">AI가 제안함</span>
+    <%= render ProposalStatusComponent.new(status: @detail[:status], reason: @detail[:reason]) %>
+  </h1>
+  <% if @detail[:result] %>
+    <div class="mb-4" id="proposal_result"><%= render NoticeComponent.new(state: :info,
+      message: "도착 번호 #{@detail[:result]['arrival_id']} · 도착 줄 번호 #{@detail[:result]['line_ids'].join(', ')} · 업무일 #{@detail[:result]['business_day']}") %></div>
+  <% end %>
+  <% if @detail[:blocked] && !@error %>
+    <div class="mb-4" id="proposal_blocked"><%= render NoticeComponent.new(state: :error, code: @detail[:blocked],
+      message: Ui::ProposalsController::MESSAGES.fetch(@detail[:blocked], Ui::ProposalsController::REFUSED)) %></div>
+  <% end %>
+  <% if @detail[:changes].any? %>
+    <section id="proposal_changes">
+      <div class="mb-2"><%= render NoticeComponent.new(state: :error, message: "제안한 뒤 기준 값이 바뀌어 확정할 수 없습니다. AI에게 다시 제안하도록 요청하세요.") %></div>
+      <%= render ResultTableComponent.new(caption: @detail[:status] == "PENDING" ? "바뀐 값" : "바뀐 값 (현재 값과 비교하며 종료 당시와 다를 수 있음)", rows: @detail[:changes], columns: [
+        { key: :label, label: "항목" }, { key: :target, label: "대상" }, { key: :before, label: "제안할 때" }, { key: :after, label: "지금" }
+      ]) %>
+    </section>
+  <% end %>
+  <%= render ProposalReviewComponent.new(detail: @detail, proposer: principal.subject) %>
+  <% if @detail[:status] == "PENDING" %>
+    <div class="flex flex-wrap gap-3 items-center" id="proposal_actions">
+      <% if @detail[:confirmable] %>
+        <%= button_to "도착 등록 확정", ui_proposal_confirm_path(@detail[:proposal_id]), method: :post, class: "btn btn-primary",
+              data: { turbo_submits_with: "등록하는 중" } %>
+      <% end %>
+      <%= button_to "제안 취소", ui_proposal_cancel_path(@detail[:proposal_id]), method: :post, class: "btn btn-outline",
+            data: { turbo_submits_with: "취소하는 중" } %>
+      <% if @detail[:confirmable] %><p class="text-sm opacity-70">원문의 상품, LOT, 수량, 행 수와 같은지 확인한 뒤 확정하세요.</p><% end %>
+    </div>
+  <% end %>
+<% end %>
