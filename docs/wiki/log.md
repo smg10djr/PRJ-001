@@ -510,3 +510,7 @@ PR #86 병합(CI 2작업 통과). 사용자 지시로 S2 적치부터 개발을 
 ## [2026-12-22] update | LLM 작업서 Q10·Q11·Q12 승인
 
 사용자가 [작업서](../40-tasks/PRJ-001-LLM-Plan.md) 1.3절 질문을 "추천대로" 승인했다. 구현은 승인하지 않았고 재개는 MVP S2 적치 이후다. [미결사항](프로젝트관리/미결사항.md) 갱신.
+
+## [2026-12-22] update | LLM 입력 개발내역 보고서와 ChatGPT 검토 요청서
+
+LLM 입력 작업(PR 87~93)을 자체 완결형으로 정리한 [개발내역 보고서](../50-results/PRJ-001-LLM-Input-Dev-Report.md)와 [ChatGPT 검토 요청서](../70-review/chatgpt/PRJ-001-LLM-Input-Review-Request.md)를 만들었다. 새 결정 없음. [로드맵](프로젝트관리/로드맵.md) 링크 추가.
