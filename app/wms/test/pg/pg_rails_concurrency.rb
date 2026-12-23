@@ -403,6 +403,32 @@ class PgRailsConcurrencyTest < ActiveSupport::TestCase
     assert_auth_clean
   end
 
+  test "R11 a grant and the disabling of its user at once: disable waits and revokes the new grant too" do
+    carol = make_user("carol")
+    a, b = paused_after("GRANTED", -> { Wms::UserAdmin.grant!(@admin, user_id: carol, warehouse_id: 1, owner_id: 1, role: "VIEWER") },
+                        -> { Wms::UserAdmin.disable!(@admin, user_id: carol) })
+    assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM scope_grant WHERE user_id=? AND revoked_at IS NULL", carol)
+    assert_auth_clean
+  end
+
+  test "R12 a recovery during a running create_user! retries the number and re-enables a DISABLED account on PostgreSQL" do
+    lost = make_user("lost")
+    Wms::UserAdmin.disable!(@admin, user_id: lost)
+    # the running server still has the old setting (the admin works there); the console has the new one
+    Wms::GlobalAuthority.stub(:account_admin?, true) do
+      configure_wms(account_admins: [[ISSUER, "fresh"]])
+      a, b = paused_after("USER_CREATED", -> { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "other") },
+                          -> { Wms::UserAdmin.recover_admin!(issuer: ISSUER, subject: "fresh", operator: "ops-01") })
+      assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+      refute_equal a[1], b[1].first
+    end
+    configure_wms(account_admins: [[ISSUER, "lost"]])
+    assert_equal [lost, "USER_ENABLED"], Wms::UserAdmin.recover_admin!(issuer: ISSUER, subject: "lost", operator: "ops-01")
+    assert_equal [lost], Wms::GlobalAuthority.active_admin_ids
+    assert_auth_clean
+  end
+
   test "R07 two recoveries at once: the second waits and is refused with ADMIN_EXISTS" do
     configure_wms(account_admins: [[ISSUER, "one"], [ISSUER, "two"]])
     run = ->(subject) { -> { Wms::UserAdmin.recover_admin!(issuer: ISSUER, subject: subject, operator: "ops-01") } }

@@ -5,6 +5,7 @@
 # same environment as the server. Prints only the user_id and what was done; issuer and subject are never printed.
 require "optparse"
 require_relative "../config/environment"
+Rails.logger.level = [Rails.logger.level, Logger::INFO].max # debug would write the SQL with the subject
 
 opts = {}
 OptionParser.new do |o|
@@ -28,4 +29,6 @@ begin
   puts "next: restart the server with the same WMS_ACCOUNT_ADMINS, then add a second administrator"
 rescue Wms::ServiceError => e
   abort "recovery refused: #{[e.message, HINTS[e.message]].compact.join(' - ')}"
+rescue ActiveRecord::ActiveRecordError => e
+  abort "recovery failed, nothing was changed: #{e.class}. Check the database and run it again." # class only: a message may hold the subject
 end

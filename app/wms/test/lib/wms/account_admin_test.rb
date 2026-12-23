@@ -1,4 +1,5 @@
 require "test_helper"
+require "open3"
 
 # AUTH-04 F2 (D17): global account authority versus a scoped USER_ADMIN. F03~F08.
 # G = global administrator (configured identity, no scoped grant needed: g2 has none), L = scoped administrator of
@@ -216,11 +217,54 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
     grant(@g, @g2, X, "USER_ADMIN")
     Wms::UserAdmin.disable!(@g, user_id: @g2)
     lose_admins("g2")
+    stale = leftover_grant(@g2)
     assert_equal [@g2, "USER_ENABLED"], recover("g2")
+    assert_equal [["REVOKED", stale, "OPS"], ["USER_ENABLED", nil, "OPS"]], audit_rows.last(2).map { |r| r.values_at(:kind, :grant_id, :channel) }
     assert_equal ["ACTIVE", nil], Wms::Grants.user(@g2).values_at(:status, :disabled_at)
     assert_empty open_grants(@g2)
     assert Wms::GlobalAuthority.account_admin?(@g2)
     assert_auth_clean
+  end
+
+  # A grant left open on a DISABLED account, as the grant/disable race before ADR-DEV-029 could leave it.
+  def leftover_grant(user)
+    id = Wms::Sql.insert("scope_grant", user_id: user, warehouse_id: 1, owner_id: 1, role_code: "VIEWER",
+                                        valid_from: Wms::Clock.now_ms, granted_by: @g)
+    Wms::Audit.write!(kind: "GRANTED", action_code: "USER_ADMIN", actor_id: @g, checked_user_id: user, grant_id: id,
+                      warehouse_id: 1, owner_id: 1, reason_code: "VIEWER")
+    id
+  end
+
+  test "R08 enable! revokes a grant left open on the disabled account" do
+    Wms::UserAdmin.disable!(@g, user_id: @u)
+    leftover_grant(@u)
+    Wms::UserAdmin.enable!(@g, user_id: @u)
+    assert_empty open_grants(@u)
+    assert_auth_clean
+  end
+
+  test "R09 disabling down to one active global administrator raises an alarm, an ordinary user does not" do
+    events = []
+    sub = ActiveSupport::Notifications.subscribe("wms.alarm") { |*, payload| events << payload }
+    Wms::UserAdmin.disable!(@g, user_id: @u)
+    assert_empty events
+    Wms::UserAdmin.disable!(@g, user_id: @g2)
+    assert_equal [{ event: "FEW_ACCOUNT_ADMINS", active: 1 }], events
+  ensure
+    ActiveSupport::Notifications.unsubscribe(sub)
+  end
+
+  test "R10 the console commands: exit codes, and no identity in the output" do
+    env = { "RAILS_ENV" => "test", "DATABASE_URL" => "sqlite3:#{wms_db_path}", "WMS_ACCOUNT_ADMINS" => JSON.generate([[ISSUER, "secret-name"]]) }
+    run = ->(*cmd) { Open3.capture2e(env, RbConfig.ruby, *cmd, chdir: Rails.root.to_s) }
+    recover_cmd = ["bin/wms_admin_recover", "--issuer", ISSUER, "--subject", "secret-name"]
+    out, st = run.call(*recover_cmd)
+    assert_equal [1, true], [st.exitstatus, out.include?("OPERATOR")], out
+    out, st = run.call(*recover_cmd, "--operator", "ops-01")
+    assert_equal [0, true], [st.exitstatus, out.include?("USER_CREATED")], out
+    refute_match(/secret-name|#{ISSUER}/, out)
+    out, st = run.call("bin/wms_account_admin_status")
+    assert_equal [1, true], [st.exitstatus, out.include?("configured=1 active=1")], out
   end
 
   test "R03 recovery is refused and changes nothing while an active administrator exists or the input is not trusted" do
@@ -252,10 +296,10 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
   end
 
   test "R05 a failed audit write rolls the recovery back and raises no recovery alarm" do
-    events = []
-    sub = ActiveSupport::Notifications.subscribe("wms.alarm") { |*, payload| events << payload }
     Wms::UserAdmin.disable!(@g, user_id: @g2)
     lose_admins("g2", "new-admin")
+    events = []
+    sub = ActiveSupport::Notifications.subscribe("wms.alarm") { |*, payload| events << payload }
     before = snapshot
     %w[g2 new-admin].each do |subject|
       assert_raises(RuntimeError) { Wms::Audit.stub(:write!, ->(**) { raise "audit down" }) { recover(subject) } }

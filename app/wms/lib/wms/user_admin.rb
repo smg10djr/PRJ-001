@@ -54,6 +54,7 @@ module Wms
           # ACCOUNT_ADMIN 은 설정으로만 부여되며 저장 가능한 역할이 아니다.
           raise ServiceError, "RESERVED_ROLE" if role == "ACCOUNT_ADMIN"
           raise ServiceError, "ROLE" unless Roles.role?(role)
+          lock_accounts!(actor, user_id) # 동시에 중지되는 계정에 권한이 남지 않게 한다 (D11, ADR-DEV-029)
           require_admin!(actor, warehouse_id, owner_id, role)
           require_user_id!(user_id)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
@@ -87,6 +88,7 @@ module Wms
 
       # 사용자를 비활성화(DISABLED)하고 보유한 모든 유효 권한을 회수한다. 전역 권한이 필요하다.
       # ServiceError: DENIED / ID / SELF_ADMIN / NOT_FOUND / USER_STATE(이미 비활성)
+      # 커밋 뒤 ACTIVE 전역 관리자가 기준(2명)보다 적으면 운영 경보를 남긴다 (ADR-DEV-029).
       def disable!(actor, user_id:)
         tx do
           lock_accounts!(actor, user_id)
@@ -105,12 +107,12 @@ module Wms
                             [now, target[:created_at]].max, user_id)
           raise ServiceError, "USER_STATE" unless changed == 1
 
-          # 아직 회수되지 않은 모든 권한을 grant_id 순으로 회수한다 (각각 REVOKED 감사 행을 남김).
-          Sql.all("SELECT * FROM scope_grant WHERE user_id=? AND revoked_at IS NULL ORDER BY grant_id", user_id)
-             .each { |grant| revoke_row!(grant, actor) }
+          revoke_open!(user_id, actor)
           Audit.write!(kind: "USER_DISABLED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: user_id)
-          user_id
         end
+        active = GlobalAuthority.active_admin_ids.size
+        Ops.alarm("FEW_ACCOUNT_ADMINS", active: active) if active < GlobalAuthority::MINIMUM_ACTIVE
+        user_id
       end
 
       # 비활성 사용자를 다시 ACTIVE 로 되돌린다. 전역 권한이 필요하다.
@@ -118,6 +120,7 @@ module Wms
       # ServiceError: DENIED / ID / SELF_ADMIN / NOT_FOUND / RESERVED(시스템 계정) / USER_STATE(이미 ACTIVE)
       def enable!(actor, user_id:)
         tx do
+          lock_accounts!(actor, user_id)
           require_global!(actor)
           require_user_id!(user_id)
           raise ServiceError, "SELF_ADMIN" if actor == user_id
@@ -128,6 +131,7 @@ module Wms
           changed = Sql.run("UPDATE wms_user SET status='ACTIVE', disabled_at=NULL WHERE user_id=? AND status='DISABLED'", user_id)
           raise ServiceError, "USER_STATE" unless changed == 1
 
+          revoke_open!(user_id, actor)
           Audit.write!(kind: "USER_ENABLED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: user_id)
           user_id
         end
@@ -146,7 +150,22 @@ module Wms
         raise ServiceError, "RESERVED" if issuer == RESERVED_ISSUER
         raise ServiceError, "NOT_CONFIGURED" unless GlobalAuthority.configured?(issuer, subject)
 
-        result = tx do
+        attempts = 0
+        begin
+          attempts += 1
+          result = recover_row!(issuer, subject, operator)
+        rescue ActiveRecord::RecordNotUnique
+          # 실행 중인 서버의 create_user! 가 같은 번호나 신원을 먼저 만든 경우: 다시 읽고 시도한다.
+          retry if attempts < USER_ID_ATTEMPTS
+          raise
+        end
+        Ops.alarm("ADMIN_RECOVERED", user_id: result[0], operator: operator)
+        result
+      end
+
+      # recover_admin! 의 트랜잭션 한 번.
+      def recover_row!(issuer, subject, operator)
+        tx do
           system_id = Sql.value("SELECT user_id FROM wms_user WHERE issuer=? AND subject='system'", RESERVED_ISSUER)
           raise ServiceError, "NOT_BOOTSTRAPPED" unless system_id
           lock_accounts!(system_id) # 동시에 실행된 복구 명령을 한 줄로 세운다
@@ -157,6 +176,7 @@ module Wms
           kind = id ? "USER_ENABLED" : "USER_CREATED"
           if id
             Sql.run("UPDATE wms_user SET status='ACTIVE', disabled_at=NULL WHERE user_id=?", id)
+            revoke_open!(id, system_id, channel: "OPS")
           else
             id = next_user_id
             Sql.insert("wms_user", user_id: id, issuer: issuer, subject: subject, status: "ACTIVE", created_at: Clock.now_ms)
@@ -165,9 +185,8 @@ module Wms
                        reason_code: "ADMIN_RECOVERY", channel: "OPS", agent_id: operator)
           [id, kind]
         end
-        Ops.alarm("ADMIN_RECOVERED", user_id: result[0], operator: operator)
-        result
       end
+      private :recover_row!
 
       private
 
@@ -216,10 +235,17 @@ module Wms
         [ids, counted, approved].max + 1
       end
 
+      # 아직 회수되지 않은 모든 권한을 grant_id 순으로 회수한다 (각각 REVOKED 감사 행을 남김).
+      # 되살릴 때도 부른다: 과거 경합으로 중지된 계정에 남은 권한이 함께 살아나지 않게 한다 (D11).
+      def revoke_open!(user_id, actor, channel: "API")
+        Sql.all("SELECT * FROM scope_grant WHERE user_id=? AND revoked_at IS NULL ORDER BY grant_id", user_id)
+           .each { |grant| revoke_row!(grant, actor, channel: channel) }
+      end
+
       # 권한 한 건을 회수하고 REVOKED 감사 행을 남긴다.
       # revoked_at 이 valid_from 보다 앞서지 않도록 두 값 중 큰 값을 쓴다.
       # 이미 회수된 행이면(영향 행 수가 1이 아니면) GRANT_STATE 로 거부한다.
-      def revoke_row!(grant, actor)
+      def revoke_row!(grant, actor, channel: "API")
         now = [Clock.now_ms, grant[:valid_from]].max
         changed = Sql.run("UPDATE scope_grant SET revoked_at=?, revoked_by=? WHERE grant_id=? AND revoked_at IS NULL",
                           now, actor, grant[:grant_id])
@@ -227,7 +253,7 @@ module Wms
 
         Audit.write!(kind: "REVOKED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: grant[:user_id],
                      grant_id: grant[:grant_id], warehouse_id: grant[:warehouse_id], owner_id: grant[:owner_id],
-                     reason_code: grant[:role_code])
+                     reason_code: grant[:role_code], channel: channel)
       end
     end
   end
