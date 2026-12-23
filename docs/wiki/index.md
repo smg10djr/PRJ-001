@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#311](https://github.com/smg10djr/PRJ-001/actions/runs/51310182280) · [378b99f](https://github.com/smg10djr/PRJ-001/commit/378b99f6b5fdc3b1047e3d39d3466420f7fa843c) · 총 948건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#314](https://github.com/smg10djr/PRJ-001/actions/runs/51321199830) · [c8590eb](https://github.com/smg10djr/PRJ-001/commit/c8590eba37689ec30760be1323f0cb84e8f546cc) · 총 952건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 879건 · PostgreSQL 16 성공 69건
+SQLite 성공 883건 · PostgreSQL 16 성공 69건
 
-- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#112](https://github.com/smg10djr/PRJ-001/pull/112) test(MVP-LIM-01)  알려진 제한 화면 시험 보강과 M4 수정분 재검토 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [378b99f](https://github.com/smg10djr/PRJ-001/commit/378b99f6b5fdc3b1047e3d39d3466420f7fa843c) Merge pull request  112 from smg10djr orch MVP-LIM-01 · [aecefcc](https://github.com/smg10djr/PRJ-001/commit/aecefcc1e30571c5a9a670606c766bf9625f39ac) merge  origin main(9bae749)을 MVP-LIM-01에 병합하고 문서 충돌 해결
+- main 변경 · [c8590eb](https://github.com/smg10djr/PRJ-001/commit/c8590eba37689ec30760be1323f0cb84e8f546cc) Merge pull request  114 from smg10djr orch MVP-UNIFY-01 · [9c72e79](https://github.com/smg10djr/PRJ-001/commit/9c72e798fa3ad213d6dc347f859e4195c7f51f39) docs(MVP-UNIFY-01)  결과·검토·개발현황·위키·작업 일지 기록
 
 <!-- PM-02 END -->
 
