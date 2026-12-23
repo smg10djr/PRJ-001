@@ -2,7 +2,7 @@ module Wms
   # ADR-DEV-027: 예외 처리 화면의 현황. 읽기 전용이다.
   # 모든 조회는 창고·화주로 한정하고 최신순으로 최대 DEFAULT_LIMIT 건만 읽는다 (SQL-01, SQL-02). 수량은 DB 에서 소수 3자리로 반올림한다 (ADR-DEV-005).
   #   pick_lines:     남은 수량이 있는 피킹지시 줄 (피킹 부족 신고 대상)
-  #   shortage_holds: 실사를 기다리는 부족 보류와 받아들일 수 있는 실사 수량 범위 (ADR-DEV-008)
+  #   shortage_holds: 실사를 기다리는 부족 보류와 받아들일 수 있는 실사 수량 범위 (ADR-DEV-028)
   #   picked:         출고 준비 위치에 남은 피킹 완료 재고와 되돌릴 저장 구획
   #   orders:         끝나지 않은 출고 줄과 바로 취소할 수 있는 수량
   module ExceptionStatusQuery
@@ -19,7 +19,8 @@ module Wms
     SQL
 
     HOLD_SQL = <<~SQL.freeze
-      SELECT h.hold_id, h.slice_id, s.product_id, s.location_id, ROUND(s.on_hand_qty, 3) AS on_hand_qty, ROUND(h.hold_qty, 3) AS hold_qty
+      SELECT h.hold_id, h.slice_id, s.product_id, s.location_id, ROUND(s.on_hand_qty, 3) AS on_hand_qty, ROUND(h.hold_qty, 3) AS hold_qty,
+             ROUND(s.allocated_qty + COALESCE((SELECT SUM(o.hold_qty) FROM stock_hold o WHERE o.slice_id = h.slice_id AND o.released_at IS NULL AND o.hold_id <> h.hold_id), 0), 3) AS claimed_qty
       FROM stock_hold h JOIN stock_slice s ON s.slice_id = h.slice_id
       WHERE s.warehouse_id = ? AND s.owner_id = ? AND h.released_at IS NULL AND h.hold_reason = 'PICK_SHORTAGE'
     SQL
@@ -78,17 +79,24 @@ module Wms
       end
     end
 
-    # 등록 뒤 구획의 원장이 움직여 확정할 수 없게 된 실사의 번호 (엔진의 EVIDENCE_STALE 과 같은 비교). 받은 번호만 한 번에 읽는다 (SQL-08).
-    def moved_counts(evidence_ids)
-      return [] if evidence_ids.empty?
+    # 받은 실사 번호의 표시 정보를 한 번에 읽는다 (SQL-08). { 번호 => { moved:, excess: } }
+    #   moved:  등록 뒤 구획의 원장이 움직여 확정할 수 없다 (엔진의 EVIDENCE_STALE 과 같은 비교)
+    #   excess: 신고한 부족 수량보다 더 모자란 수량. 없으면 0 (ADR-DEV-028)
+    def count_facts(evidence_ids)
+      return {} if evidence_ids.empty?
 
-      Sql.all("SELECT e.evidence_id FROM count_evidence e WHERE e.evidence_id IN (#{(['?'] * evidence_ids.size).join(',')}) " \
-              "AND e.ledger_mark <> (SELECT max(g.event_id) FROM stock_ledger g WHERE g.slice_id = e.slice_id)", *evidence_ids).map { |row| row[:evidence_id].to_i }
+      Sql.all(<<~SQL, *evidence_ids).to_h { |row| [row[:evidence_id].to_i, { moved: row[:ledger_mark].to_i != row[:last_mark].to_i, excess: [BigDecimal(row[:lost_milli].to_s) / 1000 - BigDecimal(row[:hold_qty].to_s), 0].max }] }
+        SELECT e.evidence_id, e.ledger_mark, (SELECT max(g.event_id) FROM stock_ledger g WHERE g.slice_id = e.slice_id) AS last_mark,
+               e.book_milli - e.counted_milli AS lost_milli, ROUND(h.hold_qty, 3) AS hold_qty
+        FROM count_evidence e JOIN stock_hold h ON h.hold_id = e.hold_id
+        WHERE e.evidence_id IN (#{(['?'] * evidence_ids.size).join(',')})
+      SQL
     end
 
+    # 엔진과 같은 범위: 이 구획의 다른 할당과 보류(claimed) 이상, 장부 이하.
     def with_range(row)
-      book, held = row.values_at(:on_hand_qty, :hold_qty).map { |v| BigDecimal(v.to_s) }
-      row.merge(on_hand_qty: Qty.text(book), hold_qty: Qty.text(held), min: book - held, max: book, range: "#{Qty.text(book - held)} ~ #{Qty.text(book)}")
+      book, held, claimed = row.values_at(:on_hand_qty, :hold_qty, :claimed_qty).map { |v| BigDecimal(v.to_s) }
+      row.merge(on_hand_qty: Qty.text(book), hold_qty: Qty.text(held), claimed_qty: Qty.text(claimed), min: claimed, max: book, range: "#{Qty.text(claimed)} ~ #{Qty.text(book)}")
     end
 
     def texts(rows, *keys) = rows.map { |row| row.merge(keys.to_h { |key| [key, Qty.text(row[key])] }) }

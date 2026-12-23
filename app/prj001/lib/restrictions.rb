@@ -142,7 +142,8 @@ module BusinessEngine
     # 실행 범위는 보류 대상 구획에서 읽는다(요청 값이 아님).
     def scope = hold_scope
 
-    # 열린 부족 보류와 구획을 잠그고 감모량(@loss = 장부 - 실사)이 0 이상 보류 수량 이하인지 확인한다(COUNT_VARIANCE).
+    # 열린 부족 보류와 구획을 잠그고 실사 수량이 허용 범위인지 확인한다(COUNT_VARIANCE).
+    # ADR-DEV-028: 신고한 부족보다 더 모자라도 승인된 실사면 받는다. 다만 장부를 넘거나, 이 구획의 다른 할당과 보류를 채우지 못하는 수량은 거절한다.
     def lock_resources
       @hold=StockHold.find(@i.fetch("hold_id"))
       @slice=StockSlice.lock.find_by!(**@scope,slice_id:@hold.slice_id)
@@ -152,7 +153,8 @@ module BusinessEngine
       @prior=available
       @before={@slice.id=>@slice.on_hand_qty}
       @loss=@slice.on_hand_qty-@qty
-      guard(@loss.between?(0,@hold.hold_qty),"COUNT_VARIANCE")
+      claimed=(@slice.allocated_qty+active_held-@hold.hold_qty).round(3)
+      guard(@loss>=0 && @qty>=claimed,"COUNT_VARIANCE")
       @event_hash=@hash
       collision if WorkEvent.exists?(source_key:@source)
     end

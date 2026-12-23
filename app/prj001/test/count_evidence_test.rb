@@ -207,10 +207,10 @@ class CountEvidenceTest < Minitest::Test
     end
   end
 
-  def test_shortage_count_out_of_range_keeps_adr008_and_evidence
+  def test_shortage_count_above_the_book_or_other_than_approved_keeps_the_evidence
     shortage_setup
     id=approved_count(15)
-    reject("COUNT_VARIANCE"){count(id,9,key:"low")}                                        # below book-hold
+    reject("EVIDENCE_QTY"){count(id,9,key:"low")}                                          # ADR-DEV-028: in range now, but not the approved count
     reject("COUNT_VARIANCE"){count(id,21,key:"high")}                                      # surplus
     assert_equal "APPROVED",ev_row(id)["status"]
     reject("EVIDENCE_QTY"){reg_count(21)}                                                  # cannot even be registered
@@ -370,14 +370,60 @@ class CountEvidenceTest < Minitest::Test
 
   def test_sc02_valid_evidence_does_not_override_range_rejection
     shortage_setup
-    zero=approved_count(0)                                    # book 20 - counted 0 = 20 > hold 10
-    reject("COUNT_VARIANCE"){count(zero,0,key:"zero")}
+    zero=approved_count(0)
     ten=approved_count(10)
-    reject("COUNT_VARIANCE"){count(ten,9,key:"nine")}         # valid evidence, request differs and is out of range
+    reject("EVIDENCE_QTY"){count(ten,9,key:"nine")}           # in range (ADR-DEV-028), but not the approved count
     reject("COUNT_VARIANCE"){count(ten,21,key:"high")}
     assert_equal ["APPROVED","APPROVED"],[ev_row(zero)["status"],ev_row(ten)["status"]]
     count(ten,10)
     assert_equal [10,"CONSUMED"],[StockSlice.find(2).on_hand_qty,ev_row(ten)["status"]]
+    clean
+  end
+
+  # ADR-DEV-028: more is missing than was reported. Book 20, reported 10; the approved count is what stays.
+  def test_a_count_below_the_reported_shortage_is_posted_after_approval
+    [[9,11],["9.999","10.001"],[0,20]].each do |counted,loss|
+      setup; shortage_setup
+      id=reg_count(counted)
+      reject("EVIDENCE_STATE"){count(id,counted,key:"early")}                             # not before the approval
+      approve(id)
+      r=count(id,counted)
+      assert_equal BigDecimal(loss.to_s),BigDecimal(r["loss_qty"])
+      assert_equal BigDecimal(counted.to_s),StockSlice.find(2).on_hand_qty
+      assert_equal BigDecimal(counted.to_s),free.round(3)
+      assert_equal [1,-BigDecimal(loss.to_s)],[WorkEvent.where(event_type:"ADJUST_OUT").count,StockLedger.last.on_hand_delta.round(3)]
+      assert_equal "CONSUMED",ev_row(id)["status"]
+      before=snapshot
+      assert_equal r,count(id,counted)
+      assert_equal before,snapshot
+      clean
+    end
+  end
+
+  # What other work holds in the slice stays covered: 4 on a plain hold, so 4 is the lowest count until the hold is released.
+  def test_a_count_below_the_other_holds_of_the_slice_is_refused
+    @lab.run(12)
+    @lab.step(13,task_line_id:task_id,pick_qty:70)
+    other=@lab.issue("STOCK_HOLD",{request_key:"H4",source_id:"H4",effective_date:DAY,slice_id:2,hold_qty:4,hold_reason:"REVIEW"})["hold_id"]
+    @hold=Executor.call("PICK_SHORTAGE",{request_key:"S",source_id:"S",effective_date:DAY,outbound_line_id:order_id,
+      task_line_id:task_id,short_qty:10},authorize:ALLOW)["hold_id"]
+    low=approved_count("3.999")
+    reject("COUNT_VARIANCE"){count(low,"3.999")}
+    assert_equal "APPROVED",ev_row(low)["status"]
+    @lab.issue("RELEASE_HOLD",{request_key:"R4",source_id:"R4",effective_date:DAY,hold_id:other})
+    count(low,"3.999")
+    assert_equal BigDecimal("3.999"),StockSlice.find(2).on_hand_qty
+    clean
+  end
+
+  def test_a_count_equal_to_the_other_holds_of_the_slice_is_accepted
+    @lab.run(12)
+    @lab.step(13,task_line_id:task_id,pick_qty:70)
+    @lab.issue("STOCK_HOLD",{request_key:"H4",source_id:"H4",effective_date:DAY,slice_id:2,hold_qty:"4.001",hold_reason:"REVIEW"})
+    @hold=Executor.call("PICK_SHORTAGE",{request_key:"S",source_id:"S",effective_date:DAY,outbound_line_id:order_id,
+      task_line_id:task_id,short_qty:10},authorize:ALLOW)["hold_id"]
+    count(approved_count("4.001"),"4.001")
+    assert_equal [BigDecimal("4.001"),0],[StockSlice.find(2).on_hand_qty,free.round(3)]
     clean
   end
 
