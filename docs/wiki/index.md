@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#319](https://github.com/smg10djr/PRJ-001/actions/runs/51370509878) · [cc1e2a9](https://github.com/smg10djr/PRJ-001/commit/cc1e2a9a6ec9f3753fb51bf7316ceda9ab291589) · 총 984건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#321](https://github.com/smg10djr/PRJ-001/actions/runs/51372819931) · [b89ac14](https://github.com/smg10djr/PRJ-001/commit/b89ac1401bf9c92fcd207ab44e01e3c67572a9c6) · 총 1,000건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 911건 · PostgreSQL 16 성공 73건
+SQLite 성공 926건 · PostgreSQL 16 성공 74건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [cc1e2a9](https://github.com/smg10djr/PRJ-001/commit/cc1e2a9a6ec9f3753fb51bf7316ceda9ab291589) Merge pull request  116 from smg10djr fix ui-usability · [bec7e2d](https://github.com/smg10djr/PRJ-001/commit/bec7e2d4e96a15f9e25f2c00199fe8618c0bbfcf) fix(MVP-UX-01)  화면 불편 4건 수정 (안내 문구  권한별 메뉴·버튼  0 수량 구획)
+- main 변경 · [b89ac14](https://github.com/smg10djr/PRJ-001/commit/b89ac1401bf9c92fcd207ab44e01e3c67572a9c6) Merge pull request  115 from smg10djr claude project-threa · [fed00f2](https://github.com/smg10djr/PRJ-001/commit/fed00f216c94b0d94f97c32d1e3c142e724a310f) Merge origin main (PR 116) into claude project-thread-lrgj
 
 <!-- PM-02 END -->
 
