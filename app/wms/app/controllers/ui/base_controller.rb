@@ -14,7 +14,7 @@ module Ui
     attr_reader :principal
     helper_method :principal, :nav_links
 
-    NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["재고·가용량", :ui_stock_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path]].freeze
+    NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["재고·가용량", :ui_stock_path], ["기준정보", :ui_masters_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path]].freeze
 
     def nav_links
       @nav_links ||= NAV.map { |label, helper| [label, public_send(helper)] } + proposal_link

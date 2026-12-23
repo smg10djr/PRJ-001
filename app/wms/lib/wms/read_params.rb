@@ -17,6 +17,7 @@ module Wms
     INSTANT = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z\z/
     AVAILABILITY_NAMES = %w[warehouse_id owner_id product_id].freeze
     SLICES_NAMES = %w[warehouse_id owner_id product_id location_id limit before_id].freeze
+    MASTERS_NAMES = %w[warehouse_id owner_id limit before_id].freeze
     EVIDENCES_NAMES = %w[warehouse_id owner_id status purpose_code product_id limit before_id].freeze
     AUDIT_NAMES = %w[warehouse_id owner_id kind evidence_id from to limit before_id].freeze
 
@@ -65,6 +66,14 @@ module Wms
                 product_id: optional_id(raw, "product_id"), location_id: optional_id(raw, "location_id"),
                 before_id: optional_id(raw, "before_id") }
       query[:limit] = limit!(raw["limit"], max) if raw.key?("limit")
+      query
+    end
+
+    def masters(raw)
+      names!(raw, MASTERS_NAMES)
+      pair_present!(raw)
+      query = { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), before_id: optional_id(raw, "before_id") }
+      query[:limit] = limit!(raw["limit"], MasterQuery::MAX_LIMIT) if raw.key?("limit")
       query
     end
 

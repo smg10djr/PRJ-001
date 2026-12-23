@@ -1,0 +1,4 @@
+<%= render "list", title: "상품", action: ui_masters_products_path, owner_hint: "이 창고·화주에 재고 기준정보가 있는 상품만 보여 줍니다.", columns: [
+  { key: :product_id, label: "상품 번호", numeric: true }, { key: :product_code, label: "상품 코드" },
+  { key: :name, label: "상품 이름" }, { key: :base_uom, label: "기준단위" }
+] %>

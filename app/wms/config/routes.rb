@@ -10,6 +10,10 @@ Rails.application.routes.draw do
     get "stock", to: "stock#show"
     get "count-evidences", to: "count_evidences#index"
     get "audit-events", to: "audit_events#index"
+    # MD-01: master data the user may read (STOCK_READ). Read only.
+    get "masters", to: "masters#index"
+    get "masters/products", to: "masters#products"
+    get "masters/locations", to: "masters#locations"
     # MVP S1 (ADR-DEV-024 M2): inbound command screen. One fixed path per engine command.
     get "inbound", to: "inbound#show"
     post "inbound/plan", to: "inbound#plan", as: :inbound_plan                       # INBOUND_REGISTER
