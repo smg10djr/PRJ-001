@@ -7,6 +7,7 @@ module Wms
       { name: "적치", path: "/ui/putaway", actions: %w[PUTAWAY_TASK_CREATE PUTAWAY_EXECUTE] },
       { name: "출고", path: "/ui/outbound", actions: %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE PICK_TASK_CREATE PICK_EXECUTE OUTBOUND_CHECK SHIP_CONFIRM] },
       { name: "보류", path: "/ui/holds", actions: %w[STOCK_HOLD RELEASE_HOLD] },
+      { name: "예외 처리", path: "/ui/exceptions", actions: %w[PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL SHORTAGE_COUNT] },
       { name: "재고·가용량", path: "/ui/stock", actions: %w[STOCK_READ] },
       { name: "기준정보", path: "/ui/masters", actions: %w[STOCK_READ] },
       { name: "실사 증빙", path: "/ui/count-evidences", actions: %w[EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL AUDIT_READ] },

@@ -452,7 +452,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
 
   test "S3-11 the demo seed gives the three outbound roles to the operator and the manager, not to the viewer; the menu follows" do
     assert_equal %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE], Wms::Roles::MAP.fetch("OUTBOUND")
-    assert_equal %w[PICK_TASK_CREATE PICK_EXECUTE], Wms::Roles::MAP.fetch("PICKER")
+    assert_equal %w[PICK_TASK_CREATE PICK_EXECUTE PICK_SHORTAGE PICK_RETURN], Wms::Roles::MAP.fetch("PICKER")
     assert_equal %w[OUTBOUND_CHECK SHIP_CONFIRM], Wms::Roles::MAP.fetch("SHIPPER")
     roles = Wms::Sql.all("SELECT u.subject, g.role_code FROM scope_grant g JOIN wms_user u ON u.user_id=g.user_id WHERE g.revoked_at IS NULL")
                     .group_by { |r| r[:subject] }.transform_values { |rows| rows.map { |r| r[:role_code] } }

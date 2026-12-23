@@ -1,0 +1,13 @@
+<% forms = steps & @steps %>
+<% if rows || forms.any? %>
+  <section class="mb-6" aria-labelledby="exceptions_<%= id %>_section">
+    <h2 class="font-semibold mb-1" id="exceptions_<%= id %>_section"><%= title %></h2>
+    <% if about %><p class="text-sm opacity-70 mb-2"><%= about %></p><% end %>
+    <% if rows&.empty? %>
+      <div class="mb-4"><%= render NoticeComponent.new(state: :empty, message: empty) %></div>
+    <% elsif rows %>
+      <%= render ResultTableComponent.new(caption: caption, rows: rows, columns: columns) %>
+    <% end %>
+    <% forms.each do |step| %><%= render CommandFormComponent.new(**form_for_step(step)) %><% end %>
+  </section>
+<% end %>

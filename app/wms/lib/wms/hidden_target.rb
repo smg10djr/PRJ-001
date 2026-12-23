@@ -8,12 +8,13 @@ module Wms
     TASK = "SELECT s.warehouse_id, s.owner_id FROM warehouse_task_line t JOIN stock_slice s ON s.slice_id=t.from_slice_id WHERE t.task_line_id=?".freeze
     ORDER = "SELECT warehouse_id, owner_id FROM outbound_line WHERE outbound_line_id=?".freeze
     CLAIM = "SELECT warehouse_id, owner_id FROM stock_commitment WHERE commitment_id=?".freeze
+    HOLD = "SELECT s.warehouse_id, s.owner_id FROM stock_hold h JOIN stock_slice s ON s.slice_id=h.slice_id WHERE h.hold_id=?".freeze
     TARGETS = {
       "RECEIPT_CONFIRM" => ["arrival_line_id", "SELECT a.warehouse_id, l.owner_id FROM arrival_line l JOIN arrival a ON a.arrival_id=l.arrival_id WHERE l.arrival_line_id=?"],
       "PUTAWAY_EXECUTE" => ["task_line_id", TASK], "PICK_EXECUTE" => ["task_line_id", TASK],
       "STOCK_RESERVE" => ["outbound_line_id", ORDER], "STOCK_ALLOCATE" => ["outbound_line_id", ORDER], "SHIP_CONFIRM" => ["outbound_line_id", ORDER],
-      "STOCK_HOLD" => ["slice_id", SLICE],
-      "RELEASE_HOLD" => ["hold_id", "SELECT s.warehouse_id, s.owner_id FROM stock_hold h JOIN stock_slice s ON s.slice_id=h.slice_id WHERE h.hold_id=?"]
+      "PICK_SHORTAGE" => ["outbound_line_id", ORDER], "PICK_RETURN" => ["outbound_line_id", ORDER], "OUTBOUND_CANCEL" => ["outbound_line_id", ORDER],
+      "STOCK_HOLD" => ["slice_id", SLICE], "RELEASE_HOLD" => ["hold_id", HOLD], "SHORTAGE_COUNT" => ["hold_id", HOLD]
     }.freeze
     # 엔진이 권한을 판정하기 전이나 판정하면서 내는 사유. 권한이 있는 대상의 업무 거절은 바꾸지 않는다.
     TARGET_ERRORS = %w[DENIED NOT_FOUND UNKNOWN_PRODUCT].freeze
@@ -24,7 +25,10 @@ module Wms
       "PUTAWAY_TASK_CREATE" => ["receipt_line_id", %w[BASIS], "SELECT s.warehouse_id, s.owner_id FROM receipt_line r JOIN stock_slice s ON s.slice_id=r.slice_id WHERE r.receipt_line_id=?"],
       # 엔진은 할당 번호가 있는지를 이 검사들보다 먼저 본다.
       "PICK_TASK_CREATE" => ["commitment_id", %w[SOURCE DESTINATION COUNT_REQUIRED PICK_BASIS], CLAIM],
-      "SHIP_CONFIRM" => ["commitment_id", %w[SHIP_BASIS], CLAIM]
+      "SHIP_CONFIRM" => ["commitment_id", %w[SHIP_BASIS], CLAIM],
+      # PICK_RETURN 의 할당·구획 번호는 엔진이 주문의 범위 안에서만 찾으므로 없는 번호와 같은 사유가 난다.
+      "PICK_SHORTAGE" => ["task_line_id", %w[CLAIM_LIMIT SHORT_BASIS], TASK],
+      "SHORTAGE_COUNT" => ["evidence_id", %w[EVIDENCE_PURPOSE EVIDENCE_USED EVIDENCE_STATE EVIDENCE_SCOPE], "SELECT warehouse_id, owner_id FROM count_evidence WHERE evidence_id=?"]
     }.freeze
 
     # 호출자에게는 없는 번호로 답할 오류의 표시. 오류 자체(사유)는 그대로이고 ErrorMapper 가 외부 응답만 바꾼다.

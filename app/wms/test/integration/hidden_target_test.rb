@@ -6,7 +6,7 @@ class HiddenTargetTest < ActiveSupport::TestCase
   include WmsTestDatabase
   include AuthSupport
 
-  ROLES = %w[INBOUND RECEIVER PUTAWAY OUTBOUND PICKER SHIPPER HOLDER].freeze
+  ROLES = %w[INBOUND RECEIVER PUTAWAY OUTBOUND PICKER SHIPPER HOLDER ORDER_CANCELLER COUNT_EXECUTOR].freeze
   NONE = 999_999
   DAY = WmsTestDatabase::BUSINESS_DAY
 
@@ -35,7 +35,11 @@ class HiddenTargetTest < ActiveSupport::TestCase
       "PICK_EXECUTE" => [:task_line_id, task_id, { pick_qty: 1 }],
       "SHIP_CONFIRM" => [:outbound_line_id, order_id, { commitment_id: claim, ship_qty: 1 }],
       "STOCK_HOLD" => [:slice_id, 2, { hold_qty: 1, hold_reason: "RECALL_REVIEW" }],
-      "RELEASE_HOLD" => [:hold_id, lab.results[16]["hold_id"], {}] }
+      "RELEASE_HOLD" => [:hold_id, lab.results[16]["hold_id"], {}],
+      "PICK_SHORTAGE" => [:outbound_line_id, order_id, { task_line_id: task_id, short_qty: 1 }],
+      "PICK_RETURN" => [:outbound_line_id, order_id, { commitment_id: claim, slice_id: 2, return_qty: 1 }],
+      "OUTBOUND_CANCEL" => [:outbound_line_id, order_id, { cancel_qty: 1 }],
+      "SHORTAGE_COUNT" => [:hold_id, lab.results[16]["hold_id"], { evidence_id: 1, counted_qty: 1 }] }
   end
 
   test "every command with a target answers a hidden number like a missing one, and only the audit row tells" do

@@ -15,7 +15,7 @@
       <%= render ResultTableComponent.new(caption: "최근 출고 줄 #{order_rows.size}건 (최대 #{limit}건, 최신순)", rows: order_rows, columns: [
         { key: :ext_order_no, label: "출고 지시 번호" }, { key: :split_no, label: "분할", numeric: true }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
         { key: :product_id, label: "상품", numeric: true }, { key: :request_qty, label: "지시", numeric: true },
-        { key: :issued_qty, label: "출고", numeric: true }, { key: :status, label: "상태" }
+        { key: :issued_qty, label: "출고", numeric: true }, { key: :cancelled_qty, label: "취소", numeric: true }, { key: :status, label: "상태" }
       ]) %>
     <% end %>
   </section>
