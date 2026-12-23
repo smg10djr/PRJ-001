@@ -133,7 +133,7 @@ CountEvidenceStore.lookup 결과에는 counted_by가 없다. 승인과 소비 �
 |---|---|
 |허용하지 않은 입력|400 UNKNOWN_PARAM|
 |누락·만료·위조된 사용자 토큰|401 UNAUTHORIZED|
-|비활성·미매핑·범위 불일치·타인 재전송|403 DENIED. 현 P09-01 T08 유지|
+|비활성·미매핑·범위 불일치·타인 재전송|403 DENIED. 현 P09-01 T08 유지(2026-12-23부터 번호에서 창고·화주를 읽는 명령은 그 쌍에 역할이 하나도 없으면 404 NOT_FOUND, [OPEN-02](../50-results/PRJ-001-OPEN-02-result.md))|
 |존재하지 않는 반입 원천|404 NOT_FOUND. 현 T07 유지|
 |동일 주체·같은 키·다른 본문|409 REQUEST_CONFLICT|
 |업무 규칙 거절|기존 오류 매핑 유지. 신규 외부 코드는 별도 검토|
