@@ -11,6 +11,9 @@ module Wms
   # 그런 배열을 돌려주는 call 가능 객체(테스트용 대역)이다.
   # 운영 값은 환경변수(WMS_ACCOUNT_ADMINS, JSON 배열)에서 가져오며 저장소에 커밋하지 않는다.
   module GlobalAuthority
+    # ADR-DEV-029: 운영에서 유지할 ACTIVE 전역 관리자 수. bin/wms_account_admin_status 가 점검한다.
+    MINIMUM_ACTIVE = 2
+
     module_function
 
     # 설정된 [issuer, subject] 쌍 목록을 검증하여 반환한다.

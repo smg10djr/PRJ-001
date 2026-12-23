@@ -389,6 +389,78 @@ class PgRailsConcurrencyTest < ActiveSupport::TestCase
     assert_auth_clean
   end
 
+  # --- ADR-DEV-029: two sessions must not remove the last global administrator ------------------------------------
+  # The first session pauses after its audit row +kind+, before COMMIT; the second must wait for it.
+  def paused_after(kind, first_run, second_run)
+    inside = Queue.new
+    release = Queue.new
+    real = Wms::Audit.method(:write!)
+    pause = lambda do |**kw|
+      real.call(**kw).tap do
+        if Thread.current[:p07c_role] == :first && kw[:kind] == kind
+          inside << :in
+          release.pop(timeout: TIMEOUT)
+        end
+      end
+    end
+    Wms::Audit.stub(:write!, pause) do
+      first, first_pid = in_thread(:first, &first_run)
+      unlocked { inside.pop(timeout: TIMEOUT) } || flunk("the first session never reached the pause")
+      second, second_pid = in_thread(:second, &second_run)
+      wait_blocked(second_pid, by: first_pid)
+      release << :go
+      [finish(first), finish(second)]
+    end
+  end
+
+  test "R06 two administrators disable each other at once: one succeeds, the other is DENIED, one stays active" do
+    configure_wms(account_admins: [[ISSUER, "admin"], [ISSUER, "g2"]])
+    g2 = make_user("g2")
+    a, b = paused_after("USER_DISABLED", -> { Wms::UserAdmin.disable!(@admin, user_id: g2) },
+                        -> { Wms::UserAdmin.disable!(g2, user_id: @admin) })
+    assert_equal [:ok, g2], a, a[1].inspect
+    assert_equal [:error, "DENIED"], [b[0], b[1].message]
+    assert_equal [@admin], Wms::GlobalAuthority.active_admin_ids
+    assert_equal 1, audit_rows("USER_DISABLED").size
+    assert_auth_clean
+  end
+
+  test "R11 a grant and the disabling of its user at once: disable waits and revokes the new grant too" do
+    carol = make_user("carol")
+    a, b = paused_after("GRANTED", -> { Wms::UserAdmin.grant!(@admin, user_id: carol, warehouse_id: 1, owner_id: 1, role: "VIEWER") },
+                        -> { Wms::UserAdmin.disable!(@admin, user_id: carol) })
+    assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM scope_grant WHERE user_id=? AND revoked_at IS NULL", carol)
+    assert_auth_clean
+  end
+
+  test "R12 a recovery during a running create_user! retries the number and re-enables a DISABLED account on PostgreSQL" do
+    lost = make_user("lost")
+    Wms::UserAdmin.disable!(@admin, user_id: lost)
+    # the running server still has the old setting (the admin works there); the console has the new one
+    Wms::GlobalAuthority.stub(:account_admin?, true) do
+      configure_wms(account_admins: [[ISSUER, "fresh"]])
+      a, b = paused_after("USER_CREATED", -> { Wms::UserAdmin.create_user!(@admin, issuer: ISSUER, subject: "other") },
+                          -> { Wms::UserAdmin.recover_admin!(issuer: ISSUER, subject: "fresh", operator: "ops-01") })
+      assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+      refute_equal a[1], b[1].first
+    end
+    configure_wms(account_admins: [[ISSUER, "lost"]])
+    assert_equal [lost, "USER_ENABLED"], Wms::UserAdmin.recover_admin!(issuer: ISSUER, subject: "lost", operator: "ops-01")
+    assert_equal [lost], Wms::GlobalAuthority.active_admin_ids
+    assert_auth_clean
+  end
+
+  test "R07 two recoveries at once: the second waits and is refused with ADMIN_EXISTS" do
+    configure_wms(account_admins: [[ISSUER, "one"], [ISSUER, "two"]])
+    run = ->(subject) { -> { Wms::UserAdmin.recover_admin!(issuer: ISSUER, subject: subject, operator: "ops-01") } }
+    a, b = paused_after("USER_CREATED", run.("one"), run.("two"))
+    assert_equal [:ok, "USER_CREATED"], [a[0], a[1].last], a[1].inspect
+    assert_equal [:error, "ADMIN_EXISTS"], [b[0], b[1].message]
+    assert_equal [a[1].first], Wms::GlobalAuthority.active_admin_ids
+    assert_auth_clean
+  end
+
   # --- PG-13 (P07-D, ADR-DEV-018 Q8): connection loss through the gateway ----------------------------------------
   # Wms::Busy treats ConnectionFailed / ConnectionNotEstablished as retryable; the gateway resends with the same
   # request_key on the reconnected pooled connection (max 3 attempts), then answers 503 BUSY.
