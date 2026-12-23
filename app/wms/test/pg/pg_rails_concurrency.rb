@@ -149,6 +149,28 @@ class PgRailsConcurrencyTest < ActiveSupport::TestCase
     assert_auth_clean
   end
 
+  # ADR-DEV-028: the lowest count is what the other claims of the slice hold. It is read after the locks, so a count that
+  # waited for the release of a hold is judged by the state after that release.
+  test "EXC-02 a count below another hold waits for the release of that hold and is then accepted" do
+    make_user("op", "COUNTER", "COUNT_EXECUTOR", "HOLDER")
+    make_user("boss", "SUPERVISOR")
+    lab.run(12)
+    lab.step(13, task_line_id: task_id, pick_qty: 70)
+    day = { effective_date: WmsTestDatabase::BUSINESS_DAY }
+    other = run_as("op", "STOCK_HOLD", day.merge(request_key: "H4", source_id: "H4", slice_id: 2, hold_qty: 4, hold_reason: "REVIEW"))["hold_id"]
+    hold = BusinessEngine::Executor.call("PICK_SHORTAGE", day.merge(request_key: "S", source_id: "S", outbound_line_id: order_id,
+                                                                    task_line_id: task_id, short_qty: 10), authorize: allow_all)["hold_id"]
+    id = register_count("op", hold, qty: 3)
+    Wms::EvidenceService.approve(principal_for("boss"), id)
+    count = -> { Wms::EngineGateway.shortage_count(count_input(hold, id, qty: 3), principal: principal_for("op")) }
+    assert_equal "COUNT_VARIANCE", assert_raises(BusinessEngine::Error) { count.call }.message
+    release = -> { Wms::EngineGateway.release_hold(day.merge(request_key: "R4", source_id: "R4", hold_id: other), principal: principal_for("op")) }
+    a, b, = paused_race(release, count)
+    assert_equal [:ok, :ok], [a[0], b[0]], [a[1], b[1]].inspect
+    assert_equal 3, Wms::Sql.value("SELECT on_hand_qty FROM stock_slice WHERE slice_id=2").to_i
+    assert_invariants_clean
+  end
+
   # Order 3, the window: the consumption has read the approver's grant (APPROVER_RECHECK) and pauses before commit;
   # the revoke runs meanwhile. Before Q19 the revoke committed at once and the consumption still used the grant
   # (observed 2026-12-18 on 6955cdc). With Q19 (FOR SHARE on that read) the revoke waits until the consumption commits,

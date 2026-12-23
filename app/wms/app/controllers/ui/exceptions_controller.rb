@@ -22,7 +22,7 @@ module Ui
       },
       "count_approve" => {
         title: "실사 승인", action: "EVIDENCE_APPROVE", submit: "승인",
-        fields: [{ name: "evidence_id", label: "실사 번호", hint: "승인하면 표의 감모 수량까지 재고를 줄일 수 있습니다." }]
+        fields: [{ name: "evidence_id", label: "실사 번호", hint: "승인하면 표의 감모 수량까지 재고를 줄일 수 있습니다. 감모와 신고 초과를 먼저 확인하세요." }]
       },
       "count_cancel" => {
         title: "실사 취소", action: "EVIDENCE_CANCEL", submit: "실사 취소",
@@ -65,7 +65,7 @@ module Ui
       "COUNT_REQUIRED" => "실사를 기다리는 구획입니다. 실사를 확정한 뒤 다시 하세요.",
       "SHORT_BASIS" => "출고 줄과 피킹지시 줄이 맞지 않거나, 부족 수량이 지시 줄의 남은 수량과 다릅니다. 찾은 만큼 먼저 피킹하고 나머지 전부를 신고하세요.",
       "CLAIM_LIMIT" => "출고 줄과 피킹지시 줄이 맞지 않거나 할당 수량을 넘습니다.", "TASK_STATUS" => "이미 끝난 피킹지시입니다.",
-      "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 다시 세어 보고, 그래도 같으면 이 화면에서 처리할 수 없으니 관리자에게 알리세요.",
+      "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 장부보다 많거나, 이 구획에 남은 할당(같은 주문 포함)과 다른 보류보다 적습니다. 다시 세어도 적으면 주문을 취소해 할당을 줄이거나 보류를 푼 뒤 등록하세요.",
       "EVIDENCE_REF" => "실사 전표 번호는 영문·숫자·_.:- 로 100자까지 입력합니다.",
       "EVIDENCE_SOURCE_CONFLICT" => "이 실사 전표 번호는 다른 내용으로 이미 쓰였습니다. 새 번호로 등록하세요.",
       "EVIDENCE_NO_BASIS" => "재고 기록이 없는 구획입니다.", "EVIDENCE_QTY" => "실사 수량이 장부와 맞지 않습니다. 새 전표 번호로 다시 등록하세요.",
@@ -112,15 +112,16 @@ module Ui
       id = evidence_call("EVIDENCE_REGISTER", pair) do
         Wms::EvidenceService.register(principal, purpose: "SHORTAGE_COUNT", issuer: ISSUER, source_ref: input["source_ref"], counted_qty: counted, hold_id: hold_id)
       end
-      live_count!(id)
-      done "실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 확정할 수 있습니다."
+      excess = live_count!(id)
+      done "실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 확정할 수 있습니다.#{excess_note(excess)}"
     end
 
     def count_approve
       id = evidence_id!
       replay = -> { Wms::EvidenceReplay.approved_by?(id, principal.user_id) }
       evidence_call("EVIDENCE_APPROVE", Wms::EvidenceScope.evidence_pair(id), replay: replay) { Wms::EvidenceService.approve(principal, id) }
-      done "실사 번호 #{id} 승인을 마쳤습니다. 작업자가 확정하면 재고에 반영됩니다."
+      excess = Wms::ExceptionStatusQuery.count_facts([id]).dig(id, :excess)
+      done "실사 번호 #{id} 승인을 마쳤습니다. 작업자가 확정하면 재고에 반영됩니다.#{excess_note(excess)}"
     end
 
     def count_cancel
@@ -193,7 +194,12 @@ module Ui
       id
     end
 
-    # 확정할 수 없는 수량(ADR-DEV-008)이 승인까지 가지 않도록 등록할 때 먼저 알린다. 최종 판정은 확정 때 엔진이 한다.
+    # 등록과 승인의 완료 안내에, 신고한 부족보다 더 모자란 실사임을 알린다 (ADR-DEV-028).
+    def excess_note(excess)
+      " 신고한 부족보다 #{qty(excess)} 더 모자랍니다." if excess&.positive?
+    end
+
+    # 확정할 수 없는 수량(ADR-DEV-028)이 승인까지 가지 않도록 등록할 때 먼저 알린다. 최종 판정은 확정 때 엔진이 한다.
     # 등록 권한이 없으면 건너뛰어 서비스가 거절하고 감사하게 한다. 이미 끝난 보류와 잘못된 형식은 서비스가 거절한다.
     def check_range!(pair, hold_id, counted)
       return unless Wms::Grants.open_for(principal.user_id, *pair, "EVIDENCE_REGISTER").any?
@@ -210,7 +216,11 @@ module Ui
     def live_count!(id)
       stored = BusinessEngine::CountEvidenceStore.fetch(id)
       raise BusinessEngine::Error, "EVIDENCE_STATE" if stored[:status] == "CANCELLED"
-      raise BusinessEngine::Error, "EVIDENCE_STALE" if Wms::ExceptionStatusQuery.moved_counts([id]).any?
+
+      facts = Wms::ExceptionStatusQuery.count_facts([id])[id]
+      raise BusinessEngine::Error, "EVIDENCE_STALE" if facts && facts[:moved]
+
+      facts && facts[:excess]
     end
 
     # 증빙 API 와 같은 규칙 (P09-03 계약 8.1절, Q6-B): 역할이 하나도 없는 창고·화주의 번호는 없는 번호로 답하고,
@@ -234,7 +244,7 @@ module Ui
       render :show, status: failure.status
     end
 
-    # 확정 때 범위를 벗어났으면 실사 뒤 장부가 바뀐 것이다. 지금의 범위를 보여 준다 (ADR-DEV-008).
+    # 확정 때 범위를 벗어났으면 실사 뒤 장부가 바뀐 것이다. 지금의 범위를 보여 준다 (ADR-DEV-028).
     def confirm_range
       stored = action_name == "count_confirm" && BusinessEngine::CountEvidenceStore.fetch(evidence_id!)
       stored && Wms::ExceptionStatusQuery.shortage_hold(stored[:hold_id], warehouse_id: stored[:warehouse_id], owner_id: stored[:owner_id])&.fetch(:range)
@@ -253,10 +263,10 @@ module Ui
       return unless COUNT_READ.any? { |action| Wms::Grants.open_for(principal.user_id, wh, owner, action).any? }
 
       rows = Wms::EvidenceListQuery.call(**scope, purpose_code: "SHORTAGE_COUNT", limit: Wms::ExceptionStatusQuery::DEFAULT_LIMIT)[:evidences]
-      live, ended = rows.map { |row| row.merge(loss_qty: qty(BigDecimal(row[:book_qty]) - BigDecimal(row[:counted_qty])), status_name: COUNT_STATUS.fetch(row[:status])) }
+      facts = Wms::ExceptionStatusQuery.count_facts(rows.map { |row| row[:evidence_id] })
+      live, ended = rows.map { |row| row.merge(excess_qty: qty(facts.dig(row[:evidence_id], :excess) || 0), loss_qty: qty(BigDecimal(row[:book_qty]) - BigDecimal(row[:counted_qty])), status_name: COUNT_STATUS.fetch(row[:status])) }
                         .partition { |row| %w[PENDING APPROVED].include?(row[:status]) }
-      moved = Wms::ExceptionStatusQuery.moved_counts(live.map { |row| row[:evidence_id] })
-      live = live.map { |row| moved.include?(row[:evidence_id].to_i) ? row.merge(status_name: "다시 세기 필요") : row }
+      live = live.map { |row| facts.dig(row[:evidence_id], :moved) ? row.merge(status_name: "다시 세기 필요") : row }
       @count_rows = (linked(live, :evidence_id, "counts") + ended).sort_by { |row| -row[:evidence_id] }
     end
 
@@ -267,9 +277,22 @@ module Ui
       rows.map { |row| row.merge(pick_path: ui_exceptions_path(key => row[key], anchor: "exceptions_#{section}_section")) }
     end
 
+    def picked_row(step)
+      table, key, = PICK.fetch(step)
+      return unless request.get? && params[key].present?
+
+      instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s }
+    end
+
+    # 승인하기 전에 무엇을 승인하는지 칸 옆에 보여 준다 (ADR-DEV-028).
+    def approval_hint(row)
+      hint = "장부 #{row[:book_qty]}, 센 수량 #{row[:counted_qty]}. 승인하면 재고를 #{row[:loss_qty]}까지 줄일 수 있습니다."
+      row[:excess_qty] == "0.000" ? hint : "#{hint} 신고한 부족보다 #{row[:excess_qty]} 더 모자랍니다."
+    end
+
     def picked_values(step)
-      table, key, fields = PICK.fetch(step)
-      row = request.get? && params[key].present? && instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s }
+      row = picked_row(step)
+      fields = PICK.fetch(step).last
       row ? fields.transform_values { |column| row[column].to_s unless row[column].to_s == "0.000" } : {} # 0은 처리할 수량이 없다는 뜻이다
     end
 
@@ -279,9 +302,10 @@ module Ui
       definition = STEPS.fetch(step)
       failed = @errors.key?(step)
       values = failed ? {} : picked_values(step)
+      approving = step == "count_approve" && !failed && picked_row(step)
       fields = definition[:fields].map do |f|
         default = f[:name] == "effective_date" ? Wms::BusinessDay.current : f[:default]
-        { name: f[:name], label: f[:label], hint: f[:hint], value: failed ? params[f[:name]] : values[f[:name]] || default }
+        { name: f[:name], label: f[:label], hint: approving ? approval_hint(approving) : f[:hint], value: failed ? params[f[:name]] : values[f[:name]] || default }
       end
       { id: "exceptions_#{step}", title: definition[:title], action: public_send("ui_exceptions_#{step}_path"), submit: definition[:submit],
         request_key: failed ? params[:request_key].to_s : SecureRandom.uuid, fields: fields, error: @errors[step] }

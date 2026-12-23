@@ -306,9 +306,9 @@ class OutboundPolicyTest < Minitest::Test
     @lab.run(12)
     pick(70)
     id=shortage["hold_id"]
-    count_ready(id,10); count_ready(id,9)
+    count_ready(id,10)
     reject("MANAGER_REQUIRED"){count_stock(id,10,approval:nil)}
-    reject("COUNT_VARIANCE"){count_stock(id,9)}
+    reject("COUNT_VARIANCE"){count_stock(id,21,observed:10)}
     hook=->(*args){raise Error,"FAULT" if args.last[:sql].include?('INSERT INTO "stock_ledger"')}
     reject("FAULT"){ActiveSupport::Notifications.subscribed(hook,"sql.active_record"){count_stock(id,10)}}
     r=count_stock(id,10)
@@ -701,7 +701,6 @@ class OutboundPolicyTest < Minitest::Test
   def test_ex8_11d_count_variance_and_recount_release
     r=under_count
     count_ready(r["hold_id"],0)
-    reject("COUNT_VARIANCE"){count_stock(r["hold_id"],0,key:"C0")}
     reject("COUNT_VARIANCE"){count_stock(r["hold_id"],21,key:"C21",observed:0)}
     line=receipt_ten("D")
     reject("COUNT_REQUIRED"){putaway_task(line,[10],"TD",[2])}

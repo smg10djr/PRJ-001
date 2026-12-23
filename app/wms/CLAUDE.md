@@ -12,4 +12,4 @@ Rails API·화면에서 `app/prj001` 엔진을 부를 때 지킨다. 근거와 �
 - E4 엔진 사유 코드, `RecordNotFound`, SQLite BUSY를 한 곳에서 API 응답으로 바꾼다. BUSY만 같은 키로 제한 재시도한다.
 - E5 SQLite는 기능 확인용이다. 동시성·성능 판정은 P07·P08(PostgreSQL)에서 한다.
 - E6 (AUTH-04) `authorize:` 자리에는 요청마다 만든 정책 객체(`Wms::ExecutionPolicy`, 다섯 훅)를 넘긴다. user 모드에서 Proc를 엔진에 넘기지 않는다(Proc는 legacy 모드와 기존 시험 전용이며 엔진이 `Legacy`로 감싼다). 성공·재현 감사 행은 엔진 트랜잭션 안에서 쓰고, 거절 감사 행은 롤백 뒤 새 트랜잭션에서 쓴다. BUSY 재시도는 정책 객체를 새로 만든다. 권한 3표에 `REPLACE`·`DELETE`를 쓰지 않는다.
-- 허용 범위 밖 실사 결과는 [ADR-DEV-008](../../docs/30-decisions/ADR-DEV-008-Count-Out-Of-Range.md)에 따라 `COUNT_VARIANCE`로 거절한다. 화면은 사유와 허용 범위를 보여 주고, 범위 밖 처리를 새로 구현하지 않는다.
+- 실사 허용 범위는 [ADR-DEV-028](../../docs/30-decisions/ADR-DEV-028-Count-Beyond-Shortage.md)을 따른다. 그 구획의 다른 할당과 보류 이상, 장부 이하만 받고 밖은 `COUNT_VARIANCE`로 거절한다. 화면은 사유와 허용 범위를 보여 준다. 장부 초과 처리를 새로 구현하지 않는다.

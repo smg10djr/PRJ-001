@@ -610,3 +610,7 @@ M4 수정분을 Codex가 재검토했고 보류 거절 3종·반입확정 재전
 ## [2026-12-24] update | MVP-UX-01 화면 불편 4건
 
 [개발현황](프로젝트관리/개발현황.md)에 갱신 줄을, [지식 지도](index.md)의 MVP 행에 결과 링크를 더했다. [결과서](../50-results/PRJ-001-MVP-UX-01-result.md)
+
+## [2026-12-24] update | EXC-02 신고보다 더 모자란 실사
+
+사용자 결정을 [ADR-DEV-028](../30-decisions/ADR-DEV-028-Count-Beyond-Shortage.md)에 승인으로 기록하고 [재고실사](업무/재고실사.md)의 허용 범위를 고쳤다. ADR-DEV-008에 대체 표시를 했고 미결사항·확정문서·개발현황을 맞췄다. [결과서](../50-results/PRJ-001-EXC-02-result.md)
