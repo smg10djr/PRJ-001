@@ -889,3 +889,7 @@ ChatGPT 검토 001~003과 Claude 회신 뒤 사용자가 "결정 사항은 공�
 ## 2026-12-23 · LLM-06 원문 단위 관찰
 
 PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합성 메일 10건을 보냈다. 상자·박스 6건은 모두 저장하지 않고 EA 수량을 되물었고, "5개"와 단위 없는 "5" 4건은 5 EA로 저장됐다. 코드 변경 없음. [결과서 5절](PRJ-001-LLM-06-result.md). 미확인: Claude Desktop 앱, 서버 거절 뒤 Claude의 행동.
+
+## 2026-12-23 · MVP M4 독립 검토 반영 (MVP-FIX-02)
+
+사용자가 M4 검토 001(Codex, 수정 필요) 지적 중 Medium 3건·Low 2건은 수정하고 High 1건(R1)은 알려진 제한으로 기록하라고 승인했다. `DESTINATION` 422는 지시 생성에서만 적용하고 저장된 위치를 읽는 경로는 500 `ENGINE_INVARIANT`로 되돌렸다(게이트웨이가 `STORED_DESTINATION`으로 재분류). 출고 지시번호 중복은 PostgreSQL 실제 명령 경로 시험(F2-03)을 더했다. 출고·보류 거절 매핑 시험은 정확한 상태를 단언하고 E1 시험은 요청이 만든 행에서 업무일을 확인한다. 앞선 기록의 "PostgreSQL 지시번호 중복은 DDL 승인이 필요하다"는 틀린 설명이어서 S2·S3 기록과 미결사항을 정정했다(위 2026-12-23 MVP S2~S5 항목은 고치지 않음). SQLite 4단계 PASS(rails 539건), PostgreSQL 시험은 CI에서 처음 실행된다. 수정분 재검토 없음. [결과서](PRJ-001-MVP-FIX-02-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md). 위키 참조: 운영지침·지식 지도, 갱신: 개발현황·index·로드맵·미결사항·log.

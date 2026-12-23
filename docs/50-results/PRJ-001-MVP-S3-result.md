@@ -52,6 +52,8 @@ S3-01~05·06에서 `assert_invariants_clean`(불변식 뷰 0행)을 확인했다
 
 ## 미검증·남은 위험
 
+- **정정(MVP-FIX-01·02, 2026-12-23):** 아래 "PostgreSQL 문서 중복"의 "이름 부여는 DDL 변경이라 별도 승인이 필요하다"는 틀린 설명이다. DDL 변경 없이 자동 제약 이름(`outbound_order_warehouse_id_owner_id_source_system_ext_orde_key`, `warehouse_task_warehouse_id_owner_id_task_no_key`)을 `DOCUMENT_CONSTRAINTS`에 넣어 409 `DOCUMENT_CONFLICT`로 풀었고 CI PostgreSQL 16에서 통과했다([MVP-FIX-01](../40-tasks/PRJ-001-MVP-FIX-01.md)). 출고 지시번호는 M4 검토 R3에 따라 실제 명령 경로의 PostgreSQL 시험도 더했다([FIX-02 결과](PRJ-001-MVP-FIX-02-result.md)).
+- **`DESTINATION` 범위 정정(M4 R2):** 이 결과서의 "`DESTINATION` 500→422" 변경은 지시 생성(`PUTAWAY_TASK_CREATE`, `PICK_TASK_CREATE`)에만 적용한다. 반입확정·적치 실행·피킹 실행처럼 저장된 위치를 읽는 경로는 이전처럼 500 `ENGINE_INVARIANT`이다.
 - **PostgreSQL 문서 중복:** `db_pg/01_schema.sql`의 `outbound_order` 유일 규칙(`unique(warehouse_id,owner_id,source_system,ext_order_no,split_no)`)과 `db_pg/02_lab.sql`의 `warehouse_task` 규칙은 이름 없는 `unique(...)`라 `DOCUMENT_CONSTRAINTS`에 넣지 않았다. PostgreSQL에서 같은 지시번호·피킹지시 번호 재전송은 500 `DB_ERROR`로 남는다. 이름 부여는 DDL 변경이라 별도 승인이 필요하다.
 - 브라우저(수동·JS) 확인 안 함. 서버 렌더링 통합 시험만. 줄이 20건을 넘으면 표에서 오래된 줄이 보이지 않는다.
 - 취소·예약/할당 해제·피킹 부족/복귀·검수 불합격 처리·보류는 제외 범위(화면 없음).

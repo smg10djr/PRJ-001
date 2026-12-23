@@ -61,6 +61,7 @@ module Wms
             BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
                                           **approval_for(policy), **evidence_for(code))
           rescue BusinessEngine::Error => e
+            e = ErrorMapper.reclassify(e, code) # R2: 저장된 도착 위치를 읽다가 난 DESTINATION 은 입력 오류가 아니다
             begin
               classify!(policy, e, trace, code)
             rescue StandardError

@@ -55,7 +55,8 @@ decision: ADR-DEV-024
 - 검증력 한계: 요청키를 시험이 바꿔 넣고, `result_data` 열은 DB에서 읽은 값과 비교하므로 약하다. 수량 19개(단계마다)와 28표 값이 실제 근거다. 화면의 시각 표현, 접근성, 다른 브라우저는 검증하지 않았다.
 - 시험은 Windows·Chrome 159에서만 실행했다. Capybara의 Chrome 초기화 보정은 Capybara가 고쳐지면 불필요해질 수 있다.
 - 반입확정 화면 입력 형식이 바뀌었다(위). 같은 입력의 API(`/api/v1/receipts`)는 그대로 `lines` 형식이다. 화면과 API의 결과 JSON 모양이 다르다.
-- 독립 검토(M4), 푸시, PR, 병합: 하지 않음.
+- **알려진 제한(M4 검토 R1, 2026-12-23, 코드 유지):** 구 화면·API의 `lines` 형식으로 성공한 반입확정을 같은 요청키로 새 화면(한 줄 형식)에서 다시 보내면 `REQUEST_CONFLICT`가 난다. 이중 반영은 없고 결과 JSON 모양만 다르다. S2~S5 적용에는 시연 DB 재생성이 필요해 이전 화면의 요청키가 남지 않으므로 그대로 둔다([검토 001](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md), [FIX-02](../40-tasks/PRJ-001-MVP-FIX-02.md)).
+- 독립 검토(M4), 푸시, PR, 병합: 하지 않음. (M4 검토는 이후 [Codex가 수행](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md)했다.)
 
 ## SQL 원칙(SQL-01~12) 기록
 

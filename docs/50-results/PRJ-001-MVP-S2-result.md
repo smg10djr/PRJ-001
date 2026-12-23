@@ -39,6 +39,7 @@ S2-01~03·04에서 `assert_invariants_clean`(`v_invariant_errors`, `v_restrictio
 ## 검토 반영 (reviewSha 47d87a9)
 
 - F1: 같은 지시 문서 번호를 새 요청키로 다시 지시하면 500 DB_ERROR였다. `ErrorMapper::DOCUMENT_UNIQUE`에 SQLite `warehouse_task`의 (창고, 화주, task_no) 유일 규칙을 추가해 409 `DOCUMENT_CONFLICT`와 중복 문구를 보인다. 시험 S2-10 추가(무변경·입력·키 유지·불변식 0행). **PostgreSQL은 미처리:** `app/prj001/db_pg/02_lab.sql`의 이 유일 규칙은 이름이 없는 `unique(...)`라 제약 이름을 확인할 수 없어 `DOCUMENT_CONSTRAINTS`에 추측해 넣지 않았다. PostgreSQL에서는 기존처럼 500 DB_ERROR로 남으며, 이름 부여는 DDL 변경이라 별도 승인이 필요하다.
+- **정정(MVP-FIX-01·02, 2026-12-23):** 위 F1의 "PostgreSQL은 미처리… 이름 부여는 DDL 변경이라 별도 승인이 필요하다"는 틀린 설명이다. DDL은 바꾸지 않고, PostgreSQL이 붙인 자동 제약 이름(`warehouse_task_warehouse_id_owner_id_task_no_key`)을 `DOCUMENT_CONSTRAINTS`에 넣어 409 `DOCUMENT_CONFLICT`로 풀었다. 시험은 `pg_constraint`의 실제 이름이 목록에 있는지 확인하며 CI PostgreSQL 16에서 통과했다([MVP-FIX-01](../40-tasks/PRJ-001-MVP-FIX-01.md)).
 - F2: S2-04의 지시 거절 부분이 `table_snapshot` 전체를 거절 직후 비교한다.
 
 ## 검사 명령

@@ -574,3 +574,7 @@ MCP 도구 `propose_arrival`을 추가하고 연결 안내에 제안 시연 절�
 ## [2026-12-23] update | LLM-06 원문 단위 관찰 반영
 
 PC의 Claude Code로 본 원문 단위 처리 결과를 개발현황·미결사항에 반영했다. 코드 변경 없음. [결과서](../50-results/PRJ-001-LLM-06-result.md)
+
+## [2026-12-23] review | MVP M4 독립 검토 반영 (MVP-FIX-02)
+
+[검토 001](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md) 지적 R2~R6을 고치고 R1은 알려진 제한으로 기록했다. 개발현황 MVP 행의 독립 검토·Git 칸, 지식 지도 첫 줄과 MVP 행, 로드맵, 미결사항을 맞췄다. "PostgreSQL 지시번호 중복은 DDL 승인이 필요하다"는 설명은 틀려서 S2·S3 기록과 미결사항에서 정정했다. [결과서](../50-results/PRJ-001-MVP-FIX-02-result.md)

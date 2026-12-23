@@ -44,6 +44,74 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal [500, "DB_ERROR"], Wms::ErrorMapper.call(dup).to_a.first(2)
   end
 
+  # MVP-FIX-01 (FIX-01~03): 적치·피킹 지시 번호(warehouse_task)와 출고 지시 번호(outbound_order) 중복은 409.
+  # 실제 명령 경로는 S2·S3 화면 시험(SQLite)이 덮는다. 여기서는 마스터·재고 준비 없이 제약 위반만 직접 일으킨다.
+  # 한 문장에 두 행을 넣으면 유일 위반이 외래키 검사보다 먼저 나므로 마스터 행이 없어도 된다.
+  DOC_UNIQUE_DEFS = {
+    "warehouse_task" => "UNIQUE (warehouse_id, owner_id, task_no)",
+    "outbound_order" => "UNIQUE (warehouse_id, owner_id, source_system, ext_order_no, split_no)"
+  }.freeze
+
+  def document_constraint_names
+    DOC_UNIQUE_DEFS.transform_values do |definition|
+      table = DOC_UNIQUE_DEFS.key(definition)
+      ActiveRecord::Base.connection.select_values(
+        "SELECT conname FROM pg_constraint WHERE contype='u' AND conrelid='#{table}'::regclass AND pg_get_constraintdef(oid)='#{definition}'"
+      )
+    end
+  end
+
+  test "FIX-03 the catalog names of the task and outbound order document keys are in DOCUMENT_CONSTRAINTS" do
+    names = document_constraint_names
+    names.each do |table, found|
+      assert_equal 1, found.size, "#{table}: expected one unique constraint #{DOC_UNIQUE_DEFS[table]}, found #{found.inspect}"
+      assert_includes Wms::ErrorMapper::DOCUMENT_CONSTRAINTS, found.first, "#{table}: catalog name #{found.first.inspect} is not in DOCUMENT_CONSTRAINTS"
+    end
+  end
+
+  test "FIX-01 FIX-02 duplicate outbound order, putaway task and pick task numbers answer 409 DOCUMENT_CONFLICT; a primary key stays 500" do
+    db = ActiveRecord::Base.connection
+    statements = {
+      "outbound_order" => "INSERT INTO outbound_order(outbound_id,warehouse_id,owner_id,ship_to_party_id,ext_order_no,source_system,split_no,status) " \
+                          "VALUES (9001,1,1,2,'DUP','WMS',1,'ISSUED'),(9002,1,1,2,'DUP','WMS',1,'ISSUED')",
+      "warehouse_task PUTAWAY" => "INSERT INTO warehouse_task(task_id,task_type,status,warehouse_id,owner_id,task_no,assigned_user_id) " \
+                                  "VALUES (9001,'PUTAWAY','OPEN',1,1,'DUP',1),(9002,'PUTAWAY','OPEN',1,1,'DUP',1)",
+      "warehouse_task PICK" => "INSERT INTO warehouse_task(task_id,task_type,status,warehouse_id,owner_id,task_no,assigned_user_id) " \
+                               "VALUES (9003,'PICK','OPEN',1,1,'DUP2',1),(9004,'PICK','OPEN',1,1,'DUP2',1)"
+    }
+    statements.each do |label, sql|
+      error = assert_raises(ActiveRecord::RecordNotUnique, label) { db.execute(sql) }
+      result = Wms::ErrorMapper.call(error)
+      assert_equal [409, "DOCUMENT_CONFLICT"], result.to_a.first(2), "#{label}: constraint #{Wms::ErrorMapper.constraint_name(error).inspect}"
+    end
+    pk = assert_raises(ActiveRecord::RecordNotUnique) do
+      db.execute("INSERT INTO warehouse_task(task_id,task_type,status,warehouse_id,owner_id,task_no,assigned_user_id) VALUES (9005,'PICK','OPEN',1,1,'A',1),(9005,'PICK','OPEN',1,1,'B',1)")
+    end
+    assert_equal [500, "DB_ERROR"], Wms::ErrorMapper.call(pk).to_a.first(2), "primary key constraint #{Wms::ErrorMapper.constraint_name(pk).inspect}"
+  end
+
+  # MVP-FIX-02 R3 (F2-03): the real registration path (user mode, OUTBOUND role, engine command OUTBOUND_REGISTER), twice with the
+  # same order number and a new request key. The second call must end as 409 DOCUMENT_CONFLICT and leave no business row behind.
+  test "F2-03 the same outbound order number with a new request key answers 409 DOCUMENT_CONFLICT through the real command path; nothing changes" do
+    setup_auth!
+    make_user("shipper", "OUTBOUND")
+    order = lambda do |key|
+      { "request_key" => key, "warehouse_id" => 1, "owner_id" => 1, "ship_to_party_id" => 2, "ext_order_no" => "SO-DUP", "split_no" => 1,
+        "lines" => [{ "product_id" => 1, "request_qty" => "5" }] }
+    end
+    first = run_as("shipper", "OUTBOUND_REGISTER", order.call("OR-1"))
+    assert_equal 1, Array(first["line_ids"]).size
+    tables = %w[outbound_order outbound_line be_doc_request work_event stock_ledger]
+    counts = -> { tables.map { |t| Wms::Sql.value("SELECT count(*) FROM #{t}").to_i } }
+    before = counts.call
+    assert_equal 1, before.first
+    error = assert_raises(ActiveRecord::RecordNotUnique) { run_as("shipper", "OUTBOUND_REGISTER", order.call("OR-2")) }
+    result = Wms::ErrorMapper.call(error)
+    assert_equal [409, "DOCUMENT_CONFLICT"], result.to_a.first(2), "constraint #{Wms::ErrorMapper.constraint_name(error).inspect}"
+    assert_equal before, counts.call
+    assert_invariants_clean
+  end
+
   test "55P03 and 40P01 are BUSY (503), 57014 is not" do
     other = raw_session
     other.exec("BEGIN")
