@@ -89,6 +89,25 @@ class Api::V1::McpArrivalProposalsTest < ActionDispatch::IntegrationTest
     refute_includes Wms::Sql.all("SELECT input_json, preview_json FROM llm_proposal").to_json, "source_unit"
   end
 
+  test "a line without a unit is marked by the server only, and the mark belongs to the submission" do
+    line = arrival_input["lines"].first
+    send = ->(id, row, **extra) { post_proposal(id, input: arrival_input(doc_no: "NU", lines: [row]).merge(extra)) }
+    first = send.("N1", line.merge("source_unit" => nil))
+    assert_response :created
+    assert_equal({ "no_unit" => [1] }, JSON.parse(Wms::Sql.value("SELECT input_json FROM llm_proposal")).slice("no_unit"))
+    assert_equal first["proposal_id"], send.("N1", line.merge("source_unit" => nil))["proposal_id"]
+    assert_response :ok
+    [line, line.merge("source_unit" => "EA")].each do |row|
+      send.("N1", row)
+      assert_equal [409, "REQUEST_CONFLICT"], [response.status, error_code]
+    end
+    send.("N2", line, "no_unit" => [])
+    assert_response :bad_request
+    send.("N3", line.merge("no_unit" => 1))
+    assert_response :bad_request
+    assert_equal 1, table_count("llm_proposal")
+  end
+
   test "T07 a plan line of another owner, a closed day and a day that was never opened are refused at publish" do
     db = ActiveRecord::Base.connection
     db.execute("INSERT OR IGNORE INTO party(party_id) VALUES (2)")
