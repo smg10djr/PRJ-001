@@ -590,3 +590,7 @@ PC의 Claude Code로 본 원문 단위 처리 결과를 개발현황·미결사�
 ## [2026-12-23] review | MVP 알려진 제한 시험 보강 (MVP-LIM-01)
 
 M4 수정분을 Codex가 재검토했고 보류 거절 3종·반입확정 재전송 시험과 지적된 단언 보강을 더했다. 제품 코드·DDL 변경 없음. 개발현황·미결사항을 맞췄다. PR로 올렸고 병합 전이다. [결과서](../50-results/PRJ-001-MVP-LIM-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-LIM-01-Review-001.md)
+
+## [2026-12-23] update | 반입확정 결과 JSON 형식 통일 (MVP-UNIFY-01)
+
+새 반입 화면이 API와 같은 `lines` 형식을 쓴다. 미결사항의 형식 통일 항목을 닫고 M4 R1 제한을 고쳐 적었다. 개발현황·로드맵·지식 지도를 맞췄다. [결과서](../50-results/PRJ-001-MVP-UNIFY-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-UNIFY-01-Review-001.md)
