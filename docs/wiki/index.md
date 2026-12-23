@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#305](https://github.com/smg10djr/PRJ-001/actions/runs/51257638961) · [942d824](https://github.com/smg10djr/PRJ-001/commit/942d82414dd662ddee6c011dd2b96ba9dc967652) · 총 933건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#307](https://github.com/smg10djr/PRJ-001/actions/runs/51273931352) · [c31367a](https://github.com/smg10djr/PRJ-001/commit/c31367a6729d40b200e5d17a6260bfa61c0c8c63) · 총 937건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 864건 · PostgreSQL 16 성공 69건
+SQLite 성공 868건 · PostgreSQL 16 성공 69건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#107](https://github.com/smg10djr/PRJ-001/pull/107) fix(MVP)  PostgreSQL에서 지시번호 중복을 409 DOCUMENT_CONFLICT로 · [#109](https://github.com/smg10djr/PRJ-001/pull/109) LLM-06 원문 단위 관찰 결과 기록
-- main 변경 · [942d824](https://github.com/smg10djr/PRJ-001/commit/942d82414dd662ddee6c011dd2b96ba9dc967652) Merge pull request  107 from smg10djr orch MVP-FIX-01 · [f40e88a](https://github.com/smg10djr/PRJ-001/commit/f40e88a442936b4f83fd508bf35bd6a9e62514db) Merge remote-tracking branch  origin main  into orch MVP-F
+- 최근 병합 (최근 갱신 100건 기준) · [#110](https://github.com/smg10djr/PRJ-001/pull/110) 쉬운 미결사항 정리  단위 없는 줄 확인  다른 화주 번호 404  오류 로그 · [#107](https://github.com/smg10djr/PRJ-001/pull/107) fix(MVP)  PostgreSQL에서 지시번호 중복을 409 DOCUMENT_CONFLICT로
+- main 변경 · [c31367a](https://github.com/smg10djr/PRJ-001/commit/c31367a6729d40b200e5d17a6260bfa61c0c8c63) Merge pull request  110 from smg10djr claude project-threa · [fdaa1e8](https://github.com/smg10djr/PRJ-001/commit/fdaa1e83677391b80c487cd7c99d3076dd1dcec0) Merge origin main (PR  107)
 
 <!-- PM-02 END -->
 
