@@ -81,7 +81,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     xdo!("shortage", { task_line_id: pick_line }, source_id: "PS1")
     assert_match(/부족 신고를 마쳤습니다\(수량 10\.000, 보류 번호 #{hold_id}\).*대신 할당할 수 있는 구획이 없습니다/, notice)
     assert_equal [20, 0, 10, 0], slice_quantities.first(4), "the whole slice is out of the available quantity"
-    assert_select "#exceptions_holds_section ~ * td", text: "10.000 ~ 20.000"
+    assert_select "#exceptions_holds_section ~ * td", text: "0.000 ~ 20.000"
 
     xdo!("count_register", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "12")
     assert_equal ["PENDING", "WMS-UI", @users["demo-operator"]], Wms::Sql.one("SELECT status, issuer, counted_by FROM count_evidence").values
@@ -104,11 +104,11 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     assert_invariants_clean
   end
 
-  test "X-02 a count equal to the book releases the hold without a loss; the numbers outside the allowed range are refused with the range" do
+  test "X-02 a count equal to the book releases the hold without a loss; more than the book is refused with the range" do
     shortage!
-    { "9.999" => 422, "20.001" => 422 }.each do |qty, status|
+    { "20.001" => 422 }.each do |qty, status|
       refused!("count_register", status, "COUNT_VARIANCE", { hold_id: hold_id }, source_ref: "R#{qty}", counted_qty: qty)
-      assert_includes xerror("count_register"), "10.000 ~ 20.000"
+      assert_includes xerror("count_register"), "0.000 ~ 20.000"
       assert_equal qty, xvalue("count_register", "counted_qty")
     end
     refused!("count_register", 400, "PRECISION", { hold_id: hold_id }, source_ref: "R1", counted_qty: "-1")
@@ -124,9 +124,13 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     assert_invariants_clean
   end
 
-  test "X-03 the lower end of the range is accepted" do
+  test "X-03 a loss equal to the reported shortage is posted without a note about more" do
     shortage!
-    approved_count!("10")
+    xdo!("count_register", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "10")
+    refute_includes notice, "더 모자랍니다"
+    login_as "demo-manager"
+    xdo!("count_approve", { evidence_id: evidence_id })
+    login_as "demo-operator"
     xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC1")
     assert_equal [10, 0, 0, 10], slice_quantities.first(4)
     assert_invariants_clean
@@ -362,5 +366,37 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     xpage(outbound_line_id: order_line)
     assert_equal [order_line.to_s, nil], %w[outbound_line_id cancel_qty].map { |f| xvalue("order_cancel", f) }
     refused!("order_cancel", 422, "RETURN_REQUIRED", { outbound_line_id: order_line }, source_id: "OC1", cancel_qty: "1")
+  end
+
+  test "X-16 more is missing than was reported: the screen says so, the manager approves, the real quantity becomes the stock" do
+    shortage!
+    xdo!("count_register", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "9")
+    assert_includes notice, "신고한 부족보다 1.000 더 모자랍니다."
+    assert_equal %w[11.000 1.000], css_select("#exceptions_counts_section ~ * tbody tr td").map(&:text).map(&:strip)[5, 2]
+    refused!("count_confirm", :conflict, "EVIDENCE_STATE", { evidence_id: evidence_id }, source_id: "CC0")
+    login_as "demo-manager"
+    xdo!("count_approve", { evidence_id: evidence_id })
+    assert_includes notice, "신고한 부족보다 1.000 더 모자랍니다."
+    login_as "demo-operator"
+    xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC1")
+    assert_match(/구획 수량 9\.000, 감모 11\.000/, notice)
+    assert_equal [9, 0, 0, 9], slice_quantities.first(4)
+    assert_invariants_clean
+  end
+
+  test "X-17 a count below what another order holds in the slice is refused until that order is cancelled" do
+    picking!("70")
+    do!("order", "5", "SO2")
+    do!("reserve", "5", "RS-2")
+    do!("allocate", "5", "AL-2")
+    xdo!("shortage", { task_line_id: pick_line }, source_id: "PS1")
+    refused!("count_register", 422, "COUNT_VARIANCE", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "4.999")
+    assert_includes xerror("count_register"), "5.000 ~ 20.000"
+    login_as "demo-manager"
+    xdo!("order_cancel", { outbound_line_id: order_line }, source_id: "OC1")
+    approved_count!("0")
+    xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC1")
+    assert_equal [0, 0], Wms::Sql.one("SELECT on_hand_qty, allocated_qty FROM stock_slice WHERE slice_id=(SELECT slice_id FROM count_evidence)").values.map(&:to_i)
+    assert_invariants_clean
   end
 end
