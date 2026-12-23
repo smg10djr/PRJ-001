@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#314](https://github.com/smg10djr/PRJ-001/actions/runs/51321199830) · [c8590eb](https://github.com/smg10djr/PRJ-001/commit/c8590eba37689ec30760be1323f0cb84e8f546cc) · 총 952건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#316](https://github.com/smg10djr/PRJ-001/actions/runs/51327090142) · [2371065](https://github.com/smg10djr/PRJ-001/commit/2371065306fe9362e271fff722ea5a323b65a3b1) · 총 983건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 883건 · PostgreSQL 16 성공 69건
+SQLite 성공 910건 · PostgreSQL 16 성공 73건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#112](https://github.com/smg10djr/PRJ-001/pull/112) test(MVP-LIM-01)  알려진 제한 화면 시험 보강과 M4 수정분 재검토 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [c8590eb](https://github.com/smg10djr/PRJ-001/commit/c8590eba37689ec30760be1323f0cb84e8f546cc) Merge pull request  114 from smg10djr orch MVP-UNIFY-01 · [9c72e79](https://github.com/smg10djr/PRJ-001/commit/9c72e798fa3ad213d6dc347f859e4195c7f51f39) docs(MVP-UNIFY-01)  결과·검토·개발현황·위키·작업 일지 기록
+- main 변경 · [2371065](https://github.com/smg10djr/PRJ-001/commit/2371065306fe9362e271fff722ea5a323b65a3b1) Merge pull request  113 from smg10djr claude project-threa · [8b5e855](https://github.com/smg10djr/PRJ-001/commit/8b5e855aecae8e8fa54d00fb3b70346ab15a60aa) Merge origin main (PR 114) into claude project-thread-c07m
 
 <!-- PM-02 END -->
 
