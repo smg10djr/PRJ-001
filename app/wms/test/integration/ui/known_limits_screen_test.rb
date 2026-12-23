@@ -135,7 +135,18 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     assert_invariants_clean
   end
 
-  test "L-05 a receipt stored through the API lines form, sent again from the screen with the same key, is 409 REQUEST_CONFLICT with no second posting" do
+  def api_receipt(verifier, body)
+    token = verifier.issue(sub: "demo-operator", exp: Time.now.to_i + 600)
+    post "/api/v1/receipts", params: JSON.generate(body), headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token}" }
+  end
+
+  def api_body(key, fields)
+    { request_key: key, source_id: fields[:source_id], effective_date: fields[:effective_date],
+      lines: [{ arrival_line_id: fields[:arrival_line_id].to_i, inspection_id: fields[:inspection_id].to_i, confirmed_qty: "90" }] }
+  end
+
+  # MVP-UNIFY-01: both paths send the lines form, so one request key can be used from the API and the screen.
+  test "L-05 a receipt stored through the API lines form, sent again from the screen with the same key and content, answers the first result (REPLAY_ALLOWED), no second posting" do
     verifier = Wms::Auth::TestVerifier.new(secret: SecureRandom.hex(32), issuer: Wms::DevLogin::ISSUER, audience: "wms-test")
     configure_wms(verifier: verifier)
     login_as "demo-operator"
@@ -143,22 +154,43 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     page
     key = key_of("inbound_receipt")
     fields = receipt_fields("90")
-    body = { request_key: key, source_id: fields[:source_id], effective_date: fields[:effective_date],
-             lines: [{ arrival_line_id: fields[:arrival_line_id].to_i, inspection_id: fields[:inspection_id].to_i, confirmed_qty: "90" }] }
-    token = verifier.issue(sub: "demo-operator", exp: Time.now.to_i + 600)
-    post "/api/v1/receipts", params: JSON.generate(body), headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token}" }
+    api_receipt(verifier, api_body(key, fields))
     assert_response :ok, response.body
     assert_equal [90, 1], [on_hand, ledger_rows]
     before = table_snapshot.except("auth_audit")
+    assert_equal 0, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
 
     page
     submit("receipt", "receipt", fields, key: key)
-    assert_response :conflict
-    assert_equal "REQUEST_CONFLICT", error_code("inbound_receipt")
-    assert_equal key, key_of("inbound_receipt")
-    %w[source_id effective_date arrival_line_id inspection_id confirmed_qty].each do |field|
-      assert_equal fields.fetch(field.to_sym).to_s, value_of("inbound_receipt", field), "submitted #{field} is kept in the failed form"
-    end
+    assert_response :see_other
+    assert_redirected_to "/ui/inbound"
+    follow_redirect!(headers: MODERN.dup)
+    assert_response :ok
+    assert_select "#inbound_notice", /4\. 반입확정 완료 · .*반입 번호 \d+/
+    assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
+    assert_equal [90, 1], [on_hand, ledger_rows]
+    assert_equal 1, count("receipt")
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_invariants_clean
+  end
+
+  test "L-05 a receipt confirmed on the screen, sent again through the API with the same key and content, answers 200 with the first JSON, no second posting" do
+    verifier = Wms::Auth::TestVerifier.new(secret: SecureRandom.hex(32), issuer: Wms::DevLogin::ISSUER, audience: "wms-test")
+    configure_wms(verifier: verifier)
+    login_as "demo-operator"
+    through_inspection!
+    page
+    key = key_of("inbound_receipt")
+    fields = receipt_fields("90")
+    submit("receipt", "receipt", fields, key: key)
+    assert_response :see_other
+    stored = stored_result(key)
+    assert_equal [90, 1], [on_hand, ledger_rows]
+    before = table_snapshot.except("auth_audit")
+
+    api_receipt(verifier, api_body(key, fields))
+    assert_response :ok, response.body
+    assert_equal stored, response.parsed_body
     assert_equal [90, 1], [on_hand, ledger_rows]
     assert_equal 1, count("receipt")
     assert_equal before, table_snapshot.except("auth_audit")
