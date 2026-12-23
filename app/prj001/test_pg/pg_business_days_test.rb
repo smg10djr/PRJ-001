@@ -19,7 +19,7 @@ class PgBusinessDaysTest < Minitest::Test
     (1..9).each { |i| @lab.results[i] = @lab.execute_step(i) }
   end
 
-  def close(key, policy = ALLOW, confirm: false)
+  def close(key, policy = ALLOW, confirm: 0)
     Executor.call("DAY_CLOSE", { request_key: key, expected_day: DAY, confirm_open_work: confirm }, authorize: policy)
   end
 
@@ -41,7 +41,7 @@ class PgBusinessDaysTest < Minitest::Test
     assert_equal :ok, reason(s1.result)
     assert_equal "OPEN_WORK", reason(s2.result)
     assert_equal [[DAY, "OPEN"]], days
-    assert_equal 1, close("C2", confirm: true)["open_work"]["outbound"]
+    assert_equal 1, close("C2", confirm: 1)["open_work"]["outbound"]
   end
 
   def test_two_closes_and_a_command_behind_the_close
@@ -69,5 +69,20 @@ class PgBusinessDaysTest < Minitest::Test
     assert_equal s1.result, s2.result
     assert_equal :ok, reason(s2.result)
     assert_equal [[DAY, "CLOSED"], ["2026-12-16", "OPEN"]], days
+  end
+
+  def test_two_openings_of_the_first_day_open_it_once
+    BePeriod.delete_all
+    today = Date.current.iso8601
+    gate = GatePolicy.new
+    open = ->(key, policy) { Executor.call("DAY_OPEN", { request_key: key, open_until: today }, authorize: policy) }
+    s1 = session { open.call("O1", gate) }
+    gate.wait_at_gate
+    s2 = session { open.call("O2", ALLOW) }
+    wait_blocked(s2.pid, by: s1.pid)
+    gate.release!
+    assert_equal :ok, reason(s1.result)
+    assert_equal "DAY_CHANGED", reason(s2.result)
+    assert_equal [[today, "OPEN"]], days
   end
 end

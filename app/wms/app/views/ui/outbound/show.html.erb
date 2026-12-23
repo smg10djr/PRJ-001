@@ -1,7 +1,7 @@
 <% content_for :title, "출고 · WMS" %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
 <h1 class="text-xl font-semibold mb-1">출고</h1>
-<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current %> · 지시 → 예약 → 할당 → 피킹지시 → 피킹 → 검수 → 출고 확정 순서로 처리합니다. 앞 단계가 끝나면 다음 칸에 번호가 자동으로 채워집니다.</p>
+<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 지시 → 예약 → 할당 → 피킹지시 → 피킹 → 검수 → 출고 확정 순서로 처리합니다. 앞 단계가 끝나면 다음 칸에 번호가 자동으로 채워집니다.</p>
 <% if flash[:outbound_notice] %>
   <div class="mb-4" id="outbound_notice"><%= render NoticeComponent.new(state: :info, message: flash[:outbound_notice]) %></div>
 <% end %>

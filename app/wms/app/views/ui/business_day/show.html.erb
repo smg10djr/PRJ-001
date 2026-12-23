@@ -12,6 +12,7 @@
   <div class="mb-4" data-role="day-differs"><%= render NoticeComponent.new(state: :warning, message: "현재 업무일이 오늘 날짜와 다릅니다. 지금 하는 작업은 #{@today} 업무일로 기록됩니다.") %></div>
 <% end %>
 <% if @manager %>
+  <% if @today %>
   <section class="card bg-base-100 shadow mb-4" aria-labelledby="day_close_title">
     <%= form_with url: ui_business_day_close_path, method: :post, id: "day_close", class: "card-body gap-3" do %>
       <h2 class="card-title text-base" id="day_close_title"><%= @today %> 마감</h2>
@@ -19,17 +20,20 @@
       <%= hidden_field_tag :request_key, key_for("close_day"), id: nil %>
       <%= hidden_field_tag :expected_day, @today, id: nil %>
       <% if @work.any? %>
-        <div data-role="open-work"><%= render NoticeComponent.new(state: :warning, message: "끝나지 않은 작업: #{@work.map { |kind, count| "#{Ui::BusinessDayController::WORK.fetch(kind)} #{count}건" }.join(', ')}") %></div>
+        <div data-role="open-work"><%= render NoticeComponent.new(state: :warning, message: "끝나지 않은 작업: #{Ui::BusinessDayController.work_text(@work)}") %></div>
         <label class="flex items-center gap-2" for="confirm_open_work">
-          <%= check_box_tag :confirm_open_work, "1", false, class: "checkbox", required: true %> 남은 작업은 다음 업무일에 이어서 합니다
+          <%= check_box_tag :confirm_open_work, @work.values.sum, false, class: "checkbox", required: true %> 남은 작업은 다음 업무일에 이어서 합니다
         </label>
       <% end %>
       <div><button type="submit" class="btn btn-primary">마감</button></div>
     <% end %>
   </section>
+  <% else %>
+    <div class="mb-4" data-role="no-day"><%= render NoticeComponent.new(state: :warning, message: "열린 업무일이 없어 재고 작업을 할 수 없습니다. 아래에서 업무일을 여세요.") %></div>
+  <% end %>
   <section class="card bg-base-100 shadow mb-4" aria-labelledby="day_open_title">
     <%= form_with url: ui_business_day_open_path, method: :post, id: "day_open", class: "card-body gap-3" do %>
-      <h2 class="card-title text-base" id="day_open_title">앞날 미리 열기</h2>
+      <h2 class="card-title text-base" id="day_open_title">업무일 열기</h2>
       <p id="day_open_hint">미래 날짜로 반입예정이나 출고지시를 등록하려면 그날이 열려 있어야 합니다. 마지막 날 다음부터 입력한 날까지 모두 엽니다.</p>
       <%= hidden_field_tag :request_key, key_for("open_days"), id: nil %>
       <label for="open_until">언제까지 (YYYY-MM-DD)</label>

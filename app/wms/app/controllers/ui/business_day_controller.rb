@@ -6,7 +6,7 @@ module Ui
       "DENIED" => "업무일 담당 역할이 모든 창고·화주에 있어야 합니다.",
       "DAY_CHANGED" => "그사이 업무일이 바뀌었습니다. 화면의 현재 업무일을 확인하고 다시 하세요.",
       "DAY_FUTURE" => "아직 오지 않은 날은 마감할 수 없습니다.", "DAY_ORDER" => "이미 있는 날입니다. 마지막 날 다음 날부터 열 수 있습니다.",
-      "DAY_RANGE" => "31일 뒤까지만 열 수 있습니다.", "OPEN_WORK" => "끝나지 않은 작업이 있습니다. 건수를 확인하고 확인란에 표시하세요.",
+      "DAY_RANGE" => "오늘이나 현재 업무일의 31일 뒤까지, 한 번에 62일까지만 열 수 있습니다.", "OPEN_WORK" => "끝나지 않은 작업이 있거나 확인한 뒤 늘었습니다. 건수를 다시 확인하고 확인란에 표시하세요.",
       "STOCK_MISMATCH" => "재고와 원장이 맞지 않아 마감할 수 없습니다. 관리자에게 알려 주세요."
     ).freeze
     WORK = { "inbound" => "검수나 입고 확정이 남은 도착 줄", "dock" => "적치가 남은 입고장 구획", "outbound" => "예약 뒤 출고 확정이 남은 출고 줄" }.freeze
@@ -14,12 +14,16 @@ module Ui
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, with: :command_failed
 
+    def self.work_text(work) = work.map { |kind, count| "#{WORK.fetch(kind)} #{count}건" }.join(", ")
+
     def show = load_page
 
     def close_day
       result = Wms::EngineGateway.day_close({ "request_key" => params[:request_key].to_s, "expected_day" => params[:expected_day].to_s,
-                                              "confirm_open_work" => params[:confirm_open_work] == "1" }, principal: principal)
-      done "#{result['closed_day']} 업무일을 마감했습니다. 현재 업무일은 #{result['current_day']}입니다."
+                                              "confirm_open_work" => confirmed_count }, principal: principal)
+      left = result["open_work"].select { |_kind, count| count.positive? }
+      done "#{result['closed_day']} 업무일을 마감했습니다. 현재 업무일은 #{result['current_day']}입니다." \
+           "#{" 다음 업무일로 넘어간 작업: #{self.class.work_text(left)}." if left.any?}"
     end
 
     def open_days
@@ -53,8 +57,14 @@ module Ui
                       .map { |row| { day: row[:business_day].to_s, status: row[:status] == "OPEN" ? "열림" : "마감" } }
     end
 
-    # E3: 거절된 폼은 같은 요청 키를 유지한다.
-    def key_for(step) = @error && @error[:step] == step ? params[:request_key].to_s : SecureRandom.uuid
+    # 확인란의 값은 화면에 보인 남은 작업의 합계다. 표시하지 않았으면 0.
+    def confirmed_count = /\A\d{1,9}\z/.match?(params[:confirm_open_work].to_s) ? params[:confirm_open_work].to_i : 0
+
+    # E3: 거절된 폼은 같은 요청 키를 유지한다. 업무일이 바뀌었으면 화면의 날짜도 바뀌어 다른 요청이므로 새 키를 준다.
+    def key_for(step)
+      keep = @error && @error[:step] == step && %w[DAY_CHANGED REQUEST_CONFLICT].exclude?(@error[:code])
+      keep ? params[:request_key].to_s : SecureRandom.uuid
+    end
     helper_method :key_for
   end
 end

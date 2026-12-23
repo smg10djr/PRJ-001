@@ -79,6 +79,18 @@ class Api::V1::McpInboundProposalsTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "DAY-01 with no open business day a new proposal and the candidates that show the day answer PERIOD_MISSING, and a stored one stays readable" do
+    id = send_proposal("inbound-orders", inbound_input)["proposal_id"]
+    Rails.configuration.x.wms.business_day_provider = -> {}
+    send_proposal("inbound-orders", inbound_input(doc_no: "B"), tag: "2")
+    assert_equal [422, "PERIOD_MISSING"], [response.status, error_code]
+    read("inbound-candidates", { product_code: "NB01" })
+    assert_equal [422, "PERIOD_MISSING"], [response.status, error_code]
+    view = Wms::ProposalQuery.detail(Wms::Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=?", id))
+    assert_equal ["PENDING", false], view.values_at(:status, :confirmable)
+    assert_predicate view[:changes], :any?
+  end
+
   test "T09 inspection candidates: what is still open and the next portion, page by page" do
     line = arrived_line("I", 10)
     engine_issue("INSPECTION_REGISTER", "P1", [{ arrival_line_id: line, portion_no: 1, pass_qty: 2, fail_qty: "1.5" }])

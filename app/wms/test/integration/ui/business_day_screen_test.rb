@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 require_relative "../../support/read_api_support"
 
 # DAY-01 (ADR-DEV-026): 업무일 화면 (/ui/business-day). 정책, 감사 행, 폼을 확인한다. 규칙 자체는 app/prj001 의 business_days_test 에 있다.
@@ -37,6 +38,7 @@ class Ui::BusinessDayScreenTest < ActionDispatch::IntegrationTest
 
   def submit(path, params) = post("/ui/business-day/#{path}", params: params, headers: MODERN)
   def form(id) = css_select("##{id} input[type=hidden]").to_h { |i| [i["name"], i["value"]] }.slice("request_key", "expected_day")
+  def checkbox = css_select("input[name=confirm_open_work]").first["value"]
   def current = css_select("[data-role=current-day]").text
   def new_audit = audit_rows.drop(@audit_start)
   def days = Wms::Sql.all("SELECT business_day, status FROM be_period ORDER BY business_day").map { |r| [r[:business_day].to_s, r[:status]] }
@@ -50,7 +52,7 @@ class Ui::BusinessDayScreenTest < ActionDispatch::IntegrationTest
   test "DAY-01 the manager closes the day once, also when the form is sent twice" do
     login_as "dayboss"
     work = css_select("[data-role=open-work]").any?
-    fields = close!(work ? { confirm_open_work: "1" } : {})
+    fields = close!(work ? { confirm_open_work: checkbox } : {})
     assert_redirected_to "/ui/business-day"
     submit("close", fields)
     assert_redirected_to "/ui/business-day"
@@ -72,9 +74,11 @@ class Ui::BusinessDayScreenTest < ActionDispatch::IntegrationTest
     assert_select "#day_error .badge", text: "OPEN_WORK"
     assert_equal fields["request_key"], form("day_close")["request_key"], "the refused form keeps its key"
     assert_equal [%w[2026-12-15 OPEN]], days
-    close!(confirm_open_work: "1")
+    close!(confirm_open_work: checkbox)
     assert_redirected_to "/ui/business-day"
     assert_equal %w[2026-12-15 CLOSED], days.first
+    get "/ui/business-day", headers: MODERN
+    assert_select "#day_notice", /다음 업무일로 넘어간 작업: .*출고 확정이 남은 출고 줄 1건/
   end
 
   test "DAY-01 a user without the role sees only the current day and is refused with one DENIED row" do
@@ -119,6 +123,41 @@ class Ui::BusinessDayScreenTest < ActionDispatch::IntegrationTest
     assert_response :conflict
     assert_select "#day_error .badge", text: "DAY_CHANGED"
     assert_equal "2026-12-16", current
+    assert_not_equal "K3", form("day_close")["request_key"], "another day is another request"
+  end
+
+  test "DAY-01 a role lost on the second owner between the two checks refuses the close" do
+    ActiveRecord::Base.connection.execute("INSERT INTO stock_avail_ctrl VALUES(1,2,1,0)")
+    Wms::UserAdmin.grant!(@admin, user_id: @manager, warehouse_id: 1, owner_id: 2, role: "DAY_MANAGER")
+    login_as "dayboss"
+    fields = form("day_close")
+    original = Wms::Grants.method(:open_for)
+    seen = 0
+    # 첫 확인(호출 두 번)은 통과하고, 트랜잭션 안의 재확인에서 화주 2의 역할이 사라진 상황
+    lost = ->(user, warehouse, owner, action) { owner == 2 && (seen += 1) > 1 ? [] : original.call(user, warehouse, owner, action) }
+    Wms::Grants.stub(:open_for, lost) { submit("close", fields.merge(confirm_open_work: "9")) }
+    assert_response :forbidden
+    assert_equal %w[DENIED GRANT_REVOKED], new_audit.last.values_at(:kind, :reason_code)
+    assert_equal [%w[2026-12-15 OPEN]], days
+  end
+
+  test "DAY-01 with no open day the screens still open, commands say so, and the manager can open one" do
+    BusinessEngine::BePeriod.update_all(status: "CLOSED")
+    login_as "dayboss"
+    assert_equal "없음", current
+    assert_select "[data-role=no-day]", 1
+    assert_select "#day_close", 0
+    %w[inbound putaway outbound holds].each do |screen|
+      get "/ui/#{screen}", headers: MODERN
+      assert_not_equal 500, response.status, screen
+    end
+    error = assert_raises(BusinessEngine::Error) { Wms::EngineGateway.stock_hold({}, principal: nil) }
+    assert_equal "PERIOD_MISSING", error.message
+    travel_to(Time.utc(2026, 12, 15, 3)) do
+      submit("open", { request_key: "K1", open_until: "2026-12-16" })
+      assert_redirected_to "/ui/business-day"
+    end
+    assert_equal "2026-12-16", BusinessEngine::BusinessDays.current_day
   end
 
   test "DAY-01 the screen warns when the business day is not today" do
