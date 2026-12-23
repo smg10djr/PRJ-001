@@ -43,7 +43,7 @@ module Wms
 
     def inbound(product_code: nil, source_party_name: nil, **)
       ReadRefusal.ensure_no_outer_transaction!
-      { business_day: BusinessDay.current, products: product_code ? Sql.all(PRODUCTS, product_code, LIMIT) : [],
+      { business_day: BusinessDay.current!, products: product_code ? Sql.all(PRODUCTS, product_code, LIMIT) : [],
         source_parties: source_party_name ? Sql.all(PARTIES, source_party_name, LIMIT) : [] }
     end
 
@@ -55,7 +55,7 @@ module Wms
 
     def receipt(warehouse_id:, owner_id:, doc_no:, after: 0)
       page(TO_RECEIVE, [warehouse_id, doc_no, owner_id], after) do |rows, more|
-        { doc_no: doc_no, effective_date: BusinessDay.current, inspections: rows.map { |row| open_qty(row, :passed) },
+        { doc_no: doc_no, effective_date: BusinessDay.current!, inspections: rows.map { |row| open_qty(row, :passed) },
           next_after_inspection_id: more ? rows.last[:inspection_id] : nil }
       end
     end

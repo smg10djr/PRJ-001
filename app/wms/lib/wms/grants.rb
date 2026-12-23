@@ -24,6 +24,14 @@ module Wms
       SQL
     end
 
+    # 재고 기준정보나 입고 문서가 있는 모든 창고/화주 쌍에서 `action` 권한이 있으면 true (ADR-DEV-026, 엔진의 업무일 명령과 같은 기준).
+    def self.every_pair?(user_id, action)
+      return false unless any_open?(user_id, action) # 역할이 없는 사용자 때문에 전체 쌍을 읽지 않는다
+
+      pairs = BusinessEngine::BusinessDays.scopes
+      pairs.any? && pairs.all? { |pair| open_for(user_id, pair[:warehouse_id], pair[:owner_id], action).any? }
+    end
+
     # 창고/화주 쌍과 무관하게, 사용자가 `action` 을 허용하는 유효 권한을 하나라도 갖고 있으면 true.
     # (계정 수준 관리처럼 특정 쌍이 정해지지 않은 작업에서 사용)
     def self.any_open?(user_id, action)

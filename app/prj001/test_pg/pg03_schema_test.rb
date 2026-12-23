@@ -42,7 +42,7 @@ class Pg03SchemaTest < Minitest::Test
     tables = locks.map { |sql, _| sql[/FROM\s+"?(\w+)"?/i, 1] }.uniq.sort
     puts "\nPG-03(1) EX-007 inputs: lock statements=#{locks.size} distinct_sql=#{locks.map(&:first).uniq.size} tables=#{tables.join(',')}"
     puts "PG-03(1) EX-007 inputs: lock call sites reached #{reached.size}/#{all_sites.size}"
-    assert_equal 42, all_sites.size, "lock call line count changed; update the P07 documents"
+    assert_equal 43, all_sites.size, "lock call line count changed; update the P07 documents"
   end
 
   # ② named partial/expression indexes and constraints exist; no user trigger. Drift: tables, views and column order

@@ -36,6 +36,9 @@ module Wms
   # MVP S4: 보류·해제.
   def self.stock_hold(input, principal: nil) = execute("STOCK_HOLD", input, principal: principal)
   def self.release_hold(input, principal: nil) = execute("RELEASE_HOLD", input, principal: principal)
+    # ADR-DEV-026: 업무일.
+    def self.day_open(input, principal: nil) = execute("DAY_OPEN", input, principal: principal)
+    def self.day_close(input, principal: nil) = execute("DAY_CLOSE", input, principal: principal)
 
     # 엔진 호출 1회를 수행한다.
     # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.
@@ -43,7 +46,9 @@ module Wms
     # user 모드에서는 정책의 승인자 재검증이 함께 전달된다.
     def self.execute(code, input, principal: nil, proposal: nil)
       proposal_ready!(code, input, principal, proposal) if proposal
-      business_day = BusinessDay.current
+      # 열린 날이 없으면 빈 문자열을 넘긴다. 엔진이 권한과 재전송을 먼저 확인한 뒤 PERIOD_MISSING 으로 거절한다.
+      # nil 은 넘기지 않는다: 엔진은 nil 을 하루짜리 시험 자료로 본다.
+      business_day = BusinessDay.current.to_s
       trace = SecureRandom.uuid # 최초 시도와 BUSY 재시도를 묶는다. 시도마다 고유한 attempt_id 를 따로 가진다 (D18)
       attempts = 0
       begin
@@ -51,7 +56,7 @@ module Wms
           attempts += 1
           # 시도마다 새 정책(user 모드) 또는 기존 람다(legacy 모드)를 만든다.
           policy = if proposal
-                     ProposalExecutionPolicy.new(principal: principal, action: code, proposal: proposal, business_day: business_day)
+                     ProposalExecutionPolicy.new(principal: principal, action: code, proposal: proposal, business_day: business_day.presence)
                    else
                      authorize_for(principal, action_for(code, input))
                    end

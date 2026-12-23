@@ -1,0 +1,16 @@
+<% content_for :title, "#{title} · WMS" %>
+<% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-3"><%= title %></h1>
+<p class="mb-3"><%= link_to "창고·화주 목록", ui_masters_path, class: "link link-primary" %></p>
+<% q = screen_query %>
+<%= render QueryFormComponent.new(action: action, invalid: screen_state == :invalid, fields: [
+  { name: "warehouse_id", label: "창고", value: q["warehouse_id"], required: true },
+  { name: "owner_id", label: "화주", value: q["owner_id"], required: true, hint: owner_hint },
+  { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" }
+]) %>
+<%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+<% if screen_state == :list %>
+  <%= render ResultTableComponent.new(caption: title, grid: true, rows: @rows, columns: columns) %>
+  <%= render PagerComponent.new(count: @rows.size, next_path: @next_path) %>
+<% end %>

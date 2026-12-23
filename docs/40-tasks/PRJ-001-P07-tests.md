@@ -84,7 +84,7 @@ CON-010(이력 10만~300만 건)은 P08이다(이식 설계 Q7).
 
 - **목적**: SQLite에서 한 번도 실행되지 않은 SQL을 처음 실행해 본다.
 - **입력**: PG-01 실행 중 연결의 SQL 로그(`log_statement='all'` 또는 Active Record 구독)를 수집한다.
-- **기대값**: ①엔진의 `.lock` 호출 42줄 각각이 만든 `SELECT ... FOR UPDATE` 문이 모두 **오류 없이 실행**되고, 모든 문이 집계·`GROUP BY`·`DISTINCT`와 섞이지 않는다 ②`information_schema`/`pg_indexes`에 이름이 같은 부분·표현식 유일 인덱스(`p03_no_lot`, `p03_pool`, `p03_active_hold`, `uk_event_hold_type`, `uk_inspection_active`, `uq_*`)가 있고 `pg_trigger`(사용자 정의) 0건 ③`uk_event_hold_type`·`uk_inspection_active`가 번역 뒤에도 같은 입력을 거절/허용(경계 입력 6쌍 이상) ④NULL 성분을 가진 복합 FK와 `lot_id NULL` 중복 구획이 SQLite와 같은 결과(`p03_no_lot`이 거절) ⑤`role_code`·`num_nonnulls` 제약이 유효·무효 입력을 가른다 ⑥모든 번호 열이 `bigint`, `*_at` 밀리초 값(1.7e12 이상)이 저장된다 ⑦시퀀스 이관 검사(이식 설계 4.2절): `nextval`이 기존 최댓값보다 크다.
+- **기대값**: ①엔진의 `.lock` 호출 43줄(2026-12-23 업무일 명령의 1줄 추가) 각각이 만든 `SELECT ... FOR UPDATE` 문이 모두 **오류 없이 실행**되고, 모든 문이 집계·`GROUP BY`·`DISTINCT`와 섞이지 않는다 ②`information_schema`/`pg_indexes`에 이름이 같은 부분·표현식 유일 인덱스(`p03_no_lot`, `p03_pool`, `p03_active_hold`, `uk_event_hold_type`, `uk_inspection_active`, `uq_*`)가 있고 `pg_trigger`(사용자 정의) 0건 ③`uk_event_hold_type`·`uk_inspection_active`가 번역 뒤에도 같은 입력을 거절/허용(경계 입력 6쌍 이상) ④NULL 성분을 가진 복합 FK와 `lot_id NULL` 중복 구획이 SQLite와 같은 결과(`p03_no_lot`이 거절) ⑤`role_code`·`num_nonnulls` 제약이 유효·무효 입력을 가른다 ⑥모든 번호 열이 `bigint`, `*_at` 밀리초 값(1.7e12 이상)이 저장된다 ⑦시퀀스 이관 검사(이식 설계 4.2절): `nextval`이 기존 최댓값보다 크다.
 - **순서**: 세션 1개.
 - **관측**: 카탈로그 질의, 로그 파싱.
 

@@ -1,7 +1,7 @@
 <% content_for :title, "보류 · WMS" %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
 <h1 class="text-xl font-semibold mb-1">보류</h1>
-<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current %> · 구획의 재고 일부를 보류하면 가용 수량이 줄고 보유·할당은 그대로입니다. 보류하면 번호가 해제 칸에 채워집니다.</p>
+<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 구획의 재고 일부를 보류하면 가용 수량이 줄고 보유·할당은 그대로입니다. 보류하면 번호가 해제 칸에 채워집니다.</p>
 <% if flash[:holds_notice] %>
   <div class="mb-4" id="holds_notice"><%= render NoticeComponent.new(state: :info, message: flash[:holds_notice]) %></div>
 <% end %>

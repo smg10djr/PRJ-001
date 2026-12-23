@@ -1,0 +1,12 @@
+<% content_for :title, "기준정보 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-3">기준정보</h1>
+<% if @pairs.empty? %>
+  <%= render ScreenStateComponent.new(state: :empty) %>
+<% else %>
+  <%= render ResultTableComponent.new(caption: "조회할 수 있는 창고·화주", rows: @pairs, columns: [
+    { key: :warehouse_id, label: "창고 번호", numeric: true }, { key: :warehouse_code, label: "창고 코드" },
+    { key: :owner_id, label: "화주 번호", numeric: true }, { key: :owner_code, label: "화주 코드" }, { key: :owner_name, label: "화주 이름" },
+    { key: :products, label: "상품", link: :products_path }, { key: :locations, label: "위치", link: :locations_path }
+  ]) %>
+<% end %>

@@ -10,6 +10,10 @@ Rails.application.routes.draw do
     get "stock", to: "stock#show"
     get "count-evidences", to: "count_evidences#index"
     get "audit-events", to: "audit_events#index"
+    # MD-01: master data the user may read (STOCK_READ). Read only.
+    get "masters", to: "masters#index"
+    get "masters/products", to: "masters#products"
+    get "masters/locations", to: "masters#locations"
     # MVP S1 (ADR-DEV-024 M2): inbound command screen. One fixed path per engine command.
     get "inbound", to: "inbound#show"
     post "inbound/plan", to: "inbound#plan", as: :inbound_plan                       # INBOUND_REGISTER
@@ -34,6 +38,10 @@ Rails.application.routes.draw do
     get "holds", to: "holds#show"
     post "holds/hold", to: "holds#hold", as: :holds_hold          # STOCK_HOLD
     post "holds/release", to: "holds#release", as: :holds_release # RELEASE_HOLD
+    # ADR-DEV-026: business day. One fixed path per engine command.
+    get "business-day", to: "business_day#show"
+    post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN
+    post "business-day/close", to: "business_day#close_day", as: :business_day_close # DAY_CLOSE
     # LLM-02: the user's own proposals. Reading changes nothing.
     get "proposals", to: "proposals#index"
     get "proposals/:id", to: "proposals#show", as: :proposal

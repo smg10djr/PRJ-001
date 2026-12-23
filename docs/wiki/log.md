@@ -594,3 +594,11 @@ M4 수정분을 Codex가 재검토했고 보류 거절 3종·반입확정 재전
 ## [2026-12-23] update | 반입확정 결과 JSON 형식 통일 (MVP-UNIFY-01)
 
 새 반입 화면이 API와 같은 `lines` 형식을 쓴다. 미결사항의 형식 통일 항목을 닫고 M4 R1 제한을 고쳐 적었다. 개발현황·로드맵·지식 지도를 맞췄다. [결과서](../50-results/PRJ-001-MVP-UNIFY-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-UNIFY-01-Review-001.md)
+
+## [2026-12-23] update | 업무일 열기·마감 규칙 초안
+
+[ADR-DEV-026 초안](../30-decisions/ADR-DEV-026-Business-Day.md)을 만들고 미결사항에 결정 대기 3건을 적었다. 구현은 없다.
+
+## [2026-12-23] update | DAY-01 업무일 열기·마감과 기준정보 조회
+
+사용자 결정 B1~B3을 [ADR-DEV-026](../30-decisions/ADR-DEV-026-Business-Day.md)에 승인으로 기록했다. [재고관리](업무/재고관리.md)에 마감 규칙을, [권한관리](업무/권한관리.md)에 새 역할을 더했다. 미결사항에는 확인할 것 2건을 남겼고 개발현황에 과제 행을 더했다. [결과서](../50-results/PRJ-001-DAY-01-result.md)

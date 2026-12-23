@@ -45,6 +45,8 @@ module Wms
       # MVP S4: 보류·해제 경로. 사유 형식 오류는 400, 나머지는 업무 규칙 거절이다. (AVAILABLE, FREE_QTY, COUNT_REQUIRED 는 위에 있다.)
       "HOLD_REASON" => 400, "RESERVED_REASON" => 422, "ALREADY_RELEASED" => 422, "RELEASE_DATE" => 422, "HOLD_LOCATION" => 422,
       "NOT_OPEN_SHORTAGE" => 422, "CHECK_BASIS" => 422, "EVIDENCE_QTY" => 422, "EVIDENCE_NO_BASIS" => 422,
+      # ADR-DEV-026: 업무일
+      "DAY_CHANGED" => 409, "DAY_FUTURE" => 422, "DAY_ORDER" => 422, "DAY_RANGE" => 422, "OPEN_WORK" => 422, "STOCK_MISMATCH" => 422,
       # 서버 측 결함 (설정 또는 프로그래밍 오류이며 호출자의 입력 탓이 아님, 500)
       "OUTER_TRANSACTION" => 500, "UNSUPPORTED_LAB_DATABASE" => 500, "DOCUMENT_SCHEMA" => 500,
       "DB_ERROR" => 500, "RESULT" => 500

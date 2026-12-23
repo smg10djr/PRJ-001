@@ -53,7 +53,7 @@ module WmsMcp
                                           after_line_no: ID), %w[warehouse_id owner_id doc_no]],
       "inbound_candidates" => ["inbound-candidates",
                                "예정 등록에 필요한 상품 번호와 거래처 번호를 원문의 상품코드나 거래처 이름으로 찾습니다. 둘 다 정확히 일치해야 하며 하나는 꼭 보내야 합니다. " \
-                               "결과가 비면 등록되지 않은 값이니 비슷한 값으로 대신하지 말고 사용자에게 물어보세요. business_day는 오늘 업무일입니다.",
+                               "결과가 비면 등록되지 않은 값이니 비슷한 값으로 대신하지 말고 사용자에게 물어보세요. business_day는 현재 업무일이며 달력의 오늘과 다를 수 있습니다.",
                                PAIR.merge(product_code: TEXT.merge(description: "상품코드"), source_party_name: TEXT.merge(description: "거래처 이름")), %w[warehouse_id owner_id]],
       "inspection_candidates" => ["inspection-candidates",
                                   "도착 문서 하나에서 아직 검수하지 않은 수량이 남은 도착행을 찾습니다. arrived는 도착, prior는 이미 검수한 수량, remaining은 남은 수량이고 next_portion_no는 다음 검수 회차입니다. " \

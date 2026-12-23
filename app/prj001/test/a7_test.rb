@@ -1,5 +1,6 @@
 require_relative "restrictions_test"
 require_relative "period_test"
+require_relative "business_days_test"
 require_relative "receipt_document_test"
 require_relative "outbound_policy_test"
 require_relative "count_evidence_test"

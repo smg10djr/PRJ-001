@@ -8,8 +8,10 @@ module Wms
       { name: "출고", path: "/ui/outbound", actions: %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE PICK_TASK_CREATE PICK_EXECUTE OUTBOUND_CHECK SHIP_CONFIRM] },
       { name: "보류", path: "/ui/holds", actions: %w[STOCK_HOLD RELEASE_HOLD] },
       { name: "재고·가용량", path: "/ui/stock", actions: %w[STOCK_READ] },
+      { name: "기준정보", path: "/ui/masters", actions: %w[STOCK_READ] },
       { name: "실사 증빙", path: "/ui/count-evidences", actions: %w[EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL AUDIT_READ] },
       { name: "감사 이벤트", path: "/ui/audit-events", actions: %w[AUDIT_READ] },
+      { name: "업무일", path: "/ui/business-day", actions: %w[DAY_OPEN DAY_CLOSE] },
       { name: "AI 제안", path: "/ui/proposals", actions: ProposalKind.actions }
     ].freeze
 

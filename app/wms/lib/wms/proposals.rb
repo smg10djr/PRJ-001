@@ -196,7 +196,7 @@ module Wms
         settle(principal.user_id, now)
         raise ProposalError, "PROPOSAL_LIMIT" if live_count(principal.user_id, now) >= LIMIT
 
-        day = BusinessDay.current
+        day = BusinessDay.current!
         preview = kind.preview.build(data, day)
         kind.preview.validate!(data, preview)
         kind.preview.check_units!(units, preview)

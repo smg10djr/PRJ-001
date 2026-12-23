@@ -28,6 +28,8 @@ S1 이후 조각의 세부 시험은 해당 조각을 시작할 때 이 문서�
 
 ## S0 시험
 
+> 2026-12-23: S0-01~04는 [ADR-DEV-026](../30-decisions/ADR-DEV-026-Business-Day.md)로 `WMS_BUSINESS_DAY`가 없어져 삭제했다. [DAY-01 시험](../50-results/PRJ-001-DAY-01-result.md)이 대신한다.
+
 |ID|시험|기대|
 |---|---|---|
 |MVP-S0-01|시연 모드 + `WMS_BUSINESS_DAY=2026-12-15`|업무일 공급자가 `2026-12-15`를 돌려줌|

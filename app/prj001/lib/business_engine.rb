@@ -95,6 +95,7 @@ module BusinessEngine
       return Documents.new.run(code,input,authorize,business_day) if Documents::MANIFEST.key?(code)
       engine=OutboundChanges::CODES.include?(code) ? OutboundChanges : Executor
       engine=CountResolution if code=="SHORTAGE_COUNT"
+      engine=BusinessDays if BusinessDays::INPUTS.key?(code)
       instance=engine.new
       instance.approval=approval
       instance.evidence=evidence
@@ -178,6 +179,7 @@ module BusinessEngine
         guard(days.one?, "PERIOD_AMBIGUOUS")
         days.first
       else
+        guard(@business_day.to_s != "", "PERIOD_MISSING") # 서버에 열린 업무일이 없다
         parse_day(@business_day.to_s)
       end
       day = target || today
@@ -589,5 +591,6 @@ require_relative "shipping"
 require_relative "restrictions"
 require_relative "receipt_document"
 require_relative "outbound_changes"
+require_relative "business_days"
 require_relative "shortage_history"
 require_relative "warehouse_reports"

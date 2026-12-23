@@ -26,7 +26,7 @@ ruby bin/rails tailwindcss:build
 |로그인 이름|묶음|할 수 있는 일 (S0 기준)|
 |---|---|---|
 |`demo-operator`|작업자|반입·적치·출고·보류 동작, 재고 조회|
-|`demo-manager`|관리자|작업자 권한 + 감사 이벤트 조회|
+|`demo-manager`|관리자|작업자 권한 + 감사 이벤트 조회 + 업무일 열기·마감|
 |`demo-viewer`|조회|재고 조회만|
 
 `demo-admin`은 계정 관리용이다. 조회 화면 권한은 없다.
@@ -38,7 +38,6 @@ cd D:\Development\PRJ-001\app\wms
 $env:WMS_AUTH_MODE = "user"
 $env:WMS_DEV_LOGIN = "1"
 $env:WMS_DEV_LOGIN_SECRET = "<16자 이상, 직접 정한 값>"
-$env:WMS_BUSINESS_DAY = "2026-12-15"   # 실습 데이터의 OPEN 업무일
 ruby bin/rails server
 ```
 
@@ -102,7 +101,17 @@ ruby bin/rails server
 
 보류 5 뒤 가용 10→5이고 보유·할당은 그대로이며 원장 행은 늘지 않는다. 해제하면 가용 10으로 돌아온다. 빈 수량을 넘는 보류는 FREE_QTY, 사유 `PICK_SHORTAGE`는 RESERVED_REASON, 이중 해제는 ALREADY_RELEASED로 거절된다. 부족 보류의 해소(실사)와 일부 해제 화면은 없다.
 
-## 3-5. 브라우저 인수 시험 (S5)
+## 3-5. 업무일과 기준정보
+
+업무일 담당 역할은 2026-12-23부터 `demo-manager`에 들어 있으므로 **그 전에 만든 시연 DB는 다시 만들어야 한다**(1의 `Remove-Item`부터).
+
+1. `demo-manager`로 메뉴의 "업무일"을 연다. 실습 자료의 현재 업무일은 2026-12-15다. 오늘 날짜와 다르다는 안내가 나온다.
+2. 3-1의 도착 등록까지만 하고 다시 열면 남은 작업 건수가 나온다. 확인란에 표시하고 "마감"을 누르면 2026-12-16으로 넘어간다. 마감한 날은 다시 열 수 없다.
+3. "업무일 열기"에 `2026-12-20`을 넣으면 마지막 날 다음부터 그날까지 열린다. 이제 그 날짜의 반입예정과 출고지시를 등록할 수 있다.
+4. `demo-operator`로 열면 현재 업무일만 보인다.
+5. 메뉴의 "기준정보"에서 내 창고·화주의 상품과 위치를 본다.
+
+## 3-6. 브라우저 인수 시험 (S5)
 
 EX-007 STEP 01~20을 위 화면들로 자동 처리하고 기준 데이터와 비교한다. 시연 DB와 무관하다(시험마다 폐기용 DB를 새로 만든다). 이 PC에 Chrome이 있어야 한다.
 
@@ -120,7 +129,8 @@ ruby app/prj001/bin/check.rb --only mvp_system
 |증상|원인과 조치|
 |---|---|
 |`demo setup refused: database is not empty`|1의 `Remove-Item`으로 DB를 지우고 다시 실행|
-|부팅 시 `WMS_BUSINESS_DAY is accepted only with WMS_DEV_LOGIN=1`|시연 모드가 아닌데 업무일을 넣었다. `WMS_DEV_LOGIN=1`을 넣거나 업무일 변수를 지운다|
+|로그에 `WMS_BUSINESS_DAY is ignored`|이제 쓰지 않는 변수다. 지워도 된다. 업무일은 업무일 화면에서 바꾼다|
+|"업무일" 화면에 마감 단추가 없다|업무일 담당 역할이 없는 사용자이거나 예전 시연 DB다. 1의 `Remove-Item`부터 다시 만들고 `demo-manager`로 로그인한다|
 |부팅 시 `WMS_DEV_LOGIN_SECRET must be at least 16 characters`|비밀값을 16자 이상으로|
 |화면 모양이 깨짐|`ruby bin/rails tailwindcss:build`|
 |`bin/rails test`가 브라우저 시험을 안 돌림|정상이다. `test/system`은 따로 `ruby bin/rails test test/system`|
