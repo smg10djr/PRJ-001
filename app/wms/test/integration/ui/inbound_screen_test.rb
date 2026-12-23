@@ -169,10 +169,28 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     submit("receipt", "receipt", other, key: key)
     assert_response :conflict
     assert_equal "REQUEST_CONFLICT", error_code("inbound_receipt")
-    assert_equal "80", value_of("inbound_receipt", "confirmed_qty")
+    other.each { |field, value| assert_equal value.to_s, value_of("inbound_receipt", field), "submitted #{field} is kept in the failed form" }
     assert_equal key, key_of("inbound_receipt")
     assert_equal [90, 1], [on_hand, count("stock_ledger")]
     assert_equal before, table_snapshot.except("auth_audit")
+    assert_invariants_clean
+  end
+
+  test "U-05 a receipt for an arrival line that exists but a missing inspection number is refused 422 BASIS, nothing changes, input and key kept" do
+    login_as "demo-operator"
+    through_inspection!
+    page
+    key = key_of("inbound_receipt")
+    fields = receipt_fields("90").merge(inspection_id: "999999")
+    before = table_snapshot
+    submit("receipt", "receipt", fields, key: key)
+    assert_response :unprocessable_entity
+    assert_equal "BASIS", error_code("inbound_receipt")
+    assert_select "#inbound_receipt_error", /#{Regexp.escape(Ui::InboundController::MESSAGES.fetch("BASIS"))}/
+    fields.each { |field, value| assert_equal value.to_s, value_of("inbound_receipt", field), "submitted #{field} is kept in the failed form" }
+    assert_equal key, key_of("inbound_receipt")
+    assert_equal before, table_snapshot
+    assert_equal [0, 0, 0], [on_hand, count("receipt"), count("stock_ledger")]
     assert_invariants_clean
   end
 

@@ -156,6 +156,7 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     fields = receipt_fields("90")
     api_receipt(verifier, api_body(key, fields))
     assert_response :ok, response.body
+    api_result = response.parsed_body
     assert_equal [90, 1], [on_hand, ledger_rows]
     before = table_snapshot.except("auth_audit")
     assert_equal 0, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
@@ -166,7 +167,9 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     assert_redirected_to "/ui/inbound"
     follow_redirect!(headers: MODERN.dup)
     assert_response :ok
-    assert_select "#inbound_notice", /4\. 반입확정 완료 · .*반입 번호 \d+/
+    line = api_result["lines"].first
+    expected = "4. 반입확정 완료 · 반입 번호 #{api_result['receipt_id']} · 반입 줄 #{line['receipt_line_id']} 사건 #{line['event_id']} 순번 #{line['line_no']}"
+    assert_equal expected, css_select("#inbound_notice").text.squish, "the screen shows the numbers of the first API result"
     assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
     assert_equal [90, 1], [on_hand, ledger_rows]
     assert_equal 1, count("receipt")
