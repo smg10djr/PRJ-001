@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#309](https://github.com/smg10djr/PRJ-001/actions/runs/51279878602) · [8934003](https://github.com/smg10djr/PRJ-001/commit/8934003118790bcbdd8edcc18e335ead24160ab0) · 총 943건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#311](https://github.com/smg10djr/PRJ-001/actions/runs/51310182280) · [378b99f](https://github.com/smg10djr/PRJ-001/commit/378b99f6b5fdc3b1047e3d39d3466420f7fa843c) · 총 948건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 874건 · PostgreSQL 16 성공 69건
+SQLite 성공 879건 · PostgreSQL 16 성공 69건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답 · [#110](https://github.com/smg10djr/PRJ-001/pull/110) 쉬운 미결사항 정리  단위 없는 줄 확인  다른 화주 번호 404  오류 로그
-- main 변경 · [8934003](https://github.com/smg10djr/PRJ-001/commit/8934003118790bcbdd8edcc18e335ead24160ab0) Merge pull request  111 from smg10djr claude project-threa · [ad2c3a9](https://github.com/smg10djr/PRJ-001/commit/ad2c3a9ebfc17093145433ffce0b83b0691b4342) OPEN-02 결과와 Wiki 반영
+- 최근 병합 (최근 갱신 100건 기준) · [#112](https://github.com/smg10djr/PRJ-001/pull/112) test(MVP-LIM-01)  알려진 제한 화면 시험 보강과 M4 수정분 재검토 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
+- main 변경 · [378b99f](https://github.com/smg10djr/PRJ-001/commit/378b99f6b5fdc3b1047e3d39d3466420f7fa843c) Merge pull request  112 from smg10djr orch MVP-LIM-01 · [aecefcc](https://github.com/smg10djr/PRJ-001/commit/aecefcc1e30571c5a9a670606c766bf9625f39ac) merge  origin main(9bae749)을 MVP-LIM-01에 병합하고 문서 충돌 해결
 
 <!-- PM-02 END -->
 
