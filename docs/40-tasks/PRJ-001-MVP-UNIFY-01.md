@@ -51,4 +51,9 @@ base: 444d621aeba748aa00e5f95b92e5a1ed1513a626
 
 ## 결과
 
-(주 세션이 작성)
+**판정: PASS**
+
+- 검토 SHA(reviewedSha): `80285215e60d4b152a9363fde1145eb1f0267362` (구성: Claude 구현·1차 검증, Codex 읽기 전용 검토)
+- U-01~U-04 PASS. 주 세션 직접 검사: `check.rb` SQLite 23단계 PASS(`rails` 572 runs / 0 failures, `mvp_system` 1 run), PostgreSQL 5단계 PASS(로컬 18.1 임시 클러스터). SKIP 없음.
+- plan에 없던 동작 변화: 화면에서 없는 검수 번호의 응답이 404 `NOT_FOUND`에서 API와 같은 422 `BASIS`로 바뀌었다. 유지하기로 하고 U-05 시험으로 고정했다.
+- 수정 1회. [검토](../70-review/chatgpt/PRJ-001-MVP-UNIFY-01-Review-001.md)
