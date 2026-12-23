@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# ADR-DEV-029: names a new global account administrator when NO active one is left. Server console only. Usage:
+#   RAILS_ENV=... bin/wms_admin_recover --issuer ISS --subject SUB --operator STAFF_ID
+# Put the [issuer, subject] pair into WMS_ACCOUNT_ADMINS first, take the unusable pairs out, and run this with the
+# same environment as the server. Prints only the user_id and what was done; issuer and subject are never printed.
+require "optparse"
+require_relative "../config/environment"
+
+opts = {}
+OptionParser.new do |o|
+  o.on("--issuer VALUE") { |v| opts[:issuer] = v }
+  o.on("--subject VALUE") { |v| opts[:subject] = v }
+  o.on("--operator STAFF_ID", "who runs this, kept in the audit row (letters, digits, _ . -)") { |v| opts[:operator] = v }
+end.parse!
+
+HINTS = {
+  "FIELDS" => "--issuer and --subject are required",
+  "OPERATOR" => "--operator is required: 1-40 letters, digits, _ . -",
+  "NOT_CONFIGURED" => "WMS_ACCOUNT_ADMINS does not list this identity, or the setting is malformed",
+  "NOT_BOOTSTRAPPED" => "no first administrator was ever registered: use bin/wms_bootstrap",
+  "ADMIN_EXISTS" => "an active global administrator exists: use that account, or take an unusable pair out of WMS_ACCOUNT_ADMINS first"
+}.freeze
+
+begin
+  user_id, kind = Wms::UserAdmin.recover_admin!(issuer: opts[:issuer], subject: opts[:subject], operator: opts[:operator])
+  puts "recovered: user_id=#{user_id} #{kind}"
+  puts Wms::GlobalAuthority.status.map { |k, v| "#{k}=#{v}" }.join(" ")
+  puts "next: restart the server with the same WMS_ACCOUNT_ADMINS, then add a second administrator"
+rescue Wms::ServiceError => e
+  abort "recovery refused: #{[e.message, HINTS[e.message]].compact.join(' - ')}"
+end

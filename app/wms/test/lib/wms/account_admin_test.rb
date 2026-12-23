@@ -187,4 +187,84 @@ class Wms::AccountAdminTest < ActiveSupport::TestCase
     assert_equal ["NO_GRANT"], audit_rows("DENIED").map { |r| r[:reason_code] }
     assert_auth_clean
   end
+
+  # --- ADR-DEV-029: recovery when no active global administrator is left ---------------------------------------
+  def recover(subject, issuer: ISSUER, operator: "ops-01") = Wms::UserAdmin.recover_admin!(issuer: issuer, subject: subject, operator: operator)
+
+  # The administrator G is lost: its pair leaves the setting and only +subjects+ remain configured.
+  def lose_admins(*subjects) = configure_wms(account_admins: subjects.map { |s| [ISSUER, s] })
+
+  test "R01 recovery creates a new administrator with one OPS audit row, no grants, and working global authority" do
+    lose_admins("new-admin")
+    before = snapshot
+    id, kind = recover("new-admin")
+    assert_equal "USER_CREATED", kind
+    row = audit_rows.last
+    system = Wms::Sql.value("SELECT user_id FROM wms_user WHERE issuer=?", Wms::UserAdmin::RESERVED_ISSUER)
+    assert_equal ["USER_CREATED", system, id, "ADMIN_RECOVERY", "OPS", "ops-01", "ALLOW"],
+                 row.values_at(:kind, :actor_id, :checked_user_id, :reason_code, :channel, :agent_id, :decision)
+    assert_equal before["auth_audit"].size + 1, audit_rows.size
+    assert_equal before["scope_grant"], snapshot["scope_grant"]
+    assert_equal "DISABLED", Wms::Grants.user(system)[:status]
+    # the recovered administrator can do the follow-up work: disable the lost account and add a second administrator
+    Wms::UserAdmin.disable!(id, user_id: @g)
+    assert_kind_of Integer, Wms::UserAdmin.create_user!(id, issuer: ISSUER, subject: "second")
+    assert_auth_clean
+  end
+
+  test "R02 recovery re-enables a disabled administrator without restoring its grants" do
+    grant(@g, @g2, X, "USER_ADMIN")
+    Wms::UserAdmin.disable!(@g, user_id: @g2)
+    lose_admins("g2")
+    assert_equal [@g2, "USER_ENABLED"], recover("g2")
+    assert_equal ["ACTIVE", nil], Wms::Grants.user(@g2).values_at(:status, :disabled_at)
+    assert_empty open_grants(@g2)
+    assert Wms::GlobalAuthority.account_admin?(@g2)
+    assert_auth_clean
+  end
+
+  test "R03 recovery is refused and changes nothing while an active administrator exists or the input is not trusted" do
+    before = snapshot
+    configure_wms(account_admins: [[ISSUER, "admin"], [ISSUER, "new-admin"]])
+    refused("ADMIN_EXISTS") { recover("new-admin") }
+    refused("ADMIN_EXISTS") { recover("admin") }
+    lose_admins("new-admin")
+    refused("NOT_CONFIGURED") { recover("someone-else") }
+    refused("NOT_CONFIGURED") { recover("new-admin", issuer: "wrong-issuer") }
+    refused("RESERVED") { recover("system", issuer: Wms::UserAdmin::RESERVED_ISSUER) }
+    ["", " ", nil, 7].each { |bad| refused("FIELDS") { recover(bad) } }
+    ["", nil, "two words", "a" * 41, "line\nbreak"].each { |bad| refused("OPERATOR") { recover("new-admin", operator: bad) } }
+    configure_wms(account_admins: [[ISSUER, "new-admin"], ["broken"]]) # a malformed setting must not look like "0 administrators"
+    refused("NOT_CONFIGURED") { recover("new-admin") }
+    assert_equal before, snapshot
+  end
+
+  test "R04 the second recovery is refused, and recovery never replaces the first registration" do
+    lose_admins("one", "two")
+    recover("one")
+    after = snapshot
+    refused("ADMIN_EXISTS") { recover("two") }
+    assert_equal after, snapshot
+    rebuild_database!
+    lose_admins("one")
+    refused("NOT_BOOTSTRAPPED") { recover("one") }
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM wms_user")
+  end
+
+  test "R05 a failed audit write rolls the recovery back and raises no recovery alarm" do
+    events = []
+    sub = ActiveSupport::Notifications.subscribe("wms.alarm") { |*, payload| events << payload }
+    Wms::UserAdmin.disable!(@g, user_id: @g2)
+    lose_admins("g2", "new-admin")
+    before = snapshot
+    %w[g2 new-admin].each do |subject|
+      assert_raises(RuntimeError) { Wms::Audit.stub(:write!, ->(**) { raise "audit down" }) { recover(subject) } }
+    end
+    assert_equal before, snapshot
+    assert_empty events
+    id, = recover("g2")
+    assert_equal [{ event: "ADMIN_RECOVERED", user_id: id, operator: "ops-01" }], events
+  ensure
+    ActiveSupport::Notifications.unsubscribe(sub)
+  end
 end

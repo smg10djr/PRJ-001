@@ -1,5 +1,9 @@
 #!/usr/bin/env ruby
 # D17: prints only counts: how many global account administrators are configured and how many resolve to an
 # ACTIVE user. Run it before and after changing WMS_ACCOUNT_ADMINS. Identity values are never printed.
+# ADR-DEV-029: keep at least 2 active administrators. Fewer than 2 prints a warning and exits with status 1.
 require_relative "../config/environment"
-puts Wms::GlobalAuthority.status.map { |k, v| "#{k}=#{v}" }.join(" ")
+status = Wms::GlobalAuthority.status
+puts status.map { |k, v| "#{k}=#{v}" }.join(" ")
+minimum = Wms::GlobalAuthority::MINIMUM_ACTIVE
+abort "WARNING: fewer than #{minimum} active global administrators" if status[:active] < minimum
