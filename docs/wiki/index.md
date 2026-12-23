@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#316](https://github.com/smg10djr/PRJ-001/actions/runs/51327090142) · [2371065](https://github.com/smg10djr/PRJ-001/commit/2371065306fe9362e271fff722ea5a323b65a3b1) · 총 983건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#319](https://github.com/smg10djr/PRJ-001/actions/runs/51370509878) · [cc1e2a9](https://github.com/smg10djr/PRJ-001/commit/cc1e2a9a6ec9f3753fb51bf7316ceda9ab291589) · 총 984건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 910건 · PostgreSQL 16 성공 73건
+SQLite 성공 911건 · PostgreSQL 16 성공 73건
 
-- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#112](https://github.com/smg10djr/PRJ-001/pull/112) test(MVP-LIM-01)  알려진 제한 화면 시험 보강과 M4 수정분 재검토 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [2371065](https://github.com/smg10djr/PRJ-001/commit/2371065306fe9362e271fff722ea5a323b65a3b1) Merge pull request  113 from smg10djr claude project-threa · [8b5e855](https://github.com/smg10djr/PRJ-001/commit/8b5e855aecae8e8fa54d00fb3b70346ab15a60aa) Merge origin main (PR 114) into claude project-thread-c07m
+- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
+- main 변경 · [cc1e2a9](https://github.com/smg10djr/PRJ-001/commit/cc1e2a9a6ec9f3753fb51bf7316ceda9ab291589) Merge pull request  116 from smg10djr fix ui-usability · [bec7e2d](https://github.com/smg10djr/PRJ-001/commit/bec7e2d4e96a15f9e25f2c00199fe8618c0bbfcf) fix(MVP-UX-01)  화면 불편 4건 수정 (안내 문구  권한별 메뉴·버튼  0 수량 구획)
 
 <!-- PM-02 END -->
 
