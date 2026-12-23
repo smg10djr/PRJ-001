@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#303](https://github.com/smg10djr/PRJ-001/actions/runs/51206496784) · [d55a8c8](https://github.com/smg10djr/PRJ-001/commit/d55a8c859086333094bc5d53d1425cef370a793d) · 총 926건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#305](https://github.com/smg10djr/PRJ-001/actions/runs/51257638961) · [942d824](https://github.com/smg10djr/PRJ-001/commit/942d82414dd662ddee6c011dd2b96ba9dc967652) · 총 933건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 860건 · PostgreSQL 16 성공 66건
+SQLite 성공 864건 · PostgreSQL 16 성공 69건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#109](https://github.com/smg10djr/PRJ-001/pull/109) LLM-06 원문 단위 관찰 결과 기록 · [#108](https://github.com/smg10djr/PRJ-001/pull/108) AI 제안의 남은 차단 항목 해결  반복 행  LOT 누락  같은 예정  원문 단위
-- main 변경 · [d55a8c8](https://github.com/smg10djr/PRJ-001/commit/d55a8c859086333094bc5d53d1425cef370a793d) Merge pull request  109 from smg10djr claude project-threa · [f09e110](https://github.com/smg10djr/PRJ-001/commit/f09e110b2298ac6e1d7858b48d746f51334c5734) LLM-06 원문 단위 관찰 결과 반영
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#107](https://github.com/smg10djr/PRJ-001/pull/107) fix(MVP)  PostgreSQL에서 지시번호 중복을 409 DOCUMENT_CONFLICT로 · [#109](https://github.com/smg10djr/PRJ-001/pull/109) LLM-06 원문 단위 관찰 결과 기록
+- main 변경 · [942d824](https://github.com/smg10djr/PRJ-001/commit/942d82414dd662ddee6c011dd2b96ba9dc967652) Merge pull request  107 from smg10djr orch MVP-FIX-01 · [f40e88a](https://github.com/smg10djr/PRJ-001/commit/f40e88a442936b4f83fd508bf35bd6a9e62514db) Merge remote-tracking branch  origin main  into orch MVP-F
 
 <!-- PM-02 END -->
 
