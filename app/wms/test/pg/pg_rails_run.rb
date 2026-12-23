@@ -154,6 +154,7 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal [["70.000", nil]], query.picked(**scope).map { |r| r.values_at(:open_qty, :return_slice_id) }
     assert_equal [["80.000", "70.000", "10.000"]], query.orders(**scope).map { |r| r.values_at(:request_qty, :picked_qty, :cancellable_qty) }
     id = register_count("op", hold, qty: 15)
+    assert_empty query.moved_counts([id])
     Wms::EvidenceService.approve(principal_for("boss"), id)
     assert_equal "5.0", run_as("op", "SHORTAGE_COUNT", count_input(hold, id, qty: 15))["loss_qty"]
     picked = query.picked(**scope).first
@@ -161,6 +162,7 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     common = { effective_date: WmsTestDatabase::BUSINESS_DAY, outbound_line_id: order_id }
     run_as("op", "PICK_RETURN", common.merge(request_key: "PR", source_id: "PR", commitment_id: picked[:commitment_id], slice_id: 2, return_qty: 70))
     run_as("boss", "OUTBOUND_CANCEL", common.merge(request_key: "OC", source_id: "OC", cancel_qty: 80))
+    assert_equal [id], query.moved_counts([id])
     assert_empty query.orders(**scope)
     assert_equal 85, Wms::Sql.value("SELECT on_hand_qty FROM stock_slice WHERE slice_id=2").to_i
     assert_invariants_clean

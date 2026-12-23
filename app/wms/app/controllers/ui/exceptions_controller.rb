@@ -65,7 +65,7 @@ module Ui
       "COUNT_REQUIRED" => "실사를 기다리는 구획입니다. 실사를 확정한 뒤 다시 하세요.",
       "SHORT_BASIS" => "출고 줄과 피킹지시 줄이 맞지 않거나, 부족 수량이 지시 줄의 남은 수량과 다릅니다. 찾은 만큼 먼저 피킹하고 나머지 전부를 신고하세요.",
       "CLAIM_LIMIT" => "출고 줄과 피킹지시 줄이 맞지 않거나 할당 수량을 넘습니다.", "TASK_STATUS" => "이미 끝난 피킹지시입니다.",
-      "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 다시 세어 보세요.",
+      "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 다시 세어 보고, 그래도 같으면 이 화면에서 처리할 수 없으니 관리자에게 알리세요.",
       "EVIDENCE_REF" => "실사 전표 번호는 영문·숫자·_.:- 로 100자까지 입력합니다.",
       "EVIDENCE_SOURCE_CONFLICT" => "이 실사 전표 번호는 다른 내용으로 이미 쓰였습니다. 새 번호로 등록하세요.",
       "EVIDENCE_NO_BASIS" => "재고 기록이 없는 구획입니다.", "EVIDENCE_QTY" => "실사 수량이 장부와 맞지 않습니다. 새 전표 번호로 다시 등록하세요.",
@@ -94,7 +94,7 @@ module Ui
       text += if result["state"] == "REALLOCATED"
                 "구획 #{result['slice_id']}에서 대신 할당했습니다(할당 번호 #{result['commitment_id']}). 출고 화면에서 새 피킹지시를 만드세요."
               else
-                "한 구획에서 전부 대신할 재고가 없습니다. 출고 화면에서 다시 예약하거나 주문을 취소하세요."
+                "대신 할당할 수 있는 구획이 없습니다. 출고 화면에서 다시 예약하거나 주문을 취소하세요."
               end
       text += " 다른 예약이 가용 재고보다 #{qty(result['reservation_deficit'])} 많습니다." if BigDecimal(result["reservation_deficit"].to_s).positive?
       done text
@@ -112,6 +112,7 @@ module Ui
       id = evidence_call("EVIDENCE_REGISTER", pair) do
         Wms::EvidenceService.register(principal, purpose: "SHORTAGE_COUNT", issuer: ISSUER, source_ref: input["source_ref"], counted_qty: counted, hold_id: hold_id)
       end
+      live_count!(id)
       done "실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 확정할 수 있습니다."
     end
 
@@ -136,7 +137,14 @@ module Ui
       raise ActiveRecord::RecordNotFound unless stored && stored[:purpose_code] == "SHORTAGE_COUNT"
 
       input = engine_input.merge("hold_id" => stored[:hold_id], "counted_qty" => Wms::Qty.milli_text(stored[:counted_milli]))
-      result = Wms::EngineGateway.shortage_count(input, principal: principal)
+      result = begin
+        Wms::EngineGateway.shortage_count(input, principal: principal)
+      rescue BusinessEngine::Error
+        # 엔진은 형식을 권한보다 먼저 본다. 어떤 사유든 역할이 없는 창고·화주의 번호는 없는 번호로 답한다 (OPEN-02).
+        raise if Wms::EvidenceScope.any_role?(principal.user_id, stored.values_at(:warehouse_id, :owner_id))
+
+        raise ActiveRecord::RecordNotFound
+      end
       loss = BigDecimal(result["loss_qty"].to_s)
       done "실사를 확정했습니다. 구획 수량 #{qty(result['counted_qty'])}, 감모 #{qty(loss)}. 이 구획을 다시 쓸 수 있습니다."
     end
@@ -150,7 +158,7 @@ module Ui
 
     def order_cancel
       result = Wms::EngineGateway.outbound_cancel(engine_input, principal: principal)
-      done "주문을 취소했습니다(수량 #{qty(result['cancelled_qty'])}). 예약과 할당, 남은 피킹지시도 그만큼 풀렸습니다."
+      done "주문을 취소했습니다(수량 #{qty(result['cancelled_qty'])}). 취소한 수량에 걸려 있던 예약과 할당, 피킹지시도 풀렸습니다."
     end
 
     private
@@ -197,6 +205,14 @@ module Ui
       raise BusinessEngine::Error, "COUNT_VARIANCE"
     end
 
+    # 같은 전표 번호와 내용으로 다시 등록하면 저장소는 상태와 무관하게 처음 번호를 돌려준다.
+    # 취소됐거나 그 뒤 재고가 움직인 실사는 확정할 수 없으므로 성공으로 답하지 않는다.
+    def live_count!(id)
+      stored = BusinessEngine::CountEvidenceStore.fetch(id)
+      raise BusinessEngine::Error, "EVIDENCE_STATE" if stored[:status] == "CANCELLED"
+      raise BusinessEngine::Error, "EVIDENCE_STALE" if Wms::ExceptionStatusQuery.moved_counts([id]).any?
+    end
+
     # 증빙 API 와 같은 규칙 (P09-03 계약 8.1절, Q6-B): 역할이 하나도 없는 창고·화주의 번호는 없는 번호로 답하고,
     # 같은 사람이 같은 처리를 다시 보내면 성공으로 답한다.
     def evidence_call(action, pair, replay: nil, &block)
@@ -210,6 +226,7 @@ module Ui
       failure = Wms::ErrorMapper.call(error)
       Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
+      message = "취소된 실사의 전표 번호입니다. 새 전표 번호로 등록하세요." if action_name == "count_register" && failure.code == "EVIDENCE_STATE"
       range = @range || confirm_range if failure.code == "COUNT_VARIANCE"
       message += " 허용 범위는 #{range}입니다." if range
       @errors = { action_name => { code: failure.code, message: message } }
@@ -238,6 +255,8 @@ module Ui
       rows = Wms::EvidenceListQuery.call(**scope, purpose_code: "SHORTAGE_COUNT", limit: Wms::ExceptionStatusQuery::DEFAULT_LIMIT)[:evidences]
       live, ended = rows.map { |row| row.merge(loss_qty: qty(BigDecimal(row[:book_qty]) - BigDecimal(row[:counted_qty])), status_name: COUNT_STATUS.fetch(row[:status])) }
                         .partition { |row| %w[PENDING APPROVED].include?(row[:status]) }
+      moved = Wms::ExceptionStatusQuery.moved_counts(live.map { |row| row[:evidence_id] })
+      live = live.map { |row| moved.include?(row[:evidence_id].to_i) ? row.merge(status_name: "다시 세기 필요") : row }
       @count_rows = (linked(live, :evidence_id, "counts") + ended).sort_by { |row| -row[:evidence_id] }
     end
 
@@ -251,7 +270,7 @@ module Ui
     def picked_values(step)
       table, key, fields = PICK.fetch(step)
       row = request.get? && params[key].present? && instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s }
-      row ? fields.transform_values { |column| row[column].to_s } : {}
+      row ? fields.transform_values { |column| row[column].to_s unless row[column].to_s == "0.000" } : {} # 0은 처리할 수량이 없다는 뜻이다
     end
 
     helper_method :form_for_step

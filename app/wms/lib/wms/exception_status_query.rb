@@ -78,6 +78,14 @@ module Wms
       end
     end
 
+    # 등록 뒤 구획의 원장이 움직여 확정할 수 없게 된 실사의 번호 (엔진의 EVIDENCE_STALE 과 같은 비교). 받은 번호만 한 번에 읽는다 (SQL-08).
+    def moved_counts(evidence_ids)
+      return [] if evidence_ids.empty?
+
+      Sql.all("SELECT e.evidence_id FROM count_evidence e WHERE e.evidence_id IN (#{(['?'] * evidence_ids.size).join(',')}) " \
+              "AND e.ledger_mark <> (SELECT max(g.event_id) FROM stock_ledger g WHERE g.slice_id = e.slice_id)", *evidence_ids).map { |row| row[:evidence_id].to_i }
+    end
+
     def with_range(row)
       book, held = row.values_at(:on_hand_qty, :hold_qty).map { |v| BigDecimal(v.to_s) }
       row.merge(on_hand_qty: Qty.text(book), hold_qty: Qty.text(held), min: book - held, max: book, range: "#{Qty.text(book - held)} ~ #{Qty.text(book)}")

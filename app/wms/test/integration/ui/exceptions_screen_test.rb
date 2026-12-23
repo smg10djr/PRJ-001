@@ -79,7 +79,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     xpage(task_line_id: pick_line)
     assert_equal [pick_line.to_s, order_line.to_s, "10.000"], %w[task_line_id outbound_line_id short_qty].map { |f| xvalue("shortage", f) }
     xdo!("shortage", { task_line_id: pick_line }, source_id: "PS1")
-    assert_match(/부족 신고를 마쳤습니다\(수량 10\.000, 보류 번호 #{hold_id}\).*전부 대신할 재고가 없습니다/, notice)
+    assert_match(/부족 신고를 마쳤습니다\(수량 10\.000, 보류 번호 #{hold_id}\).*대신 할당할 수 있는 구획이 없습니다/, notice)
     assert_equal [20, 0, 10, 0], slice_quantities.first(4), "the whole slice is out of the available quantity"
     assert_select "#exceptions_holds_section ~ * td", text: "10.000 ~ 20.000"
 
@@ -246,12 +246,21 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     xdo!("order_cancel", { outbound_line_id: order_line }, source_id: "OC1") # frees 5 of the counted slice
     login_as "demo-operator"
     refused!("count_confirm", 422, "EVIDENCE_STALE", { evidence_id: evidence_id }, source_id: "CC1")
+    assert_select "#exceptions_counts_section ~ * td", text: "다시 세기 필요"
+    refused!("count_register", 422, "EVIDENCE_STALE", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "15")
     login_as "demo-manager"
     refused!("count_cancel", 400, "REASON", { evidence_id: evidence_id }, reason: "다시")
     xdo!("count_cancel", { evidence_id: evidence_id })
     assert_equal "CANCELLED", Wms::Sql.value("SELECT status FROM count_evidence")
     assert_equal 1, count("stock_hold WHERE released_at IS NULL"), "the shortage stays open"
-    approved_count!("15", ref: "CNT2")
+    assert_nil xvalue("count_approve", "evidence_id")
+    login_as "demo-operator"
+    refused!("count_register", :conflict, "EVIDENCE_STATE", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "15") # same slip again: not a new count
+    assert_includes xerror("count_register"), "새 전표 번호"
+    xdo!("count_register", { hold_id: hold_id }, source_ref: "CNT2", counted_qty: "15")
+    login_as "demo-manager"
+    xdo!("count_approve", { evidence_id: evidence_id })
+    login_as "demo-operator"
     xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC2")
     assert_equal [15, 0, 0, 15], slice_quantities.first(4)
     assert_invariants_clean
@@ -320,6 +329,10 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
       "count_cancel" => [:evidence_id, evidence, {}], "count_confirm" => [:evidence_id, evidence, { source_id: "E2" }] }.each do |step, (field, id, rest)|
       [999_999, id].each { |number| refused!(step, 404, "NOT_FOUND", {}, **rest, field => number) }
     end
+    # a malformed request must not tell the two apart either: the engine checks the form before the role
+    [{ source_id: "" }, { source_id: "E3", effective_date: "x" }].each do |bad|
+      [999_999, evidence].each { |number| refused!("count_confirm", 404, "NOT_FOUND", {}, **bad, evidence_id: number) }
+    end
   end
 
   test "X-13 without a login the screen and every command go to the login" do
@@ -341,5 +354,13 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     codes -= other_command
     assert_empty codes - Wms::ErrorMapper::STATUS.keys - Wms::ErrorMapper::INTERNAL
     assert_empty codes - Wms::ErrorMapper::INTERNAL - drift - Ui::ExceptionsController::MESSAGES.keys
+  end
+
+  test "X-15 when all of the rest is picked the cancel form offers no quantity" do
+    picking!("80")
+    login_as "demo-manager"
+    xpage(outbound_line_id: order_line)
+    assert_equal [order_line.to_s, nil], %w[outbound_line_id cancel_qty].map { |f| xvalue("order_cancel", f) }
+    refused!("order_cancel", 422, "RETURN_REQUIRED", { outbound_line_id: order_line }, source_id: "OC1", cancel_qty: "1")
   end
 end
