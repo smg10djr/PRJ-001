@@ -905,3 +905,7 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 ## 2026-12-23 · MVP-LIM-01 알려진 제한 시험 보강
 
 사용자가 남은 제한 작업을 순차로 처리해 달라고 요청하고 자리를 비우며 판단을 위임했다. 보류 거절 화면 시험 3건과 반입확정 재전송 시험 2건을 더하고, M4 수정분의 Codex 재검토 지적(시험 빈틈)을 수정 2회로 반영했다. 제품 코드·DDL 변경 없음. SQLite 23단계와 로컬 PostgreSQL 18.1 5단계 PASS. 실행 중에는 푸시하지 않았고, 이후 사용자 승인으로 PR을 열었다(병합 전). [결과서](PRJ-001-MVP-LIM-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-LIM-01-Review-001.md). 위키 갱신: 개발현황·미결사항·log.
+
+## 2026-12-23 · MVP-UNIFY-01 반입확정 결과 JSON 형식 통일
+
+사용자 요청으로 새 반입 화면의 반입확정을 API와 같은 `lines` 형식으로 바꿨다. 화면과 API 사이의 같은 요청키 재전송이 최초 결과를 돌려준다. 없는 검수 번호의 화면 응답은 422 `BASIS`로 바뀌었다. API 응답·엔진·DDL 변경 없음. SQLite 23단계와 로컬 PostgreSQL 18.1 5단계 PASS, Codex 검토 High 0건. 사용자가 PR 병합까지 지시했다. [결과서](PRJ-001-MVP-UNIFY-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-UNIFY-01-Review-001.md). 위키 갱신: 개발현황·미결사항·로드맵·index·log.
