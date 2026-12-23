@@ -16,7 +16,7 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
   def staging_slice_id = Wms::Sql.value("SELECT s.slice_id FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type='STAGING' AND s.on_hand_qty > 0").to_s
 
   # Posts a form that the engine must refuse and checks status, code, kept input, kept key and no change in any business table.
-  def assert_refused(step, status, code, field, value, *args, **post)
+  def assert_refused(step, status, code, submitted, *args, **post)
     hold_page
     before = table_snapshot.except("auth_audit")
     quantities = slice_quantities
@@ -25,7 +25,7 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
     assert_response status, "#{code} #{alert_text}"
     assert_equal code, herror(step)
     assert_select "#holds_#{step}_error", /#{Regexp.escape(Ui::HoldsController::MESSAGES.fetch(code))}/
-    assert_equal value, hvalue(step, field)
+    submitted.each { |field, value| assert_equal value, hvalue(step, field.to_s), "#{code}: submitted #{field} is kept in the failed form" }
     assert_equal key, key_of_holds(step)
     assert_equal before, table_snapshot.except("auth_audit"), "#{code} changes no row"
     assert_equal quantities, slice_quantities
@@ -37,8 +37,9 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
     assert_equal 20, location_qty("STAGING")
     staging = staging_slice_id
     refute_equal slice_id, staging
-    assert_refused("hold", 422, "HOLD_LOCATION", "slice_id", staging, "5", slice: staging)
-    assert_equal "5", hvalue("hold", "hold_qty")
+    # A valid reason that is not the form default (RECALL_REVIEW) and a distinct slip number: the failed form must show both.
+    assert_refused("hold", 422, "HOLD_LOCATION", { source_id: "L01-HOLD", slice_id: staging, hold_qty: "5", hold_reason: "LOT_REVIEW", effective_date: WmsTestDatabase::BUSINESS_DAY },
+                   "5", "LOT_REVIEW", slice: staging, source_id: "L01-HOLD")
     assert_equal 0, count("stock_hold")
     assert_invariants_clean
   end
@@ -58,10 +59,12 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
     hold_page
     before = table_snapshot.except("auth_audit")
     key = key_of_holds("release")
-    post_hold("release", key: key, hold: hold.to_s)
+    post_hold("release", key: key, hold: hold.to_s, source_id: "L02-REL")
     assert_response :unprocessable_entity, alert_text
     assert_equal "COUNT_REQUIRED", herror("release")
     assert_select "#holds_release_error", /#{Regexp.escape(Ui::HoldsController::MESSAGES.fetch("COUNT_REQUIRED"))}/
+    assert_equal "L02-REL", hvalue("release", "source_id")
+    assert_equal WmsTestDatabase::BUSINESS_DAY, hvalue("release", "effective_date")
     assert_equal hold.to_s, hvalue("release", "hold_id")
     assert_equal key, key_of_holds("release")
     assert_nil Wms::Sql.value("SELECT released_at FROM stock_hold WHERE hold_id=?", hold)
@@ -81,7 +84,9 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
     hold = hvalue("release", "hold_id")
     BusinessEngine::BePeriod.create!(business_day: Date.new(2026, 12, 14), status: "OPEN")
     configure_wms(business_day_provider: -> { "2026-12-14" })
-    assert_refused("release", 422, "RELEASE_DATE", "effective_date", "2026-12-14")
+    # The engine accepts only the server's business day as the application date, so the submitted date cannot differ from the
+    # server default (also 2026-12-14 here); the slip number and the hold number are distinct from the defaults.
+    assert_refused("release", 422, "RELEASE_DATE", { source_id: "L03-REL", effective_date: "2026-12-14", hold_id: hold }, source_id: "L03-REL")
     assert_equal hold, hvalue("release", "hold_id")
     assert_equal 1, count("stock_hold WHERE released_at IS NULL")
     assert_equal [40, 30, 5, 5], slice_quantities.first(4)
@@ -102,12 +107,18 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     key = key_of("inbound_receipt")
     fields = receipt_fields("90")
     submit("receipt", "receipt", fields, key: key)
-    assert_response :see_other
+    assert_redirected_to "/ui/inbound"
+    follow_redirect!(headers: MODERN.dup)
+    first_notice = css_select("#inbound_notice").text.squish
+    assert_match(/4\. 반입확정 완료 · .*반입 번호 \d+/, first_notice)
     assert_equal [90, 1], [on_hand, ledger_rows]
     before = table_snapshot.except("auth_audit")
     assert_equal 0, count("auth_audit WHERE kind='REPLAY_ALLOWED'")
     submit("receipt", "receipt", fields, key: key)
-    assert_response :see_other
+    assert_redirected_to "/ui/inbound"
+    follow_redirect!(headers: MODERN.dup)
+    assert_response :ok
+    assert_equal first_notice, css_select("#inbound_notice").text.squish, "the replay shows the same receipt number as the first confirmation"
     assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
     assert_equal [90, 1], [on_hand, ledger_rows]
     assert_equal 1, count("stock_ledger WHERE on_hand_delta=90")
@@ -137,7 +148,9 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     assert_response :conflict
     assert_equal "REQUEST_CONFLICT", error_code("inbound_receipt")
     assert_equal key, key_of("inbound_receipt")
-    assert_equal "90", value_of("inbound_receipt", "confirmed_qty")
+    %w[source_id effective_date arrival_line_id inspection_id confirmed_qty].each do |field|
+      assert_equal fields.fetch(field.to_sym).to_s, value_of("inbound_receipt", field), "submitted #{field} is kept in the failed form"
+    end
     assert_equal [90, 1], [on_hand, ledger_rows]
     assert_equal 1, count("receipt")
     assert_equal before, table_snapshot.except("auth_audit")

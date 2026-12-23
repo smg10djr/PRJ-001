@@ -105,10 +105,16 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     counts = -> { tables.map { |t| Wms::Sql.value("SELECT count(*) FROM #{t}").to_i } }
     before = counts.call
     assert_equal 1, before.first
+    # Row values, not only counts: the first order's rows and its stored result must stay as they were (first column is each table's id).
+    rows = -> { tables.to_h { |t| [t, Wms::Sql.all("SELECT * FROM #{t} ORDER BY 1")] } }
+    rows_before = rows.call
+    assert_equal 1, Wms::Sql.value("SELECT count(*) FROM be_doc_request WHERE request_key='OR-1'").to_i
     error = assert_raises(ActiveRecord::RecordNotUnique) { run_as("shipper", "OUTBOUND_REGISTER", order.call("OR-2")) }
     result = Wms::ErrorMapper.call(error)
     assert_equal [409, "DOCUMENT_CONFLICT"], result.to_a.first(2), "constraint #{Wms::ErrorMapper.constraint_name(error).inspect}"
     assert_equal before, counts.call
+    assert_equal rows_before, rows.call, "the first order's rows and be_doc_request.result_data are unchanged"
+    assert_equal 0, Wms::Sql.value("SELECT count(*) FROM be_doc_request WHERE request_key='OR-2'").to_i, "the second request key is not kept"
     assert_invariants_clean
   end
 

@@ -381,6 +381,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     first_outbound_event = Wms::Sql.value("SELECT coalesce(max(event_id),0) FROM work_event").to_i
     post_step("order", "80", business_day: "2030-01-01", authorize: "1", approval: "1", effective_date: "2030-01-01")
     assert_response :see_other
+    # Order registration and the check are document commands: their business day is stored in the command result, not in an event.
+    assert_equal "2026-12-15", JSON.parse(Wms::Sql.value("SELECT result_data FROM be_doc_request ORDER BY request_id DESC LIMIT 1"))["business_day"]
     follow_redirect!(headers: MODERN.dup)
     assert_equal 1, count("outbound_order")
     do!("reserve", "80")
@@ -392,6 +394,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_select "#outbound_notice", /5\. 피킹 실행 완료/
     post_step("check", "50", fail_qty: "5", business_day: "2030-01-01")
     assert_response :see_other
+    check_result = JSON.parse(Wms::Sql.value("SELECT result_data FROM be_doc_request ORDER BY request_id DESC LIMIT 1"))
+    assert_equal ["OUTBOUND_CHECK", "2026-12-15"], check_result.values_at("scenario", "business_day")
     assert_equal [0, 50], Wms::Sql.all("SELECT fail_qty, pass_qty FROM outbound_check").first.values_at(:fail_qty, :pass_qty).map(&:to_d)
     assert_equal [90, 80, 10, 40, 50, 0], quantities
     # R5: the business day the server used, read from the events these requests made (not from the reference table)
