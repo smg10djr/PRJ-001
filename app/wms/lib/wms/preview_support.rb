@@ -24,9 +24,12 @@ module Wms
 
     # 서버가 옳은지 판단할 수 없어 사람의 확인을 한 번 더 받을 사유 => 화면에 보일 내용. 비어 있으면 바로 확정할 수 있다.
     # 저장하지 않고 화면과 확정 직전에 계산한다. 업무별 사유는 각 모듈이 더한다.
+    # no_unit: 원문에 단위가 없던 줄의 번호. 기준단위로 읽은 것이 맞는지 서버는 알 수 없다.
     # same_line: 모든 항목이 같은 줄의 번호 묶음. 메일의 같은 줄이 두 번 옮겨졌을 수 있다.
     def rechecks(input, _preview)
-      { same_line: input["lines"].each_index.group_by { |i| input["lines"][i] }.values.select { |group| group.size > 1 }.map { |group| group.map(&:next) } }.compact_blank
+      lines = input["lines"]
+      same = lines.each_index.group_by { |i| lines[i] }.values.select { |group| group.size > 1 }
+      { no_unit: input[ProposalInput::NO_UNIT], same_line: same.map { |group| group.map(&:next) } }.compact_blank
     end
 
     # 원문 단위가 기준단위와 다르면 옳은 수량을 알 수 없어 거절한다 (환산표가 없다). "개"는 EA 의 우리말 표기로 본다.

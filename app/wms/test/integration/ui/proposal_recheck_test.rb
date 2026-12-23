@@ -264,6 +264,30 @@ class Ui::ProposalRecheckTest < ActionDispatch::IntegrationTest
     assert_select "#proposal_recheck caption", "내용이 같은 기존 예정 (최근 10건만 표시, 모두 11건)"
   end
 
+  test "a line whose source had no unit asks on every kind of proposal, and the engine never sees the mark" do
+    with = ->(input, *units) { input.merge("lines" => units.map { |unit| input["lines"].first.merge("source_unit" => unit) }) }
+    order = publish("INBOUND_REGISTER", with.(inbound_input, "EA"))
+    open_page(order)
+    assert_empty reasons
+    lines = with.(arrival_input(qty: "5"), "EA", nil)["lines"]
+    lines.last["arrived_base_qty"] = "6"
+    row = propose(lines: lines)
+    open_page(row)
+    assert_equal ["no_unit"], reasons
+    assert_match(/\A.*2행은 원문에 단위가 없어/, warning("no_unit"))
+    assert_needs_box(row)
+    assert_equal 11, arrived
+    line = arrived_line("I", 10)
+    basis = prepare_receipt_basis("R", arrived_qty: 10, pass_qty: 7)
+    { "INBOUND_REGISTER" => inbound_input(doc_no: "N"), "INSPECTION_REGISTER" => inspection_input(line), "RECEIPT_CONFIRM" => receipt_input(basis) }.each do |action, input|
+      proposal = publish(action, with.(input, nil))
+      open_page(proposal)
+      assert_equal ["no_unit"], reasons, action
+      assert_needs_box(proposal)
+    end
+    assert_invariants_clean
+  end
+
   test "several reasons are listed with one box" do
     arrive_directly("A", 10)
     line = arrival_input(qty: "5")["lines"].first.merge("lot_id" => nil)

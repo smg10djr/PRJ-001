@@ -11,7 +11,7 @@ module WmsMcp
     DOC_NO = { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$" }.freeze
     TEXT = { type: "string", minLength: 1, maxLength: 120 }.freeze
     QTY = { type: "string", pattern: "^[0-9]{1,12}([.][0-9]{1,3})?$" }.freeze
-    UNIT = { type: %w[string null], minLength: 1, maxLength: 20, description: "원문에 적힌 단위 그대로, 예 EA 또는 상자. 기준단위로 바꿔 적지 마세요. 원문에 단위가 없을 때만 null" }.freeze
+    UNIT = { type: %w[string null], minLength: 1, maxLength: 20, description: "원문에 적힌 단위 그대로, 예 EA 또는 상자. 기준단위로 바꿔 적지 마세요. 원문에 단위가 없을 때만 null이며, 그때는 기준단위로 보았다고 사용자에게 알리세요." }.freeze
     DAY = { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }.freeze
     PAIR = { warehouse_id: ID.merge(description: "창고 번호"), owner_id: ID.merge(description: "화주 번호") }.freeze
     INSTRUCTIONS = <<~TEXT.freeze
