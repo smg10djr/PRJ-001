@@ -20,7 +20,7 @@
       caption: "실사를 기다리는 부족 보류", empty: "실사를 기다리는 구획이 없습니다.", columns: [
         { key: :hold_id, label: "보류 번호", numeric: true, link: :pick_path }, { key: :slice_id, label: "구획 번호", numeric: true },
         { key: :product_id, label: "상품", numeric: true }, { key: :location_id, label: "위치", numeric: true },
-        { key: :on_hand_qty, label: "장부", numeric: true }, { key: :hold_qty, label: "부족 보류", numeric: true }, { key: :claimed_qty, label: "다른 할당·보류", numeric: true }, { key: :range, label: "허용 실사 수량", numeric: true }
+        { key: :on_hand_qty, label: "장부", numeric: true }, { key: :hold_qty, label: "부족 보류", numeric: true }, { key: :claimed_qty, label: "남은 할당·보류", numeric: true }, { key: :range, label: "허용 실사 수량", numeric: true }
       ] %>
 <%= render "section", id: "counts", title: "실사 승인과 확정", rows: @count_rows, steps: %w[count_approve count_cancel count_confirm],
       about: nil, caption: "등록한 실사", empty: "등록한 실사가 없습니다.", columns: [

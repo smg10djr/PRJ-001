@@ -22,7 +22,7 @@ module Ui
       },
       "count_approve" => {
         title: "실사 승인", action: "EVIDENCE_APPROVE", submit: "승인",
-        fields: [{ name: "evidence_id", label: "실사 번호", hint: "승인하면 표의 감모 수량까지 재고를 줄일 수 있습니다." }]
+        fields: [{ name: "evidence_id", label: "실사 번호", hint: "승인하면 표의 감모 수량까지 재고를 줄일 수 있습니다. 감모와 신고 초과를 먼저 확인하세요." }]
       },
       "count_cancel" => {
         title: "실사 취소", action: "EVIDENCE_CANCEL", submit: "실사 취소",
@@ -65,7 +65,7 @@ module Ui
       "COUNT_REQUIRED" => "실사를 기다리는 구획입니다. 실사를 확정한 뒤 다시 하세요.",
       "SHORT_BASIS" => "출고 줄과 피킹지시 줄이 맞지 않거나, 부족 수량이 지시 줄의 남은 수량과 다릅니다. 찾은 만큼 먼저 피킹하고 나머지 전부를 신고하세요.",
       "CLAIM_LIMIT" => "출고 줄과 피킹지시 줄이 맞지 않거나 할당 수량을 넘습니다.", "TASK_STATUS" => "이미 끝난 피킹지시입니다.",
-      "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 장부보다 많거나, 이 구획에서 다른 주문에 할당되거나 보류된 수량보다 적습니다. 다시 세어도 적으면 그 주문을 취소하거나 보류를 푼 뒤 등록하세요.",
+      "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 장부보다 많거나, 이 구획에 남은 할당(같은 주문 포함)과 다른 보류보다 적습니다. 다시 세어도 적으면 주문을 취소해 할당을 줄이거나 보류를 푼 뒤 등록하세요.",
       "EVIDENCE_REF" => "실사 전표 번호는 영문·숫자·_.:- 로 100자까지 입력합니다.",
       "EVIDENCE_SOURCE_CONFLICT" => "이 실사 전표 번호는 다른 내용으로 이미 쓰였습니다. 새 번호로 등록하세요.",
       "EVIDENCE_NO_BASIS" => "재고 기록이 없는 구획입니다.", "EVIDENCE_QTY" => "실사 수량이 장부와 맞지 않습니다. 새 전표 번호로 다시 등록하세요.",
@@ -194,7 +194,7 @@ module Ui
       id
     end
 
-    # 승인하는 사람이 놓치지 않도록, 신고한 부족보다 더 모자란 실사임을 알린다 (ADR-DEV-028).
+    # 등록과 승인의 완료 안내에, 신고한 부족보다 더 모자란 실사임을 알린다 (ADR-DEV-028).
     def excess_note(excess)
       " 신고한 부족보다 #{qty(excess)} 더 모자랍니다." if excess&.positive?
     end
@@ -277,9 +277,22 @@ module Ui
       rows.map { |row| row.merge(pick_path: ui_exceptions_path(key => row[key], anchor: "exceptions_#{section}_section")) }
     end
 
+    def picked_row(step)
+      table, key, = PICK.fetch(step)
+      return unless request.get? && params[key].present?
+
+      instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s }
+    end
+
+    # 승인하기 전에 무엇을 승인하는지 칸 옆에 보여 준다 (ADR-DEV-028).
+    def approval_hint(row)
+      hint = "장부 #{row[:book_qty]}, 센 수량 #{row[:counted_qty]}. 승인하면 재고를 #{row[:loss_qty]}까지 줄일 수 있습니다."
+      row[:excess_qty] == "0.000" ? hint : "#{hint} 신고한 부족보다 #{row[:excess_qty]} 더 모자랍니다."
+    end
+
     def picked_values(step)
-      table, key, fields = PICK.fetch(step)
-      row = request.get? && params[key].present? && instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s }
+      row = picked_row(step)
+      fields = PICK.fetch(step).last
       row ? fields.transform_values { |column| row[column].to_s unless row[column].to_s == "0.000" } : {} # 0은 처리할 수량이 없다는 뜻이다
     end
 
@@ -289,9 +302,10 @@ module Ui
       definition = STEPS.fetch(step)
       failed = @errors.key?(step)
       values = failed ? {} : picked_values(step)
+      approving = step == "count_approve" && !failed && picked_row(step)
       fields = definition[:fields].map do |f|
         default = f[:name] == "effective_date" ? Wms::BusinessDay.current : f[:default]
-        { name: f[:name], label: f[:label], hint: f[:hint], value: failed ? params[f[:name]] : values[f[:name]] || default }
+        { name: f[:name], label: f[:label], hint: approving ? approval_hint(approving) : f[:hint], value: failed ? params[f[:name]] : values[f[:name]] || default }
       end
       { id: "exceptions_#{step}", title: definition[:title], action: public_send("ui_exceptions_#{step}_path"), submit: definition[:submit],
         request_key: failed ? params[:request_key].to_s : SecureRandom.uuid, fields: fields, error: @errors[step] }

@@ -29,6 +29,7 @@ version: "1.0"
 |2026-12-22|[[ADR-DEV-025-LLM-Proposal]]|LLM 제안 표 1개, 기동별 인스턴스 식별, 자격 종류 구분, 시연 검증기, 제안 전용 정책의 1회 소비. DDL 1개 적용과 LLM-01 구현 승인|
 |2026-12-23|[[ADR-DEV-026-Business-Day]]|업무일 열기·마감: 마감할 때 넘어감, 남은 작업은 알리고 허용, 새 역할 `DAY_MANAGER`. 024 M1의 환경변수를 대체|
 |2026-12-23|[[ADR-DEV-027-Exception-Screen]]|예외 업무 화면: 부족·실사·되돌림·주문 취소 네 업무 전체, 실사 승인과 주문 취소는 관리자만(`ORDER_CANCELLER` 신규)|
+|2026-12-24|[[ADR-DEV-028-Count-Beyond-Shortage]]|신고한 부족보다 더 모자란 실사는 관리자 승인 뒤 실제 수량으로 정정. 008의 하한을 대체|
 
 ## 반입 운영 정책 · 미결
 
@@ -42,7 +43,7 @@ version: "1.0"
 
 ## 구현 및 기타 설계 · 검토 중
 
-현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]], [[ADR-DEV-007-Outbound-Exceptions]], [[ADR-DEV-008-Count-Out-Of-Range]], [[ADR-DEV-009-Count-And-Missing]]을 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
+현재 범위는 [[00-Development-Guide]] 및 [[ADR-DEV-003-WMS-Policies]], [[ADR-DEV-007-Outbound-Exceptions]], [[ADR-DEV-008-Count-Out-Of-Range]](하한은 [[ADR-DEV-028-Count-Beyond-Shortage]]), [[ADR-DEV-009-Count-And-Missing]]을 따른다. 아래 항목은 계속 검토한다. [[Independent-review]]와 [[PRJ-001-Architecture-Counterreview]]를 함께 읽는다.
 
 |쟁점|판단 기준|연결|
 |---|---|---|

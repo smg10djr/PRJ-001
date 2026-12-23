@@ -375,6 +375,9 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     assert_equal %w[11.000 1.000], css_select("#exceptions_counts_section ~ * tbody tr td").map(&:text).map(&:strip)[5, 2]
     refused!("count_confirm", :conflict, "EVIDENCE_STATE", { evidence_id: evidence_id }, source_id: "CC0")
     login_as "demo-manager"
+    xpage(evidence_id: evidence_id)
+    assert_equal "장부 20.000, 센 수량 9.000. 승인하면 재고를 11.000까지 줄일 수 있습니다. 신고한 부족보다 1.000 더 모자랍니다.",
+                 css_select("#exceptions_count_approve_evidence_id_hint").text.squish, "the approver sees it before the approval"
     xdo!("count_approve", { evidence_id: evidence_id })
     assert_includes notice, "신고한 부족보다 1.000 더 모자랍니다."
     login_as "demo-operator"

@@ -921,3 +921,7 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 ## 2026-12-24 · MVP-UX-01 화면 불편 4건
 
 브라우저 확인에서 나온 영문 항목명, 반입확정 안내 형식, 권한 없는 메뉴·버튼, 0 수량 구획 표시를 사용자 지시로 고쳤다. API·엔진·DDL 변경 없음. [결과서](PRJ-001-MVP-UX-01-result.md). 위키 갱신: 개발현황·index·log.
+
+## 2026-12-24 · EXC-02 신고보다 더 모자란 실사의 승인 정정
+
+사용자가 추천안을 골랐다: 실물이 부족 신고분보다 더 모자라면 관리자 승인 뒤 실제 수량으로 정정한다. 엔진의 허용 하한 한 곳과 화면 표시를 바꿨고 DDL 변경은 없다. SQLite와 로컬 PostgreSQL 16 검사 통과, 독립 검토 Critical·High 0건, Medium 3건 반영. [결정](../30-decisions/ADR-DEV-028-Count-Beyond-Shortage.md) · [결과서](PRJ-001-EXC-02-result.md) · [검토](../70-review/claude/PRJ-001-EXC-02-Review-001.md). 미검증: 주문 취소와 확정의 경합, 대량 데이터의 조회 시간.
