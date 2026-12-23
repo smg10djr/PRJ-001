@@ -913,3 +913,7 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 ## 2026-12-23 · DAY-01 업무일 열기·마감, MD-01 기준정보 조회
 
 사용자가 업무일 열기·마감과 상품·화주·위치 조회의 시작을 지시하고 세 가지를 결정했다: 마감할 때 업무일이 넘어감, 남은 작업은 알리고 마감 허용, 새 역할 "업무일 담당". 환경변수 `WMS_BUSINESS_DAY`는 더 쓰지 않는다. DDL 변경 없음. SQLite와 로컬 PostgreSQL 16 검사 통과, 독립 검토 2회에서 High 2건을 포함해 반영했다. [결정](../30-decisions/ADR-DEV-026-Business-Day.md) · [결과서](PRJ-001-DAY-01-result.md) · [검토](../70-review/claude/PRJ-001-DAY-01-Review-001.md). 미검증: 대량 데이터의 마감 시간. 미결: SV-07 D-7 해석 확인.
+
+## 2026-12-23 · EXC-01 예외 처리 화면
+
+사용자가 예외 업무 화면의 시작을 지시하고 두 가지를 결정했다: 피킹 부족·실사·되돌림·주문 취소 네 업무 전체를 만들고, 실사 승인과 주문 취소는 관리자만 한다. 엔진·DDL 변경 없음. SQLite와 로컬 PostgreSQL 16 검사 통과, 독립 검토 Critical·High 0건, Medium 4건 반영. [결정](../30-decisions/ADR-DEV-027-Exception-Screen.md) · [결과서](PRJ-001-EXC-01-result.md) · [검토](../70-review/claude/PRJ-001-EXC-01-Review-001.md). 미검증: 대량 데이터의 조회 시간. 미결: 실물이 부족 보류보다 더 모자랄 때의 처리, 전역 관리자 복구 절차.
