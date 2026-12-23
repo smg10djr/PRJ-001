@@ -1092,3 +1092,7 @@ PR #123의 CI(SQLite, PostgreSQL 16)가 `a247926`에서 통과했으나 main에 
 ## 2026-12-27 · ONT-01
 
 새 질문마다 프로그램을 추가하는 부담을 줄일 수 있는지 알아보기 위해 재고 개념 8개와 연습 질문 20개를 정리했다. [검산 결과](PRJ-001-ONT-01-result.md)에서 가용량과 부족 상태를 확인했다. 공통 조회기 개발과 기술 선택은 보류했다.
+
+## 2026-12-24 · Windows에서 엔진 업무일 시간대 시험 실패 해소
+
+`app/prj001`의 Gemfile에 Windows 전용 `tzinfo-data`를 더했다(MVP-UX-01 결과서의 남은 것). 코드·DDL 변경 없음. Windows에서 `bin/check.rb` CHECK PASS 23단계, PostgreSQL 5단계는 `DATABASE_URL`이 없어 SKIP.
