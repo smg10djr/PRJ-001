@@ -95,7 +95,10 @@ class Api::V1::McpArrivalProposalsTest < ActionDispatch::IntegrationTest
     db.execute("INSERT INTO inbound_order(inbound_id,warehouse_id,owner_id,doc_no,inbound_type) VALUES (9001,1,2,'OTHER','PURCHASE')")
     db.execute("INSERT INTO inbound_line(inbound_line_id,inbound_id,line_no,product_id,plan_base_qty) VALUES (9002,9001,1,1,10)")
     post_proposal(input: arrival_input(lines: [arrival_input["lines"].first.merge("inbound_line_id" => 9002)]))
-    assert_equal [403, "SCOPE"], [response.status, error_code]
+    foreign = [response.status, response.body]
+    assert_equal [404, "NOT_FOUND"], [response.status, error_code]
+    post_proposal(input: arrival_input(lines: [arrival_input["lines"].first.merge("inbound_line_id" => 999_999)]))
+    assert_equal foreign, [response.status, response.body] # the same answer as a number that does not exist
     configure_wms(business_day_provider: -> { "2026-12-20" })
     post_proposal
     assert_equal [422, "PERIOD_MISSING"], [response.status, error_code]

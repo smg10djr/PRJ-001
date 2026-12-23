@@ -16,7 +16,7 @@ module Wms
       "EVIDENCE_PURPOSE" => 400, "EVIDENCE_REF" => 400, "REASON" => 400, "KIND" => 400, "LIMIT" => 400,
       # 이 호출자에게 허용되지 않음 (403)
       "DENIED" => 403,
-      # 문서 경로 (P09-02): 참조가 다른 창고/화주 쌍에 속함 (제안: 403)
+      # 문서 경로 (P09-02): 참조가 다른 창고/화주 쌍에 속함 (legacy 모드 403, user 모드는 아래 HIDDEN_REFERENCE)
       "SCOPE" => 403, "DOC_NO" => 400, "LINE_FIELDS" => 400,
       "SELF_APPROVAL" => 403,
       # 알 수 없는 참조 (404)
@@ -70,6 +70,10 @@ module Wms
     SOURCE_CONFLICT = %w[DUPLICATE_EVENT EVENT_CONFLICT].freeze
     SOURCE_CONFLICT_CODE = "SOURCE_CONFLICT".freeze
 
+    # P09-02 L1 (2026-12-23 사용자 결정): user 모드에서는 다른 창고·화주의 번호(SCOPE)를 없는 번호와 똑같이 404 로 응답한다.
+    # 그러면 호출자가 번호를 넣어 보며 다른 화주의 문서가 있는지 알아낼 수 없다. 내부 코드는 운영의 업무 거절 이벤트에 남는다.
+    HIDDEN_REFERENCE = "SCOPE".freeze
+
     # P09-02 (제안): 문서 테이블의 유일성 규칙만 업무상 중복(409)으로 본다.
     # 그 외의 유니크 위반은 데이터베이스 결함으로 취급한다.
     # SQLite 는 컬럼 이름(표현식 인덱스는 인덱스 이름)을 메시지에 담아 알려 준다.
@@ -121,6 +125,7 @@ module Wms
       case error
       when BusinessEngine::Error
         code = error.message
+        code = "NOT_FOUND" if mode == "user" && code == HIDDEN_REFERENCE
         if mode == "user" && SOURCE_CONFLICT.include?(code)
           Rails.logger.info("[wms] source conflict (internal #{code})")
           return Result.new(409, SOURCE_CONFLICT_CODE, nil) # line_no, 파라미터, 기존 id 는 노출하지 않음

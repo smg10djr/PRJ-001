@@ -195,13 +195,23 @@ class Api::V1::InboundDocumentsAuthTest < ActionDispatch::IntegrationTest
   end
 
   # SCOPE: a reference of another pair, caller granted on both pairs
-  test "IN02-10 user: a reference of another pair answers 403 SCOPE and is a business rejection, not DENIED" do
+  test "IN02-10 user: a reference of another pair answers like a missing one, and only the event names SCOPE" do
     make_user("fran", "INBOUND", "RETURNER")
     Wms::UserAdmin.grant!(@admin, user_id: @users["fran"], warehouse_id: 1, owner_id: 2, role: "INBOUND")
     other = ok(:plan, plan_body("S-P", "PO-S", [10], owner_id: 2), as: "fran")
-    assert_rejected(:arrival, arrival_body("S-A", "AR-S", [arr_line(other["line_ids"][0], 5)]), 403, "SCOPE", as: "fran")
+    assert_rejected(:arrival, arrival_body("S-A", "AR-S", [arr_line(other["line_ids"][0], 5)]), 404, "NOT_FOUND", as: "fran")
+    foreign = response.body
+    assert_rejected(:arrival, arrival_body("S-B", "AR-T", [arr_line(999_999, 5)]), 404, "NOT_FOUND", as: "fran")
+    assert_equal foreign, response.body
+    arrived = ok(:arrival, arrival_body("S-C", "AR-U", [arr_line(other["line_ids"][0], 5)], owner_id: 2), as: "fran")["line_ids"][0]
+    [arrived, 999_999].each do |id|
+      assert_rejected(:inspection, inspection_body("S-I#{id}", [insp_line(id, 5, 0)]), 404, "NOT_FOUND", as: "fran")
+      assert_equal foreign, response.body
+      assert_rejected(:return, return_body("S-R#{id}", [{ arrival_line_id: id, return_qty: 1 }]), 404, "NOT_FOUND", as: "fran")
+      assert_equal foreign, response.body
+    end
     assert_equal [], denied
-    assert_equal ["SCOPE"], @events["wms.business_rejection"].map { |e| e[:code] }
+    assert_equal %w[SCOPE NOT_FOUND SCOPE SCOPE NOT_FOUND NOT_FOUND], @events["wms.business_rejection"].map { |e| e[:code] }
   end
 
   # E6/E4: a BUSY retry builds a new policy

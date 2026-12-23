@@ -102,4 +102,9 @@ class Wms::ErrorMapperTest < ActiveSupport::TestCase
     }.each { |code, status| assert_equal [status, code], map(BusinessEngine::Error.new(code)).then { |r| [r.status, r.code] }, code }
     assert_equal [409, "SOURCE_CONFLICT"], map(BusinessEngine::Error.new("DUPLICATE_EVENT"), mode: "user").then { |r| [r.status, r.code] }
   end
+
+  test "P09-02 L1 a number of another pair is a missing number in user mode only" do
+    assert_equal [404, "NOT_FOUND"], map(BusinessEngine::Error.new("SCOPE"), mode: "user").then { |r| [r.status, r.code] }
+    assert_equal [403, "SCOPE"], map(BusinessEngine::Error.new("SCOPE"), mode: "legacy").then { |r| [r.status, r.code] }
+  end
 end

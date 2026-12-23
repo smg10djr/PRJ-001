@@ -128,7 +128,7 @@ class WmsMcpServerTest < ActiveSupport::TestCase
     second = ->(**over) { arrival(lines: [good, good.merge(over.transform_keys(&:to_s))]) }
     cases = [[arrival(doc_no: "DIR-DUP"), "DOCUMENT_CONFLICT", nil], [arrival(dock_location_id: 2), "DOCK", nil], [arrival(owner_id: 2), "DENIED", nil],
              [second.(arrived_base_qty: "69.001"), "PLAN_LIMIT", 2], [second.(actual_product_id: 2, lot_id: nil), "PRODUCT_MISMATCH", 2],
-             [second.(lot_id: 2), "LOT", 2], [second.(inbound_line_id: 999_999), "NOT_FOUND", 2], [second.(inbound_line_id: 9002), "SCOPE", 2],
+             [second.(lot_id: 2), "LOT", 2], [second.(inbound_line_id: 999_999), "NOT_FOUND", 2], [second.(inbound_line_id: 9002), "NOT_FOUND", 2],
              [second.(arrived_base_qty: "0"), "QTY", 2]]
     before = snapshot("auth_audit")
     with_server do |port|
@@ -283,7 +283,7 @@ class WmsMcpServerTest < ActiveSupport::TestCase
 
   test "every refusal of a proposal has its own advice, and what a lost answer means is said" do
     own = WmsMcp::Server::PROPOSAL_MESSAGES
-    assert_empty %w[SCOPE DOCK LOT PRODUCT_MISMATCH PLAN_LIMIT INSPECTION_LIMIT PASS_LIMIT CUSTODY BASIS INACTIVE MIXED_PLAN DOCUMENT_SCOPE SOURCE_CONFLICT
+    assert_empty %w[DOCK LOT PRODUCT_MISMATCH PLAN_LIMIT INSPECTION_LIMIT PASS_LIMIT CUSTODY BASIS INACTIVE MIXED_PLAN DOCUMENT_SCOPE SOURCE_CONFLICT
                     CTRL_MISSING UNKNOWN_PRODUCT PERIOD_MISMATCH DATE KEY QTY PRECISION DOC_NO ID DOCUMENT_CONFLICT PROPOSAL_LIMIT CLOSED PERIOD_MISSING] - own.keys
     %w[WMS_UNREACHABLE WMS_BAD_RESPONSE BUSY].each { |code| assert_includes own.fetch(code), "똑같은 내용으로" }
     refute_equal WmsMcp::Server::MESSAGES["DENIED"], own["DENIED"]
