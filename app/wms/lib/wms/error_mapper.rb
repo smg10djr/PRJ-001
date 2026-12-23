@@ -83,7 +83,7 @@ module Wms
     SOURCE_CONFLICT_CODE = "SOURCE_CONFLICT".freeze
 
     # P09-02 L1 (2026-12-23 사용자 결정): user 모드에서는 다른 창고·화주의 번호(SCOPE)를 없는 번호와 똑같이 404 로 응답한다.
-    # 그러면 도착·검수·반송과 그 제안에서는 참조 번호를 넣어 보며 다른 화주의 문서가 있는지 알아낼 수 없다(범위: OPEN-01 결과 4절). 내부 코드는 운영의 업무 거절 이벤트에 남는다.
+    # 그러면 도착·검수·반송과 그 제안에서는 참조 번호를 넣어 보며 다른 화주의 문서가 있는지 알아낼 수 없다(번호에서 창고·화주를 읽는 명령은 HiddenTarget). 내부 코드는 운영의 업무 거절 이벤트에 남는다.
     HIDDEN_REFERENCE = "SCOPE".freeze
 
     # P09-02 (제안): 문서 테이블의 유일성 규칙만 업무상 중복(409)으로 본다.
@@ -138,6 +138,8 @@ module Wms
     def self.call(error, mode: Rails.configuration.x.wms.auth_mode)
       # BUSY 는 어떤 예외 종류든 503 으로 응답한다 (호출자가 잠시 후 다시 시도할 수 있음).
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
+
+      return Result.new(404, "NOT_FOUND", error.hidden_line_no) if error.is_a?(HiddenTarget::Concealed)
 
       case error
       when BusinessEngine::Error

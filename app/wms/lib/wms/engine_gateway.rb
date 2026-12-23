@@ -83,6 +83,7 @@ module Wms
         else
           Ops.system_fault(trace: trace, action: code, error: e, attempts: attempts)
         end
+        HiddenTarget.conceal(e, code, input, principal) unless proposal # 제안의 확정은 본인 제안이라 숨길 번호가 없다
         raise
       end
     end
