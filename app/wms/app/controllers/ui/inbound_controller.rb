@@ -29,7 +29,7 @@ module Ui
                { name: "pass_qty", label: "합격 수량" }, { name: "fail_qty", label: "불합격 수량" }]
       },
       "receipt" => {
-        title: "4. 반입확정", gateway: :receipt_confirm, scope: false, flat: true,
+        title: "4. 반입확정", gateway: :receipt_confirm, scope: false,
         header: [{ name: "source_id", label: "반입 전표 번호" }, { name: "effective_date", label: "적용일", day: true }],
         line: [{ name: "arrival_line_id", label: "도착 줄 번호" }, { name: "inspection_id", label: "검수 번호" },
                { name: "confirmed_qty", label: "확정 수량" }]
@@ -95,9 +95,8 @@ module Ui
       definition[:header].each { |f| put(input, f[:name]) }
       line = {}
       definition[:line].each { |f| put(line, f[:name], optional: f[:required] == false) }
-      # flat: the single-line form of the engine (no "lines" array). EX-007 STEP 04 is defined in that form, and the
-      # stored result of it carries event_id and receipt_line_id at the top level, which the reconciler reads.
-      definition[:flat] ? input.merge!(line) : input["lines"] = [line]
+      # Every step sends the "lines" form (one line), the same as the API, so the stored result has the same shape.
+      input["lines"] = [line]
       input
     end
 

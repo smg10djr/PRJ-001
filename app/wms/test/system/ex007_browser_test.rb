@@ -18,6 +18,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: @secret)
     Ui::SessionsController::ATTEMPT_STORE.clear
     @lab = FullLab.new
+    @lab.extend(SpreadReceiptResult)
   end
 
   teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
@@ -59,8 +60,29 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     JSON.parse(json)
   end
 
+  # The receipt screen sends the "lines" form, as the API does, so the stored STEP 04 result is
+  # {receipt_id, lines: [{receipt_line_id, event_id, line_no}]}. The reconciler reads event_id and receipt_line_id at the
+  # top level (the single-line form the reference data uses), both from @results and from the stored result_data column.
+  # Only a receipt result with exactly one line is spread up, and its shape is checked first. The reconciler and the
+  # reference data stay as they are; every other result and the 28-table comparison are untouched.
+  def self.spread_single_line(stored)
+    raise "the receipt result has not exactly one line" unless stored["lines"].is_a?(Array) && stored["lines"].size == 1
+    raise "the stored receipt result is not in the lines form" if stored.key?("event_id") || stored.key?("receipt_line_id")
+
+    stored.except("lines").merge(stored["lines"].first)
+  end
+
+  module SpreadReceiptResult
+    def convert(field, v, row)
+      v = JSON.generate(Ex007BrowserTest.spread_single_line(JSON.parse(v))) if field == "result_data" && row["request_key"] == "EX007-04"
+      super
+    end
+  end
+
   def done(step, request_key)
-    @lab.results[step] = result_of(request_key)
+    stored = result_of(request_key)
+    stored = self.class.spread_single_line(stored) if step == 4
+    @lab.results[step] = stored
     @lab.compare_step(step)
   end
 

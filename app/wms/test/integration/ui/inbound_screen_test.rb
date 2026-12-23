@@ -134,6 +134,66 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal 0, on_hand
   end
 
+  # The result of a command, from where the engine keeps it (document commands: be_doc_request, others: command_receipt).
+  def stored_result(request_key)
+    json = %w[be_doc_request command_receipt].filter_map { |t| Wms::Sql.value("SELECT result_data FROM #{t} WHERE request_key=?", request_key) }.first
+    flunk "no stored result for #{request_key}" unless json
+    JSON.parse(json)
+  end
+
+  test "U-01 the receipt screen stores the same result shape as the API (lines form), on hand 90, one ledger row" do
+    login_as "demo-operator"
+    through_inspection!
+    key = succeed("receipt", "receipt", receipt_fields("90"))
+    stored = stored_result(key)
+    # Hand-written from the API result of RECEIPT_CONFIRM (receipts_test T01): top level and one element of lines.
+    assert_equal %w[lines receipt_id scenario version], stored.keys.sort
+    assert_equal "RECEIPT_CONFIRM", stored["scenario"]
+    assert_equal 1, stored["lines"].size
+    assert_equal %w[event_id line_no receipt_line_id], stored["lines"].first.keys.sort
+    assert_equal 1, stored["lines"].first["line_no"]
+    assert_equal [90, 1], [on_hand, count("stock_ledger")]
+    assert_equal 1, count("receipt")
+    assert_invariants_clean
+  end
+
+  test "U-03 the same key with another confirmed quantity from the screen is 409 REQUEST_CONFLICT, nothing changes, input and key kept" do
+    login_as "demo-operator"
+    through_inspection!
+    page
+    key = key_of("inbound_receipt")
+    first, other = receipt_fields("90"), receipt_fields("80")
+    submit("receipt", "receipt", first, key: key)
+    assert_response :see_other
+    before = table_snapshot.except("auth_audit")
+    submit("receipt", "receipt", other, key: key)
+    assert_response :conflict
+    assert_equal "REQUEST_CONFLICT", error_code("inbound_receipt")
+    other.each { |field, value| assert_equal value.to_s, value_of("inbound_receipt", field), "submitted #{field} is kept in the failed form" }
+    assert_equal key, key_of("inbound_receipt")
+    assert_equal [90, 1], [on_hand, count("stock_ledger")]
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_invariants_clean
+  end
+
+  test "U-05 a receipt for an arrival line that exists but a missing inspection number is refused 422 BASIS, nothing changes, input and key kept" do
+    login_as "demo-operator"
+    through_inspection!
+    page
+    key = key_of("inbound_receipt")
+    fields = receipt_fields("90").merge(inspection_id: "999999")
+    before = table_snapshot
+    submit("receipt", "receipt", fields, key: key)
+    assert_response :unprocessable_entity
+    assert_equal "BASIS", error_code("inbound_receipt")
+    assert_select "#inbound_receipt_error", /#{Regexp.escape(Ui::InboundController::MESSAGES.fetch("BASIS"))}/
+    fields.each { |field, value| assert_equal value.to_s, value_of("inbound_receipt", field), "submitted #{field} is kept in the failed form" }
+    assert_equal key, key_of("inbound_receipt")
+    assert_equal before, table_snapshot
+    assert_equal [0, 0, 0], [on_hand, count("receipt"), count("stock_ledger")]
+    assert_invariants_clean
+  end
+
   test "S1-06 a viewer is refused (403 DENIED) with one DENIED audit row on channel UI, no document" do
     login_as "demo-viewer"
     page

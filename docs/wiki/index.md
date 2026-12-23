@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#311](https://github.com/smg10djr/PRJ-001/actions/runs/51310182280) · [378b99f](https://github.com/smg10djr/PRJ-001/commit/378b99f6b5fdc3b1047e3d39d3466420f7fa843c) · 총 948건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#314](https://github.com/smg10djr/PRJ-001/actions/runs/51321199830) · [c8590eb](https://github.com/smg10djr/PRJ-001/commit/c8590eba37689ec30760be1323f0cb84e8f546cc) · 총 952건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 879건 · PostgreSQL 16 성공 69건
+SQLite 성공 883건 · PostgreSQL 16 성공 69건
 
-- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#112](https://github.com/smg10djr/PRJ-001/pull/112) test(MVP-LIM-01)  알려진 제한 화면 시험 보강과 M4 수정분 재검토 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [378b99f](https://github.com/smg10djr/PRJ-001/commit/378b99f6b5fdc3b1047e3d39d3466420f7fa843c) Merge pull request  112 from smg10djr orch MVP-LIM-01 · [aecefcc](https://github.com/smg10djr/PRJ-001/commit/aecefcc1e30571c5a9a670606c766bf9625f39ac) merge  origin main(9bae749)을 MVP-LIM-01에 병합하고 문서 충돌 해결
+- main 변경 · [c8590eb](https://github.com/smg10djr/PRJ-001/commit/c8590eba37689ec30760be1323f0cb84e8f546cc) Merge pull request  114 from smg10djr orch MVP-UNIFY-01 · [9c72e79](https://github.com/smg10djr/PRJ-001/commit/9c72e798fa3ad213d6dc347f859e4195c7f51f39) docs(MVP-UNIFY-01)  결과·검토·개발현황·위키·작업 일지 기록
 
 <!-- PM-02 END -->
 
@@ -37,7 +37,7 @@ SQLite 성공 879건 · PostgreSQL 16 성공 69건
 
 | 과제 | 확인한 상태 | 다음 확인 사항 |
 |---|---|---|
-| [MVP 브라우저 시연](../40-tasks/PRJ-001-MVP.md) | 🟢 S0~S5 구현 · [인수 시험](../50-results/PRJ-001-MVP-S5-result.md) 28표 78행 일치 · [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md) | [M4 검토](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md) 반영(FIX-02, PR #107 병합) · [재검토·시험 보강](../50-results/PRJ-001-MVP-LIM-01-result.md) |
+| [MVP 브라우저 시연](../40-tasks/PRJ-001-MVP.md) | 🟢 S0~S5 구현 · [인수 시험](../50-results/PRJ-001-MVP-S5-result.md) 28표 78행 일치 · [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md) | [M4 검토](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md) 반영(FIX-02, PR #107 병합) · [재검토·시험 보강](../50-results/PRJ-001-MVP-LIM-01-result.md) · [결과 형식 통일](../50-results/PRJ-001-MVP-UNIFY-01-result.md) |
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
 | [SV-04 일·월마감 V1.1](../25-model/PRJ-001-SV-04-Daily-Monthly.md) | 🟡 [SV-06 분리형 추가 검증](../50-results/PRJ-001-SV-06-DM-Additional.md) · [SV-06-DM 보완 검증](../50-results/PRJ-001-SV-06-DM-R1.md) · 업무 통합 전 | [경합·복구·성능 인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md) |

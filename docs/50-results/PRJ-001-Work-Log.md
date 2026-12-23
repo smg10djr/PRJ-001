@@ -906,6 +906,10 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 
 사용자가 남은 제한 작업을 순차로 처리해 달라고 요청하고 자리를 비우며 판단을 위임했다. 보류 거절 화면 시험 3건과 반입확정 재전송 시험 2건을 더하고, M4 수정분의 Codex 재검토 지적(시험 빈틈)을 수정 2회로 반영했다. 제품 코드·DDL 변경 없음. SQLite 23단계와 로컬 PostgreSQL 18.1 5단계 PASS. 실행 중에는 푸시하지 않았고, 이후 사용자 승인으로 PR을 열었다(병합 전). [결과서](PRJ-001-MVP-LIM-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-LIM-01-Review-001.md). 위키 갱신: 개발현황·미결사항·log.
 
+## 2026-12-23 · MVP-UNIFY-01 반입확정 결과 JSON 형식 통일
+
+사용자 요청으로 새 반입 화면의 반입확정을 API와 같은 `lines` 형식으로 바꿨다. 화면과 API 사이의 같은 요청키 재전송이 최초 결과를 돌려준다. 없는 검수 번호의 화면 응답은 422 `BASIS`로 바뀌었다. API 응답·엔진·DDL 변경 없음. SQLite 23단계와 로컬 PostgreSQL 18.1 5단계 PASS, Codex 검토 High 0건. 사용자가 PR 병합까지 지시했다. [결과서](PRJ-001-MVP-UNIFY-01-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-UNIFY-01-Review-001.md). 위키 갱신: 개발현황·미결사항·로드맵·index·log.
+
 ## 2026-12-23 · DAY-01 업무일 열기·마감, MD-01 기준정보 조회
 
 사용자가 업무일 열기·마감과 상품·화주·위치 조회의 시작을 지시하고 세 가지를 결정했다: 마감할 때 업무일이 넘어감, 남은 작업은 알리고 마감 허용, 새 역할 "업무일 담당". 환경변수 `WMS_BUSINESS_DAY`는 더 쓰지 않는다. DDL 변경 없음. SQLite와 로컬 PostgreSQL 16 검사 통과, 독립 검토 2회에서 High 2건을 포함해 반영했다. [결정](../30-decisions/ADR-DEV-026-Business-Day.md) · [결과서](PRJ-001-DAY-01-result.md) · [검토](../70-review/claude/PRJ-001-DAY-01-Review-001.md). 미검증: 대량 데이터의 마감 시간. 미결: SV-07 D-7 해석 확인.
