@@ -1,12 +1,12 @@
 # GET form of a read screen: one labelled input per field. With an input error the fields point at the message
 # (aria-describedby, aria-invalid) so a screen reader reads the reason with the field.
 class QueryFormComponent < ApplicationComponent
-  Field = Data.define(:name, :label, :value, :required, :hint)
+  Field = Data.define(:name, :label, :value, :required, :hint, :checkbox)
 
   def initialize(action:, fields:, invalid: false)
     super()
     @action = action
-    @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, false), hint: f[:hint]) }
+    @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, false), hint: f[:hint], checkbox: f.fetch(:checkbox, false)) }
     @invalid = invalid
   end
 

@@ -5,6 +5,9 @@ module Wms
     SLICE_FIELDS = %w[slice_id product_id location_id lot_id stock_status on_hand_qty allocated_qty].freeze
     DEFAULT_LIMIT = 50
     MAX_LIMIT = 200
+    # A slice with something on hand, allocated or held. Rounded to three digits before comparing (ADR-DEV-005).
+    NOT_EMPTY = "(ROUND(on_hand_qty, 3)<>0 OR ROUND(allocated_qty, 3)<>0 OR EXISTS (SELECT 1 FROM stock_hold h " \
+                "WHERE h.slice_id=stock_slice.slice_id AND h.released_at IS NULL))".freeze
 
     module_function
 
@@ -21,7 +24,7 @@ module Wms
 
     # Two statements whatever the page size: the page of slices, then the open holds of exactly those slices.
     # Returns { slices: [...], limit:, next_before_id: }.
-    def slices(warehouse_id:, owner_id:, product_id: nil, location_id: nil, limit: DEFAULT_LIMIT, before_id: nil)
+    def slices(warehouse_id:, owner_id:, product_id: nil, location_id: nil, limit: DEFAULT_LIMIT, before_id: nil, include_empty: true)
       ReadRefusal.ensure_no_outer_transaction!
       where = ["warehouse_id=?", "owner_id=?"]
       binds = [warehouse_id, owner_id]
@@ -31,6 +34,7 @@ module Wms
         where << fragment
         binds << value
       end
+      where << NOT_EMPTY unless include_empty
       rows = Sql.all("SELECT #{SLICE_FIELDS.join(', ')} FROM stock_slice WHERE #{where.join(' AND ')} " \
                      "ORDER BY slice_id DESC LIMIT ?", *binds, limit + 1)
       more = rows.size > limit

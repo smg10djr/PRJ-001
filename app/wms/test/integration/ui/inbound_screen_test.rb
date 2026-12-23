@@ -197,6 +197,12 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
   test "S1-06 a viewer is refused (403 DENIED) with one DENIED audit row on channel UI, no document" do
     login_as "demo-viewer"
     page
+    assert_select "form button[type=submit].btn-primary[disabled]", 5 # no grant: every command button is off
+    login_as "demo-operator"
+    page
+    assert_select "form button[type=submit].btn-primary[disabled]", 0
+    login_as "demo-viewer"
+    page
     denied_before = count("auth_audit WHERE kind='DENIED'")
     submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" },
            key: key_of("inbound_plan"))

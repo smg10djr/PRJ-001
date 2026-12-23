@@ -60,7 +60,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
 
   test "U01 S1 list: the slices of the pair with the availability of the product" do
     login_as "dvera"
-    screen("/ui/stock", PAIR.merge(product_id: 1))
+    screen("/ui/stock", PAIR.merge(product_id: 1, show_empty: 1))
     assert_response :ok
     assert_nil state, "a list needs no state message"
     assert_equal [%w[3 1 3 1 AVAILABLE 70.000 70.000 0.000], %w[2 1 2 1 AVAILABLE 20.000 0.000 10.000], %w[1 1 1 1 AVAILABLE 0.000 0.000 0.000]],
@@ -83,13 +83,23 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
 
   test "U01 S1 next page: the link keeps the conditions and moves the cursor" do
     login_as "dvera"
-    screen("/ui/stock", PAIR.merge(limit: 2, product_id: 1))
+    screen("/ui/stock", PAIR.merge(limit: 2, product_id: 1, show_empty: 1))
     assert_equal 2, table_rows.size
     link = css_select("a[rel=next]").first
-    assert_equal "/ui/stock?before_id=2&limit=2&owner_id=1&product_id=1&warehouse_id=1", link["href"].split("?").then { |p, q| "#{p}?#{q.split('&').sort.join('&')}" }
+    assert_equal "/ui/stock?before_id=2&limit=2&owner_id=1&product_id=1&show_empty=1&warehouse_id=1", link["href"].split("?").then { |p, q| "#{p}?#{q.split('&').sort.join('&')}" }
     get link["href"], headers: MODERN
     assert_equal [%w[1 1 1 1 AVAILABLE 0.000 0.000 0.000]], table_rows
     assert_select "a[rel=next]", 0
+  end
+
+  test "U01 S1 a slice with nothing on hand, allocated or held is listed only on request" do
+    login_as "dvera"
+    screen("/ui/stock", PAIR)
+    assert_equal %w[3 2], table_rows.map(&:first)
+    assert_select "#f_show_empty[type=checkbox]:not([checked])"
+    screen("/ui/stock", PAIR.merge(show_empty: 1))
+    assert_equal %w[3 2 1], table_rows.map(&:first)
+    assert_select "#f_show_empty[checked]"
   end
 
   test "U01 S1 empty and a product without a control row" do
@@ -122,7 +132,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
 
   test "U01 S1 blank optional fields are not given" do
     login_as "dvera"
-    get "/ui/stock?warehouse_id=1&owner_id=1&product_id=&location_id=&limit=", headers: MODERN
+    get "/ui/stock?warehouse_id=1&owner_id=1&product_id=&location_id=&limit=&show_empty=1", headers: MODERN
     assert_response :ok
     assert_equal 3, table_rows.size
   end
@@ -287,7 +297,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
 
   test "U10 accessibility basics: labelled inputs, captions, scoped headers, named navigation" do
     login_as "dvera"
-    screen("/ui/stock", PAIR)
+    screen("/ui/stock", PAIR.merge(show_empty: 1))
     css_select("form[method=get] input[type=text]").each do |input|
       assert_select "label[for=#{input['id']}]", 1, "label of #{input['name']}"
     end
@@ -319,11 +329,15 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   test "the home page links the four screens and a screen is unreachable when the dev login is off" do
     login_as "dvera"
     get "/ui", headers: MODERN
-    assert_select "ul.menu a", 9 # MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
+    assert_select "ul.menu a", 7 # a viewer has no evidence or audit screen; MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
     assert_select "ul.menu a[href='/ui/inbound']"
     assert_select "ul.menu a[href='/ui/putaway']"
     assert_select "ul.menu a[href='/ui/outbound']"
     assert_select "ul.menu a[href='/ui/holds']"
+    assert_select "a[href='/ui/audit-events'], a[href='/ui/count-evidences']", 0
+    login_as "ddina" # AUDITOR
+    get "/ui", headers: MODERN
+    assert_select "ul.menu a", 9
     configure_wms(dev_login: false)
     %w[/ui/inbound /ui/stock /ui/count-evidences /ui/audit-events].each do |path|
       screen(path, PAIR)
