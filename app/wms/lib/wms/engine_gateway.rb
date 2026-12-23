@@ -36,6 +36,11 @@ module Wms
   # MVP S4: 보류·해제.
   def self.stock_hold(input, principal: nil) = execute("STOCK_HOLD", input, principal: principal)
   def self.release_hold(input, principal: nil) = execute("RELEASE_HOLD", input, principal: principal)
+    # ADR-DEV-027: 예외 업무. SHORTAGE_COUNT 는 저장된 승인 증빙이 있어야 성공한다.
+    def self.pick_shortage(input, principal: nil) = execute("PICK_SHORTAGE", input, principal: principal)
+    def self.pick_return(input, principal: nil) = execute("PICK_RETURN", input, principal: principal)
+    def self.outbound_cancel(input, principal: nil) = execute("OUTBOUND_CANCEL", input, principal: principal)
+    def self.shortage_count(input, principal: nil) = execute("SHORTAGE_COUNT", input, principal: principal)
     # ADR-DEV-026: 업무일.
     def self.day_open(input, principal: nil) = execute("DAY_OPEN", input, principal: principal)
     def self.day_close(input, principal: nil) = execute("DAY_CLOSE", input, principal: principal)

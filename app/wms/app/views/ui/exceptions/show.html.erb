@@ -1,0 +1,44 @@
+<% content_for :title, "예외 처리 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-1">예외 처리</h1>
+<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 표의 번호를 누르면 아래 칸이 채워집니다. 표에는 창고 1, 화주 1의 최근 <%= Wms::ExceptionStatusQuery::DEFAULT_LIMIT %>건까지 나옵니다.</p>
+<% if flash[:exceptions_notice] %>
+  <div class="mb-4" id="exceptions_notice"><%= render NoticeComponent.new(state: :info, message: flash[:exceptions_notice]) %></div>
+<% end %>
+<% if @steps.empty? %>
+  <div class="mb-4" id="exceptions_no_role"><%= render NoticeComponent.new(state: :empty, message: "예외 업무를 처리할 권한이 없습니다. 현황만 볼 수 있습니다.") %></div>
+<% end %>
+<%= render "section", id: "shortage", title: "피킹 부족", rows: @pick_rows, steps: %w[shortage],
+      about: "지시한 만큼 재고가 없을 때 남은 수량을 신고합니다. 찾은 수량은 출고 화면에서 먼저 피킹하세요.",
+      caption: "남은 수량이 있는 피킹지시 줄", empty: "남은 피킹지시가 없습니다.", columns: [
+        { key: :task_line_id, label: "지시 줄 번호", numeric: true, link: :pick_path }, { key: :task_no, label: "지시 문서" },
+        { key: :outbound_line_id, label: "출고 줄 번호", numeric: true }, { key: :from_slice_id, label: "출발 구획", numeric: true },
+        { key: :request_qty, label: "지시", numeric: true }, { key: :completed_qty, label: "피킹 완료", numeric: true }, { key: :open_qty, label: "남은 수량", numeric: true }
+      ] %>
+<%= render "section", id: "holds", title: "실사", rows: @hold_rows, steps: %w[count_register],
+      about: "부족을 신고한 구획은 등록, 승인, 확정을 마쳐야 다시 쓸 수 있습니다. 등록과 승인은 다른 사람이 합니다.",
+      caption: "실사를 기다리는 부족 보류", empty: "실사를 기다리는 구획이 없습니다.", columns: [
+        { key: :hold_id, label: "보류 번호", numeric: true, link: :pick_path }, { key: :slice_id, label: "구획 번호", numeric: true },
+        { key: :product_id, label: "상품", numeric: true }, { key: :location_id, label: "위치", numeric: true },
+        { key: :on_hand_qty, label: "장부", numeric: true }, { key: :hold_qty, label: "부족 보류", numeric: true }, { key: :range, label: "허용 실사 수량", numeric: true }
+      ] %>
+<%= render "section", id: "counts", title: "실사 승인과 확정", rows: @count_rows, steps: %w[count_approve count_cancel count_confirm],
+      about: nil, caption: "등록한 실사", empty: "등록한 실사가 없습니다.", columns: [
+        { key: :evidence_id, label: "실사 번호", numeric: true, link: :pick_path }, { key: :status_name, label: "상태" },
+        { key: :hold_id, label: "보류 번호", numeric: true }, { key: :slice_id, label: "구획 번호", numeric: true },
+        { key: :book_qty, label: "장부", numeric: true }, { key: :counted_qty, label: "센 수량", numeric: true }, { key: :loss_qty, label: "감모", numeric: true },
+        { key: :counted_by, label: "등록자", numeric: true }, { key: :approved_by, label: "승인자", numeric: true }
+      ] %>
+<%= render "section", id: "return", title: "피킹 되돌림", rows: @picked_rows, steps: %w[pick_return],
+      about: "출고 준비 위치로 옮긴 재고를 저장 구획으로 되돌립니다. 출고 확정한 수량은 되돌릴 수 없습니다.",
+      caption: "출고 준비 위치에 남은 피킹 완료 재고", empty: "되돌릴 피킹 완료 재고가 없습니다.", columns: [
+        { key: :commitment_id, label: "피킹 완료 번호", numeric: true, link: :pick_path }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
+        { key: :product_id, label: "상품", numeric: true }, { key: :open_qty, label: "남은 수량", numeric: true }, { key: :return_slice_id, label: "되돌릴 구획", numeric: true }
+      ] %>
+<%= render "section", id: "orders", title: "주문 취소", rows: @order_rows, steps: %w[order_cancel],
+      about: "아직 출고하지 않은 수량을 취소합니다.",
+      caption: "끝나지 않은 출고 줄. 바로 취소 가능 = 지시 - 출고 - 취소 - 피킹 완료", empty: "끝나지 않은 출고 줄이 없습니다.", columns: [
+        { key: :outbound_line_id, label: "출고 줄 번호", numeric: true, link: :pick_path }, { key: :ext_order_no, label: "출고 지시 번호" },
+        { key: :product_id, label: "상품", numeric: true }, { key: :request_qty, label: "지시", numeric: true }, { key: :issued_qty, label: "출고", numeric: true },
+        { key: :cancelled_qty, label: "취소", numeric: true }, { key: :picked_qty, label: "피킹 완료", numeric: true }, { key: :cancellable_qty, label: "바로 취소 가능", numeric: true }
+      ] %>

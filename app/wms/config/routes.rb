@@ -38,6 +38,15 @@ Rails.application.routes.draw do
     get "holds", to: "holds#show"
     post "holds/hold", to: "holds#hold", as: :holds_hold          # STOCK_HOLD
     post "holds/release", to: "holds#release", as: :holds_release # RELEASE_HOLD
+    # ADR-DEV-027: exception screen. One fixed path per command.
+    get "exceptions", to: "exceptions#show"
+    post "exceptions/shortage", to: "exceptions#shortage", as: :exceptions_shortage               # PICK_SHORTAGE
+    post "exceptions/count", to: "exceptions#count_register", as: :exceptions_count_register      # EVIDENCE_REGISTER
+    post "exceptions/count-approve", to: "exceptions#count_approve", as: :exceptions_count_approve # EVIDENCE_APPROVE
+    post "exceptions/count-cancel", to: "exceptions#count_cancel", as: :exceptions_count_cancel   # EVIDENCE_CANCEL
+    post "exceptions/count-confirm", to: "exceptions#count_confirm", as: :exceptions_count_confirm # SHORTAGE_COUNT
+    post "exceptions/return", to: "exceptions#pick_return", as: :exceptions_pick_return           # PICK_RETURN
+    post "exceptions/cancel", to: "exceptions#order_cancel", as: :exceptions_order_cancel         # OUTBOUND_CANCEL
     # ADR-DEV-026: business day. One fixed path per engine command.
     get "business-day", to: "business_day#show"
     post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN

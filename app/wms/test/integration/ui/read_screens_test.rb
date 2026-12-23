@@ -319,7 +319,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   test "the home page links the four screens and a screen is unreachable when the dev login is off" do
     login_as "dvera"
     get "/ui", headers: MODERN
-    assert_select "ul.menu a", 9 # MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
+    assert_select "ul.menu a", 10 # EXC-01 added the exception screen, MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
     assert_select "ul.menu a[href='/ui/inbound']"
     assert_select "ul.menu a[href='/ui/putaway']"
     assert_select "ul.menu a[href='/ui/outbound']"
