@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#298](https://github.com/smg10djr/PRJ-001/actions/runs/51198240587) · [23a59c8](https://github.com/smg10djr/PRJ-001/commit/23a59c8aef4a31af03844e1425839bc572b423cd) · 총 912건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#301](https://github.com/smg10djr/PRJ-001/actions/runs/51203406555) · [7ef8e7b](https://github.com/smg10djr/PRJ-001/commit/7ef8e7b584657012a2cd8c32f8520a330cf6ee07) · 총 926건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 846건 · PostgreSQL 16 성공 66건
+SQLite 성공 860건 · PostgreSQL 16 성공 66건
 
-- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#106](https://github.com/smg10djr/PRJ-001/pull/106) docs  LLM-05 보완 뒤 재확인 결과 · [#105](https://github.com/smg10djr/PRJ-001/pull/105) feat(MVP)  S2~S5 적치·출고·보류 화면과 브라우저 인수 시험(EX-007)
-- main 변경 · [23a59c8](https://github.com/smg10djr/PRJ-001/commit/23a59c8aef4a31af03844e1425839bc572b423cd) Merge pull request  106 from smg10djr claude project-threa · [4cc69ef](https://github.com/smg10djr/PRJ-001/commit/4cc69efef7d9d9db7e734c44382793059d07bd8f) docs  LLM-05 보완 뒤 재확인 결과 기록
+- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#108](https://github.com/smg10djr/PRJ-001/pull/108) AI 제안의 남은 차단 항목 해결  반복 행  LOT 누락  같은 예정  원문 단위 · [#106](https://github.com/smg10djr/PRJ-001/pull/106) docs  LLM-05 보완 뒤 재확인 결과
+- main 변경 · [7ef8e7b](https://github.com/smg10djr/PRJ-001/commit/7ef8e7b584657012a2cd8c32f8520a330cf6ee07) Merge pull request  108 from smg10djr claude project-threa · [d4d4196](https://github.com/smg10djr/PRJ-001/commit/d4d4196c2616183b330598f894c41cc26ee048e4) LLM-06 결과서  독립 검토  위키 반영
 
 <!-- PM-02 END -->
 
