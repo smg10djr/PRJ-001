@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#301](https://github.com/smg10djr/PRJ-001/actions/runs/51203406555) · [7ef8e7b](https://github.com/smg10djr/PRJ-001/commit/7ef8e7b584657012a2cd8c32f8520a330cf6ee07) · 총 926건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#303](https://github.com/smg10djr/PRJ-001/actions/runs/51206496784) · [d55a8c8](https://github.com/smg10djr/PRJ-001/commit/d55a8c859086333094bc5d53d1425cef370a793d) · 총 926건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 860건 · PostgreSQL 16 성공 66건
 
 - [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#108](https://github.com/smg10djr/PRJ-001/pull/108) AI 제안의 남은 차단 항목 해결  반복 행  LOT 누락  같은 예정  원문 단위 · [#106](https://github.com/smg10djr/PRJ-001/pull/106) docs  LLM-05 보완 뒤 재확인 결과
-- main 변경 · [7ef8e7b](https://github.com/smg10djr/PRJ-001/commit/7ef8e7b584657012a2cd8c32f8520a330cf6ee07) Merge pull request  108 from smg10djr claude project-threa · [d4d4196](https://github.com/smg10djr/PRJ-001/commit/d4d4196c2616183b330598f894c41cc26ee048e4) LLM-06 결과서  독립 검토  위키 반영
+- 최근 병합 (최근 갱신 100건 기준) · [#109](https://github.com/smg10djr/PRJ-001/pull/109) LLM-06 원문 단위 관찰 결과 기록 · [#108](https://github.com/smg10djr/PRJ-001/pull/108) AI 제안의 남은 차단 항목 해결  반복 행  LOT 누락  같은 예정  원문 단위
+- main 변경 · [d55a8c8](https://github.com/smg10djr/PRJ-001/commit/d55a8c859086333094bc5d53d1425cef370a793d) Merge pull request  109 from smg10djr claude project-threa · [f09e110](https://github.com/smg10djr/PRJ-001/commit/f09e110b2298ac6e1d7858b48d746f51334c5734) LLM-06 원문 단위 관찰 결과 반영
 
 <!-- PM-02 END -->
 
