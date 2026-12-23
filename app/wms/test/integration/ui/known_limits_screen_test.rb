@@ -79,16 +79,22 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
   test "L-03 releasing on a business day before the hold date is refused RELEASE_DATE, the hold stays open, nothing changes" do
     login_as "demo-operator"
     stock_to_step_15!
-    hdo!("hold", "5")
-    assert_equal "2026-12-15", Wms::Sql.value("SELECT effective_date FROM work_event WHERE event_type='HOLD'").to_s
-    hold = hvalue("release", "hold_id")
+    hdo!("hold", "3")
+    hdo!("hold", "2", "RECALL_REVIEW", "E12")
+    assert_equal ["2026-12-15"], Wms::Sql.all("SELECT DISTINCT effective_date FROM work_event WHERE event_type='HOLD'").map { |r| r[:effective_date].to_s }
+    older, newer = Wms::Sql.all("SELECT hold_id FROM stock_hold ORDER BY hold_id").map { |r| r[:hold_id].to_s }
+    hold = older
+    hold_page
+    assert_equal newer, hvalue("release", "hold_id"), "the form default is the hold made last"
+    refute_equal newer, hold
     BusinessEngine::BePeriod.create!(business_day: Date.new(2026, 12, 14), status: "OPEN")
     configure_wms(business_day_provider: -> { "2026-12-14" })
     # The engine accepts only the server's business day as the application date, so the submitted date cannot differ from the
-    # server default (also 2026-12-14 here); the slip number and the hold number are distinct from the defaults.
-    assert_refused("release", 422, "RELEASE_DATE", { source_id: "L03-REL", effective_date: "2026-12-14", hold_id: hold }, source_id: "L03-REL")
+    # server default (also 2026-12-14 here); the slip number and the hold number
+    # (the older of two open holds, not the form default, which is the newer one) are distinct from the defaults.
+    assert_refused("release", 422, "RELEASE_DATE", { source_id: "L03-REL", effective_date: "2026-12-14", hold_id: hold }, source_id: "L03-REL", hold: hold)
     assert_equal hold, hvalue("release", "hold_id")
-    assert_equal 1, count("stock_hold WHERE released_at IS NULL")
+    assert_equal 2, count("stock_hold WHERE released_at IS NULL")
     assert_equal [40, 30, 5, 5], slice_quantities.first(4)
     assert_invariants_clean
   end
@@ -107,6 +113,7 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     key = key_of("inbound_receipt")
     fields = receipt_fields("90")
     submit("receipt", "receipt", fields, key: key)
+    assert_response :see_other
     assert_redirected_to "/ui/inbound"
     follow_redirect!(headers: MODERN.dup)
     first_notice = css_select("#inbound_notice").text.squish
@@ -115,6 +122,7 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     before = table_snapshot.except("auth_audit")
     assert_equal 0, count("auth_audit WHERE kind='REPLAY_ALLOWED'")
     submit("receipt", "receipt", fields, key: key)
+    assert_response :see_other
     assert_redirected_to "/ui/inbound"
     follow_redirect!(headers: MODERN.dup)
     assert_response :ok
