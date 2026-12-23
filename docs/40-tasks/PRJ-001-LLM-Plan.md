@@ -85,7 +85,7 @@ ADR 초안에는 자격 매핑과 거절 규칙, 제안 저장·키·인덱스, 
 ### 2.2 사용자 PC 준비
 
 - [ ] Claude Desktop 설치와 로그인. MCP 설정 형식·위치는 설치 버전의 공식 문서로 확인한다(미확인).
-- [ ] WMS 로컬 실행(Ruby, 시연 시드, `WMS_DEV_LOGIN=1`, `WMS_BUSINESS_DAY`). [시연 안내](PRJ-001-MVP-Demo-Guide.md)대로 `/ui/inbound`가 열리는지 확인한다.
+- [ ] WMS 로컬 실행(Ruby, 시연 시드, `WMS_DEV_LOGIN=1`). [시연 안내](PRJ-001-MVP-Demo-Guide.md)대로 `/ui/inbound`가 열리는지 확인한다.
 - [ ] MCP SDK. Ruby 공식 SDK를 우선 검토하되 gem 이름·버전·stdio 지원은 착수 때 확인한다(미확인).
 - [ ] 개인 토큰은 MCP 설정의 환경변수에 둔다. 저장소에 올리지 않는다. 메일은 합성 데이터만 쓴다.
 

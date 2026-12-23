@@ -30,7 +30,7 @@ class BusinessDaysTest < Minitest::Test
 
   def test_close_moves_to_the_next_day_and_replays
     first=close("2026-12-15")
-    assert_equal({"closed_day"=>"2026-12-15","current_day"=>"2026-12-16","open_work"=>{"inbound"=>0,"dock"=>0,"outbound"=>0},"scenario"=>"DAY_CLOSE","version"=>1},first)
+    assert_equal({"closed_day"=>"2026-12-15","current_day"=>"2026-12-16","open_work"=>{"inbound"=>0,"dock"=>0,"outbound"=>0},"scenario"=>"DAY_CLOSE","version"=>1,"audit_scope"=>{"warehouse_id"=>1,"owner_id"=>1}},first)
     assert_equal [%w[2026-12-15 CLOSED],%w[2026-12-16 OPEN]],days
     before=snapshot
     assert_equal first,close("2026-12-15")

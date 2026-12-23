@@ -46,8 +46,9 @@ module Wms
     # user 모드에서는 정책의 승인자 재검증이 함께 전달된다.
     def self.execute(code, input, principal: nil, proposal: nil)
       proposal_ready!(code, input, principal, proposal) if proposal
-      # 업무일을 여는 명령은 열린 날이 없을 때도 실행돼야 하므로 업무일을 요구하지 않는다.
-      business_day = code.start_with?("DAY_") ? BusinessDay.current : BusinessDay.current!
+      # 열린 날이 없으면 빈 문자열을 넘긴다. 엔진이 권한과 재전송을 먼저 확인한 뒤 PERIOD_MISSING 으로 거절한다.
+      # nil 은 넘기지 않는다: 엔진은 nil 을 하루짜리 시험 자료로 본다.
+      business_day = BusinessDay.current.to_s
       trace = SecureRandom.uuid # 최초 시도와 BUSY 재시도를 묶는다. 시도마다 고유한 attempt_id 를 따로 가진다 (D18)
       attempts = 0
       begin
@@ -55,7 +56,7 @@ module Wms
           attempts += 1
           # 시도마다 새 정책(user 모드) 또는 기존 람다(legacy 모드)를 만든다.
           policy = if proposal
-                     ProposalExecutionPolicy.new(principal: principal, action: code, proposal: proposal, business_day: business_day)
+                     ProposalExecutionPolicy.new(principal: principal, action: code, proposal: proposal, business_day: business_day.presence)
                    else
                      authorize_for(principal, action_for(code, input))
                    end

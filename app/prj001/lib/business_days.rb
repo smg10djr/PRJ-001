@@ -59,27 +59,33 @@ module BusinessEngine
     private
 
     def transact(scopes)
-      # 성공 감사 행에는 첫 쌍이 남으므로 재전송도 그 쌍으로 대조한다. 모든 쌍의 권한은 begin_attempt! 가 다시 본다.
+      # 성공 감사 행에는 첫 쌍이 남는다. 그 쌍을 결과에도 남겨, 나중에 쌍이 늘어도 재전송을 같은 쌍으로 대조한다.
+      # 모든 쌍의 권한은 begin_attempt! 가 다시 본다.
       first=scopes.first(1)
       ActiveRecord::Base.transaction do
         @policy.begin_attempt!(@code,:command,scopes)
         if (existing=CommandReceipt.find_by(@key))
-          @policy.authorize_replay!(:command,existing,first)
+          @policy.authorize_replay!(:command,existing,recorded_scope(existing) || first)
           result=replay(existing)
           @policy.record_replay!(:command,existing)
           next result
         end
         receipt=CommandReceipt.create!(**@key,command_id:uid,payload_hash:@hash)
         today=lock_day
-        result=(@code=="DAY_CLOSE" ? close(today) : open(today)).merge("scenario"=>@code,"version"=>VERSION)
+        result=(@code=="DAY_CLOSE" ? close(today) : open(today)).merge("scenario"=>@code,"version"=>VERSION,"audit_scope"=>first.first.transform_keys(&:to_s))
         receipt.update!(result_data:JSON.generate(result))
         @policy.record_success!(:command,receipt.reload,scopes)
         result
       end
     rescue ActiveRecord::RecordNotUnique
       replayed=replay_after_conflict(CommandReceipt,:command,first)
-      guard(replayed,"DAY_CHANGED") # 날이 하나도 없을 때 두 사람이 동시에 같은 날을 열었다
+      raise unless replayed
       replayed
+    end
+
+    def recorded_scope(receipt)
+      scope=JSON.parse(receipt.result_data || "{}")["audit_scope"]
+      [scope.transform_keys(&:to_sym)] if scope
     end
 
     # 기다리는 동안 다른 사람이 마감했으면 잠근 뒤 읽은 상태가 OPEN 이 아니다.
@@ -116,6 +122,8 @@ module BusinessEngine
       guard(days.size<=MAX_AHEAD*2,"DAY_RANGE")
       days.each{|day| BePeriod.create!(business_day:day,status:"OPEN")}
       {"opened_from"=>days.first.iso8601,"opened_until"=>@day.iso8601,"current_day"=>self.class.current_day}
+    rescue ActiveRecord::RecordNotUnique
+      raise Error,"DAY_CHANGED" # 날이 하나도 없을 때 두 사람이 동시에 같은 날을 열었다
     end
   end
 end

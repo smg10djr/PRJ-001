@@ -105,6 +105,14 @@ class Ui::BusinessDayScreenTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/ui/business-day"
     submit("close", { request_key: "K2", expected_day: "2026-12-15", confirm_open_work: "1" }) # 쌍이 둘이어도 재전송은 같은 결과
     assert_redirected_to "/ui/business-day"
+    # 성공한 뒤 더 앞선 쌍이 생겨도 재전송은 같은 결과
+    db = ActiveRecord::Base.connection
+    db.execute("INSERT INTO warehouse(warehouse_id,warehouse_code) VALUES(0,'W0')")
+    db.execute("INSERT INTO inbound_order(inbound_id,warehouse_id,owner_id,doc_no,inbound_type) VALUES(901,0,1,'P-901','NORMAL')")
+    Wms::UserAdmin.grant!(@admin, user_id: @manager, warehouse_id: 0, owner_id: 1, role: "DAY_MANAGER")
+    submit("close", { request_key: "K2", expected_day: "2026-12-15", confirm_open_work: "1" })
+    assert_redirected_to "/ui/business-day"
+    assert_equal %w[2026-12-15 2026-12-16], days.map(&:first)
   end
 
   test "DAY-01 opening ahead lets a future plan in, and a stale close form is refused" do
@@ -151,8 +159,14 @@ class Ui::BusinessDayScreenTest < ActionDispatch::IntegrationTest
       get "/ui/#{screen}", headers: MODERN
       assert_not_equal 500, response.status, screen
     end
-    error = assert_raises(BusinessEngine::Error) { Wms::EngineGateway.stock_hold({}, principal: nil) }
-    assert_equal "PERIOD_MISSING", error.message
+    plan = { warehouse_id: "1", owner_id: "1", doc_no: "P-9", product_id: "1", plan_base_qty: "5" }
+    login_as "dayworker"
+    post "/ui/inbound/plan", params: plan.merge(request_key: "P1"), headers: MODERN
+    assert_equal [422, "PERIOD_MISSING"], [response.status, css_select(".badge").map(&:text).find { |t| t.include?("PERIOD") }&.strip]
+    login_as "dayboss"
+    before = new_audit.size
+    post "/ui/inbound/plan", params: plan.merge(request_key: "P2"), headers: MODERN
+    assert_equal [403, 1, "DENIED"], [response.status, new_audit.size - before, new_audit.last[:kind]] # 권한 거절이 먼저이고 감사가 남는다
     travel_to(Time.utc(2026, 12, 15, 3)) do
       submit("open", { request_key: "K1", open_until: "2026-12-16" })
       assert_redirected_to "/ui/business-day"

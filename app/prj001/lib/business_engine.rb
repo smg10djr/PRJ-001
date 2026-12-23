@@ -179,6 +179,7 @@ module BusinessEngine
         guard(days.one?, "PERIOD_AMBIGUOUS")
         days.first
       else
+        guard(@business_day.to_s != "", "PERIOD_MISSING") # 서버에 열린 업무일이 없다
         parse_day(@business_day.to_s)
       end
       day = target || today
