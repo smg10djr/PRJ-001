@@ -168,7 +168,7 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     follow_redirect!(headers: MODERN.dup)
     assert_response :ok
     line = api_result["lines"].first
-    expected = "4. 반입확정 완료 · 반입 번호 #{api_result['receipt_id']} · 반입 줄 #{line['receipt_line_id']} 사건 #{line['event_id']} 순번 #{line['line_no']}"
+    expected = "4. 반입확정 완료 · 반입 번호 #{api_result['receipt_id']} · 반입 줄 #{line['receipt_line_id']} · 사건 #{line['event_id']}"
     assert_equal expected, css_select("#inbound_notice").text.squish, "the screen shows the numbers of the first API result"
     assert_equal 1, count("auth_audit WHERE kind='REPLAY_ALLOWED' AND channel='UI'")
     assert_equal [90, 1], [on_hand, ledger_rows]

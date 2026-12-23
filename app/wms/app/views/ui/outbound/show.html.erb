@@ -56,6 +56,4 @@
     <% end %>
   </section>
 <% end %>
-<% Ui::OutboundController::STEPS.each_key do |step| %>
-  <%= render CommandFormComponent.new(**form_for_step(step)) %>
-<% end %>
+<%= render "ui/shared/command_forms", steps: Ui::OutboundController::STEPS %>

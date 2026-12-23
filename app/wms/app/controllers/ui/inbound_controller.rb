@@ -119,14 +119,15 @@ module Ui
     end
 
     LABELS = { "business_day" => "업무일", "inbound_id" => "예정 번호", "arrival_id" => "도착 번호", "receipt_id" => "반입 번호",
-               "line_ids" => "줄 번호", "receipt_line_id" => "반입 줄", "event_id" => "사건", "line_no" => "순번" }.freeze
+               "line_ids" => "줄 번호", "receipt_line_id" => "반입 줄", "event_id" => "사건" }.freeze
 
     # One line with the ids of the result, so the user can carry them to the next step.
     def notice_for(title, result)
       label = ->(key) { LABELS.fetch(key.to_s, key.to_s) }
       parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map { |key, value| "#{label.(key)} #{Array(value).join(', ')}" }
       Array(result.to_h.stringify_keys["lines"]).each do |line|
-        parts << line.to_h.map { |k, v| "#{label.(k)} #{v}" }.join(" ") if line.respond_to?(:to_h)
+        # line_no is left out: the screen sends one line, so it is always 1.
+        parts.concat(line.to_h.stringify_keys.except("line_no").map { |k, v| "#{label.(k)} #{v}" }) if line.respond_to?(:to_h)
       end
       "#{title} 완료 · #{parts.join(' · ')}"
     end

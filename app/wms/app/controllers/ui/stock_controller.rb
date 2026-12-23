@@ -4,7 +4,7 @@ module Ui
     include ReadScreen
 
     def show
-      result = read_screen(parser: Wms::ReadParams.method(:slices), actions: ["STOCK_READ"], refusal: "STOCK_READ") do |query|
+      result = read_screen(parser: method(:screen_slices), actions: ["STOCK_READ"], refusal: "STOCK_READ") do |query|
         @availability = availability_for(query)
         Wms::StockQuery.slices(**query)
       end
@@ -14,6 +14,11 @@ module Ui
     end
 
     private
+
+    # show_empty is a choice of this screen only, so it is taken off before the query rules shared with the API.
+    def screen_slices(raw)
+      Wms::ReadParams.slices(raw.except("show_empty")).merge(include_empty: raw["show_empty"] == "1")
+    end
 
     # The availability panel needs the product key (SV-05 5.2: the view reads every slice of the product).
     def availability_for(query)
