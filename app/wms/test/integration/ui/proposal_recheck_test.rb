@@ -38,11 +38,11 @@ class Ui::ProposalRecheckTest < ActionDispatch::IntegrationTest
     stored = Wms::Sql.value("SELECT arrived_at FROM arrival WHERE doc_no='DIR-A'")
     assert_equal ActiveSupport::TimeZone["UTC"].parse(stored.to_s).in_time_zone.strftime("%Y-%m-%d %H:%M"), history.last[2]
     assert_select "#proposal_recheck .alert-warning", /제안을 취소하세요/
-    assert_select "#proposal_actions form[action$='/confirm'][method=post] input[type=checkbox][name=rechecked][value='1'][required]:not([checked])", 1
+    assert_select "#proposal_actions form[action$='/confirm'][method=post] input[type=checkbox][name=rechecked][value='#{box_of(row)}'][required]:not([checked])", 1
     assert_equal ["도착 등록 확정", "제안 취소"], css_select("#proposal_actions button").map(&:text)
 
     before = snapshot
-    [{}, { rechecked: "0" }, { rechecked: "" }, { rechecked: ["1"] }].each do |params|
+    [{}, { rechecked: "0" }, { rechecked: "" }, { rechecked: "1" }, { rechecked: [box_of(row)] }, { rechecked: Wms::Proposals.recheck_code({}) }].each do |params|
       press("confirm", row[:proposal_id], params: params)
       assert_equal [422, "RECHECK_REQUIRED"], [response.status, code], params.inspect
       assert_equal 2, history.size
@@ -50,8 +50,9 @@ class Ui::ProposalRecheckTest < ActionDispatch::IntegrationTest
     assert_equal before, snapshot
     assert_equal ["PENDING", nil], state(row)
 
+    box = box_of(row)
     2.times do
-      press("confirm", row[:proposal_id], params: { rechecked: "1" })
+      press("confirm", row[:proposal_id], params: { rechecked: box })
       assert_response :see_other
     end
     assert_equal ["CONFIRMED", nil], state(row)
@@ -74,11 +75,12 @@ class Ui::ProposalRecheckTest < ActionDispatch::IntegrationTest
     assert_equal [409, "PROPOSAL_CHANGED"], [response.status, code]
 
     second = propose("002", qty: "5")
+    box = box_of(second)
     arrive_directly("LATER", 1)
     press("confirm", second[:proposal_id]) # a page opened before the change, without the box
     assert_equal [422, "RECHECK_REQUIRED"], [response.status, code]
     assert_select "#proposal_error", /등록하지 않았습니다. 아래 상태를 확인하세요/
-    press("confirm", second[:proposal_id], params: { rechecked: "1" })
+    press("confirm", second[:proposal_id], params: { rechecked: box })
     assert_equal [409, "PROPOSAL_CHANGED"], [response.status, code]
     assert_equal %w[CANCELLED BASIS_CHANGED], state(second)
     assert_equal 31, arrived
@@ -112,5 +114,162 @@ class Ui::ProposalRecheckTest < ActionDispatch::IntegrationTest
     assert_equal ["DIR-SAME 1행", *11.downto(2).map { |i| format("BUSY-%02d 1행", i) }].sort, history.map { |r| r[1] }.sort
     assert_equal "BUSY-11 1행", history.find { |r| r[0] == "ASN-2 1행" }[1]
     assert_select "#proposal_recheck caption", "이미 등록된 도착 (예정 줄마다 최근 10건만 표시: ASN-2 1행 모두 12건)"
+  end
+
+  def reasons = css_select("#proposal_recheck [data-recheck]").map { |div| div["data-recheck"] }
+  def warning(reason) = css_select("#proposal_recheck [data-recheck=#{reason}]").text.squish
+
+  # Without the box nothing is registered, with it the proposal is.
+  def assert_needs_box(row)
+    before = snapshot
+    box = box_of(row)
+    press("confirm", row[:proposal_id])
+    assert_equal [422, "RECHECK_REQUIRED"], [response.status, code]
+    assert_select "#proposal_actions input[name=rechecked][required][value='#{box}']", 1
+    assert_equal before, snapshot
+    press("confirm", row[:proposal_id], params: { rechecked: box })
+    assert_response :see_other
+    assert_equal ["CONFIRMED", nil], state(row)
+  end
+
+  test "equal lines are named by number; a line that differs in one field is not one of them" do
+    line = arrival_input["lines"].first
+    row = propose(lines: [line, line.merge("arrived_base_qty" => "5"), line.merge("arrived_base_qty" => 30), line.merge("arrived_base_qty" => "5.0"), line.merge("arrived_base_qty" => "1")])
+    open_page(row)
+    assert_equal ["same_line"], reasons
+    assert_match "똑같은 행이 있습니다: 1, 3행 / 2, 4행.", warning("same_line")
+    assert_needs_box(row)
+    assert_equal 71, arrived
+  end
+
+  test "equal lines of an order and of a receipt ask as well" do
+    order = publish("INBOUND_REGISTER", inbound_input(lines: inbound_input["lines"] * 2))
+    open_page(order)
+    assert_equal ["same_line"], reasons
+    assert_needs_box(order)
+    basis = prepare_receipt_basis("R", arrived_qty: 10, pass_qty: 8)
+    receipt = publish("RECEIPT_CONFIRM", receipt_input(basis, lines: receipt_input(basis)["lines"] * 2))
+    open_page(receipt)
+    assert_equal ["same_line"], reasons
+    assert_needs_box(receipt)
+    assert_invariants_clean
+  end
+
+  test "a line without a lot asks only when its product has a registered lot" do
+    ActiveRecord::Base.connection.execute("INSERT INTO product(product_id,product_code,base_uom,name) VALUES (2,'PLAIN','EA','LOT 없는 상품')")
+    plain = engine_issue("INBOUND_REGISTER", "PLAN2", [{ product_id: 2, plan_base_qty: 5 }], doc_no: "ASN-2").first
+    line = arrival_input["lines"].first
+    other = { "inbound_line_id" => plain, "actual_product_id" => 2, "lot_id" => nil, "arrived_base_qty" => "2" }
+    free = propose("FREE", lines: [line, other])
+    open_page(free)
+    assert_empty reasons
+    row = propose("NOLOT", lines: [line, other, line.merge("lot_id" => nil)])
+    open_page(row)
+    assert_equal ["no_lot"], reasons
+    assert_match(/\A.*3행은 LOT 없이 제안되었지만/, warning("no_lot"))
+    refute_match(/2행|LOT001/, warning("no_lot"))
+    assert_needs_box(row)
+  end
+
+  test "an order equal to a registered one shows it, whatever the line order; a partial match does not" do
+    orders = { "SAME" => [[1, 5], [1, 7]], "TURNED" => [[1, 7], [1, 5]], "MORE" => [[1, 5], [1, 7], [1, 1]], "LESS" => [[1, 5]], "TWICE" => [[1, 5], [1, 5]], "QTY" => [[1, 5], [1, "7.001"]] }
+    orders.each { |doc, lines| engine_issue("INBOUND_REGISTER", doc, lines.map { |product, qty| { product_id: product, plan_base_qty: qty } }, doc_no: doc) }
+    engine_issue("INBOUND_REGISTER", "PARTY", [{ product_id: 1, plan_base_qty: 5 }, { product_id: 1, plan_base_qty: 7 }], doc_no: "PARTY", source_party_id: 3)
+    db = ActiveRecord::Base.connection # the same content of another owner is never shown
+    db.execute("INSERT OR IGNORE INTO party(party_id) VALUES (2)")
+    db.execute("INSERT INTO inbound_order(inbound_id,warehouse_id,owner_id,doc_no,inbound_type) VALUES (9001,1,2,'THEIRS','PURCHASE')")
+    db.execute("INSERT INTO inbound_line(inbound_line_id,inbound_id,line_no,product_id,plan_base_qty) VALUES (9002,9001,1,1,5),(9003,9001,2,1,7)")
+    lines = [5, 7].map { |qty| { "product_id" => 1, "plan_base_qty" => qty } }
+    found = ->(row) { open_page(row).then { css_select("#proposal_recheck tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } } } }
+    row = publish("INBOUND_REGISTER", inbound_input(lines: lines))
+    assert_equal [%w[PARTY 공급업체], ["TURNED", "지정하지 않음"], ["SAME", "지정하지 않음"]], found.(row)
+    assert_equal ["same_order"], reasons
+    db.execute("UPDATE inbound_order SET source_party_id=1 WHERE doc_no='SAME'") # another supplier is another order
+    supplied = publish("INBOUND_REGISTER", inbound_input(doc_no: "ASN-S", lines: lines, source_party_id: 3))
+    assert_equal %w[PARTY TURNED], found.(supplied).map(&:first)
+    assert_needs_box(supplied)
+    db.execute("INSERT OR IGNORE INTO warehouse(warehouse_id) VALUES (2)")
+    db.execute("UPDATE inbound_order SET warehouse_id=2 WHERE doc_no IN ('SAME','TURNED','PARTY')") # another warehouse
+    db.execute("UPDATE inbound_line SET plan_base_qty=0.1+0.2 WHERE inbound_id=(SELECT inbound_id FROM inbound_order WHERE doc_no='LESS')") # 0.30000000000000004
+    assert_equal ["ASN-S"], found.(publish("INBOUND_REGISTER", inbound_input(doc_no: "ASN-W", lines: lines))).map(&:first)
+    assert_equal ["LESS"], found.(publish("INBOUND_REGISTER", inbound_input(doc_no: "ASN-D", lines: [{ "product_id" => 1, "plan_base_qty" => "0.3" }]))).map(&:first)
+    assert_empty found.(publish("INBOUND_REGISTER", inbound_input(doc_no: "ASN-N", lines: [{ "product_id" => 1, "plan_base_qty" => "5.001" }])))
+  end
+
+  test "two waiting orders with the same content: the second asks once the first is registered, also from an old page" do
+    first, second = %w[ASN-A ASN-B].map { |doc| publish("INBOUND_REGISTER", inbound_input(doc_no: doc)) }
+    open_page(second)
+    assert_empty reasons
+    confirm(first)
+    press("confirm", second[:proposal_id])
+    assert_equal [422, "RECHECK_REQUIRED", ["same_order"]], [response.status, code, reasons]
+    assert_equal ["PENDING", nil], state(second)
+  end
+
+  test "the box covers only the warnings of its page: one that came up later is shown first" do
+    row = publish("INBOUND_REGISTER", inbound_input(lines: inbound_input["lines"] * 2))
+    open_page(row)
+    old_box = css_select("input[name=rechecked]").first["value"]
+    2.times do |i|
+      engine_issue("INBOUND_REGISTER", "S#{i}", [{ product_id: 1, plan_base_qty: 5 }] * 2, doc_no: "S#{i}")
+      press("confirm", row[:proposal_id], params: { rechecked: old_box })
+      assert_equal [422, "RECHECK_REQUIRED", %w[same_order same_line]], [response.status, code, reasons]
+      old_box = css_select("input[name=rechecked]").first["value"]
+    end
+    press("confirm", row[:proposal_id], params: { rechecked: old_box })
+    assert_equal ["CONFIRMED", nil], state(row)
+  end
+
+  test "a second press during the first does not take the order it just made for an earlier one" do
+    row = publish("INBOUND_REGISTER", inbound_input)
+    real = Wms::InboundPreview.method(:rechecks)
+    raced = false
+    late = lambda do |*args|
+      unless raced
+        raced = true
+        confirm(row) # the first press commits after the second one has read the proposal as pending
+      end
+      real.call(*args)
+    end
+    Wms::InboundPreview.stub(:rechecks, late) { press("confirm", row[:proposal_id]) }
+    assert_response :see_other
+    assert_equal [["CONFIRMED", nil], 1], [state(row), Wms::Sql.value("SELECT count(*) FROM inbound_order WHERE doc_no='ASN-NEW'")]
+  end
+
+  test "a document number taken in the meantime is named, not hidden behind the missing box" do
+    row = publish("INBOUND_REGISTER", inbound_input)
+    engine_issue("INBOUND_REGISTER", "TAKEN", [{ product_id: 1, plan_base_qty: 5 }], doc_no: "ASN-NEW")
+    press("confirm", row[:proposal_id])
+    assert_equal [422, "DOCUMENT_CONFLICT"], [response.status, code]
+    assert_select "#proposal_error", /같은 문서 번호/
+    assert_equal ["PENDING", nil], state(row)
+  end
+
+  test "an inspection line repeated under the next portion asks; another quantity does not" do
+    line = arrived_line("I", 10)
+    lines = [[1, 3], [2, 3]].map { |portion, pass| { "arrival_line_id" => line, "portion_no" => portion, "pass_qty" => pass, "fail_qty" => 0 } }
+    other = publish("INSPECTION_REGISTER", inspection_input(line, lines: [lines.first, lines.last.merge("pass_qty" => 4)]))
+    open_page(other)
+    assert_empty reasons
+    row = publish("INSPECTION_REGISTER", inspection_input(line, lines: lines))
+    open_page(row)
+    assert_match "검수 회차를 빼면 내용이 똑같은 행이 있습니다: 1, 2행.", warning("same_line")
+    assert_needs_box(row)
+  end
+
+  test "the list of equal orders is cut at ten and says so" do
+    11.times { |i| engine_issue("INBOUND_REGISTER", "S#{i}", [{ product_id: 1, plan_base_qty: 5 }], doc_no: "S#{i}") }
+    open_page(publish("INBOUND_REGISTER", inbound_input))
+    assert_equal ["S10", 10], [history.first.first, history.size]
+    assert_select "#proposal_recheck caption", "내용이 같은 기존 예정 (최근 10건만 표시, 모두 11건)"
+  end
+
+  test "several reasons are listed with one box" do
+    arrive_directly("A", 10)
+    line = arrival_input(qty: "5")["lines"].first.merge("lot_id" => nil)
+    row = propose(lines: [line, line])
+    open_page(row)
+    assert_equal %w[prior_arrival no_lot same_line], reasons
+    assert_needs_box(row)
   end
 end

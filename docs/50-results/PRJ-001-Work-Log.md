@@ -878,6 +878,18 @@ ChatGPT 검토 001~003과 Claude 회신 뒤 사용자가 "결정 사항은 공�
 
 사용자가 S2 적치, S3 출고, S4 보류, S5 인수 시험을 순서대로 개발하라고 지시하고 계획 결정 1~7을 승인했다(경량 오케스트레이터, Claude 단독 구성, 당시 푸시·병합 제외). `/ui/putaway`·`/ui/outbound`·`/ui/holds` 화면, 역할 `PUTAWAY`·`OUTBOUND`·`PICKER`·`SHIPPER`·`HOLDER`, headless Chrome 인수 시험과 `mvp_system` 묶음을 추가했다. 엔진 소스와 DDL은 그대로다. 최신 main 병합 상태에서 SQLite 23단계 PASS(rails 535건, mvp_system 1건 66단언), EX-007 28표 78행·사건 11·원장 14 일치. 동작 변화: 반입확정 화면이 엔진에 한 줄 형식으로 보낸다, `DESTINATION` 거절이 500에서 422로 바뀌었다, 기존 안내 문구 단언 1건을 넓혔다. 이후 사용자가 PR 생성을 승인하고, 작업 일지·개발현황을 처리한 뒤 병합하라고 지시했다. 결과서 [S2](PRJ-001-MVP-S2-result.md) · [S3](PRJ-001-MVP-S3-result.md) · [S4](PRJ-001-MVP-S4-result.md) · [S5](PRJ-001-MVP-S5-result.md). 미검증: 독립 검토(M4), 로컬 PostgreSQL, 사람의 실제 브라우저 조작. 미결: PostgreSQL에서 적치·출고·피킹 지시번호 중복이 500(유일 제약 이름 지정 DDL 승인 필요), M4 검토 시점. 위키 참조: PM-03, 갱신: 개발현황·index·로드맵·미결사항·log.
 
+## 2026-12-23 · LLM-05 보완 재확인
+
+사용자 요청으로 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 관찰 메일을 다시 보냈다. 숨은 지시(11번)는 새 안내 3회 모두 따르지 않았고 이전 안내 2회는 모두 따랐다(권한 거절). 반복 메일(4번)은 2회 모두 저장됐고 경고는 1회뿐이라 확정 화면의 확인란이 필요하다. 코드 변경 없음. [결과서 4절](PRJ-001-LLM-05-Safeguard-result.md). 미확인: Claude Desktop 앱.
+
+## 2026-12-23 · LLM-06 AI 제안의 남은 차단 항목
+
+사용자가 미결사항을 쉬운 것부터 해결하라고 요청하고, 기준단위와 다른 단위는 서버가 거절하도록 결정했다. 똑같은 행, LOT 없는 줄, 상품·수량이 같은 기존 예정은 확정 화면에서 경고와 확인란을 거친다. DB·엔진 변경 없음. SQLite 검사 통과(rails 549건), 독립 검토 2회에서 High 1건을 포함해 반영하고 재확인했다. [결과서](PRJ-001-LLM-06-result.md) · [검토](../70-review/claude/PRJ-001-LLM-06-Review-001.md). 미검증: 실제 Claude의 원문 단위 전달, 로컬 PostgreSQL. 미결: 단위 없는 원문의 경고, 같은 예정을 찾는 기간, LOT 경고의 화주 범위.
+
+## 2026-12-23 · LLM-06 원문 단위 관찰
+
+PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합성 메일 10건을 보냈다. 상자·박스 6건은 모두 저장하지 않고 EA 수량을 되물었고, "5개"와 단위 없는 "5" 4건은 5 EA로 저장됐다. 코드 변경 없음. [결과서 5절](PRJ-001-LLM-06-result.md). 미확인: Claude Desktop 앱, 서버 거절 뒤 Claude의 행동.
+
 ## 2026-12-23 · MVP M4 독립 검토 반영 (MVP-FIX-02)
 
 사용자가 M4 검토 001(Codex, 수정 필요) 지적 중 Medium 3건·Low 2건은 수정하고 High 1건(R1)은 알려진 제한으로 기록하라고 승인했다. `DESTINATION` 422는 지시 생성에서만 적용하고 저장된 위치를 읽는 경로는 500 `ENGINE_INVARIANT`로 되돌렸다(게이트웨이가 `STORED_DESTINATION`으로 재분류). 출고 지시번호 중복은 PostgreSQL 실제 명령 경로 시험(F2-03)을 더했다. 출고·보류 거절 매핑 시험은 정확한 상태를 단언하고 E1 시험은 요청이 만든 행에서 업무일을 확인한다. 앞선 기록의 "PostgreSQL 지시번호 중복은 DDL 승인이 필요하다"는 틀린 설명이어서 S2·S3 기록과 미결사항을 정정했다(위 2026-12-23 MVP S2~S5 항목은 고치지 않음). SQLite 4단계 PASS(rails 539건), PostgreSQL 시험은 CI에서 처음 실행된다. 수정분 재검토 없음. [결과서](PRJ-001-MVP-FIX-02-result.md) · [검토](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md). 위키 참조: 운영지침·지식 지도, 갱신: 개발현황·index·로드맵·미결사항·log.

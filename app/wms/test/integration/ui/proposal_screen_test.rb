@@ -220,7 +220,7 @@ class Ui::ProposalScreenTest < ActionDispatch::IntegrationTest
       result_of(on_connection(:other) { cancel(row) })
       raise ActiveRecord::StatementTimeout, "x"
     end
-    Wms::EngineGateway.stub(:arrival_register, lost) { press("confirm", row[:proposal_id], params: { rechecked: "1" }) } # 30 arrived above
+    Wms::EngineGateway.stub(:arrival_register, lost) { press("confirm", row[:proposal_id], params: { rechecked: box_of(row) }) } # 30 arrived above
     assert_equal [503, "BUSY"], [response.status, code]
     assert_select "[data-proposal-status=CANCELLED]", "직접 취소함"
     assert_empty buttons

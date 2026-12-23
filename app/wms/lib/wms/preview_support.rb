@@ -22,11 +22,25 @@ module Wms
       found
     end
 
-    # 확정 전에 사람이 한 번 더 확인해야 하는지와, 그때 보여 줄 기존 등록. 필요한 업무만 다시 정한다.
-    def recheck?(_preview) = false
-    def history(_preview) = []
+    # 서버가 옳은지 판단할 수 없어 사람의 확인을 한 번 더 받을 사유 => 화면에 보일 내용. 비어 있으면 바로 확정할 수 있다.
+    # 저장하지 않고 화면과 확정 직전에 계산한다. 업무별 사유는 각 모듈이 더한다.
+    # same_line: 모든 항목이 같은 줄의 번호 묶음. 메일의 같은 줄이 두 번 옮겨졌을 수 있다.
+    def rechecks(input, _preview)
+      { same_line: input["lines"].each_index.group_by { |i| input["lines"][i] }.values.select { |group| group.size > 1 }.map { |group| group.map(&:next) } }.compact_blank
+    end
+
+    # 원문 단위가 기준단위와 다르면 옳은 수량을 알 수 없어 거절한다 (환산표가 없다). "개"는 EA 의 우리말 표기로 본다.
+    def check_units!(units, preview)
+      arrivals = preview.fetch("arrivals", []).to_h { |a| [a["arrival_line_id"], a["unit"]] }
+      preview["lines"].zip(units) do |line, unit|
+        base = line["unit"] || arrivals[line["arrival_line_id"]]
+        refuse!("UNIT_MISMATCH", line["line_no"]) unless unit.nil? || same_unit?(unit, base)
+      end
+    end
 
     private
+
+    def same_unit?(unit, base) = [unit, base].map { |name| name.to_s.unicode_normalize(:nfkc).strip.upcase.sub(/\A개\z/, "EA") }.uniq.one?
 
     def change(label, target, before, after) = { label: label, target: target, before: before, after: after }
 

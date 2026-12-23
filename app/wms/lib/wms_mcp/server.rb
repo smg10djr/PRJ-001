@@ -11,6 +11,7 @@ module WmsMcp
     DOC_NO = { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$" }.freeze
     TEXT = { type: "string", minLength: 1, maxLength: 120 }.freeze
     QTY = { type: "string", pattern: "^[0-9]{1,12}([.][0-9]{1,3})?$" }.freeze
+    UNIT = { type: %w[string null], minLength: 1, maxLength: 20, description: "원문에 적힌 단위 그대로, 예 EA 또는 상자. 기준단위로 바꿔 적지 마세요. 원문에 단위가 없을 때만 null" }.freeze
     DAY = { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }.freeze
     PAIR = { warehouse_id: ID.merge(description: "창고 번호"), owner_id: ID.merge(description: "화주 번호") }.freeze
     INSTRUCTIONS = <<~TEXT.freeze
@@ -88,7 +89,7 @@ module WmsMcp
                             PAIR.merge(doc_no: DOC_NO.merge(description: "새 예정 문서 번호. 원문에 없으면 만들지 말고 물어보세요."),
                                        source_party_id: ID.merge(description: "거래처 번호. 원문에 거래처가 있으면 꼭 넣으세요."),
                                        effective_date: DAY.merge(description: "예정일 YYYY-MM-DD, 업무일이나 그 뒤. 원문에 없으면 보내지 마세요."),
-                                       lines: lines({ product_id: ID.merge(description: "상품 번호"), plan_base_qty: QTY.merge(description: "예정 수량. 기준단위의 십진 문자열, 예 100") },
+                                       lines: lines({ product_id: ID.merge(description: "상품 번호"), plan_base_qty: QTY.merge(description: "예정 수량. 기준단위의 십진 문자열, 예 100"), source_unit: UNIT },
                                                     "예정 행. 원문의 행 하나가 한 줄")),
                             %w[warehouse_id owner_id doc_no lines]],
       "propose_arrival" => ["proposals/arrivals",
@@ -98,7 +99,7 @@ module WmsMcp
                                        lines: lines({ inbound_line_id: ID.merge(description: "예정행 번호. arrival_candidates의 lines"),
                                                       actual_product_id: ID.merge(description: "도착한 상품 번호. arrival_candidates의 lines"),
                                                       lot_id: ID.merge(type: %w[integer null], description: "LOT 번호. arrival_candidates의 lots. 원문에 LOT가 없을 때만 null"),
-                                                      arrived_base_qty: QTY.merge(description: "이번에 도착한 수량. 기준단위의 십진 문자열, 예 30 또는 30.5") },
+                                                      arrived_base_qty: QTY.merge(description: "이번에 도착한 수량. 기준단위의 십진 문자열, 예 30 또는 30.5"), source_unit: UNIT },
                                                     "도착한 행. 원문의 행 하나가 한 줄")),
                             %w[warehouse_id owner_id doc_no dock_location_id lines]],
       "propose_inspection" => ["proposals/inspections",
@@ -106,7 +107,7 @@ module WmsMcp
                                "합격과 불합격 수량은 사용자가 말한 값만 쓰고, 한쪽만 말했으면 나머지를 계산하지 말고 물어보세요. #{AFTER}",
                                PAIR.merge(lines: lines({ arrival_line_id: ID.merge(description: "도착행 번호. inspection_candidates의 lines"),
                                                          portion_no: ID.merge(maximum: 10**10 - 1, description: "검수 회차. inspection_candidates의 next_portion_no"),
-                                                         pass_qty: QTY.merge(description: "합격 수량. 없으면 0"), fail_qty: QTY.merge(description: "불합격 수량. 없으면 0") },
+                                                         pass_qty: QTY.merge(description: "합격 수량. 없으면 0"), fail_qty: QTY.merge(description: "불합격 수량. 없으면 0"), source_unit: UNIT },
                                                        "검수한 도착행")),
                                %w[warehouse_id owner_id lines]],
       "propose_receipt" => ["proposals/receipts",
@@ -116,7 +117,7 @@ module WmsMcp
                               effective_date: DAY.merge(description: "적용일. receipt_candidates의 effective_date"),
                               lines: lines({ arrival_line_id: ID.merge(description: "도착행 번호. receipt_candidates의 inspections"),
                                              inspection_id: ID.merge(description: "검수 번호. receipt_candidates의 inspections"),
-                                             confirmed_qty: QTY.merge(description: "이번에 입고 확정할 수량. 남은 합격 수량(remaining) 이하") }, "입고 확정할 검수") },
+                                             confirmed_qty: QTY.merge(description: "이번에 입고 확정할 수량. 남은 합격 수량(remaining) 이하"), source_unit: UNIT }, "입고 확정할 검수") },
                             %w[source_id effective_date lines]]
     }.freeze
 
@@ -153,6 +154,8 @@ module WmsMcp
       "SOURCE_CONFLICT" => "이미 쓰인 입고 전표 번호입니다. 같은 입고를 두 번 확정하는 것일 수 있습니다. 번호를 바꾸지 말고 사용자에게 확인하세요.",
       "CTRL_MISSING" => "이 상품은 재고 기준정보가 없어 입고를 확정할 수 없습니다. 사용자에게 알리세요.",
       "UNKNOWN_PRODUCT" => "상품이 정해지지 않은 도착이라 입고를 확정할 수 없습니다. 사용자에게 알리세요.",
+      "UNIT_MISMATCH" => "원문의 단위가 이 상품의 기준단위와 다릅니다. 환산하거나 단위를 바꿔 다시 보내지 말고, 기준단위로 몇인지 사용자에게 물어보세요. 사용자가 답한 수량으로 다시 제안할 때는 source_unit에 기준단위를 적으세요. 후보 조회의 unit이 비어 있으면 기준단위가 등록되지 않은 상품이니 사용자에게 알리세요.",
+      "UNIT" => "단위는 원문에 적힌 대로 1~20자로 보내고, 원문에 없으면 null로 보내세요.",
       "QTY" => "수량은 0보다 커야 합니다. 검수는 합격과 불합격의 합이 0보다 커야 합니다.",
       "PRECISION" => "수량은 정수 12자리, 소수 3자리까지의 십진 문자열로 보내세요.",
       "DOC_NO" => "문서 번호는 영문, 숫자, 밑줄, 하이픈 1~40자입니다.",
@@ -172,7 +175,7 @@ module WmsMcp
 
     def build(client)
       configuration = MCP::Configuration.new(exception_reporter: method(:report))
-      MCP::Server.new(name: "prj001-wms", version: "0.4.0", instructions: INSTRUCTIONS, configuration: configuration, capabilities: { tools: {} },
+      MCP::Server.new(name: "prj001-wms", version: "0.5.0", instructions: INSTRUCTIONS, configuration: configuration, capabilities: { tools: {} },
                       tools: TOOLS.map { |name, spec| read_tool(client, name, *spec) } + PROPOSALS.map { |name, spec| proposal_tool(client, name, *spec) })
     end
 

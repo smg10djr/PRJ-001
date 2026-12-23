@@ -64,6 +64,31 @@ class Api::V1::McpArrivalProposalsTest < ActionDispatch::IntegrationTest
     assert_equal 0, table_count("llm_proposal")
   end
 
+  test "a unit of the source other than the base unit is refused with its line; the same unit is compared and not stored" do
+    db = ActiveRecord::Base.connection
+    db.execute("INSERT INTO product(product_id,product_code,base_uom) VALUES (2,'BX2','BOX'),(3,'NONE',NULL)")
+    box, none = [2, 3].map { |id| engine_issue("INBOUND_REGISTER", "PLAN#{id}", [{ product_id: id, plan_base_qty: 5 }], doc_no: "ASN-#{id}").first }
+    line = arrival_input["lines"].first
+    boxes = line.merge("inbound_line_id" => box, "actual_product_id" => 2, "lot_id" => nil, "arrived_base_qty" => "1")
+    unknown = boxes.merge("inbound_line_id" => none, "actual_product_id" => 3)
+    [[line, "상자"], [line, "BOX"], [line, "EA 상자"], [line, "대"], [boxes, "EA"], [boxes, "개"], [unknown, "EA"]].each do |row, unit|
+      post_proposal(input: arrival_input(lines: [line.merge("source_unit" => "EA"), row.merge("source_unit" => unit)]))
+      assert_equal [422, "UNIT_MISMATCH", 2], [response.status, error_code, response.parsed_body.dig("error", "line_no")], unit
+    end
+    ["", " ", "x" * 21, 1, ["EA"]].each do |unit|
+      post_proposal(input: arrival_input(lines: [line.merge("source_unit" => unit)]))
+      assert_equal [400, "UNIT"], [response.status, error_code], unit.inspect
+    end
+    assert_equal 0, table_count("llm_proposal")
+    [[line, "EA"], [line, "ea"], [line, " 개 "], [line, "ＥＡ　"], [line, nil], [boxes, "box"], [unknown, nil]].each_with_index do |(row, unit), i|
+      post_proposal("U#{i}", input: arrival_input(doc_no: "U#{i}", lines: [row.merge("source_unit" => unit)]))
+      assert_response :created, unit.inspect
+    end
+    post_proposal("U0", input: arrival_input(doc_no: "U0", lines: [line.merge("source_unit" => "상자")])) # the same submission with another unit
+    assert_equal [422, "UNIT_MISMATCH"], [response.status, error_code]
+    refute_includes Wms::Sql.all("SELECT input_json, preview_json FROM llm_proposal").to_json, "source_unit"
+  end
+
   test "T07 a plan line of another owner, a closed day and a day that was never opened are refused at publish" do
     db = ActiveRecord::Base.connection
     db.execute("INSERT OR IGNORE INTO party(party_id) VALUES (2)")

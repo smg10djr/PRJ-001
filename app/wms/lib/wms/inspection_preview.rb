@@ -43,6 +43,9 @@ module Wms
           arrivals: preview["arrivals"].map { |a| a.slice("arrival_line_id", "doc_no", "product_code", "unit", "arrived", "prior_pass", "prior_fail", "added", "remaining") } }
       end
 
+      # 회차는 원문이 아니라 조회에서 온 번호다. 같은 줄이 두 번 옮겨지면 회차만 달라지므로 빼고 비교한다.
+      def rechecks(input, preview) = super(input.merge("lines" => input["lines"].map { |line| line.except("portion_no") }), preview)
+
       private
 
       # 엔진이 만드는 행은 개정 1, ACTIVE 다. 두 유일 인덱스 중 하나라도 걸리는 회차인지 본다.

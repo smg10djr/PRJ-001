@@ -35,13 +35,13 @@ module Wms
         changes = compare ? view.changes(preview, view.build(input, BusinessDay.current)) : []
         blocked = status == "PENDING" && changes.empty? ? blocker(view, input, preview) : nil
         confirmable = status == "PENDING" && changes.empty? && blocked.nil?
-        recheck = confirmable && view.recheck?(preview)
+        rechecks = confirmable ? view.rechecks(input, preview) : {}
         { proposal_id: row[:proposal_id], status: status, reason: reason, action: row[:action_code], channel: row[:proposal_channel],
           created_at: row[:created_at], expires_at: row[:expires_at], processed_at: row[:processed_at], doc_no: doc_no(input, row),
           warehouse_id: row[:warehouse_id], warehouse_code: Sql.value("SELECT warehouse_code FROM warehouse WHERE warehouse_id=?", row[:warehouse_id]),
           owner_id: row[:owner_id], owner_name: Sql.value("SELECT name FROM party WHERE party_id=?", row[:owner_id]),
-          preview: preview, changes: changes, blocked: blocked, confirmable: confirmable, recheck: recheck,
-          history: recheck ? view.history(preview) : [], result: result_of(row) }
+          preview: preview, changes: changes, blocked: blocked, confirmable: confirmable,
+          rechecks: rechecks, recheck_code: Proposals.recheck_code(rechecks), result: result_of(row) }
       end
 
       private

@@ -21,11 +21,12 @@ module Wms
         broken!(action) unless principal.credential == "MCP" && user_mode?
         raise ProposalError, "KEY" unless submission_id.is_a?(String) && SUBMISSION_ID.match?(submission_id)
         data = ProposalInput.normalize(action, input)
+        units = ProposalInput.units(input)
         pairs = pairs_of(data)
         write(principal, action, pairs) do
           raise ProposalError, "DOCUMENT_SCOPE" if pairs.size > 1
 
-          store(principal, action, pairs.first, submission_id, data)
+          store(principal, action, pairs.first, submission_id, data, units)
         end
       end
 
@@ -38,14 +39,20 @@ module Wms
 
       # 저장된 입력으로 엔진을 한 번 실행한다. 권한, 상태, 검토값, 소비는 모두 ProposalExecutionPolicy 가 엔진
       # 트랜잭션 안에서 판정한다. 끝난 제안이면 롤백 뒤에 별도로 그 상태를 남긴다.
-      # rechecked: 기존 도착과 다른 반입임을 사람이 화면에서 확인했는지. 필요한데 없으면 엔진을 부르지 않는다.
-      def confirm(principal, id, rechecked: false)
+      # rechecked: 사람이 확인란을 선택한 화면의 경고 (recheck_code). 지금 경고와 다르거나 없으면 엔진을 부르지 않는다.
+      def confirm(principal, id, rechecked: nil)
         row = own_row!(principal, id)
-        require_recheck!(principal, row) unless rechecked
+        require_recheck!(principal, row, rechecked)
         EngineGateway.public_send(ProposalKind.fetch(row[:action_code]).gateway, engine_input(row), principal: principal, proposal: row)
       rescue ProposalError => e
         record_end(row, e.message) if ENDED.include?(e.message)
         raise
+      end
+
+      # 화면이 보여 준 경고의 지문. 화면을 연 뒤 새 경고가 생기면 달라진다. 기존 도착은 사유만 넣는다: 도착이 늘었으면
+      # 확정이 PROPOSAL_CHANGED 로 거절된다.
+      def recheck_code(rechecks)
+        Digest::SHA256.hexdigest(JSON.generate(rechecks.map { |reason, facts| reason == :prior_arrival ? [reason] : [reason, facts] }))
       end
 
       # 엔진을 부르지 않는 조건부 갱신이다. 같은 취소를 다시 보내면 기존 결과를 돌려준다.
@@ -98,11 +105,16 @@ module Wms
 
       def pair(row) = row.values_at(:warehouse_id, :owner_id)
 
-      # 문서 번호만 바뀐 같은 도착은 서버가 분할 도착과 구분할 수 없어 사람의 확인을 한 번 더 받는다. 저장된 검토값으로
-      # 판단해도 된다: 그 뒤 도착이 늘었으면 확정이 PROPOSAL_CHANGED 로 거절된다. 끝난 제안은 원래 사유로 응답한다.
-      def require_recheck!(principal, row)
+      # 서버가 옳은지 판단할 수 없는 제안(PreviewSupport#rechecks)은 사람의 확인을 한 번 더 받는다. 엔진 트랜잭션 밖의 안내이며
+      # 업무 규칙이 아니다: 이 확인과 엔진 트랜잭션 사이의 짧은 틈에 끼어든 등록은 놓칠 수 있다. 끝난 제안은 묻지 않는다.
+      # 그 사이 같은 제안이 확정됐으면 자기가 만든 등록을 기존 등록으로 볼 수 있어, 멈추기 전에 상태를 다시 읽는다.
+      def require_recheck!(principal, row, rechecked)
         action = row[:action_code]
-        return unless effective(row).first == "PENDING" && ProposalKind.fetch(action).preview.recheck?(JSON.parse(row[:preview_json]))
+        return unless effective(row).first == "PENDING"
+
+        rechecks = ProposalKind.fetch(action).preview.rechecks(*row.values_at(:input_json, :preview_json).map { |json| JSON.parse(json) })
+        return if rechecks.empty? || rechecked == recheck_code(rechecks)
+        return unless ActiveRecord::Base.uncached { effective(read(row[:proposal_id])) }.first == "PENDING"
 
         authorized(principal, action, [pair(row)], &:call)
         Ops.business_rejection(trace: nil, action: action, code: "RECHECK_REQUIRED")
@@ -166,13 +178,15 @@ module Wms
         Ops.business_rejection(trace: trace, action: action, code: error.message) unless error.message == "DENIED"
       end
 
-      def store(principal, action, pair, submission_id, data)
+      def store(principal, action, pair, submission_id, data, units)
         json = JSON.generate(data)
+        kind = ProposalKind.fetch(action)
         old = Sql.one("SELECT * FROM llm_proposal WHERE proposer_id=? AND submission_id=?", principal.user_id, submission_id)
         if old
           same = old.values_at(:action_code, :input_version, :input_json) == [action, ProposalInput::VERSION, json]
           raise ProposalError, "REQUEST_CONFLICT" unless same
 
+          kind.preview.check_units!(units, JSON.parse(old[:preview_json])) # 단위는 저장하지 않아 위 비교에 없다
           return [old, false]
         end
         now = Clock.now_ms
@@ -180,9 +194,9 @@ module Wms
         raise ProposalError, "PROPOSAL_LIMIT" if live_count(principal.user_id, now) >= LIMIT
 
         day = BusinessDay.current
-        kind = ProposalKind.fetch(action)
         preview = kind.preview.build(data, day)
         kind.preview.validate!(data, preview)
+        kind.preview.check_units!(units, preview)
         id = "p_#{SecureRandom.hex(16)}"
         Sql.insert("llm_proposal", proposal_id: id, instance_id: LlmPropose.instance_id, proposer_id: principal.user_id,
                                    warehouse_id: pair[0], owner_id: pair[1], action_code: action, proposal_channel: "MCP",

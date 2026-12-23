@@ -47,6 +47,19 @@ class Api::V1::McpInboundProposalsTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "the unit of the source is compared on every path, for an inspection and a receipt with the unit of the arrival" do
+    line = arrived_line("I", 10)
+    basis = prepare_receipt_basis("R", arrived_qty: 10, pass_qty: 7)
+    { "inbound-orders" => inbound_input, "inspections" => inspection_input(line), "receipts" => receipt_input(basis) }.each do |path, input|
+      with = ->(unit) { input.merge("lines" => input["lines"].map { |row| row.merge("source_unit" => unit) }) }
+      send_proposal(path, with.("상자"), tag: path)
+      assert_equal [422, "UNIT_MISMATCH"], [response.status, error_code], path
+      send_proposal(path, with.("EA"), tag: path)
+      assert_response :created, path
+    end
+    assert_equal 3, table_count("llm_proposal")
+  end
+
   test "T01 a summary has at most 20 rows of a list and says when there are more" do
     body = send_proposal("inbound-orders", inbound_input(lines: Array.new(21) { { "product_id" => 1, "plan_base_qty" => 1 } }))
     assert_equal [21, 20, true, [{ "unit" => "EA", "added" => "21.000" }]], [body["summary"]["line_count"], body["summary"]["lines"].size, *body["summary"].values_at("more_lines", "totals")]

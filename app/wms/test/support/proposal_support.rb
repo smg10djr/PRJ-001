@@ -61,8 +61,12 @@ module ProposalSupport
     Wms::Proposals.publish(mcp(name), action: action, submission_id: "sub-#{tag}", input: input).first
   end
 
-  # rechecked: what the box of the screen sends. Only the arrival of a plan line with earlier arrivals needs it.
-  def confirm(row, name: "demo-operator", rechecked: false) = Wms::Proposals.confirm(ui(name), row[:proposal_id], rechecked: rechecked)
+  # rechecked: true ticks the box of the page as it is now. Only a proposal with a reason to look twice needs it.
+  def confirm(row, name: "demo-operator", rechecked: false) = Wms::Proposals.confirm(ui(name), row[:proposal_id], rechecked: (box_of(row) if rechecked))
+  def box_of(row)
+    stored = proposal(row)
+    Wms::Proposals.recheck_code(Wms::ProposalKind.fetch(stored[:action_code]).preview.rechecks(*stored.values_at(:input_json, :preview_json).map { |json| JSON.parse(json) }))
+  end
   def cancel(row, name: "demo-operator") = Wms::Proposals.cancel(ui(name), row[:proposal_id])
   def proposal(row) = Wms::Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=?", row[:proposal_id])
   def state(row) = proposal(row).values_at(:status, :reason_code)
