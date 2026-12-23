@@ -4,7 +4,7 @@
 class CommandFormComponent < ApplicationComponent
   Field = Data.define(:name, :label, :value, :required, :hint)
 
-  def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil)
+  def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil, locked: false)
     super()
     @id = id
     @title = title
@@ -13,9 +13,10 @@ class CommandFormComponent < ApplicationComponent
     @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, true), hint: f[:hint]) }
     @submit = submit
     @error = error # nil or { code:, message: }
+    @locked = locked # true: the user has no grant for this command
   end
 
-  attr_reader :id, :title, :action, :request_key, :fields, :submit, :error
+  attr_reader :id, :title, :action, :request_key, :fields, :submit, :error, :locked
 
   def input_id(field) = "#{id}_#{field.name}"
   def hint_id(field) = "#{id}_#{field.name}_hint"

@@ -97,7 +97,9 @@ module Ui
       "PICKED_LIMIT" => "피킹한 수량보다 많이 출고할 수 없습니다.", "SHIP_BASIS" => "출고 줄과 피킹 완료 번호가 맞지 않습니다."
     ).freeze
     LABELS = { "business_day" => "업무일", "outbound_id" => "출고 지시", "line_ids" => "줄 번호", "event_id" => "사건",
-               "commitment_id" => "번호", "task_id" => "지시", "shipment_id" => "출고 전표" }.freeze
+               "commitment_id" => "번호", "task_id" => "지시", "shipment_id" => "출고 전표",
+               "reserved_qty" => "예약 수량", "short_qty" => "부족 수량" }.freeze
+    QUANTITY_KEYS = %w[reserved_qty short_qty].freeze
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
@@ -158,7 +160,10 @@ module Ui
 
     def notice_for(definition, result)
       labels = LABELS.merge(definition.fetch(:labels, {}))
-      parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map { |key, value| "#{labels.fetch(key.to_s, key.to_s)} #{Array(value).join(', ')}" }
+      parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map do |key, value|
+        value = Wms::Qty.text(value) if QUANTITY_KEYS.include?(key)
+        "#{labels.fetch(key, key)} #{Array(value).join(', ')}"
+      end
       "#{definition[:title]} 완료 · #{parts.join(' · ')}"
     end
 

@@ -8,7 +8,8 @@
   { name: "owner_id", label: "화주", value: q["owner_id"], required: true },
   { name: "product_id", label: "상품", value: q["product_id"], hint: "입력하면 가용량도 보여 줍니다." },
   { name: "location_id", label: "구획", value: q["location_id"] },
-  { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" }
+  { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" },
+  { name: "show_empty", label: "수량 0 구획도 보기", value: q["show_empty"], checkbox: true }
 ]) %>
 <%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
 <% if screen_state == :list || screen_state == :empty %>
