@@ -146,6 +146,26 @@ class Api::V1::McpInboundProposalsTest < ActionDispatch::IntegrationTest
     assert_nil Wms::InboundCandidates.receipt(warehouse_id: 2, owner_id: 1, doc_no: "AR")
   end
 
+  test "OPEN-02 a receipt proposal answers a line of another owner exactly like a missing one" do
+    db = ActiveRecord::Base.connection
+    mine, other = prepare_receipt_basis("H", arrived_qty: 10), prepare_receipt_basis("O", arrived_qty: 10)
+    db.execute("INSERT OR IGNORE INTO party(party_id) VALUES (2)")
+    db.execute("UPDATE arrival_line SET owner_id=2 WHERE arrival_line_id=#{other[:arrival_line_id]}")
+    rows = [other, { arrival_line_id: 999_999, inspection_id: 999_999 }].map { |basis| receipt_input(basis)["lines"].first }
+    own = receipt_input(mine)["lines"].first
+    [->(row) { [row] }, ->(row) { [own, row] }, ->(row) { [row, rows.last] }].each_with_index do |lines, i|
+      foreign, missing = rows.map.with_index do |row, j|
+        post "/api/v1/mcp/proposals/receipts", params: JSON.generate(submission_id: "h-#{i}-#{j}", input: receipt_input(mine).merge("lines" => lines.(row))),
+             headers: bearer("demo-operator").merge("Content-Type" => "application/json")
+        [response.status, response.body]
+      end
+      assert_equal 404, missing.first, missing.last
+      assert_equal missing, foreign, i
+    end
+    assert_equal 2, audits("DENIED").size # with a missing line in the same document no permission is judged
+    assert_equal 0, table_count("llm_proposal")
+  end
+
   test "T09 bad queries are 400; the paths need the token and the switch; the values are not in the log" do
     { ["inspection-candidates", {}] => "DOC_NO", ["receipt-candidates", { doc_no: "a b" }] => "DOC_NO", ["receipt-candidates", { doc_no: "A", limit: 5 }] => "UNKNOWN_PARAM",
       ["inbound-candidates", { product_code: "x" * 121 }] => "TEXT", ["inspection-candidates", { doc_no: "A", after_line_no: "x" }] => "ID" }.each do |(path, query), code|

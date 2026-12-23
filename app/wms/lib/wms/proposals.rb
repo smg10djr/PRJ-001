@@ -28,6 +28,8 @@ module Wms
 
           store(principal, action, pairs.first, submission_id, data, units)
         end
+      rescue BusinessEngine::Error => e
+        raise HiddenTarget.conceal(e, action, data, principal)
       end
 
       # 본인 제안만 조회한다. 타인의 것은 없는 것과 같다 (404).

@@ -126,13 +126,13 @@ class Api::V1::ReceiptsAuthTest < ActionDispatch::IntegrationTest
   end
 
   # AT04
-  test "AT04 a request in another owner's scope is 403 and writes a DENIED row, no business change" do
+  test "AT04 a request in another owner's scope is answered like a missing line and writes a DENIED row, no business change" do
     add_owner_two!
     other = basis("o2", owner: 2)
     before = business_only
     post_as("alice", receipt_body("R2", [other.merge(confirmed_qty: 10)]))
-    assert_response :forbidden
-    assert_equal "DENIED", error_code
+    assert_response :not_found
+    assert_equal({ "code" => "NOT_FOUND", "line_no" => 1 }, response.parsed_body["error"])
     assert_equal before, business_only
     denied = audit_rows("DENIED")
     assert_equal 1, denied.size
@@ -150,7 +150,8 @@ class Api::V1::ReceiptsAuthTest < ActionDispatch::IntegrationTest
     Wms::UserAdmin.grant!(@admin, user_id: @users["carol"], warehouse_id: 1, owner_id: 2, role: "RECEIVER")
     before = business_only
     post_as("alice", receipt_body("R3", [good.merge(confirmed_qty: 5), foreign.merge(confirmed_qty: 5)]))
-    assert_response :forbidden
+    assert_response :not_found
+    assert_equal 1, audit_rows("DENIED").size
     post_as("carol", receipt_body("R3b", [good.merge(confirmed_qty: 5), foreign.merge(confirmed_qty: 5)]))
     assert_response :unprocessable_content
     assert_equal "DOCUMENT_SCOPE", error_code
@@ -159,6 +160,31 @@ class Api::V1::ReceiptsAuthTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal 1, BusinessEngine::CommandReceipt.count
     assert_equal 1, audit_rows("COMMAND_COMMITTED").size
+  end
+
+  # OPEN-02: no order of the lines and no missing product tells a hidden line from a missing one.
+  test "a line of an owner without any role answers exactly like a missing line, wherever it stands" do
+    add_owner_two!
+    good = basis("h").merge(confirmed_qty: 5)
+    foreign = basis("h2", owner: 2).merge(confirmed_qty: 5)
+    blank = basis("h3", owner: 2).merge(confirmed_qty: 5)
+    ActiveRecord::Base.connection.execute("UPDATE arrival_line SET actual_product_id=NULL, lot_id=NULL WHERE arrival_line_id=#{blank[:arrival_line_id]}")
+    none = { arrival_line_id: 999_999, inspection_id: 999_999, confirmed_qty: 5 }
+    before = business_only
+    answer = lambda do |lines|
+      post_as("alice", receipt_body("H#{SecureRandom.hex(3)}", lines))
+      [response.status, response.body]
+    end
+    [[:x], [good, :x], [:x, good], [:x, none], [none, :x], [good, :x, none]].each do |lines|
+      missing, *hidden = [none, foreign, blank].map { |row| answer.(lines.map { |line| line == :x ? row : line }) }
+      assert_equal 404, missing.first
+      assert_equal [missing] * 2, hidden, lines.inspect
+    end
+    make_user("dora", "VIEWER") # any role on the pair: the refusal is told as before
+    post_as("dora", receipt_body("H9", [good]))
+    assert_equal [403, "DENIED"], [response.status, error_code]
+    assert_equal before, business_only
+    assert_auth_clean
   end
 
   # AT06

@@ -103,7 +103,7 @@ class Api::V1::ReceiptsF4Test < ActionDispatch::IntegrationTest
     assert_equal "SOURCE_CONFLICT", Wms::ErrorMapper.call(BusinessEngine::Error.new("EVENT_CONFLICT"), mode: "user").code
   end
 
-  test "F17 same request key: stored result for the originator, REQUEST_CONFLICT if changed, 403 for anyone else or without a grant" do
+  test "F17 same request key: stored result for the originator, REQUEST_CONFLICT if changed, 403 for anyone else, 404 without any role" do
     body = two_line_body("RK1")
     post_as("alice", body)
     assert_response :success
@@ -128,10 +128,11 @@ class Api::V1::ReceiptsF4Test < ActionDispatch::IntegrationTest
     assert_equal [403, "DENIED"], [response.status, error_code]
     assert_equal "NOT_ORIGIN", audit_rows("DENIED").last[:reason_code]
 
-    # the originator after losing the permission
+    # the originator after losing the only role on the pair: the line is hidden like a missing one (OPEN-02), the audit row stays
     Wms::UserAdmin.revoke!(@admin, grant_id: grant_id_of("alice", "RECEIVER"))
     post_as("alice", body)
-    assert_equal [403, "DENIED"], [response.status, error_code]
+    assert_equal [404, "NOT_FOUND"], [response.status, error_code]
+    assert_equal "NO_GRANT", audit_rows("DENIED").last[:reason_code]
     assert_equal commands.first + 1, business_counts.first # only the legacy command was added by the test
     assert_equal 1, audit_rows("REPLAY_ALLOWED").size
     assert_auth_clean
