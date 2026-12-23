@@ -90,6 +90,28 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal [500, "DB_ERROR"], Wms::ErrorMapper.call(pk).to_a.first(2), "primary key constraint #{Wms::ErrorMapper.constraint_name(pk).inspect}"
   end
 
+  # MVP-FIX-02 R3 (F2-03): the real registration path (user mode, OUTBOUND role, engine command OUTBOUND_REGISTER), twice with the
+  # same order number and a new request key. The second call must end as 409 DOCUMENT_CONFLICT and leave no business row behind.
+  test "F2-03 the same outbound order number with a new request key answers 409 DOCUMENT_CONFLICT through the real command path; nothing changes" do
+    setup_auth!
+    make_user("shipper", "OUTBOUND")
+    order = lambda do |key|
+      { "request_key" => key, "warehouse_id" => 1, "owner_id" => 1, "ship_to_party_id" => 2, "ext_order_no" => "SO-DUP", "split_no" => 1,
+        "lines" => [{ "product_id" => 1, "request_qty" => "5" }] }
+    end
+    first = run_as("shipper", "OUTBOUND_REGISTER", order.call("OR-1"))
+    assert_equal 1, Array(first["line_ids"]).size
+    tables = %w[outbound_order outbound_line be_doc_request work_event stock_ledger]
+    counts = -> { tables.map { |t| Wms::Sql.value("SELECT count(*) FROM #{t}").to_i } }
+    before = counts.call
+    assert_equal 1, before.first
+    error = assert_raises(ActiveRecord::RecordNotUnique) { run_as("shipper", "OUTBOUND_REGISTER", order.call("OR-2")) }
+    result = Wms::ErrorMapper.call(error)
+    assert_equal [409, "DOCUMENT_CONFLICT"], result.to_a.first(2), "constraint #{Wms::ErrorMapper.constraint_name(error).inspect}"
+    assert_equal before, counts.call
+    assert_invariants_clean
+  end
+
   test "55P03 and 40P01 are BUSY (503), 57014 is not" do
     other = raw_session
     other.exec("BEGIN")
