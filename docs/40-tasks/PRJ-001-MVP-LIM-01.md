@@ -48,4 +48,13 @@ L-05의 409는 알려진 제한(M4 R1)이다. 이중 반영이 없다는 것이 
 
 ## 결과
 
-(주 세션이 작성)
+**판정: PASS**
+
+- 검토 SHA(reviewedSha): `dc7656a6a844082d7e4fafb4938e48253a43c6c8` (구성: Claude 구현·1차 검증, Codex 읽기 전용 재검토)
+- L-01~L-05 PASS. `known_limits_screen_test.rb`.
+- 주 세션 직접 검사: `check.rb` SQLite 23단계 PASS(`rails` 562 runs / 0 failures, `mvp_system` 1 run), PostgreSQL 5단계 PASS(`pg_rails` 23 runs, F2-03 포함). PostgreSQL은 로컬 18.1 임시 클러스터(CI는 16). SKIP 없음.
+- L-03은 적용일만 앞당기면 `PERIOD_MISMATCH` 가 먼저라, 서버 업무일을 2026-12-14로 두고 그날의 업무기간 행을 만들어 재현한다. 적용일은 화면 기본값과 구별할 수 없다.
+- L-02의 부족 보류는 화면이 없어 엔진 `PICK_SHORTAGE` Action으로 만든다. 표를 SQL로 고친 곳은 없다.
+- 작업 중 범위 추가: M4 수정분 재검토에서 나온 시험 보강 4건(PostgreSQL F2-03 행 값 비교, 출고 S3-10 문서 업무일, 거절 화면 입력 보존, 재전송 화면)을 사용자의 부재 중 위임("저대신 판단해서 할수 있으면 전부")에 따라 주 세션 판단으로 반영했다. 모두 `app/wms/test/` 안이다.
+- 수정 2회(fix-1: F1~F4, fix-2: G1~G3). Codex가 마지막 diff에서 잔여 3건 해결, 새 지적 없음으로 확인. [검토](../70-review/chatgpt/PRJ-001-MVP-LIM-01-Review-001.md)
+- 검사 중 `origin/main` 이 `9bae749` 까지 움직였다. rebase·병합하지 않았다.
