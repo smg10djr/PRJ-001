@@ -36,7 +36,7 @@ module Wms
       "INSPECTION_LIMIT" => 422, "FAIL_LIMIT" => 422, "CTRL_MISSING" => 422,
       "UNKNOWN_PRODUCT" => 422, "PERIOD_MISMATCH" => 422, "PERIOD_MISSING" => 422,
       "PERIOD_AMBIGUOUS" => 422, "CLOSED" => 422,
-      # MVP S3: 출고 경로에서 호출자의 입력이 부를 수 있는 거절. DESTINATION 은 지시의 도착 위치가 맞지 않을 때다(적치·피킹).
+      # MVP S3: 출고 경로에서 호출자의 입력이 부를 수 있는 거절. DESTINATION 은 지시 생성 때 입력한 도착 위치가 맞지 않을 때의 422 다(적치·피킹). 저장된 위치를 읽는 경로는 reclassify 가 STORED_DESTINATION(500)으로 바꾼다.
       "ORDER_NO" => 400, "SPLIT" => 400, "DESTINATION" => 422, "ORDER" => 422, "ORDER_LIMIT" => 422, "AVAILABLE" => 422,
       "FREE_QTY" => 422, "POOL" => 422, "NOT_STORAGE" => 422, "STAGE" => 422, "PICK_BASIS" => 422, "ASSIGNED_LIMIT" => 422,
       "PICK_STAGE" => 422, "CLAIM_LIMIT" => 422, "IDENTITY" => 422, "NOT_PICKED" => 422, "CHECK_LIMIT" => 422,
@@ -56,7 +56,19 @@ module Wms
     INTERNAL = %w[ACCEPT ARRIVAL_SCOPE BALANCE INVALID_LEG LEGS MOVEMENT_ONLY
                   OUTPUT OUTPUT_ID STALE_BALANCE
                   RETURN_BALANCE PROFILE DOCUMENT TYPE HEADER WRITE_CONTRACT UNKNOWN_CODE UNAPPROVED ACTION
-                  EVIDENCE_ID_COLLISION PROPOSAL_BROKEN].freeze
+                  EVIDENCE_ID_COLLISION PROPOSAL_BROKEN STORED_DESTINATION].freeze
+    # R2 (MVP-FIX-02): DESTINATION 은 사용자가 도착 위치를 입력하는 지시 생성에서만 호출자의 입력 오류(422)다.
+    # 반입확정·적치 실행·피킹 실행처럼 저장된 위치를 읽는 경로의 DESTINATION 은 데이터 이상이므로 내부 코드로 바꿔 500 으로 답한다.
+    DESTINATION_INPUT_ACTIONS = %w[PUTAWAY_TASK_CREATE PICK_TASK_CREATE].freeze
+
+    # 엔진 거절을 명령 코드에 맞게 다시 분류한다. 바꿀 것이 없으면 같은 객체를 돌려준다.
+    # 원래 코드는 로그에 남기고 원인(cause)으로 이어진다.
+    def self.reclassify(error, action)
+      return error unless error.message == "DESTINATION" && !DESTINATION_INPUT_ACTIONS.include?(action)
+
+      Rails.logger.error("[wms] stored destination mismatch in #{action.to_s[0, 40].inspect} (engine DESTINATION)")
+      BusinessEngine::Error.new("STORED_DESTINATION")
+    end
     # 내부 정합성 오류를 호출자에게 알릴 때 쓰는 고정 코드.
     INTERNAL_CODE = "ENGINE_INVARIANT".freeze
 
@@ -87,7 +99,12 @@ module Wms
     ].freeze
     # PostgreSQL(P07, 이식 설계 6.2): 메시지 문자열이 아니라 SQLSTATE 23505 와 제약 이름으로 판별한다.
     # 이름은 app/prj001/db_pg 의 명시 이름이며 위 SQLite 규칙 4개와 같은 대상이다.
-    DOCUMENT_CONSTRAINTS = %w[uk_inbound_doc_no uk_arrival_doc_no uk_inspection_active uk_inspection_part].freeze
+    # 적치·피킹 지시(warehouse_task)와 출고 지시(outbound_order)의 유일 제약은 DDL에서 이름을 주지 않아 PostgreSQL이 붙인
+    # 자동 이름이다(MVP-FIX-01). 출고 지시 쪽은 63바이트 제한으로 열 이름 끝이 잘린다.
+    # test/pg 의 시험이 pg_constraint 의 실제 이름이 이 목록에 있는지 확인한다.
+    DOCUMENT_CONSTRAINTS = %w[uk_inbound_doc_no uk_arrival_doc_no uk_inspection_active uk_inspection_part
+                              warehouse_task_warehouse_id_owner_id_task_no_key
+                              outbound_order_warehouse_id_owner_id_source_system_ext_orde_key].freeze
     # 문서 중복을 호출자에게 알릴 때 쓰는 고정 코드.
     DOCUMENT_CONFLICT_CODE = "DOCUMENT_CONFLICT".freeze
 

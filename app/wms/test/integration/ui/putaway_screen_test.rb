@@ -255,12 +255,56 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     follow_redirect!(headers: MODERN.dup)
     assert_equal 1, count("warehouse_task")
+    assert_select "#putaway_notice", /업무일 2026-12-15/ # R5: the server's business day, taken from this request's answer
+    last_event = Wms::Sql.value("SELECT coalesce(max(event_id),0) FROM work_event").to_i
     post_execute(execute_fields("60").merge(business_day: "2030-01-01", authorize: "1", approval: "1"))
     assert_response :see_other
     follow_redirect!(headers: MODERN.dup)
     assert_select "#putaway_notice", /2\. 적치 실행 완료/
     assert_equal [30, 60, 60, 60], quantities
+    assert_equal ["2026-12-15"], Wms::Sql.all("SELECT DISTINCT effective_date FROM work_event WHERE event_id > ?", last_event).map { |r| r[:effective_date].to_s } # R5: the event this request made
     assert_equal "2026-12-15", Wms::Sql.value("SELECT business_day FROM be_period LIMIT 1").to_s
+  end
+
+  # MVP-FIX-02 R2 (F2-01): the destination typed into a task is the caller's input, so a wrong one is a business refusal (422).
+  test "F2-01 a task whose destination is not a storage location is refused as 422 DESTINATION, nothing changes, input and key kept" do
+    login_as "demo-operator"
+    step_01_to_05!
+    putaway_page
+    before = table_snapshot
+    key = key_of("putaway_task")
+    post_task(task_fields("90", to_location_id: "1"), key: key) # location 1 is the receiving dock
+    assert_response :unprocessable_entity
+    assert_equal "DESTINATION", error_code("putaway_task")
+    assert_select "#putaway_task_error", /도착 위치는 저장 위치/
+    assert_equal "1", value_of("putaway_task", "to_location_id")
+    assert_equal key, key_of("putaway_task")
+    assert_equal before, table_snapshot
+    assert_equal 0, count("warehouse_task")
+  end
+
+  # MVP-FIX-02 R2 (F2-02): executing reads the stored destination, so a mismatch there is bad data: 500 ENGINE_INVARIANT, a system fault, not a refusal.
+  test "F2-02 a stored destination that no longer fits at putaway execution answers 500 ENGINE_INVARIANT and is logged as a system fault" do
+    login_as "demo-operator"
+    step_01_to_05!
+    create_task!("90")
+    ActiveRecord::Base.connection.execute("UPDATE warehouse_task_line SET to_location_id = 1") # the stored destination becomes the receiving dock
+    putaway_page
+    faults = []
+    rejections = []
+    subs = { "wms.system_fault" => faults, "wms.business_rejection" => rejections }.map do |name, sink|
+      ActiveSupport::Notifications.subscribe(name) { |_n, _s, _f, _i, payload| sink << payload }
+    end
+    before = table_snapshot.except("auth_audit")
+    post_execute(execute_fields("60"))
+    assert_response :internal_server_error
+    assert_equal "ENGINE_INVARIANT", error_code("putaway_execute")
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 1, faults.size
+    assert_equal "PUTAWAY_EXECUTE", faults.first[:action].to_s
+    assert_empty rejections
+  ensure
+    (subs || []).each { |s| ActiveSupport::Notifications.unsubscribe(s) }
   end
 
   test "S2-09 the demo seed gives PUTAWAY to the operator and the manager, not to the viewer; the menu follows" do

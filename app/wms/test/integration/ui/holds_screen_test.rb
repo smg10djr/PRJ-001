@@ -332,8 +332,11 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     follow_redirect!(headers: MODERN.dup)
     assert_equal 1, count("stock_hold")
     assert_equal "2026-12-15", Wms::Sql.value("SELECT effective_date FROM work_event WHERE event_type='HOLD'").to_s
+    last_event = Wms::Sql.value("SELECT coalesce(max(event_id),0) FROM work_event").to_i
     post_hold("release", business_day: "2030-01-01", authorize: "1", approval: "1")
     assert_response :see_other
+    released = Wms::Sql.all("SELECT effective_date FROM work_event WHERE event_id > ?", last_event).map { |r| r[:effective_date].to_s } # R5: the release this request made
+    assert_equal ["2026-12-15"], released
     assert_equal "2026-12-15", Wms::Sql.value("SELECT business_day FROM be_period LIMIT 1").to_s
     assert_equal [40, 30, 0, 10], slice_quantities.first(4)
   end
@@ -350,10 +353,12 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     assert_empty Wms::MenuFinder.call(@users["demo-viewer"], name: "보류")
   end
 
-  test "S4-03b the engine reasons of the hold path never answer 500 and have a screen message" do
-    %w[HOLD_REASON RESERVED_REASON FREE_QTY AVAILABLE ALREADY_RELEASED COUNT_REQUIRED RELEASE_DATE HOLD_LOCATION].each do |code|
+  test "S4-03b the engine reasons of the hold path answer their exact status (R4) and have a screen message" do
+    expected = { "HOLD_REASON" => 400 }
+    %w[RESERVED_REASON FREE_QTY AVAILABLE ALREADY_RELEASED COUNT_REQUIRED RELEASE_DATE HOLD_LOCATION].each { |code| expected[code] = 422 }
+    expected.each do |code, status|
       result = Wms::ErrorMapper.call(BusinessEngine::Error.new(code))
-      assert_operator result.status, :<, 500, code
+      assert_equal status, result.status, code
       assert_equal code, result.code
       assert Ui::HoldsController::MESSAGES.key?(code), "#{code} needs a screen message"
     end

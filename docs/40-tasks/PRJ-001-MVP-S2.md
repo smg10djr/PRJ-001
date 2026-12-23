@@ -74,5 +74,6 @@ PostgreSQL 묶음은 NOT_RUN. 기준 SHA에서 `rails` 는 498건 중 2건 실�
 - 범위 밖 변경 없음. 기존 단언은 새 역할·메뉴에 맞춘 기대값 갱신과 Ruby 3.4 단언 2건만 바뀌었다.
 - 수정 1회: F1(적치 지시번호 중복이 500 `DB_ERROR`) 해결, F2(S2-04 무변경 단언 보강) 해결.
 - NOT_RUN: PostgreSQL 묶음, 실제 브라우저 확인.
+- 정정(MVP-FIX-01·02, 2026-12-23): 아래 "PostgreSQL에서 500, DDL 승인 필요"는 틀린 설명이다. DDL 변경 없이 자동 제약 이름을 `DOCUMENT_CONSTRAINTS`에 넣어 409 `DOCUMENT_CONFLICT`로 풀었고 CI PostgreSQL 16에서 통과했다([MVP-FIX-01](PRJ-001-MVP-FIX-01.md)).
 - 남은 위험: PostgreSQL에서는 적치 지시번호 중복이 여전히 500이다(해당 유일 제약에 이름이 없어 DDL 승인이 필요하다). 현황 표는 최근 20건만 보인다. 시연 DB는 다시 만들어야 한다.
 - 기준 이동: 검사 시점의 `origin/main`은 `f4d7f65`로 문서 13개만 바뀌었고 이 작업의 파일과 겹치지 않는다. 재배치하지 않았다.

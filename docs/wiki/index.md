@@ -8,7 +8,7 @@
 
 [GitHub가 처음이라면 · 현황판과 일일 보고의 개발 과정 보기](아키텍처/GitHub-PM-01-04.md)
 
-**MVP S0~S5를 구현했고 S5 뒤 독립 검토(M4)가 남아 있습니다. P08·SV·AUTO·REF는 MVP까지 보류합니다([ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md)).**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
+**MVP S0~S5를 구현했고 M4 독립 검토를 마쳤습니다(지적 R2~R6 수정 반영, R1은 알려진 제한, [검토 001](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md)). P08·SV·AUTO·REF는 MVP까지 보류합니다([ADR-DEV-024](../30-decisions/ADR-DEV-024-MVP-Scope.md)).**  [![main CI](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/smg10djr/PRJ-001/actions/workflows/check.yml?query=branch%3Amain)
 
 **[최종 진척현황 2026-12-22](프로젝트관리/개발현황.md#최종-진척현황-2026-12-22)** · 엔진은 반입~반출 SQLite 동작, `bin/check.rb` 22단계 PASS. 실무 사용 불가·시연만 가능, 반출 쪽 API·실행 화면 필요 · [전체 보고서·개발 계획·테스트 시나리오](../50-results/PRJ-001-Status-2026-12-22.md)
 
@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#303](https://github.com/smg10djr/PRJ-001/actions/runs/51206496784) · [d55a8c8](https://github.com/smg10djr/PRJ-001/commit/d55a8c859086333094bc5d53d1425cef370a793d) · 총 926건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#305](https://github.com/smg10djr/PRJ-001/actions/runs/51257638961) · [942d824](https://github.com/smg10djr/PRJ-001/commit/942d82414dd662ddee6c011dd2b96ba9dc967652) · 총 933건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 860건 · PostgreSQL 16 성공 66건
+SQLite 성공 864건 · PostgreSQL 16 성공 69건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
-- 최근 병합 (최근 갱신 100건 기준) · [#109](https://github.com/smg10djr/PRJ-001/pull/109) LLM-06 원문 단위 관찰 결과 기록 · [#108](https://github.com/smg10djr/PRJ-001/pull/108) AI 제안의 남은 차단 항목 해결  반복 행  LOT 누락  같은 예정  원문 단위
-- main 변경 · [d55a8c8](https://github.com/smg10djr/PRJ-001/commit/d55a8c859086333094bc5d53d1425cef370a793d) Merge pull request  109 from smg10djr claude project-threa · [f09e110](https://github.com/smg10djr/PRJ-001/commit/f09e110b2298ac6e1d7858b48d746f51334c5734) LLM-06 원문 단위 관찰 결과 반영
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- 최근 병합 (최근 갱신 100건 기준) · [#107](https://github.com/smg10djr/PRJ-001/pull/107) fix(MVP)  PostgreSQL에서 지시번호 중복을 409 DOCUMENT_CONFLICT로 · [#109](https://github.com/smg10djr/PRJ-001/pull/109) LLM-06 원문 단위 관찰 결과 기록
+- main 변경 · [942d824](https://github.com/smg10djr/PRJ-001/commit/942d82414dd662ddee6c011dd2b96ba9dc967652) Merge pull request  107 from smg10djr orch MVP-FIX-01 · [f40e88a](https://github.com/smg10djr/PRJ-001/commit/f40e88a442936b4f83fd508bf35bd6a9e62514db) Merge remote-tracking branch  origin main  into orch MVP-F
 
 <!-- PM-02 END -->
 
@@ -37,7 +37,7 @@ SQLite 성공 860건 · PostgreSQL 16 성공 66건
 
 | 과제 | 확인한 상태 | 다음 확인 사항 |
 |---|---|---|
-| [MVP 브라우저 시연](../40-tasks/PRJ-001-MVP.md) | 🟢 S0~S5 구현 · [인수 시험](../50-results/PRJ-001-MVP-S5-result.md) 28표 78행 일치 · [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md) | 독립 검토(M4) |
+| [MVP 브라우저 시연](../40-tasks/PRJ-001-MVP.md) | 🟢 S0~S5 구현 · [인수 시험](../50-results/PRJ-001-MVP-S5-result.md) 28표 78행 일치 · [실행 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md) | [M4 검토](../70-review/chatgpt/PRJ-001-MVP-M4-Review-001.md) 반영(FIX-02) · PR #107 CI 확인 |
 | [P08 대용량 설계](https://github.com/smg10djr/PRJ-001/pull/40) | 🟠 수정 후 재검토 | [우선 3건과 보완 4건](../70-review/chatgpt/PRJ-001-P08-Design-Review-001.md) 반영 여부 |
 | [SV-05 SQL 성능](../40-tasks/PRJ-001-SV-05-prompt.md) | 🟡 지시문 병합 | PostgreSQL 출하 시간과 오류 탐지 결과 |
 | [SV-04 일·월마감 V1.1](../25-model/PRJ-001-SV-04-Daily-Monthly.md) | 🟡 [SV-06 분리형 추가 검증](../50-results/PRJ-001-SV-06-DM-Additional.md) · [SV-06-DM 보완 검증](../50-results/PRJ-001-SV-06-DM-R1.md) · 업무 통합 전 | [경합·복구·성능 인수 기준](../40-tasks/PRJ-001-SV-04-DM-Acceptance.md) |

@@ -80,4 +80,5 @@ PostgreSQL 묶음은 NOT_RUN.
 - 범위 밖 변경 없음. 기존 단언은 새 역할·메뉴에 맞춘 기대값 갱신만 있다. 수정 0회.
 - 동작 변경: 거절 코드 `DESTINATION` 응답이 500에서 422로 바뀌었고 S2 적치 화면에도 적용된다.
 - NOT_RUN: PostgreSQL 묶음, 실제 브라우저 확인.
+- 정정(MVP-FIX-01·02, 2026-12-23): 아래 "PostgreSQL에서 500, DDL 승인 필요"는 틀린 설명이다. DDL 변경 없이 자동 제약 이름을 `DOCUMENT_CONSTRAINTS`에 넣어 409 `DOCUMENT_CONFLICT`로 풀었고 CI PostgreSQL 16에서 통과했다([MVP-FIX-01](PRJ-001-MVP-FIX-01.md)). 위 "동작 변경"은 M4 검토 R2로 좁혔다: `DESTINATION`은 지시 생성(`PUTAWAY_TASK_CREATE`, `PICK_TASK_CREATE`)에서만 422이고, 저장된 위치를 읽는 경로(반입확정, 적치·피킹 실행)에서는 이전처럼 500 `ENGINE_INVARIANT`이다([MVP-FIX-02](PRJ-001-MVP-FIX-02.md)).
 - 남은 위험: PostgreSQL에서는 출고 지시번호·피킹지시 번호 중복이 500이다(유일 제약에 이름이 없어 DDL 승인이 필요하다). 현황 표는 최근 20건만 보인다. 시연 DB는 다시 만들어야 한다.
