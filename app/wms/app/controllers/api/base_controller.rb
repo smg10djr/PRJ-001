@@ -60,11 +60,11 @@ module Api
       render_error(413, "PAYLOAD_TOO_LARGE") if request.content_length.to_i > MAX_BODY_BYTES
     end
 
+    # A 5xx writes the classes and the mapped code only. A database error message carries the SQL text, and the SQL of this
+    # app has its values inlined (they can be an identity or a source reference), so the message must not reach the log.
     def render_engine_failure(error)
       failure = Wms::ErrorMapper.call(error)
-      if failure.status >= 500
-        Rails.logger.error("[wms] #{error.class}: #{error.message} (cause: #{error.cause.class})")
-      end
+      Rails.logger.error("[wms] #{error.class} code=#{failure.code} (cause: #{error.cause.class})") if failure.status >= 500
       render_error(failure.status, failure.code, line_no: failure.line_no)
     end
 
