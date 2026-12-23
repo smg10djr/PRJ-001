@@ -21,9 +21,8 @@ Rails.application.configure do
   config.after_initialize do
     Wms::DevLogin.validate!(enabled: config.x.wms.dev_login, env: Rails.env, auth_mode: config.x.wms.auth_mode,
                             secret: config.x.wms.dev_login_secret)
-    # MVP S0 (ADR-DEV-024 M1): demo-only business day. Set without the dev login, or not YYYY-MM-DD, stops the boot.
-    demo_day = Wms::Demo.business_day_provider(value: ENV["WMS_BUSINESS_DAY"], dev_login: config.x.wms.dev_login)
-    config.x.wms.business_day_provider = demo_day if demo_day
+    # ADR-DEV-026 replaced the demo business day of ADR-DEV-024 M1.
+    Rails.logger.warn("[wms] WMS_BUSINESS_DAY is ignored: the earliest OPEN day is the business day (ADR-DEV-026)") if ENV["WMS_BUSINESS_DAY"].present?
   end
 
   # LLM-01 (ADR-DEV-025): LLM proposals. Off unless WMS_LLM_PROPOSE=1; any unsafe setting stops the boot. The proposals
@@ -61,5 +60,5 @@ Rails.application.configure do
 
   # Server business day passed to the engine as business_day: (E1). The engine still checks that
   # the period is OPEN. Tests replace this with a fixed day because the lab data opens 2026-12-15.
-  config.x.wms.business_day_provider = -> { Time.zone.today.iso8601 }
+  config.x.wms.business_day_provider = -> { BusinessEngine::BusinessDays.current_day }
 end

@@ -71,14 +71,12 @@ class Wms::EngineGatewayTest < ActiveSupport::TestCase
     assert_equal BUSINESS_DAY, seen[:business_day]
   end
 
-  test "the default business day is today's date in Seoul, also just after local midnight" do
+  test "DAY-01 the default business day is the earliest open day, not the calendar date" do
     configure_wms(business_day_provider: @saved_wms_config.fetch(:business_day_provider))
-
-    travel_to Time.utc(2026, 12, 15, 16, 0, 0) do # 2026-12-16 01:00 in Seoul
-      assert_equal "2026-12-16", Wms::BusinessDay.current
-    end
-    travel_to Time.utc(2026, 12, 15, 14, 59, 0) do # 2026-12-15 23:59 in Seoul
-      assert_equal "2026-12-15", Wms::BusinessDay.current
-    end
+    assert_equal "2026-12-15", Wms::BusinessDay.current
+    ActiveRecord::Base.connection.execute("INSERT INTO be_period VALUES('2026-12-16','OPEN')")
+    travel_to(Time.utc(2026, 12, 20)) { assert_equal "2026-12-15", Wms::BusinessDay.current }
+    ActiveRecord::Base.connection.execute("UPDATE be_period SET status='CLOSED' WHERE business_day='2026-12-15'")
+    assert_equal "2026-12-16", Wms::BusinessDay.current
   end
 end

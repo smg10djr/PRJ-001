@@ -14,6 +14,8 @@ module Wms
       "SHIPPER" => %w[OUTBOUND_CHECK SHIP_CONFIRM],
       # MVP S4: 보류·해제.
       "HOLDER" => %w[STOCK_HOLD RELEASE_HOLD],
+      # ADR-DEV-026: 업무일 담당. 모든 창고·화주에 있어야 효력이 있다.
+      "DAY_MANAGER" => %w[DAY_OPEN DAY_CLOSE],
       "COUNTER" => %w[EVIDENCE_REGISTER], "SUPERVISOR" => %w[EVIDENCE_APPROVE],
       "CANCELLER" => %w[EVIDENCE_CANCEL], "COUNT_EXECUTOR" => %w[SHORTAGE_COUNT],
       "LOSS_EXECUTOR" => %w[CHECK_DISPOSE:MISSING], "VIEWER" => %w[STOCK_READ],

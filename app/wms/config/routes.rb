@@ -38,6 +38,10 @@ Rails.application.routes.draw do
     get "holds", to: "holds#show"
     post "holds/hold", to: "holds#hold", as: :holds_hold          # STOCK_HOLD
     post "holds/release", to: "holds#release", as: :holds_release # RELEASE_HOLD
+    # ADR-DEV-026: business day. One fixed path per engine command.
+    get "business-day", to: "business_day#show"
+    post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN
+    post "business-day/close", to: "business_day#close_day", as: :business_day_close # DAY_CLOSE
     # LLM-02: the user's own proposals. Reading changes nothing.
     get "proposals", to: "proposals#index"
     get "proposals/:id", to: "proposals#show", as: :proposal

@@ -30,7 +30,7 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
     assert_equal %w[RETURNER], Wms::Roles.roles_for("CUSTODY_RETURN")
     assert_equal %w[RECEIVER], Wms::Roles.roles_for("RECEIPT_CONFIRM")
     assert_equal "auth-v1:#{Digest::SHA256.hexdigest(JSON.generate(Wms::Roles::MAP))[0, 12]}", Wms::Roles::POLICY_VERSION
-    assert_equal 16, Wms::Roles::MAP.size # MVP S2 added PUTAWAY, S3 OUTBOUND, PICKER and SHIPPER, S4 HOLDER
+    assert_equal 17, Wms::Roles::MAP.size # MVP S2 added PUTAWAY, S3 OUTBOUND, PICKER and SHIPPER, S4 HOLDER, DAY-01 DAY_MANAGER
   end
 
   test "IN02-04 IN02-11 the reasons the four document commands can raise are mapped to the contract statuses" do
@@ -110,6 +110,7 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
   end
 
   test "IN02-11 the gateway entries fix the command name; nothing takes it from a request" do
+    Rails.configuration.x.wms.business_day_provider, saved = -> { "2026-12-15" }, Rails.configuration.x.wms.business_day_provider # this class has no engine tables
     seen = []
     capture = lambda do |code, _input, **_kw|
       seen << code
@@ -125,5 +126,6 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
     assert_equal COMMANDS, seen
   ensure
     Rails.configuration.x.wms.allowed_scopes = ""
+    Rails.configuration.x.wms.business_day_provider = saved
   end
 end

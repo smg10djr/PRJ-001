@@ -36,6 +36,9 @@ module Wms
   # MVP S4: 보류·해제.
   def self.stock_hold(input, principal: nil) = execute("STOCK_HOLD", input, principal: principal)
   def self.release_hold(input, principal: nil) = execute("RELEASE_HOLD", input, principal: principal)
+    # ADR-DEV-026: 업무일.
+    def self.day_open(input, principal: nil) = execute("DAY_OPEN", input, principal: principal)
+    def self.day_close(input, principal: nil) = execute("DAY_CLOSE", input, principal: principal)
 
     # 엔진 호출 1회를 수행한다.
     # `principal` 은 인증된 행위자(user 모드)이며 legacy 모드는 무시한다.
