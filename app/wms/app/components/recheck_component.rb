@@ -21,6 +21,7 @@ class RecheckComponent < ApplicationComponent
     case @reason
     when :prior_arrival then "이 예정 줄에는 이미 등록된 도착이 있습니다. 문서 번호만 바뀐 같은 반입이면 확정하지 말고 제안을 취소하세요."
     when :same_line then "#{"검수 회차를 빼면 " if @preview["lines"].first.key?("portion_no")}내용이 똑같은 행이 있습니다: #{@facts.map { |group| "#{group.join(', ')}행" }.join(' / ')}. 원문에도 따로 적힌 행인지 확인하고, 한 번만 적혀 있으면 제안을 취소하세요."
+    when :no_unit then "#{@facts.join(', ')}행은 원문에 단위가 없어 기준단위 수량으로 보았습니다. 상자처럼 다른 단위일 수 있으면 확정하지 말고 제안을 취소하세요."
     when :no_lot then "#{@facts.join(', ')}행은 LOT 없이 제안되었지만, 이 상품에는 등록된 LOT가 있습니다. 원문에 LOT가 있으면 확정하지 말고 제안을 취소하세요."
     when :same_order then "상품과 수량이 모두 같은 예정이 이미 있습니다. 문서 번호만 바뀐 같은 예정이면 확정하지 말고 제안을 취소하세요."
     else raise ArgumentError, "unknown reason #{@reason}"

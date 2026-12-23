@@ -35,16 +35,6 @@ module Api
         render_error(403, "FORBIDDEN") unless Rails.configuration.x.wms.auth_mode == "user"
       end
 
-      # Same response as Api::BaseController#render_engine_failure, but a 5xx writes only the exception classes to the
-      # log. A database error message carries the SQL text, and the SQL of this app has its values inlined (they can
-      # be an identity or a source reference), so the message must not reach the log (IN03-32). The older
-      # controllers keep the base behaviour.
-      def render_engine_failure(error)
-        failure = Wms::ErrorMapper.call(error)
-        Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
-        render_error(failure.status, failure.code, line_no: failure.line_no)
-      end
-
       def reject!(code, status = 400, params = nil) = raise(Rejected.new(status, code, params))
 
       # The body must be one JSON object. An empty body counts as {} only when `empty_ok`.

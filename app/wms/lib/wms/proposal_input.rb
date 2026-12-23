@@ -9,6 +9,7 @@ module Wms
     SOURCE_ID = /\A[A-Za-z0-9_-]{1,100}\z/
     QUANTITY = /\A\d{1,12}(\.\d{1,3})?\z/
     UNIT = "source_unit" # 원문에 적힌 단위. 발행 때 기준단위와 비교만 하고 저장하지 않는다 (Proposals, PreviewSupport#check_units!)
+    NO_UNIT = "no_unit" # 원문에 단위가 없다고 보낸(null) 줄의 번호. 그런 줄이 있을 때만 저장하며 엔진에는 넘기지 않는다
     PAIR = { "warehouse_id" => :id, "owner_id" => :id }.freeze
 
     # 동작 => 머리 필드, 생략할 수 있는 머리 필드, 줄 필드 (작업서 8절). 값은 아래 검사 메서드의 이름이다.
@@ -41,6 +42,12 @@ module Wms
         lines = input["lines"]
         refuse!("LINES") unless lines.is_a?(Array) && lines.size.between?(1, 100)
         head.merge("lines" => lines.each_with_index.map { |raw, i| line(form[:line], raw, i + 1) })
+      end
+
+      # 저장할 입력. source_unit 을 아예 보내지 않은 줄은 넣지 않는다: MCP 도구는 이 항목을 꼭 보낸다.
+      def with_missing_units(data, input)
+        missing = input["lines"].each_with_index.filter_map { |line, i| i + 1 if line.key?(UNIT) && line[UNIT].nil? }
+        missing.empty? ? data : data.merge(NO_UNIT => missing)
       end
 
       private

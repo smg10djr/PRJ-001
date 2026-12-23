@@ -28,6 +28,21 @@ class Api::V1::InboundDocumentsTest < ActionDispatch::IntegrationTest
     assert_invariants_clean
   end
 
+  test "a database failure leaves its class and code in the log, never the SQL text with its values" do
+    log = StringIO.new
+    saved = Rails.logger
+    Rails.logger = Logger.new(log)
+    failing = ->(*, **) { raise ActiveRecord::StatementInvalid, "INSERT INTO x VALUES ('secret-source-no')" }
+    { inbound_register: [:plan, plan_body("L1", "PO-LOG", [1])], receipt_confirm: [:receipt, receipt_post_body("L2", [{ arrival_line_id: 1, inspection_id: 1, confirmed_qty: 1 }])] }
+      .each do |command, (path, body)|
+      Wms::EngineGateway.stub(command, failing) { assert_rejected(path, body, 500, "DB_ERROR") }
+    end
+    assert_equal 2, log.string.scan("[wms] ActiveRecord::StatementInvalid code=DB_ERROR (cause: NilClass)").size
+    refute_includes log.string, "secret-source-no"
+  ensure
+    Rails.logger = saved
+  end
+
   # IN02-02
   test "IN02-02 split arrivals 40 + 60 and split inspection 30 + 30, then the 0.001 beyond each limit is refused" do
     plan = ok(:plan, plan_body("P", "PO-2", [100]))

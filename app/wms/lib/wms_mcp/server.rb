@@ -11,7 +11,7 @@ module WmsMcp
     DOC_NO = { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$" }.freeze
     TEXT = { type: "string", minLength: 1, maxLength: 120 }.freeze
     QTY = { type: "string", pattern: "^[0-9]{1,12}([.][0-9]{1,3})?$" }.freeze
-    UNIT = { type: %w[string null], minLength: 1, maxLength: 20, description: "원문에 적힌 단위 그대로, 예 EA 또는 상자. 기준단위로 바꿔 적지 마세요. 원문에 단위가 없을 때만 null" }.freeze
+    UNIT = { type: %w[string null], minLength: 1, maxLength: 20, description: "원문에 적힌 단위 그대로, 예 EA 또는 상자. 기준단위로 바꿔 적지 마세요. 원문에 단위가 없을 때만 null이며, 그때는 기준단위로 보았다고 사용자에게 알리세요." }.freeze
     DAY = { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }.freeze
     PAIR = { warehouse_id: ID.merge(description: "창고 번호"), owner_id: ID.merge(description: "화주 번호") }.freeze
     INSTRUCTIONS = <<~TEXT.freeze
@@ -137,8 +137,7 @@ module WmsMcp
       "WMS_UNREACHABLE" => "WMS의 응답을 받지 못해 제안이 저장됐는지 알 수 없습니다. WMS가 실행 중인지 확인한 뒤 똑같은 내용으로 다시 부르세요. 이미 저장됐으면 그 제안을 돌려줍니다.",
       "WMS_BAD_RESPONSE" => "WMS의 응답을 읽지 못해 제안이 저장됐는지 알 수 없습니다. 똑같은 내용으로 한 번 다시 부르세요. 이미 저장됐으면 그 제안을 돌려줍니다. 또 실패하면 사용자에게 WMS의 AI 제안 화면을 확인하도록 안내하세요.",
       "DENIED" => "이 창고·화주에서 이 업무를 할 권한이 없습니다. 다른 번호로 바꿔 시도하지 말고 사용자에게 알리세요.",
-      "SCOPE" => "이 창고·화주의 번호가 아닙니다. 후보 조회 도구로 다시 찾으세요.",
-      "NOT_FOUND" => "없는 번호가 있습니다. 후보 조회 도구로 다시 찾으세요. 모든 도구가 이렇게 끝나면 AI 제안 기능이 꺼져 있는 것입니다.",
+      "NOT_FOUND" => "없는 번호이거나 이 창고·화주의 번호가 아닙니다. 후보 조회 도구로 다시 찾으세요. 모든 도구가 이렇게 끝나면 AI 제안 기능이 꺼져 있는 것입니다.",
       "BUSY" => "WMS가 다른 작업을 처리하고 있어 저장하지 못했습니다. 잠시 뒤 똑같은 내용으로 다시 부르세요.",
       "DOCK" => "이 창고의 입고장이 아닙니다. arrival_candidates의 docks에서 찾으세요.",
       "LOT" => "LOT가 이 상품의 것이 아닙니다. 원문의 LOT 번호로 다시 찾고, 없으면 사용자에게 물어보세요.",

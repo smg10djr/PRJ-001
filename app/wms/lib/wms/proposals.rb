@@ -20,7 +20,7 @@ module Wms
         open!
         broken!(action) unless principal.credential == "MCP" && user_mode?
         raise ProposalError, "KEY" unless submission_id.is_a?(String) && SUBMISSION_ID.match?(submission_id)
-        data = ProposalInput.normalize(action, input)
+        data = ProposalInput.with_missing_units(ProposalInput.normalize(action, input), input)
         units = ProposalInput.units(input)
         pairs = pairs_of(data)
         write(principal, action, pairs) do
@@ -81,8 +81,8 @@ module Wms
       # 확정을 기다리는 본인 제안 수 (권한과 기준 변경은 보지 않는다). 발행 상한과 화면 메뉴가 같은 값을 쓴다.
       def live_count(user_id, now = Clock.now_ms) = Sql.value(LIVE_COUNT, user_id, LlmPropose.instance_id, now).to_i
 
-      # 엔진에 넘기는 입력. 저장된 내용에 서버가 발급한 요청키를 더한 것이 전부다.
-      def engine_input(row) = JSON.parse(row[:input_json]).merge("request_key" => row[:request_key])
+      # 엔진에 넘기는 입력. 저장된 업무 내용에 서버가 발급한 요청키를 더한 것이 전부다.
+      def engine_input(row) = JSON.parse(row[:input_json]).except(ProposalInput::NO_UNIT).merge("request_key" => row[:request_key])
 
       def read(id) = Sql.one("SELECT * FROM llm_proposal WHERE proposal_id=?", id)
 
