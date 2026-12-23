@@ -27,27 +27,40 @@ module Wms
       "SHIP_CONFIRM" => ["commitment_id", %w[SHIP_BASIS], CLAIM]
     }.freeze
 
+    # 호출자에게는 없는 번호로 답할 오류의 표시. 오류 자체(사유)는 그대로이고 ErrorMapper 가 외부 응답만 바꾼다.
+    module Concealed
+      attr_accessor :hidden_line_no
+    end
+
     module_function
 
-    # 호출자에게 줄 오류. 숨길 번호가 없으면 받은 오류를 그대로 돌려준다.
+    # 숨길 번호 때문에 난 거절이면 오류에 표시한다. 받은 오류를 그대로 돌려준다.
     def conceal(error, code, input, principal)
       return error unless error.is_a?(BusinessEngine::Error) && principal && EngineGateway.auth_mode == "user" && input.is_a?(Hash)
 
+      target = TARGETS[code] if TARGET_ERRORS.include?(error.message)
+      reference = REFERENCES[code] if REFERENCES.dig(code, 1)&.include?(error.message)
+      return error unless target || reference
+
       data = input.stringify_keys
       lines = data["lines"]
-      rows = lines.is_a?(Array) ? lines.map(&:stringify_keys) : [data]
-      if TARGETS.key?(code) && TARGET_ERRORS.include?(error.message)
+      rows = lines ? lines.map(&:stringify_keys) : [data] # 이 사유들은 엔진이 입력 형식을 검사한 뒤에만 난다
+      if target
         # 줄이 여럿이면 없는 번호든 숨길 번호든 첫 줄의 번호로 답한다. 그러지 않으면 줄 번호로 둘을 구별할 수 있다.
-        key, sql = TARGETS.fetch(code)
+        key, sql = target
         index = rows.index { |row| (pair = pair_of(sql, row[key])).nil? || hidden?(principal, pair) }
-        return ProposalError.new("NOT_FOUND", line_no: lines && index + 1) if index
+        mark(error, lines && index + 1) if index
+      else
+        key, _reasons, sql = reference
+        mark(error, nil) if rows.any? { |row| (pair = pair_of(sql, row[key])) && hidden?(principal, pair) }
       end
-      key, reasons, sql = REFERENCES[code]
-      return error unless key && reasons.include?(error.message)
-
-      rows.any? { |row| (pair = pair_of(sql, row[key])) && hidden?(principal, pair) } ? ProposalError.new("NOT_FOUND") : error
+      error
+    rescue ActiveRecord::ActiveRecordError => e # 원래 거절을 그대로 주면 번호가 있다는 사실이 드러난다
+      Ops.system_fault(trace: nil, action: code, error: e)
+      raise
     end
 
+    def mark(error, line_no) = error.extend(Concealed).hidden_line_no = line_no
     def pair_of(sql, id) = Sql.one(sql, id)&.values_at(:warehouse_id, :owner_id)
     def hidden?(principal, pair) = !EvidenceScope.any_role?(principal.user_id, pair)
   end

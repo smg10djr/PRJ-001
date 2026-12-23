@@ -139,6 +139,8 @@ module Wms
       # BUSY 는 어떤 예외 종류든 503 으로 응답한다 (호출자가 잠시 후 다시 시도할 수 있음).
       return Result.new(503, "BUSY", nil) if Busy.busy?(error)
 
+      return Result.new(404, "NOT_FOUND", error.hidden_line_no) if error.is_a?(HiddenTarget::Concealed)
+
       case error
       when BusinessEngine::Error
         code = error.message

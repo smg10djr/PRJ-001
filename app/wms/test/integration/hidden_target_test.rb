@@ -86,7 +86,30 @@ class HiddenTargetTest < ActiveSupport::TestCase
     stored = Wms::Sql.value("SELECT slice_id FROM stock_slice WHERE owner_id=2 AND location_id=2")
     assert_equal missing, answer("eve", "PICK_TASK_CREATE", task.(3, commitment_id: foreign_claim, from_slice_id: stored)) # PICK_BASIS inside
     assert_equal [422, "PICK_BASIS", nil], answer("eve", "PICK_TASK_CREATE", task.(3, commitment_id: own_claim, from_slice_id: stored))
+    assert_equal missing, answer("eve", "PICK_TASK_CREATE", task.(2, commitment_id: foreign_claim, from_slice_id: stored)) # DESTINATION inside
+    assert_equal [422, "DESTINATION", nil], answer("eve", "PICK_TASK_CREATE", task.(2, commitment_id: own_claim, from_slice_id: stored))
+    BusinessEngine::StockHold.create!(hold_id: 990_001, slice_id: stored, hold_qty: 1, hold_reason: "PICK_SHORTAGE")
+    assert_equal missing, answer("eve", "PICK_TASK_CREATE", task.(3, commitment_id: foreign_claim, from_slice_id: stored)) # COUNT_REQUIRED inside
+    assert_equal [422, "COUNT_REQUIRED", nil], answer("eve", "PICK_TASK_CREATE", task.(3, commitment_id: own_claim, from_slice_id: stored))
     assert_equal before, business_counts
+  end
+
+  test "the gateway keeps the original refusal, a malformed input keeps its own reason, a failed lookup is a server fault" do
+    hold = { request_key: "K", source_id: "K", effective_date: DAY, slice_id: 2, hold_qty: 1, hold_reason: "RECALL_REVIEW" }
+    assert_equal "DENIED", assert_raises(BusinessEngine::Error) { run_as("eve", "STOCK_HOLD", hold) }.message
+    [[1], "x", [nil]].each do |lines|
+      error = assert_raises(BusinessEngine::Error) { run_as("eve", "RECEIPT_CONFIRM", { request_key: "K", source_id: "K", effective_date: DAY, lines: lines }) }
+      assert_equal 400, Wms::ErrorMapper.call(error).status, lines.inspect
+    end
+    faults = []
+    error = Wms::Ops.stub(:system_fault, ->(**kw) { faults << kw[:action] }) do
+      Wms::EvidenceScope.stub(:any_role?, ->(*) { raise ActiveRecord::StatementInvalid, "down" }) do
+        assert_raises(ActiveRecord::StatementInvalid) { run_as("eve", "STOCK_HOLD", hold) }
+      end
+    end
+    assert_equal [500, "DB_ERROR", nil], Wms::ErrorMapper.call(error).to_a
+    assert_equal ["STOCK_HOLD"], faults
+    assert_equal %w[NO_GRANT NO_GRANT], audit_rows("DENIED").last(2).pluck(:reason_code)
   end
 
   test "legacy mode is unchanged" do
