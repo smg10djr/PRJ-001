@@ -11,8 +11,9 @@
 <% else %>
   <h1 class="sr-only"><%= title %></h1>
   <% if @new && !@detail %><%= render "ui/#{controller_name}/new_dialog" %><% end %>
+  <%= render "ui/board/search" %>
   <div class="board flex gap-5">
-    <%= render "ui/board/list", new_label: new_label, placeholder: placeholder, empty: empty %>
+    <%= render "ui/board/list", new_label: new_label, empty: empty %>
     <% if @detail %>
       <%= render "ui/board/panel" %>
     <% elsif @step && !@new %>

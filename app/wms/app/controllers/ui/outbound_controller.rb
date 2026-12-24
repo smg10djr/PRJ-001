@@ -109,6 +109,7 @@ module Ui
              "check" => "검수 대기", "ship" => "출고 확정 대기", "done" => "완료" }.freeze
     VERBS = { "reserve" => "예약", "allocate" => "할당", "pick_task" => "피킹지시", "pick_execute" => "피킹 실행", "check" => "검수 등록", "ship" => "출고 확정" }.freeze
     NEW_STEPS = %w[order].freeze
+    FILTERS = [{ name: "doc", label: "주문번호" }, { name: "party", label: "납품처" }, { name: "product", label: "상품" }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[warehouse_id owner_id outbound_line_id commitment_id from_slice_id task_line_id].freeze
 
@@ -134,7 +135,7 @@ module Ui
       line ||= Array(result.to_h.stringify_keys["line_ids"]).first if NEW_STEPS.include?(step)
       remember_prefill(step, result)
       flash[:outbound_notice] = notice_for(definition, result)
-      redirect_to ui_outbound_path(line: line), status: :see_other
+      redirect_to ui_outbound_path(board_filters.merge("line" => line).compact), status: :see_other
     end
 
     def execute(definition) = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)

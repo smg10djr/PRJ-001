@@ -48,6 +48,7 @@ module Ui
     TABS = { "all" => "전체", "task" => "적치지시 대기", "execute" => "적치 대기", "done" => "완료" }.freeze
     VERBS = { "task" => "적치지시", "execute" => "적치" }.freeze
     NEW_STEPS = [].freeze
+    FILTERS = [{ name: "doc", label: "예정 문서" }, { name: "party", label: "공급처" }, { name: "product", label: "상품" }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[warehouse_id owner_id receipt_line_id from_slice_id task_line_id].freeze
 
@@ -69,7 +70,7 @@ module Ui
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
       flash[:putaway_notice] = notice_for(definition[:title], result)
-      redirect_to ui_putaway_path(line: posted_line), status: :see_other
+      redirect_to ui_putaway_path(board_filters.merge("line" => posted_line).compact), status: :see_other
     end
 
     def command_input(definition)

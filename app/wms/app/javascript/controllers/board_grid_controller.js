@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// UI-DESIGN-02: list of a list-and-panel screen (inbound, outbound). Replaces the server-rendered table with an AG Grid; a row opens the detail
-// panel by visiting its path. Without the library the table and its links stay. The search filters the loaded rows.
+// UI-DESIGN-02: list of a list-and-panel screen (inbound, putaway, outbound). Replaces the server-rendered table with an AG Grid; a row opens the detail
+// panel by visiting its path. Without the library the table and its links stay. The search conditions are a GET form; the server filters the rows.
 export default class extends Controller {
-  static targets = ["grid", "table", "query", "total"]
+  static targets = ["grid", "table"]
 
   connect() {
     if (this.api) return
@@ -27,9 +27,7 @@ export default class extends Controller {
       defaultColDef: { sortable: true, resizable: true, suppressHeaderMenuButton: true },
       localeText: { noRowsToShow: "조건에 맞는 자료가 없습니다." },
       animateRows: false,
-      quickFilterText: this.queryTarget.value,
       rowSelection: { mode: "singleRow", checkboxes: false },
-      onModelUpdated: ({ api }) => { this.totalTarget.textContent = `${api.getDisplayedRowCount()}건` },
       onFirstDataRendered: ({ api }) => {
         const node = selected && api.getRowNode(selected)
         if (node) { node.setSelected(true); api.ensureNodeVisible(node) }
@@ -47,15 +45,8 @@ export default class extends Controller {
     this.tableTarget.hidden = false
   }
 
-  search() {
-    this.api?.setGridOption("quickFilterText", this.queryTarget.value)
-  }
-
-  // Keeps the search text across the page visit.
   open(path) {
-    const url = new URL(path, window.location.href)
-    if (this.queryTarget.value) url.searchParams.set("q", this.queryTarget.value)
-    window.Turbo.visit(url.pathname + url.search)
+    window.Turbo.visit(path)
   }
 
   theme() {
@@ -83,7 +74,6 @@ export default class extends Controller {
         Object.assign(column, {
           type: "rightAligned",
           comparator: (a, b) => Number(a) - Number(b),
-          getQuickFilterText: () => "",
           valueFormatter: ({ value }) => (Number(value) ? Number(value).toLocaleString("en-US", { maximumFractionDigits: 3 }) : "-"),
           cellClass: ({ value }) => `ag-right-aligned-cell ${Number(value) ? "" : "text-muted"}`
         })

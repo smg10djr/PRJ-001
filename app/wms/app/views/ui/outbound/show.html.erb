@@ -2,4 +2,4 @@
 <% content_for :heading, "출고" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<%= render "ui/board/page", title: "출고", new_label: "출고 지시 등록", placeholder: "지시 번호, 납품처, 상품", empty: "만든 출고 지시가 없습니다." %>
+<%= render "ui/board/page", title: "출고", new_label: "출고 지시 등록", empty: "만든 출고 지시가 없습니다." %>

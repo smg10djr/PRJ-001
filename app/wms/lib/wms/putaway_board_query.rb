@@ -10,7 +10,7 @@ module Wms
       #{InboundBoardQuery::LINES_CTE}
       SELECT p.*, (SELECT MAX(t.to_location_id) FROM arrival_line al JOIN receipt_line r ON r.arrival_line_id=al.arrival_line_id
                    JOIN warehouse_task_line t ON t.receipt_line_id=r.receipt_line_id WHERE al.inbound_line_id=p.inbound_line_id) AS to_location_id
-      FROM (SELECT * FROM n WHERE ROUND(confirmed,3)>0
+      FROM (SELECT * FROM n WHERE ROUND(confirmed,3)>0 /*filter*/
             ORDER BY CASE WHEN task_open+execute_open>0 THEN 0 ELSE 1 END, inbound_line_id DESC LIMIT ?) p
       ORDER BY CASE WHEN p.task_open+p.execute_open>0 THEN 0 ELSE 1 END, p.inbound_line_id DESC
     SQL
@@ -37,8 +37,9 @@ module Wms
 
     module_function
 
-    def rows(warehouse_id:, owner_id:, limit: LIMIT)
-      Sql.all(ROWS_SQL, warehouse_id, owner_id, warehouse_id, owner_id, limit).map do |r|
+    def rows(warehouse_id:, owner_id:, filters: {}, limit: LIMIT)
+      where, binds = BoardFilter.where(filters, InboundBoardQuery::FILTER_COLUMNS)
+      Sql.all(ROWS_SQL.sub("/*filter*/", where), warehouse_id, owner_id, warehouse_id, owner_id, *binds, limit).map do |r|
         row = InboundBoardQuery.row(r)
         open = row[:open] & STEPS
         confirmed, stored = row.values_at(:confirmed, :stored)
