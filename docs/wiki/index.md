@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#347](https://github.com/smg10djr/PRJ-001/actions/runs/51660027848) · [4912966](https://github.com/smg10djr/PRJ-001/commit/4912966036234389b9372ec1f2d004e837039600) · 총 1,063건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#349](https://github.com/smg10djr/PRJ-001/actions/runs/51662595728) · [85125f6](https://github.com/smg10djr/PRJ-001/commit/85125f6adbd90b63bdfe8556f23cfd7b288e415c) · 총 1,076건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 983건 · PostgreSQL 16 성공 80건
+SQLite 성공 996건 · PostgreSQL 16 성공 80건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [4912966](https://github.com/smg10djr/PRJ-001/commit/4912966036234389b9372ec1f2d004e837039600) Merge pull request  122 from smg10djr p08-decisions-hold · [0841eff](https://github.com/smg10djr/PRJ-001/commit/0841eff96761cad98a9f6d66b2018deb68f4af4f) merge  origin main(UI-DESIGN-05)을 p08-decisions-hold에 병합
+- main 변경 · [85125f6](https://github.com/smg10djr/PRJ-001/commit/85125f6adbd90b63bdfe8556f23cfd7b288e415c) Merge pull request  123 from smg10djr integrate wms-006-00 · [fc39583](https://github.com/smg10djr/PRJ-001/commit/fc395838f50079b939a04fc79078a4bd4be395e2) merge  origin main(UI-DESIGN-05  PR  122)을 integrate wms-0
 
 <!-- PM-02 END -->
 
