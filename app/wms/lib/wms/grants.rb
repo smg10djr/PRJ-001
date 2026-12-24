@@ -34,8 +34,10 @@ module Wms
 
     # 창고/화주 쌍과 무관하게, 사용자가 `action` 을 허용하는 유효 권한을 하나라도 갖고 있으면 true.
     # (계정 수준 관리처럼 특정 쌍이 정해지지 않은 작업에서 사용)
-    def self.any_open?(user_id, action)
-      roles = Roles.roles_for(action)
+    def self.any_open?(user_id, action) = any_role?(user_id, Roles.roles_for(action))
+
+    # 창고/화주 쌍과 무관하게, 사용자가 이 역할 중 하나라도 유효하게 갖고 있으면 true. roles 는 비어 있으면 안 된다.
+    def self.any_role?(user_id, roles)
       !Sql.value(<<~SQL, user_id, *roles).nil?
         SELECT 1 FROM scope_grant g JOIN wms_user u ON u.user_id=g.user_id
         WHERE g.user_id=? AND g.revoked_at IS NULL AND u.status='ACTIVE'

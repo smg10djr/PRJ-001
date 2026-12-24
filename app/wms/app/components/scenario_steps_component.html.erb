@@ -1,0 +1,30 @@
+<ol class="space-y-3">
+  <% steps.each_with_index do |step, index| %>
+    <li class="card bg-base-100 shadow" data-action-code="<%= step.action %>">
+      <div class="card-body p-4 gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge badge-primary font-semibold"><%= index + 1 %></span>
+          <h3 class="font-semibold"><%= step.name %></h3>
+          <span class="badge <%= kind_class(step) %>"><%= kind_label(step) %></span>
+          <% if step.per_line %><span class="badge badge-outline">줄마다 반복</span><% end %>
+          <code class="text-xs opacity-60"><%= step.action %></code>
+        </div>
+        <p><%= step.about %></p>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <% if step.receives.any? %>
+            <dt class="opacity-70 whitespace-nowrap">받는 값</dt>
+            <dd class="flex flex-wrap gap-x-3 gap-y-1"><% step.receives.each do |port| %><span title="<%= port[:ref] %>"><%= port[:name] %> <span class="opacity-60">(<%= port[:from] %>)</span></span><% end %></dd>
+          <% end %>
+          <% if step.returns.any? %>
+            <dt class="opacity-70 whitespace-nowrap">넘기는 값</dt>
+            <dd class="flex flex-wrap gap-x-3 gap-y-1"><% step.returns.each do |value| %><span title="<%= value[:code] %>"><%= value[:name] %></span><% end %></dd>
+          <% end %>
+          <% if shared[step.action].present? %>
+            <dt class="opacity-70 whitespace-nowrap">함께 쓰는 곳</dt>
+            <dd class="flex flex-wrap gap-x-3 gap-y-1"><% shared[step.action].each do |item| %><%= link_to item[:name], item[:path], class: "link link-hover" %><% end %></dd>
+          <% end %>
+        </dl>
+      </div>
+    </li>
+  <% end %>
+</ol>

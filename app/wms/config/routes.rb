@@ -51,6 +51,9 @@ Rails.application.routes.draw do
     get "business-day", to: "business_day#show"
     post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN
     post "business-day/close", to: "business_day#close_day", as: :business_day_close # DAY_CLOSE
+    # SCN-01: the approved scenario definitions of the engine. Read only.
+    get "scenarios", to: "scenarios#index"
+    get "scenarios/:id", to: "scenarios#show", as: :scenario
     # LLM-02: the user's own proposals. Reading changes nothing.
     get "proposals", to: "proposals#index"
     get "proposals/:id", to: "proposals#show", as: :proposal

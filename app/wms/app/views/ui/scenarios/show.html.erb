@@ -1,0 +1,45 @@
+<% content_for :title, "#{@scenario.name} · 시나리오 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<p class="mb-2 text-sm"><%= link_to "시나리오 목록", ui_scenarios_path, class: "link link-primary" %> › <%= @scenario.group %></p>
+<div class="flex flex-wrap items-center gap-2 mb-1">
+  <h1 class="text-xl font-semibold"><%= @scenario.name %></h1>
+  <code class="text-sm opacity-60"><%= @scenario.code %></code>
+</div>
+<p class="mb-4"><%= @scenario.summary %></p>
+<% if @scenario.error %>
+  <%= render NoticeComponent.new(state: :error, code: @scenario.error, message: "정의 파일이 승인본과 다르거나 읽을 수 없습니다. 엔진도 이 시나리오를 실행하지 않습니다. 관리자에게 알려 주세요.") %>
+<% else %>
+  <% document = @scenario.type == :document %>
+  <% shared = document ? {} : @scenario.steps.to_h { |step| [step.action, Wms::ScenarioCatalog.sharing(step.action, except: @scenario.code).map { |code| { name: Wms::ScenarioCatalog.label(code), path: ui_scenario_path(code) } }] } %>
+  <div class="grid gap-4 lg:grid-cols-[2fr_1fr] items-start">
+    <section aria-labelledby="scenario_steps">
+      <h2 class="font-semibold mb-2" id="scenario_steps">실행 단계</h2>
+      <p class="text-sm opacity-70 mb-2">먼저 권한, 같은 요청의 재전송 여부, 업무일을 확인합니다. <%= "마지막에 원장과 현재량을 대조합니다." unless document %> 한 단계라도 실패하면 전부 되돌립니다.</p>
+      <%= render ScenarioStepsComponent.new(steps: @scenario.steps, shared: shared) %>
+    </section>
+    <div class="space-y-4">
+      <section class="bg-base-100 rounded-box shadow p-4" aria-labelledby="scenario_run">
+        <h2 class="font-semibold mb-2" id="scenario_run">실행</h2>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt class="opacity-70">화면</dt><dd><% if @screen %><%= link_to @screen[:name], @screen[:path], class: "link link-primary" %><% else %>아직 없음<% end %></dd>
+          <dt class="opacity-70">역할</dt><dd><%= @roles.any? ? @roles.join(", ") : "아직 없음" %><% if (note = Wms::ScenarioCatalog::ROLE_NOTES[@scenario.code]) %> (<%= note %>)<% end %></dd>
+          <dt class="opacity-70">내 권한</dt><dd id="scenario_permission"><%= @permitted ? "있음" : "없음" %></dd>
+          <dt class="opacity-70">종류</dt><dd><%= document ? "전표 등록" : "재고 처리" %></dd>
+          <dt class="opacity-70">버전</dt><dd><%= @scenario.version %> (승인본과 일치)</dd>
+        </dl>
+      </section>
+      <% [["입력", @scenario.inputs], ["결과", @scenario.results]].each do |title, items| %>
+        <section class="bg-base-100 rounded-box shadow p-4">
+          <h2 class="font-semibold mb-2"><%= title %></h2>
+          <ul class="text-sm space-y-1">
+            <% items.each do |item| %><li class="flex flex-wrap items-center gap-2"><%= item[:name] %> <code class="text-xs opacity-60"><%= item[:code] %></code><% if item[:note] %><span class="badge badge-sm badge-outline"><%= item[:note] %></span><% end %></li><% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  </div>
+  <details class="collapse collapse-arrow bg-base-100 shadow mt-4">
+    <summary class="collapse-title font-semibold">정의 원본 (YAML)</summary>
+    <div class="collapse-content overflow-x-auto"><pre class="text-xs"><%= @scenario.source %></pre></div>
+  </details>
+<% end %>
