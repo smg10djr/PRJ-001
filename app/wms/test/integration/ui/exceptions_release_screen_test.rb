@@ -200,4 +200,35 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     [999_999, check].each { |id| refused!("loss_register", 404, "NOT_FOUND", {}, source_ref: "E1", check_id: id, counted_qty: "1") }
     [999_999, evidence].each { |id| refused!("loss_confirm", 404, "NOT_FOUND", {}, source_id: "E2", effective_date: "2026-12-15", evidence_id: id) }
   end
+
+  # The demo masters have one storage location; the second one is added here.
+  test "R-09 stock collected from two storage slices cannot be settled as wrongly picked; the way the message names works" do
+    ActiveRecord::Base.connection.execute("INSERT INTO location (location_id,warehouse_id,location_type) VALUES (4,1,'STORAGE')")
+    login_as "demo-operator"
+    step_01_to_05!
+    [["TP1", "2", "60"], ["TP2", "4", "30"]].each do |no, location, amount|
+      get "/ui/putaway", headers: MODERN
+      from, line, user = %w[from_slice_id receipt_line_id assigned_user_id].map { |f| css_select("#putaway_task_#{f}").first["value"] }
+      putaway("task", { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: user, receipt_line_id: line, from_slice_id: from, to_location_id: location, request_qty: amount })
+      putaway("execute", { source_id: "PA-#{no}", effective_date: "2026-12-15", task_line_id: Wms::Sql.value("SELECT max(task_line_id) FROM warehouse_task_line"), move_qty: amount })
+    end
+    storage = [2, 4].map { |l| Wms::Sql.value("SELECT slice_id FROM stock_slice WHERE location_id=? AND on_hand_qty>0", l) }
+    do!("order")
+    do!("reserve", "80")
+    storage.zip(%w[60 20], %w[1 2]).each do |slice, amount, n|
+      post_step("allocate", amount, "AL-#{n}", slice_id: slice)
+      assert_response :see_other, alert_text
+      post_step("pick_task", amount, "TK#{n}", from_slice_id: slice, commitment_id: Wms::Sql.value("SELECT commitment_id FROM stock_commitment WHERE slice_id=? AND commitment_stage='ALLOCATED'", slice))
+      assert_response :see_other, alert_text
+      post_step("pick_execute", amount, "PK-#{n}", task_line_id: pick_line)
+      assert_response :see_other, alert_text
+    end
+    do!("check", "75", "5")
+    login_as "demo-manager"
+    refused!("dispose", 422, "AMBIGUOUS_ORIGIN", { check_id: check_id }, source_id: "Q1", disposition: "WRONG_PICK")
+    xdo!("dispose", { check_id: check_id }, source_id: "Q2", disposition: "PASS")
+    xdo!("pick_return", { commitment_id: picked_id }, source_id: "PR1", slice_id: storage.last, return_qty: "5")
+    assert_equal [0, 15, 75], storage.map { |s| Wms::Sql.value("SELECT on_hand_qty FROM stock_slice WHERE slice_id=?", s).to_i } << location_qty("STAGING")
+    assert_invariants_clean
+  end
 end

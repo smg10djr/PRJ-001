@@ -68,7 +68,7 @@ module Ui
       "loss_register" => {
         title: "분실 실사 등록", action: "EVIDENCE_REGISTER", submit: "분실 실사 등록",
         fields: [{ name: "source_ref", label: "실사 전표 번호" }, { name: "check_id", label: "검수 번호" },
-                 { name: "counted_qty", label: "찾은 수량", hint: "남은 불합격 수량 중 실제로 있는 수량. 모두 없으면 0" }]
+                 { name: "counted_qty", label: "찾은 수량", hint: "남은 불합격 수량 중 실제로 있는 수량. 모두 없으면 0. 처분을 확정할 때까지 이 상품의 피킹과 출고를 멈추세요. 움직이면 다시 세어야 합니다" }]
       },
       "loss_confirm" => {
         title: "분실 처분 확정", action: "CHECK_DISPOSE:MISSING", submit: "분실 처분",
@@ -127,7 +127,7 @@ module Ui
       "POOL" => "아직 할당하지 않은 예약 수량보다 많이 풀 수 없습니다. 할당한 수량은 할당 해제를 먼저 하세요.",
       "DISPOSITION" => "처분 종류를 고르세요.", "CHECK_BASIS" => "검수 번호와 출고 줄이 맞지 않거나 이미 끝난 검수입니다.",
       "FAIL_LIMIT" => "남은 불합격 수량을 넘거나 남은 불합격이 없습니다.",
-      "AMBIGUOUS_ORIGIN" => "여러 저장 구획에서 모은 재고라 되돌릴 구획을 정할 수 없습니다. 관리자에게 알려 주세요.",
+      "AMBIGUOUS_ORIGIN" => "여러 저장 구획에서 모은 재고라 되돌릴 구획을 자동으로 정할 수 없습니다. 출고를 멈추고 정상으로 처분한 뒤, 피킹 되돌림에서 구획을 직접 고르세요.",
       "CASE_CLOSED" => "이미 끝났거나 이 출고 줄의 부족 건이 아닙니다.", "ASSIGNEE" => "이 창고·화주에 역할이 있는 사용자만 지정할 수 있습니다.",
       "EVIDENCE_PURPOSE" => "이 처리에 쓸 수 없는 번호입니다."
     ).freeze
@@ -208,7 +208,7 @@ module Ui
 
     def unreserve
       Wms::EngineGateway.stock_unreserve(engine_input, principal: principal)
-      done "예약을 해제했습니다. 주문은 그대로 남아 있습니다. 다시 예약하거나 주문을 취소하세요."
+      done "예약을 해제했습니다. 주문은 그대로 남아 있습니다. 다시 예약하거나 주문을 취소하세요. 부족 때문에 새로 예약한 수량이었다면 부족 건은 다시 나타나지 않습니다."
     end
 
     DISPOSED = { "PASS" => "정상으로 처분했습니다. 출고 화면에서 출고를 확정할 수 있습니다.", "DAMAGE" => "파손으로 처분했습니다. 파손 재고 구획 %<slice>s로 옮겼습니다.",
