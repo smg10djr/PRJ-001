@@ -46,6 +46,8 @@ SQLite 성공 979건 · PostgreSQL 16 성공 80건
 
 **성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.
 
+2026-12-25 사용자 결정: 대용량 테스트는 지금 하지 않는다. 개발이 전부 완료되고 일반 테스트를 마친 뒤에 실시한다.
+
 업무별 판단 표는 2026-12-19 [main 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/348a9e274c0790938014ce5ce3efb56252a21411...main)
 
 ---
