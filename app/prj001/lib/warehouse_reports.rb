@@ -30,6 +30,25 @@ module BusinessEngine
       SQL
       ActiveRecord::Base.connection.select_rows(query).to_h { |id, qty| [id.to_i, BigDecimal(qty.to_s)] }
     end
+
+    # Requested minus shipped (all shipment_line rows are confirmed shipments) minus cancelled quantity per outbound
+    # line (LITE-02). One grouped query scoped by the line's own warehouse/owner; LEFT JOIN keeps lines with no
+    # shipment. Lines with nothing left, or shipped beyond the request, are omitted.
+    def unshipped_by_order_line
+      query = ActiveRecord::Base.sanitize_sql_array([<<~SQL, @scope])
+        SELECT l.outbound_line_id,
+               ROUND(l.request_qty - l.cancelled_qty - COALESCE(SUM(s.ship_qty), 0), 3) AS unshipped_qty
+        FROM outbound_line l
+        LEFT JOIN shipment_line s ON s.outbound_line_id = l.outbound_line_id
+        WHERE l.warehouse_id = :warehouse_id AND l.owner_id = :owner_id
+        GROUP BY l.outbound_line_id, l.request_qty, l.cancelled_qty
+        HAVING ROUND(l.request_qty - l.cancelled_qty - COALESCE(SUM(s.ship_qty), 0), 3) > 0
+      SQL
+      # Never served from the query cache: the report must see the current shipments on every call.
+      rows = ActiveRecord::Base.uncached { ActiveRecord::Base.connection.select_rows(query) }
+      rows.to_h { |id, qty| [id.to_i, BigDecimal(qty.to_s)] }
+    end
+
     def pending_evidence_by_purpose
       return {} unless CountEvidenceStore.available?
 
