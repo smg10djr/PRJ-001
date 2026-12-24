@@ -8,6 +8,8 @@ module Ui
   # E3: request_key is issued with the form, kept on a failed submit and renewed after a success.
   # E4: failures are turned into a code and a message through Wms::ErrorMapper.
   class InboundController < BaseController
+    include Board
+
     SCOPE_FIELDS = [{ name: "warehouse_id", label: "창고" }, { name: "owner_id", label: "화주" }].freeze
     STEPS = {
       "plan" => {
@@ -83,7 +85,6 @@ module Ui
 
     # UI-DESIGN-02: list tabs (the key of a step tab is the step) and the views of the detail panel.
     TABS = { "all" => "전체", "arrival" => "도착 대기", "inspection" => "검수 대기", "receipt" => "반입 확정 대기", "custody_return" => "반송 대기", "done" => "반입 완료" }.freeze
-    VIEWS = { "work" => "작업", "stock" => "재고", "log" => "이력" }.freeze
     # The forms of the panel, in step order. The verb is the button of the step and of the form.
     VERBS = { "arrival" => "도착 등록", "inspection" => "검수 등록", "receipt" => "반입 확정", "custody_return" => "반송 처리", "revise" => "예정 수정" }.freeze
     NEW_STEPS = %w[plan transfer_plan].freeze
@@ -93,7 +94,7 @@ module Ui
     def show
       @errors = {}
       @keys = {}
-      load_page
+      load_board
     end
 
     STEPS.each_key do |step|
@@ -174,104 +175,72 @@ module Ui
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
       @errors = { @step => { code: failure.code, message: message } }
       @keys = { @step => params[:request_key].to_s } # E3: the same key on the next try
-      load_page
+      load_board
       render :show, status: failure.status
     end
 
-    helper_method :form_for_step, :panel_form, :status_scope, :board_path, :candidates, :available_steps
-
-    # MVP scope (ADR-DEV-024): warehouse 1, owner 1. The status table needs STOCK_READ on that pair; without it the
-    # table is not read at all (nothing to refuse, so no audit row).
-    STATUS_SCOPE = [1, 1].freeze
+    # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
     # Form field => master hint kind.
     HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "source_party_id" => :party, "product_id" => :product, "actual_product_id" => :product,
                   "dock_location_id" => :location, "lot_id" => :lot }.freeze
 
-    def status_scope = STATUS_SCOPE
+    def board_query = Wms::InboundBoardQuery
+    def board_route(args) = ui_inbound_path(args)
+    def panel_title = @detail[:doc_no]
+    def panel_subtitle = [@detail[:vendor] || "공급처 미지정", "#{@detail[:type_name]} 반입", "예정 줄 #{@detail[:inbound_line_id]}"].join(" · ")
+    def panel_facts = [["예정", @detail[:plan]], ["반입 확정", @detail[:confirmed]], ["적치", @detail[:stored]]]
 
-# @rows is nil without STOCK_READ: nothing is read, and the screen shows the plain forms instead of the board.
-def load_page
-  @hints = Wms::MasterHints.all
-  @new = @step ? NEW_STEPS.include?(@step) : params[:new].present?
-  wh, owner = STATUS_SCOPE
-  @rows = nil
-  return if Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").none?
+    def board_columns
+      [{ field: :doc, header: "예정 문서", type: "text", width: 110, pinned: true }, { field: :vendor, header: "공급처", type: "text", width: 96, narrow: true },
+       { field: :code, header: "상품 코드", type: "text", width: 96, fold: true }, { field: :name, header: "상품", type: "flex" },
+       { field: :status, header: "상태", type: "status", width: 132 },
+       *[[:plan, "예정"], [:arrived, "도착", true], [:passed, "합격", true], [:failed, "불합격", true], [:confirmed, "확정"], [:stored, "적치"]].map do |field, header, fold|
+         { field: field, header: header, type: "qty", width: 66, fold: fold == true }
+       end,
+       { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+    end
 
-  all = Wms::InboundBoardQuery.rows(warehouse_id: wh, owner_id: owner)
-  @tab = TABS.key?(params[:tab]) ? params[:tab] : "all"
-  @tab_counts = TABS.keys.to_h { |tab| [tab, all.count { |row| in_tab?(row, tab) }] }
-  @truncated = all.size == Wms::InboundBoardQuery::LIMIT
-  @rows = all.select { |row| in_tab?(row, @tab) }
-  load_detail
-end
+    def board_row(row)
+      row.slice(:plan, :arrived, :passed, :failed, :confirmed, :stored, :rate)
+         .merge(doc: row[:doc_no], vendor: row[:vendor], code: row[:product_code], name: row[:product_name], status: row[:status][:text])
+    end
 
-def in_tab?(row, tab) = tab == "all" || (tab == "done" ? row[:done] : row[:open].include?(tab))
+    def step_open?(step) = step == "revise" ? @detail[:arrived].zero? : @detail[:open].include?(step)
 
-def load_detail
-  id = @step ? (NEW_STEPS.include?(@step) ? nil : posted_line) : params[:line].to_s[/\A\d{1,12}\z/]
-  wh, owner = STATUS_SCOPE
-  @detail = id && Wms::InboundBoardQuery.detail(warehouse_id: wh, owner_id: owner, line_id: id.to_i)
-  return unless @detail
+    def default_step = (available_steps - ["revise"]).first
 
-  @view = @step || !VIEWS.key?(params[:view]) ? "work" : params[:view]
-  @act = @step || available_steps.find { |step| step == params[:act] } || available_steps.find { |step| step == @tab } || (available_steps - ["revise"]).first
-  @history = Wms::InboundBoardQuery.history(line_id: id.to_i) if @view == "log"
-  @stock = Wms::InboundBoardQuery.stock(warehouse_id: wh, owner_id: owner, product_id: @detail[:product_id]) if @view == "stock"
-end
+    def work_steps
+      d = @detail
+      putaway = ["적치 화면", ui_putaway_path]
+      steps = [{ key: "revise", name: "예정", done: d[:plan], goal: d[:plan], full: true }, { key: "arrival", name: "도착", done: d[:arrived], goal: d[:plan] },
+               { key: "inspection", name: "검수", done: d[:passed] + d[:failed], goal: d[:arrived], note: ("불합격 #{Wms::Qty.short(d[:failed])}" if d[:failed].positive?) },
+               { key: "receipt", name: "반입 확정", done: d[:confirmed], goal: d[:passed] }]
+      steps << { key: "custody_return", name: "반송", done: d[:returned], goal: d[:failed] } if d[:failed].positive? || @act == "custody_return"
+      steps + [{ key: "task", name: "적치지시", done: d[:tasked], goal: d[:confirmed], elsewhere: putaway },
+               { key: "execute", name: "적치", done: d[:stored], goal: d[:tasked], elsewhere: putaway }]
+    end
 
-# Steps of the selected line that can be processed now by this user.
-def available_steps
-  @available_steps ||= VERBS.keys.select do |step|
-    open = step == "revise" ? @detail[:arrived].zero? : @detail[:open].include?(step)
-    open && can_post?(STEPS[step])
-  end
-end
+    # The arrival lines or inspections a step can work on; one is shown in the form, the others are links.
+    def candidates(step)
+      case step
+      when "inspection" then @detail[:arrivals].select { |a| a[:inspection_wait].positive? }.map { |a| a.merge(pick: a[:arrival_line_id], label: a[:doc_no], open_qty: a[:inspection_wait]) }
+      when "receipt" then @detail[:inspections].select { |i| i[:open_qty].positive? }.map { |i| i.merge(pick: i[:inspection_id], label: "검수 #{i[:inspection_id]}") }
+      when "custody_return" then @detail[:arrivals].select { |a| a[:return_wait].positive? }.map { |a| a.merge(pick: a[:arrival_line_id], label: a[:doc_no], open_qty: a[:return_wait]) }
+      else []
+      end
+    end
 
-def board_path(**extra)
-  base = { tab: (@tab unless @tab == "all"), q: params[:q].presence, line: @detail&.fetch(:inbound_line_id) }
-  ui_inbound_path(base.merge(extra).compact)
-end
-
-# The arrival lines or inspections a step can work on; one is shown in the form, the others are links.
-def candidates(step)
-  case step
-  when "inspection" then @detail[:arrivals].select { |a| a[:inspection_wait].positive? }.map { |a| a.merge(pick: a[:arrival_line_id], open_qty: a[:inspection_wait]) }
-  when "receipt" then @detail[:inspections].select { |i| i[:open_qty].positive? }.map { |i| i.merge(pick: i[:inspection_id]) }
-  when "custody_return" then @detail[:arrivals].select { |a| a[:return_wait].positive? }.map { |a| a.merge(pick: a[:arrival_line_id], open_qty: a[:return_wait]) }
-  else []
-  end
-end
-
-# Default values of a panel form, taken from the selected line.
-def panel_values(step)
-  list = candidates(step)
-  chosen = list.find { |c| c[:pick].to_s == params[:pick].to_s } || list.first || {}
-  line = @detail[:inbound_line_id]
-  values = case step
-  when "arrival" then { "inbound_line_id" => line, "actual_product_id" => @detail[:product_id], "dock_location_id" => "1", "arrived_base_qty" => plain([@detail[:waits]["arrival"], 0].max) }
-  when "inspection" then { "arrival_line_id" => chosen[:arrival_line_id], "portion_no" => chosen[:next_portion], "pass_qty" => plain(chosen[:open_qty]), "fail_qty" => "0" }
-  when "receipt" then { "arrival_line_id" => chosen[:arrival_line_id], "inspection_id" => chosen[:inspection_id], "confirmed_qty" => plain(chosen[:open_qty]), "effective_date" => Wms::BusinessDay.current }
-  when "custody_return" then { "arrival_line_id" => chosen[:arrival_line_id], "return_qty" => plain(chosen[:open_qty]) }
-  when "revise" then { "inbound_line_id" => line, "revision_no" => @detail[:revision_no], "plan_base_qty" => plain(@detail[:plan]) }
-  end
-  [values.merge("warehouse_id" => STATUS_SCOPE[0].to_s, "owner_id" => STATUS_SCOPE[1].to_s), chosen]
-end
-
-def plain(qty) = qty && qty.to_s("F").delete_suffix(".0")
-
-# Component arguments of one form in the panel or in the register dialog.
-def panel_form(step)
-  definition = STEPS.fetch(step)
-  failed = @errors.key?(step)
-  values, chosen = NEW_STEPS.include?(step) ? [{ "warehouse_id" => STATUS_SCOPE[0].to_s, "owner_id" => STATUS_SCOPE[1].to_s }, {}] : panel_values(step)
-  fields = ((definition[:scope] ? SCOPE_FIELDS : []) + definition[:header] + definition[:line]).map do |f|
-    { name: f[:name], label: f[:label], required: f.fetch(:required, true), hidden: HIDDEN_FIELDS.include?(f[:name]),
-      hint: f[:pick] ? nil : hint_for(f), value: failed ? params[f[:name]] : values[f[:name]]&.to_s }
-  end
-  note = chosen[:open_qty] && "처리 가능 #{Wms::Qty.short(chosen[:open_qty])}"
-  { id: "inbound_#{step}", title: VERBS.fetch(step, definition[:title]), action: public_send("ui_inbound_#{step}_path"), request_key: @keys[step] || SecureRandom.uuid,
-    fields: fields, error: @errors[step], submit: VERBS.fetch(step, "등록"), locked: !can_post?(definition), compact: true, note: note }
-end
+    # Default values of a panel form, taken from the selected line.
+    def panel_values(step, chosen)
+      line = @detail[:inbound_line_id]
+      case step
+      when "arrival" then { "inbound_line_id" => line, "actual_product_id" => @detail[:product_id], "dock_location_id" => "1", "arrived_base_qty" => plain([@detail[:waits]["arrival"], 0].max) }
+      when "inspection" then { "arrival_line_id" => chosen[:arrival_line_id], "portion_no" => chosen[:next_portion], "pass_qty" => plain(chosen[:open_qty]), "fail_qty" => "0" }
+      when "receipt" then { "arrival_line_id" => chosen[:arrival_line_id], "inspection_id" => chosen[:inspection_id], "confirmed_qty" => plain(chosen[:open_qty]), "effective_date" => Wms::BusinessDay.current }
+      when "custody_return" then { "arrival_line_id" => chosen[:arrival_line_id], "return_qty" => plain(chosen[:open_qty]) }
+      when "revise" then { "inbound_line_id" => line, "revision_no" => @detail[:revision_no], "plan_base_qty" => plain(@detail[:plan]) }
+      end
+    end
 
     def hint_for(field)
       kind = HINT_KIND[field[:name]]

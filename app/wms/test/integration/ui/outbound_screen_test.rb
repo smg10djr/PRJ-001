@@ -29,7 +29,10 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
 
   def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
   def key_of(step) = css_select("#outbound_#{step}_request_key").first["value"]
-  def value_of(step, field) = css_select("#outbound_#{step}_#{field}").first["value"]
+  def value_of(step, field) = form_value("outbound_#{step}", field)
+  def open_form(step) = get(outbound_form_path(step), headers: MODERN)
+  # The key of the step's form; a step that is not offered gets a new one, as a form opened earlier would have.
+  def new_key(step) = (open_form(step) && form_value("outbound_#{step}", "request_key")) || SecureRandom.uuid
   def error_code(step) = css_select("#outbound_#{step}_error .badge").first&.text
   def outbound_page = get("/ui/outbound", headers: MODERN)
   def alert_text = css_select("[role=alert]").map(&:text).join(" ").squish
@@ -93,33 +96,35 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   end
 
   # --- the outbound forms ---
+  def filled(step, field) = form_value("outbound_#{step}", field) || outbound_default(step, field)
+
   def order_fields(qty = "80", no = "SO1")
     { warehouse_id: "1", owner_id: "1", ship_to_party_id: "2", ext_order_no: no, split_no: "1", product_id: "1", request_qty: qty }
   end
 
   def reserve_fields(qty, source = "RS-001")
-    { source_id: source, effective_date: value_of("reserve", "effective_date"), outbound_line_id: value_of("reserve", "outbound_line_id"), reserve_qty: qty }
+    { source_id: source, effective_date: filled("reserve", "effective_date"), outbound_line_id: filled("reserve", "outbound_line_id"), reserve_qty: qty }
   end
 
   def allocate_fields(qty, source = "AL-001")
-    { source_id: source, effective_date: value_of("allocate", "effective_date"), outbound_line_id: value_of("allocate", "outbound_line_id"),
-      slice_id: value_of("allocate", "slice_id"), allocate_qty: qty }
+    { source_id: source, effective_date: filled("allocate", "effective_date"), outbound_line_id: filled("allocate", "outbound_line_id"),
+      slice_id: filled("allocate", "slice_id"), allocate_qty: qty }
   end
 
   def task_fields(qty, no = "TK1")
-    { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: value_of("pick_task", "assigned_user_id"), commitment_id: value_of("pick_task", "commitment_id"),
-      from_slice_id: value_of("pick_task", "from_slice_id"), to_location_id: "3", request_qty: qty }
+    { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: filled("pick_task", "assigned_user_id"), commitment_id: filled("pick_task", "commitment_id"),
+      from_slice_id: filled("pick_task", "from_slice_id"), to_location_id: "3", request_qty: qty }
   end
 
   def pick_fields(qty, source = "PK-001")
-    { source_id: source, effective_date: value_of("pick_execute", "effective_date"), task_line_id: value_of("pick_execute", "task_line_id"), pick_qty: qty }
+    { source_id: source, effective_date: filled("pick_execute", "effective_date"), task_line_id: filled("pick_execute", "task_line_id"), pick_qty: qty }
   end
 
-  def check_fields(qty, fail = value_of("check", "fail_qty")) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty, fail_qty: fail }
+  def check_fields(qty, fail = filled("check", "fail_qty")) = { warehouse_id: "1", owner_id: "1", commitment_id: filled("check", "commitment_id"), pass_qty: qty, fail_qty: fail }
 
   def ship_fields(qty, source = "SH-001")
-    { source_id: source, effective_date: value_of("ship", "effective_date"), outbound_line_id: value_of("ship", "outbound_line_id"),
-      commitment_id: value_of("ship", "commitment_id"), ship_qty: qty }
+    { source_id: source, effective_date: filled("ship", "effective_date"), outbound_line_id: filled("ship", "outbound_line_id"),
+      commitment_id: filled("ship", "commitment_id"), ship_qty: qty }
   end
 
   FIELDS = { "order" => :order_fields, "reserve" => :reserve_fields, "allocate" => :allocate_fields, "pick_task" => :task_fields,
@@ -127,9 +132,9 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
 
   # Opens the screen, builds the fields from the prefilled form and posts them.
   def post_step(step, *args, key: nil, **extra)
-    outbound_page
+    get outbound_form_path(step), headers: MODERN
     fields = send(FIELDS.fetch(step), *args).merge(extra)
-    post "/ui/outbound/#{PATHS.fetch(step)}", params: fields.merge(request_key: key || key_of(step)), headers: MODERN
+    post "/ui/outbound/#{PATHS.fetch(step)}", params: fields.merge(request_key: key || form_value("outbound_#{step}", "request_key") || SecureRandom.uuid), headers: MODERN
   end
 
   def do!(step, *args)
@@ -156,27 +161,27 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     outbound_page
     assert_response :ok
     assert_select "nav a[href='/ui/outbound']"
-    assert_equal @users["demo-operator"].to_s, value_of("pick_task", "assigned_user_id")
-    assert_equal "3", value_of("pick_task", "to_location_id")
-    assert_equal Wms::Sql.value("SELECT slice_id FROM stock_slice WHERE on_hand_qty > 0").to_s, value_of("allocate", "slice_id")
     do!("order")
     assert_select "#outbound_notice", /1\. 출고 지시 완료 · .*출고 줄 번호 \d+/
     assert_equal 1, count("outbound_order")
     assert_equal [90, 0, 90, 90, 0, 0], quantities
     line = Wms::Sql.value("SELECT outbound_line_id FROM outbound_line").to_s
-    assert_equal line, value_of("reserve", "outbound_line_id")
-    assert_equal line, value_of("allocate", "outbound_line_id")
-    assert_equal line, value_of("ship", "outbound_line_id")
+    assert_equal line, value_of("reserve", "outbound_line_id"), "the new line opens with its first step"
+    assert_equal "80", value_of("reserve", "reserve_qty")
     do!("reserve", "80")
     assert_select "#outbound_notice", /2\. 재고 예약 완료 · .*예약 번호 \d+/
     assert_equal [90, 0, 10, 90, 0, 0], quantities
+    assert_equal line, value_of("allocate", "outbound_line_id")
+    assert_equal Wms::Sql.value("SELECT slice_id FROM stock_slice WHERE on_hand_qty > 0").to_s, value_of("allocate", "slice_id")
     do!("allocate", "80")
     assert_select "#outbound_notice", /3\. 구획 할당 완료 · .*할당 번호 \d+/
     assert_equal [90, 80, 10, 90, 0, 0], quantities
     claim = Wms::Sql.value("SELECT commitment_id FROM stock_commitment WHERE commitment_stage='ALLOCATED'").to_s
     assert_equal claim, value_of("pick_task", "commitment_id")
     assert_equal Wms::Sql.value("SELECT slice_id FROM stock_commitment WHERE commitment_stage='ALLOCATED'").to_s, value_of("pick_task", "from_slice_id")
-    assert_select "#outbound_claim_title_status ~ * tbody tr td", text: "할당"
+    assert_equal @users["demo-operator"].to_s, value_of("pick_task", "assigned_user_id")
+    assert_equal "3", value_of("pick_task", "to_location_id")
+    assert_select "#outbound_status_title ~ * tbody tr td", text: "피킹지시 대기"
     assert_invariants_clean
   end
 
@@ -195,6 +200,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_select "#outbound_notice", /5\. 피킹 실행 완료 · .*피킹 완료 번호 \d+/
     assert_equal [90, 80, 10, 40, 50, 0], quantities
     assert_equal "IN_PROGRESS", Wms::Sql.value("SELECT status FROM warehouse_task_line WHERE commitment_id IS NOT NULL")
+    open_form("check")
     assert_equal Wms::Sql.value("SELECT commitment_id FROM stock_commitment WHERE commitment_stage='PICKED'").to_s, value_of("check", "commitment_id")
     assert_invariants_clean
   end
@@ -230,8 +236,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal %w[DONE DONE], [Wms::Sql.value("SELECT status FROM warehouse_task_line WHERE commitment_id IS NOT NULL"),
                                  Wms::Sql.value("SELECT status FROM warehouse_task WHERE task_type='PICK'")]
     assert_equal "COMPLETED", Wms::Sql.value("SELECT status FROM outbound_order")
-    assert_select "#outbound_order_title_status ~ * tbody tr td", text: "COMPLETED"
-    assert_select "#outbound_pick_title_status ~ * tbody tr td", text: "DONE"
+    assert_select "#outbound_status_title ~ * tbody tr td", text: "완료"
+    assert_select "#outbound_panel form", 0
     assert_invariants_clean
   end
 
@@ -239,9 +245,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     login_as "demo-operator"
     stock_ready!
     do!("order")
-    outbound_page
     before = table_snapshot
-    key = key_of("reserve")
+    key = new_key("reserve")
     post_step("reserve", "81", key: key)
     assert_response :unprocessable_entity
     assert_equal "ORDER_LIMIT", error_code("reserve")
@@ -255,9 +260,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     do!("allocate", "80")
     do!("pick_task", "80")
     do!("pick_execute", "50")
-    outbound_page
     before = table_snapshot
-    key = key_of("ship")
+    key = new_key("ship")
     post_step("ship", "30", key: key)
     assert_response :unprocessable_entity
     assert_equal "PASS_SHORTAGE", error_code("ship")
@@ -267,9 +271,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal before, table_snapshot
     assert_equal [90, 80, 10, 40, 50, 0], quantities
 
-    outbound_page
     before = table_snapshot
-    key = key_of("pick_execute")
+    key = new_key("pick_execute")
     post_step("pick_execute", "31", "PK-002", key: key) # 50 done of 80: 81 in all
     assert_response :unprocessable_entity
     assert_equal "TASK_LIMIT", error_code("pick_execute")
@@ -285,9 +288,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     stock_ready!
     to_allocation!
     do!("pick_task", "50")
-    outbound_page
     before = table_snapshot
-    key = key_of("order")
+    key = new_key("order")
     post_step("order", "80", key: key)
     assert_response :conflict
     assert_equal "DOCUMENT_CONFLICT", error_code("order")
@@ -297,9 +299,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal before, table_snapshot
     assert_equal 1, count("outbound_order")
 
-    outbound_page
     before = table_snapshot
-    key = key_of("pick_task")
+    key = new_key("pick_task")
     post_step("pick_task", "10", key: key)
     assert_response :conflict
     assert_equal "DOCUMENT_CONFLICT", error_code("pick_task")
@@ -326,7 +327,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     quantities_before = quantities
     denied = count("auth_audit WHERE kind='DENIED'")
     fields.each do |step, params|
-      post "/ui/outbound/#{PATHS.fetch(step)}", params: params.merge(request_key: key_of(step)), headers: MODERN
+      post "/ui/outbound/#{PATHS.fetch(step)}", params: params.merge(request_key: SecureRandom.uuid), headers: MODERN # a viewer is offered no form
       assert_response :forbidden, step
       assert_equal "DENIED", error_code(step), step
     end
@@ -349,8 +350,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   test "S3-09 the same key and content again changes nothing (REPLAY_ALLOWED); the same key with other content is 409 REQUEST_CONFLICT" do
     login_as "demo-operator"
     stock_ready!
-    outbound_page
-    key = key_of("order")
+    key = new_key("order")
     post_step("order", "80", key: key)
     assert_response :see_other
     before = table_snapshot.except("auth_audit")
@@ -364,8 +364,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal key, key_of("order")
     assert_equal before, table_snapshot.except("auth_audit")
 
-    outbound_page
-    rkey = key_of("reserve")
+    rkey = new_key("reserve")
     post_step("reserve", "80", key: rkey)
     assert_response :see_other
     before = table_snapshot.except("auth_audit")
@@ -384,8 +383,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     login_as "demo-operator"
     stock_ready!
     first_outbound_event = Wms::Sql.value("SELECT coalesce(max(event_id),0) FROM work_event").to_i
-    outbound_page
-    order_key = key_of("order")
+    order_key = new_key("order")
     post_step("order", "80", key: order_key, business_day: "2030-01-01", authorize: "1", approval: "1", effective_date: "2030-01-01")
     assert_response :see_other
     # Order registration and the check are document commands: their business day is stored in the command result, not in an event.
@@ -400,8 +398,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     follow_redirect!(headers: MODERN.dup)
     assert_select "#outbound_notice", /5\. 피킹 실행 완료/
-    outbound_page
-    check_key = key_of("check")
+    check_key = new_key("check")
     post_step("check", "45", key: check_key, fail_qty: "5", business_day: "2030-01-01", approver_id: "1")
     assert_response :see_other
     check_result = JSON.parse(Wms::Sql.value("SELECT result_data FROM be_doc_request WHERE source_system='WMS' AND request_key=?", check_key))
@@ -418,9 +415,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     login_as "demo-operator"
     stock_ready!
     to_allocation!
-    outbound_page
     before = table_snapshot
-    key = key_of("pick_task")
+    key = new_key("pick_task")
     post_step("pick_task", "80", key: key, to_location_id: "2") # location 2 is the storage location
     assert_response :unprocessable_entity
     assert_equal "DESTINATION", error_code("pick_task")
@@ -531,7 +527,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal({ "out-ship" => 1 }, open_stages)
     assert_equal %w[0 1 0 0], summary
     assert_equal 1, menu_count("/ui/outbound")
-    assert_select "[data-stage='out-ship'][href='/ui/outbound#outbound_ship']"
+    assert_select "[data-stage='out-ship'][href='/ui/outbound?tab=ship']"
     assert_equal [%w[입고장 0 0 0 0], %w[보관 10 0 0 10], ["출고 준비", "80", "80", "0", "0"]], zones
     assert_equal [%w[검수 SO1 노트북 80 demo-operator], %w[피킹 SO1 노트북 80 demo-operator], %w[피킹지시 TK1 노트북 80 demo-operator], %w[할당 SO1 노트북 80 demo-operator],
                   %w[예약 SO1 노트북 80 demo-operator], ["출고 지시", "SO1", "노트북", "80", "demo-operator"], %w[적치 PA-002 노트북 30 demo-operator]], recent
@@ -609,4 +605,60 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal [["/ui/stock", "재고·가용량"]], rows.("가용")
   end
 
+end
+
+# UI-DESIGN-03: the list and the detail panel of the outbound screen.
+class Ui::OutboundBoardTest < Ui::OutboundScreenTest
+  def self.runnable_methods = public_instance_methods(false).map(&:to_s).grep(/\Atest_/)
+
+  def tab_counts
+    get "/ui/outbound", headers: MODERN
+    css_select("a[data-tab]").to_h { |a| [a["data-tab"], a.css("span").text.to_i] }.reject { |_tab, n| n.zero? }
+  end
+
+  def line = Wms::Sql.value("SELECT max(outbound_line_id) FROM outbound_line").to_s
+
+  test "BOARD-04 the line moves through the step tabs, a failed check is shown, and the history lists its events" do
+    login_as "demo-operator"
+    stock_ready!
+    do!("order")
+    assert_equal({ "all" => 1, "reserve" => 1 }, tab_counts)
+    do!("reserve", "80")
+    do!("allocate", "80")
+    do!("pick_task", "80")
+    assert_equal({ "all" => 1, "pick_execute" => 1 }, tab_counts)
+    do!("pick_execute", "80")
+    do!("check", "70", "10")
+    assert_equal({ "all" => 1, "ship" => 1 }, tab_counts)
+    open_form("ship")
+    assert_equal "70", value_of("ship", "ship_qty")
+    assert_select "#outbound_panel", /불합격 10 · 예외 처리 화면에서 처분합니다/
+    assert_select "#outbound_panel a[href='/ui/exceptions']"
+    do!("ship", "70")
+    get "/ui/outbound", headers: MODERN
+    assert_select "#outbound_status_title ~ * tbody tr td", text: "불합격 처분 대기"
+    get "/ui/outbound?line=#{line}&view=log", headers: MODERN
+    assert_equal ["출고 확정 70", "피킹 80", "할당 80", "예약 80"], css_select("#outbound_panel ol li").map { |li| li.text.squish[/\A\D+\d+/] }
+    get "/ui/outbound?line=#{line}&view=stock", headers: MODERN
+    assert_select "#outbound_panel tbody tr", /보관 2/
+    assert_invariants_clean
+  end
+
+  test "BOARD-05 an order beyond the stock opens with the reserve form, and a line of another owner opens no panel" do
+    login_as "demo-operator"
+    stock_ready!
+    do!("order", "120")
+    assert_select "#outbound_reserve_reserve_qty[value='120']"
+    assert_select "#outbound_panel", /상품 가용90/
+    db = SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database)
+    db.execute("PRAGMA foreign_keys=OFF")
+    db.execute("UPDATE outbound_line SET owner_id=2")
+    db.close
+    [line, "999999", "x"].each do |id|
+      get "/ui/outbound?line=#{id}", headers: MODERN
+      assert_response :ok
+      assert_select "#outbound_panel", 0
+      assert_select "#outbound_status_title ~ * tbody tr", 0
+    end
+  end
 end

@@ -66,13 +66,18 @@ module Wms
         "WHERE k.outbound_line_id=l.outbound_line_id AND k.commitment_stage='PICKED' AND c.status='ACTIVE'),0)"
     end
 
+    # 출고 줄 하나의 수량. outbound_line 은 l, outbound_order 는 o 다 (첫 화면과 출고 화면이 함께 쓴다).
+    OUTBOUND_COLUMNS = <<~SQL.freeze
+      l.request_qty-l.cancelled_qty AS goal, l.issued_qty AS issued, CASE WHEN o.status IN ('REQUESTED','PARTIALLY_SHIPPED') THEN 1 ELSE 0 END AS is_open,
+             #{claim.('UNALLOCATED')} AS reserved, #{claim.('ALLOCATED')} AS allocated, #{claim.('PICKED')} AS picked,
+             COALESCE((SELECT SUM(t.request_qty-t.completed_qty-t.cancelled_qty) FROM warehouse_task_line t JOIN stock_commitment k ON k.commitment_id=t.commitment_id
+                       WHERE k.outbound_line_id=l.outbound_line_id AND k.commitment_stage='ALLOCATED'),0) AS tasked,
+             #{checked.(PASS_LEFT)} AS passed, #{checked.(ExceptionStatusQuery::FAILED)} AS failed
+    SQL
+
     OUTBOUND_SQL = <<~SQL.freeze
       WITH f AS (
-        SELECT l.request_qty-l.cancelled_qty AS goal, l.issued_qty AS issued, CASE WHEN o.status IN ('REQUESTED','PARTIALLY_SHIPPED') THEN 1 ELSE 0 END AS is_open,
-               #{claim.('UNALLOCATED')} AS reserved, #{claim.('ALLOCATED')} AS allocated, #{claim.('PICKED')} AS picked,
-               COALESCE((SELECT SUM(t.request_qty-t.completed_qty-t.cancelled_qty) FROM warehouse_task_line t JOIN stock_commitment k ON k.commitment_id=t.commitment_id
-                         WHERE k.outbound_line_id=l.outbound_line_id AND k.commitment_stage='ALLOCATED'),0) AS tasked,
-               #{checked.(PASS_LEFT)} AS passed, #{checked.(ExceptionStatusQuery::FAILED)} AS failed
+        SELECT #{OUTBOUND_COLUMNS}
         FROM outbound_line l JOIN outbound_order o ON o.outbound_id=l.outbound_id WHERE l.warehouse_id=? AND l.owner_id=?),
       n AS (
         SELECT goal, issued, failed, issued+reserved+allocated+picked AS reserve_done, CASE WHEN is_open=1 THEN #{floor.('goal-issued-reserved-allocated-picked')} ELSE 0 END AS reserve_wait,

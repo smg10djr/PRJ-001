@@ -18,7 +18,7 @@
             <%= field.label %><% if field.required %> <span aria-hidden="true">*</span><span class="sr-only">(필수)</span><% end %>
           </label>
           <% if field.options %>
-            <%= select_tag field.name, options_for_select(field.options, field.value), id: input_id(field), class: "select select-bordered w-full",
+            <%= select_tag field.name, options_for_select(field.options, field.value), id: input_id(field), class: compact ? "select select-sm w-full" : "select select-bordered w-full",
                   prompt: "고르세요", required: field.required,
                   "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
           <% else %>

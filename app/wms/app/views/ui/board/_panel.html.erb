@@ -1,27 +1,27 @@
-<% line = @detail; qty = ->(value) { Wms::Qty.short(value) } %>
-<aside class="inbound-panel" aria-label="상세" id="inbound_panel">
+<% line = @detail %>
+<aside class="board-panel" aria-label="상세" id="<%= controller_name %>_panel">
   <div class="flex items-start gap-3 px-5 pt-4 pb-3">
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-[17px] font-semibold"><%= line[:doc_no] %></h2>
-        <%= render "status", status: line[:status] %>
+        <h2 class="text-[17px] font-semibold"><%= panel_title %></h2>
+        <%= render "ui/board/status", status: line[:status] %>
       </div>
-      <p class="mt-0.5 text-[13px] text-muted"><%= [line[:vendor] || "공급처 미지정", "#{line[:type_name]} 반입", "예정 줄 #{line[:inbound_line_id]}"].join(" · ") %></p>
+      <p class="mt-0.5 text-[13px] text-muted"><%= panel_subtitle %></p>
     </div>
     <%= link_to board_path(line: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "상세 닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
   </div>
   <div class="flex items-center gap-2 px-5 pb-3 text-sm"><span class="font-medium"><%= line[:product_name] %></span><span class="text-muted"><%= line[:product_code] %></span></div>
   <dl class="grid grid-cols-3 divide-x divide-base-200 border-y border-base-200">
-    <% [["예정", :plan], ["반입 확정", :confirmed], ["적치", :stored]].each do |label, key| %>
-      <div class="px-5 py-2.5"><dt class="text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-base font-semibold"><%= qty.(line[key]) %></dd></div>
+    <% panel_facts.each do |label, value| %>
+      <div class="px-5 py-2.5"><dt class="text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-base font-semibold <%= "text-error" if value <= 0 && label.include?("가용") %>"><%= Wms::Qty.short(value) %></dd></div>
     <% end %>
   </dl>
   <nav class="tabs tabs-border tabs-sm border-b border-base-200 px-3" aria-label="상세 보기">
-    <% Ui::InboundController::VIEWS.each do |key, name| %>
+    <% board_views.each do |key, name| %>
       <%= link_to name, board_path(view: (key unless key == "work")), class: "tab #{@view == key ? "tab-active font-semibold" : "text-muted"}", "aria-current": (@view == key ? "page" : nil) %>
     <% end %>
   </nav>
   <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-    <%= render "view_#{@view}" %>
+    <%= render "ui/board/view_#{@view}" %>
   </div>
 </aside>

@@ -111,7 +111,7 @@ module Wms
         open = OPEN_KEYS.select { |_step, key| r[key].to_i.positive? }.keys
         plan = decimal(r[:plan_base_qty])
         goal = plan - quantities[:failed]
-        line(r).merge(quantities, open: open, status: status(open), done: quantities[:confirmed] + quantities[:failed] >= plan,
+        line(r).merge(quantities, line_id: r[:inbound_line_id], open: open, status: status(open), done: quantities[:confirmed] + quantities[:failed] >= plan,
                       rate: goal.positive? ? [(quantities[:stored] * 100 / goal).round, 100].min : 0)
       end
     end
@@ -133,7 +133,7 @@ module Wms
       waits = { "arrival" => plan - totals[:arrived], "inspection" => sum.(:inspection_wait), "receipt" => sum.(:receipt_wait),
                 "custody_return" => sum.(:return_wait), "task" => totals[:confirmed] - totals[:tasked], "execute" => totals[:tasked] - totals[:stored] }
       open = waits.select { |_step, qty| qty.round(3).positive? }.keys
-      line(row).merge(totals, arrivals: arrivals, inspections: inspections, waits: waits, open: open, status: status(open))
+      line(row).merge(totals, line_id: row[:inbound_line_id], arrivals: arrivals, inspections: inspections, waits: waits, open: open, status: status(open))
     end
 
     def history(line_id:, limit: HISTORY_LIMIT)

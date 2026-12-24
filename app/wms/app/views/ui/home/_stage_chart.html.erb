@@ -1,5 +1,5 @@
 <%# 단계 막대: 바탕은 문서 수량 전체, 아래는 처리한 수량, 위는 지금 기다리는 수량. 누르면 그 단계의 입력 폼으로 간다. %>
-<% path = ->(side, key) { side == "out" ? "#{ui_outbound_path}#outbound_#{key}" : %i[task execute].include?(key) ? "#{ui_putaway_path}#putaway_#{key}" : "#{ui_inbound_path}#inbound_#{key}" } %>
+<% path = ->(side, key) { side == "out" ? ui_outbound_path(tab: key) : %i[task execute].include?(key) ? "#{ui_putaway_path}#putaway_#{key}" : ui_inbound_path(tab: key) } %>
 <div class="flex flex-wrap items-start justify-between gap-3 px-6 pt-5"><h2 class="font-medium">단계별 처리 현황</h2>
   <div class="flex gap-1 rounded-box bg-base-200 p-1" role="group" aria-label="입고와 출고"><% [%w[in 입고], %w[out 출고]].each do |side, name| %><button type="button" class="cursor-pointer rounded-field px-3.5 py-1 text-xs text-muted aria-pressed:bg-base-100 aria-pressed:font-medium aria-pressed:text-base-content aria-pressed:shadow-sm" aria-pressed="<%= side == "out" %>" data-chart-tabs-target="tab" data-chart-tabs-side-param="<%= side %>" data-action="chart-tabs#show"><%= name %></button><% end %></div></div>
 <% [["in", "반입예정", inbound], ["out", "출고 지시", outbound]].each do |side, base, data| %>

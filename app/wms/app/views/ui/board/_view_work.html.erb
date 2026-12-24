@@ -1,13 +1,9 @@
 <%# Steps of the line with done / goal. The form of one step is open; the other open steps are links to their form. %>
-<% line = sum = @detail
-   steps = [["revise", "예정", sum[:plan], sum[:plan]], ["arrival", "도착", sum[:arrived], sum[:plan]], ["inspection", "검수", sum[:passed] + sum[:failed], sum[:arrived]],
-            ["receipt", "반입 확정", sum[:confirmed], sum[:passed]]]
-   steps << ["custody_return", "반송", sum[:returned], sum[:failed]] if sum[:failed].positive? || @act == "custody_return"
-   steps += [["task", "적치지시", sum[:tasked], sum[:confirmed]], ["execute", "적치", sum[:stored], sum[:tasked]]] %>
 <ul class="steps steps-vertical flow w-full overflow-visible">
-  <% steps.each do |key, name, done, goal| %>
-    <% full = key == "revise" || (goal.positive? && done >= goal)
-       now = line[:open].include?(key)
+  <% work_steps.each do |step| %>
+    <% key, name, done, goal = step.values_at(:key, :name, :done, :goal)
+       full = step.fetch(:full) { goal.positive? && done >= goal }
+       now = work_open?(key)
        here = @act == key %>
     <li class="step <%= "step-primary" if full %> <%= "step-now" if now && !full %>" data-content="<%= "✓" if full %>" data-step="<%= key %>">
       <div class="w-full pb-3 pt-0.5">
@@ -18,19 +14,19 @@
           </span>
           <span class="flex w-18 justify-end">
             <% if !here && available_steps.include?(key) %>
-              <%= link_to Ui::InboundController::VERBS[key], board_path(act: key), class: "btn btn-xs" %>
-            <% elsif now && %w[task execute].include?(key) %>
-              <%= link_to "적치 화면", ui_putaway_path, class: "btn btn-xs" %>
+              <%= link_to board_verbs[key], board_path(act: key), class: "btn btn-xs" %>
+            <% elsif now && step[:elsewhere] %>
+              <%= link_to step[:elsewhere][0], step[:elsewhere][1], class: "btn btn-xs" %>
             <% end %>
           </span>
         </div>
-        <% if key == "inspection" && sum[:failed].positive? %><p class="text-xs text-warning">불합격 <%= Wms::Qty.short(sum[:failed]) %></p><% end %>
+        <% if step[:note] %><p class="text-xs text-warning"><%= step[:note] %></p><% end %>
         <% if here %>
           <% list = candidates(key) %>
           <% if list.size > 1 %>
             <ul class="mt-2 flex flex-wrap gap-1" aria-label="처리할 대상">
               <% list.each do |item| %>
-                <li><%= link_to "#{item[:doc_no] || "검수 #{item[:inspection_id]}"} · #{Wms::Qty.short(item[:open_qty])}", board_path(act: key, pick: item[:pick]), class: "btn btn-ghost btn-xs border-base-300" %></li>
+                <li><%= link_to "#{item[:label]} · #{Wms::Qty.short(item[:open_qty])}", board_path(act: key, pick: item[:pick]), class: "btn btn-ghost btn-xs border-base-300" %></li>
               <% end %>
             </ul>
           <% end %>
@@ -40,6 +36,6 @@
     </li>
   <% end %>
 </ul>
-<% if Ui::InboundController::VERBS.keys.none? { |key| can_post?(Ui::InboundController::STEPS[key]) } %>
+<% if board_verbs.keys.none? { |key| can_post?(step_definition(key)) } %>
   <p class="mt-2 text-[13px] text-muted">조회 권한이라 처리할 수 없습니다.</p>
 <% end %>

@@ -1,0 +1,10 @@
+<dialog class="modal modal-open" open aria-label="출고 지시 등록">
+  <div class="modal-box flex max-w-md flex-col gap-3 p-4">
+    <div class="flex items-center justify-between">
+      <p class="font-semibold">출고 지시 등록</p>
+      <%= link_to board_path(line: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
+    </div>
+    <%= render CommandFormComponent.new(**panel_form("order").merge(title: "출고 지시", submit: "등록")) %>
+  </div>
+  <%= link_to "닫기", board_path(line: nil), class: "modal-backdrop", tabindex: -1 %>
+</dialog>

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// UI-DESIGN-02: list of the inbound screen. Replaces the server-rendered table with an AG Grid; a row opens the detail
+// UI-DESIGN-02: list of a list-and-panel screen (inbound, outbound). Replaces the server-rendered table with an AG Grid; a row opens the detail
 // panel by visiting its path. Without the library the table and its links stay. The search filters the loaded rows.
 export default class extends Controller {
   static targets = ["grid", "table", "query", "total"]
@@ -21,7 +21,7 @@ export default class extends Controller {
     this.tableTarget.hidden = true
     this.api = window.agGrid.createGrid(this.gridTarget, {
       theme: this.theme(),
-      columnDefs: this.columns(Boolean(selected) || !wide, wide),
+      columnDefs: this.columns(JSON.parse(this.gridTarget.dataset.columns), Boolean(selected) || !wide, wide),
       rowData: rows,
       getRowId: ({ data }) => String(data.id),
       defaultColDef: { sortable: true, resizable: true, suppressHeaderMenuButton: true },
@@ -69,30 +69,32 @@ export default class extends Controller {
     })
   }
 
-  // With the panel open (or on a narrow screen) the columns the panel already shows are folded away.
-  columns(fold, wide) {
-    const quantity = (field, headerName, hide = false) => ({
-      field, headerName, hide, width: 66, type: "rightAligned",
-      comparator: (a, b) => Number(a) - Number(b),
-      getQuickFilterText: () => "",
-      valueFormatter: ({ value }) => (Number(value) ? Number(value).toLocaleString("en-US", { maximumFractionDigits: 3 }) : "-"),
-      cellClass: ({ value }) => `ag-right-aligned-cell ${Number(value) ? "" : "text-muted"}`
+  // The server names the columns. With the panel open (or on a narrow screen) the columns it marks "fold" are hidden:
+  // the panel already shows them.
+  columns(list, fold, wide) {
+    return list.map(({ field, header, type, width, fold: folds, narrow, pinned }) => {
+      const column = { field, headerName: header, width, hide: Boolean((folds && fold) || (narrow && !wide)) }
+      if (pinned) Object.assign(column, { pinned: "left", cellClass: "font-medium" })
+      if (type === "flex") Object.assign(column, { minWidth: 90, flex: 1 })
+      if (type === "text") column.valueFormatter = ({ value }) => value || "-"
+      if (type === "status") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value, data }) => this.badge(value, data.tone) })
+      if (type === "rate") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value }) => this.progress(value) })
+      if (type === "qty") {
+        Object.assign(column, {
+          type: "rightAligned",
+          comparator: (a, b) => Number(a) - Number(b),
+          getQuickFilterText: () => "",
+          valueFormatter: ({ value }) => (Number(value) ? Number(value).toLocaleString("en-US", { maximumFractionDigits: 3 }) : "-"),
+          cellClass: ({ value }) => `ag-right-aligned-cell ${Number(value) ? "" : "text-muted"}`
+        })
+      }
+      return column
     })
-    return [
-      { field: "doc", headerName: "예정 문서", width: 110, pinned: "left", cellClass: "font-medium" },
-      { field: "vendor", headerName: "공급처", width: 96, hide: !wide, valueFormatter: ({ value }) => value || "-" },
-      { field: "code", headerName: "상품 코드", width: 96, hide: fold },
-      { field: "name", headerName: "상품", minWidth: 90, flex: 1 },
-      { field: "status", headerName: "상태", width: 132, getQuickFilterText: () => "", cellRenderer: ({ value, data }) => this.badge(value, data.tone) },
-      quantity("plan", "예정"), quantity("arrived", "도착", fold), quantity("passed", "합격", fold), quantity("failed", "불합격", fold),
-      quantity("confirmed", "확정"), quantity("stored", "적치"),
-      { field: "rate", headerName: "진행", width: 116, hide: fold, getQuickFilterText: () => "", cellRenderer: ({ value }) => this.progress(value) }
-    ]
   }
 
   badge(text, tone) {
     const badge = document.createElement("span")
-    badge.className = `badge badge-soft badge-sm border-0 ${{ ok: "badge-success", info: "badge-info" }[tone] || "badge-neutral"}`
+    badge.className = `badge badge-soft badge-sm border-0 ${{ ok: "badge-success", info: "badge-info", warn: "badge-warning", bad: "badge-error" }[tone] || "badge-neutral"}`
     badge.textContent = text
     return badge
   }

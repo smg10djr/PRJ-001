@@ -1,26 +1,5 @@
 <% content_for :title, "반입 · WMS" %>
+<% content_for :heading, "반입" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<div class="<%= "inbound-page" if @rows %>">
-<% if flash[:inbound_notice] %>
-  <div class="mb-3" id="inbound_notice"><%= render NoticeComponent.new(state: :info, message: flash[:inbound_notice]) %></div>
-<% end %>
-<% if @rows.nil? %>
-  <%# No STOCK_READ: nothing of the stock is read, so there is no list; the commands stay usable with typed numbers. %>
-  <h1 class="text-xl font-semibold mb-1">반입</h1>
-  <p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 재고 조회 권한이 없어 목록 없이 번호를 직접 입력합니다.</p>
-  <%= render "ui/shared/command_forms", steps: Ui::InboundController::STEPS %>
-<% else %>
-  <h1 class="sr-only">반입</h1>
-  <% if @new && !@detail %><%= render "new_dialog" %><% end %>
-  <div class="inbound-board flex gap-5">
-    <%= render "list" %>
-    <% if @detail %>
-      <%= render "panel" %>
-    <% elsif @step && !@new %>
-      <%# A refused command whose line could not be found: the form is shown alone with what was posted. %>
-      <aside class="inbound-panel" aria-label="상세"><div class="p-5"><%= render CommandFormComponent.new(**form_for_step(@step).merge(submit: Ui::InboundController::VERBS.fetch(@step, "등록")), locked: !can_post?(Ui::InboundController::STEPS[@step])) %></div></aside>
-    <% end %>
-  </div>
-<% end %>
-</div>
+<%= render "ui/board/page", title: "반입", new_label: "반입예정 등록", placeholder: "예정 문서, 공급처, 상품", empty: "등록된 반입예정이 없습니다." %>

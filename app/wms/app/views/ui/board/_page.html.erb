@@ -1,0 +1,24 @@
+<%# UI-DESIGN-02: notice, list, detail panel and register dialog of a list-and-panel screen. %>
+<div class="<%= "board-page" if @rows %>">
+<% if flash["#{controller_name}_notice"] %>
+  <div class="mb-3" id="<%= controller_name %>_notice"><%= render NoticeComponent.new(state: :info, message: flash["#{controller_name}_notice"]) %></div>
+<% end %>
+<% if @rows.nil? %>
+  <%# No STOCK_READ: nothing of the stock is read, so there is no list; the commands stay usable with typed numbers. %>
+  <h1 class="text-xl font-semibold mb-1"><%= title %></h1>
+  <p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 재고 조회 권한이 없어 목록 없이 번호를 직접 입력합니다.</p>
+  <%= render "ui/shared/command_forms", steps: controller.class::STEPS %>
+<% else %>
+  <h1 class="sr-only"><%= title %></h1>
+  <% if @new && !@detail %><%= render "ui/#{controller_name}/new_dialog" %><% end %>
+  <div class="board flex gap-5">
+    <%= render "ui/board/list", new_label: new_label, placeholder: placeholder, empty: empty %>
+    <% if @detail %>
+      <%= render "ui/board/panel" %>
+    <% elsif @step && !@new %>
+      <%# A refused command whose line could not be found: the form is shown alone with what was posted. %>
+      <aside class="board-panel" aria-label="상세"><div class="p-5"><%= render CommandFormComponent.new(**form_for_step(@step).merge(submit: board_verbs.fetch(@step, "등록")), locked: !can_post?(step_definition(@step))) %></div></aside>
+    <% end %>
+  </div>
+<% end %>
+</div>

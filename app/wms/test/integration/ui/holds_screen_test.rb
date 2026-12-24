@@ -29,7 +29,10 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
 
   def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
   def key_of(step) = css_select("#outbound_#{step}_request_key").first["value"]
-  def value_of(step, field) = css_select("#outbound_#{step}_#{field}").first["value"]
+  def value_of(step, field) = form_value("outbound_#{step}", field)
+  def open_form(step) = get(outbound_form_path(step), headers: MODERN)
+  # The key of the step's form; a step that is not offered gets a new one, as a form opened earlier would have.
+  def new_key(step) = (open_form(step) && form_value("outbound_#{step}", "request_key")) || SecureRandom.uuid
   def error_code(step) = css_select("#outbound_#{step}_error .badge").first&.text
   def outbound_page = get("/ui/outbound", headers: MODERN)
   def alert_text = css_select("[role=alert]").map(&:text).join(" ").squish
@@ -93,33 +96,35 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
   end
 
   # --- the outbound forms ---
+  def filled(step, field) = form_value("outbound_#{step}", field) || outbound_default(step, field)
+
   def order_fields(qty = "80", no = "SO1")
     { warehouse_id: "1", owner_id: "1", ship_to_party_id: "2", ext_order_no: no, split_no: "1", product_id: "1", request_qty: qty }
   end
 
   def reserve_fields(qty, source = "RS-001")
-    { source_id: source, effective_date: value_of("reserve", "effective_date"), outbound_line_id: value_of("reserve", "outbound_line_id"), reserve_qty: qty }
+    { source_id: source, effective_date: filled("reserve", "effective_date"), outbound_line_id: filled("reserve", "outbound_line_id"), reserve_qty: qty }
   end
 
   def allocate_fields(qty, source = "AL-001")
-    { source_id: source, effective_date: value_of("allocate", "effective_date"), outbound_line_id: value_of("allocate", "outbound_line_id"),
-      slice_id: value_of("allocate", "slice_id"), allocate_qty: qty }
+    { source_id: source, effective_date: filled("allocate", "effective_date"), outbound_line_id: filled("allocate", "outbound_line_id"),
+      slice_id: filled("allocate", "slice_id"), allocate_qty: qty }
   end
 
   def task_fields(qty, no = "TK1")
-    { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: value_of("pick_task", "assigned_user_id"), commitment_id: value_of("pick_task", "commitment_id"),
-      from_slice_id: value_of("pick_task", "from_slice_id"), to_location_id: "3", request_qty: qty }
+    { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: filled("pick_task", "assigned_user_id"), commitment_id: filled("pick_task", "commitment_id"),
+      from_slice_id: filled("pick_task", "from_slice_id"), to_location_id: "3", request_qty: qty }
   end
 
   def pick_fields(qty, source = "PK-001")
-    { source_id: source, effective_date: value_of("pick_execute", "effective_date"), task_line_id: value_of("pick_execute", "task_line_id"), pick_qty: qty }
+    { source_id: source, effective_date: filled("pick_execute", "effective_date"), task_line_id: filled("pick_execute", "task_line_id"), pick_qty: qty }
   end
 
-  def check_fields(qty, fail = value_of("check", "fail_qty")) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty, fail_qty: fail }
+  def check_fields(qty, fail = filled("check", "fail_qty")) = { warehouse_id: "1", owner_id: "1", commitment_id: filled("check", "commitment_id"), pass_qty: qty, fail_qty: fail }
 
   def ship_fields(qty, source = "SH-001")
-    { source_id: source, effective_date: value_of("ship", "effective_date"), outbound_line_id: value_of("ship", "outbound_line_id"),
-      commitment_id: value_of("ship", "commitment_id"), ship_qty: qty }
+    { source_id: source, effective_date: filled("ship", "effective_date"), outbound_line_id: filled("ship", "outbound_line_id"),
+      commitment_id: filled("ship", "commitment_id"), ship_qty: qty }
   end
 
   FIELDS = { "order" => :order_fields, "reserve" => :reserve_fields, "allocate" => :allocate_fields, "pick_task" => :task_fields,
@@ -127,9 +132,9 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
 
   # Opens the screen, builds the fields from the prefilled form and posts them.
   def post_step(step, *args, key: nil, **extra)
-    outbound_page
+    get outbound_form_path(step), headers: MODERN
     fields = send(FIELDS.fetch(step), *args).merge(extra)
-    post "/ui/outbound/#{PATHS.fetch(step)}", params: fields.merge(request_key: key || key_of(step)), headers: MODERN
+    post "/ui/outbound/#{PATHS.fetch(step)}", params: fields.merge(request_key: key || form_value("outbound_#{step}", "request_key") || SecureRandom.uuid), headers: MODERN
   end
 
   def do!(step, *args)

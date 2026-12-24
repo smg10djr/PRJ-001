@@ -10,6 +10,8 @@ module Ui
   # E3: request_key is issued with the form, kept on a failed submit and renewed after a success.
   # E4: failures are turned into a code and a message through Wms::ErrorMapper.
   class OutboundController < BaseController
+    include Board
+
     SCOPE_FIELDS = [{ name: "warehouse_id", label: "창고" }, { name: "owner_id", label: "화주" }].freeze
     # fill: name of the remembered result that fills the field. A step lists its fields in the order of the form.
     STEPS = {
@@ -102,12 +104,20 @@ module Ui
                "reserved_qty" => "예약 수량", "short_qty" => "부족 수량" }.freeze
     QUANTITY_KEYS = %w[reserved_qty short_qty].freeze
 
+    # UI-DESIGN-03: list tabs (the key of a step tab is the step) and the forms of the detail panel, in step order.
+    TABS = { "all" => "전체", "reserve" => "예약 대기", "allocate" => "할당 대기", "pick_task" => "피킹지시 대기", "pick_execute" => "피킹 대기",
+             "check" => "검수 대기", "ship" => "출고 확정 대기", "done" => "완료" }.freeze
+    VERBS = { "reserve" => "예약", "allocate" => "할당", "pick_task" => "피킹지시", "pick_execute" => "피킹 실행", "check" => "검수 등록", "ship" => "출고 확정" }.freeze
+    NEW_STEPS = %w[order].freeze
+    # Values the panel takes from the selected line; the user does not type them.
+    HIDDEN_FIELDS = %w[warehouse_id owner_id outbound_line_id commitment_id from_slice_id task_line_id].freeze
+
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
     def show
       @errors = {}
       @keys = {}
-      load_page
+      load_board
     end
 
     STEPS.each_key do |step|
@@ -119,11 +129,15 @@ module Ui
     def run(step)
       @step = step
       definition = STEPS.fetch(step)
-      result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
+      line = NEW_STEPS.include?(step) ? nil : posted_line # before the command: the numbers posted still name the line
+      result = execute(definition)
+      line ||= Array(result.to_h.stringify_keys["line_ids"]).first if NEW_STEPS.include?(step)
       remember_prefill(step, result)
       flash[:outbound_notice] = notice_for(definition, result)
-      redirect_to ui_outbound_path, status: :see_other
+      redirect_to ui_outbound_path(line: line), status: :see_other
     end
+
+    def execute(definition) = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
 
     def command_input(definition)
       input = { "request_key" => params[:request_key].to_s }
@@ -173,38 +187,112 @@ module Ui
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
       @errors = { @step => { code: failure.code, message: message } }
       @keys = { @step => params[:request_key].to_s } # E3: the same key on the next try
-      load_page
+      load_board
       render :show, status: failure.status
     end
 
-    helper_method :form_for_step, :order_rows, :commitment_rows, :pick_rows, :slice_rows, :status_scope
-
-    # MVP scope (ADR-DEV-024): warehouse 1, owner 1. The tables need STOCK_READ on that pair; without it nothing is
-    # read (nothing to refuse, so no audit row) and nothing is prefilled from stock.
-    STATUS_SCOPE = [1, 1].freeze
+    # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
     HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "ship_to_party_id" => :party, "product_id" => :product,
                   "to_location_id" => :location }.freeze
+    # Form field => line lookup, to reopen the line a command was about.
+    LINE_LOOKUPS = {
+      "commitment_id" => "SELECT outbound_line_id FROM stock_commitment WHERE commitment_id=?",
+      "task_line_id" => "SELECT k.outbound_line_id FROM warehouse_task_line t JOIN stock_commitment k ON k.commitment_id=t.commitment_id WHERE t.task_line_id=?"
+    }.freeze
 
-    attr_reader :order_rows, :commitment_rows, :pick_rows, :slice_rows
+    def board_query = Wms::OutboundBoardQuery
+    def board_route(args) = ui_outbound_path(args)
 
-    def status_scope = STATUS_SCOPE
+    def posted_line
+      number = ->(name) { params[name].to_s.strip[/\A\d{1,12}\z/] }
+      return number.("outbound_line_id") if number.("outbound_line_id")
 
-    def load_page
-      @hints = Wms::MasterHints.all
-      wh, owner = STATUS_SCOPE
-      return unless Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any?
+      name = LINE_LOOKUPS.keys.find { |field| number.(field) }
+      name && Wms::Sql.value(LINE_LOOKUPS[name], number.(name).to_i)
+    end
 
-      @order_rows = Wms::OutboundStatusQuery.order_lines(warehouse_id: wh, owner_id: owner)
-      @commitment_rows = Wms::OutboundStatusQuery.commitments(warehouse_id: wh, owner_id: owner)
-      @pick_rows = Wms::OutboundStatusQuery.pick_lines(warehouse_id: wh, owner_id: owner)
-      @slice_rows = Wms::OutboundStatusQuery.storage_slices(warehouse_id: wh, owner_id: owner)
+    def panel_title = @detail[:split_no].to_i > 1 ? "#{@detail[:order_no]}-#{@detail[:split_no]}" : @detail[:order_no]
+    def panel_subtitle = [@detail[:party] || "납품처 미지정", "출고 줄 #{@detail[:line_id]}"].join(" · ")
+    def panel_facts = [["지시", @detail[:goal]], ["출고", @detail[:issued]], ["상품 가용", @detail[:available]]]
+
+    def board_columns
+      [{ field: :doc, header: "출고 지시", type: "text", width: 110, pinned: true }, { field: :party, header: "납품처", type: "text", width: 96, narrow: true },
+       { field: :code, header: "상품 코드", type: "text", width: 96, fold: true }, { field: :name, header: "상품", type: "flex" },
+       { field: :status, header: "상태", type: "status", width: 132 },
+       *[[:goal, "지시"], [:reserved, "예약", true], [:allocated, "할당", true], [:picked, "피킹", true], [:checked, "검수 합격"], [:issued, "출고"]].map do |field, header, fold|
+         { field: field, header: header, type: "qty", width: field == :checked ? 84 : 66, fold: fold == true }
+       end,
+       { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+    end
+
+    def board_row(row)
+      { doc: row[:split_no].to_i > 1 ? "#{row[:order_no]}-#{row[:split_no]}" : row[:order_no], party: row[:party], code: row[:product_code], name: row[:product_name],
+        status: row[:status][:text], goal: row[:goal], reserved: row[:reserved_total], allocated: row[:allocated_total], picked: row[:picked_total],
+        checked: row[:checked_total], issued: row[:issued], rate: row[:rate] }
+    end
+
+    def step_open?(step) = @detail[:open].include?(step)
+
+    def work_steps
+      d = @detail
+      failed = d[:failed].positive?
+      exceptions = ["예외 처리", ui_exceptions_path]
+      [{ key: "order", name: "지시", done: d[:goal], goal: d[:goal], full: true }, { key: "reserve", name: "예약", done: d[:reserved_total], goal: d[:goal] },
+       { key: "allocate", name: "할당", done: d[:allocated_total], goal: d[:reserved_total] },
+       { key: "pick_task", name: "피킹지시", done: d[:tasked_total], goal: d[:allocated_total] },
+       { key: "pick_execute", name: "피킹", done: d[:picked_total], goal: d[:tasked_total] },
+       { key: "check", name: "검수", done: d[:checked_total] + d[:failed], goal: d[:picked_total],
+         note: ("불합격 #{Wms::Qty.short(d[:failed])} · 예외 처리 화면에서 처분합니다" if failed), elsewhere: exceptions },
+       { key: "ship", name: "출고 확정", done: d[:issued], goal: d[:checked_total] }]
+    end
+
+    def work_open?(key) = @detail[:open].include?(key) || (key == "check" && @detail[:failed].positive? && !available_steps.include?(key))
+
+    # What a step can work on: claims of the line, its pick task lines or the storage slices to allocate from.
+    def candidates(step)
+      claims = @detail[:claims]
+      case step
+      when "pick_task"
+        claims.select { |c| c[:stage] == "ALLOCATED" && (c[:open_qty] - c[:tasked]).round(3).positive? }
+              .map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{c[:location_id]} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }
+      when "pick_execute" then @detail[:tasks].map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
+      when "check"
+        claims.select { |c| c[:stage] == "PICKED" && (c[:open_qty] - c[:passed] - c[:failed]).round(3).positive? }
+              .map { |c| c.merge(pick: c[:commitment_id], label: "피킹 #{c[:commitment_id]}", open_qty: c[:open_qty] - c[:passed] - c[:failed]) }
+      when "ship" then claims.select { |c| c[:stage] == "PICKED" && c[:passed].positive? }.map { |c| c.merge(pick: c[:commitment_id], label: "피킹 #{c[:commitment_id]}", open_qty: c[:passed]) }
+      else []
+      end
+    end
+
+    def new_values(_step) = { "split_no" => "1" }
+
+    # Default values of a panel form, taken from the selected line.
+    def panel_values(step, chosen)
+      line = @detail[:line_id]
+      day = Wms::BusinessDay.current
+      case step
+      when "reserve" then { "outbound_line_id" => line, "reserve_qty" => plain(@detail[:waits]["reserve"]), "effective_date" => day }
+      when "allocate"
+        slice = @detail[:slices].first
+        { "outbound_line_id" => line, "slice_id" => slice&.fetch(:slice_id), "allocate_qty" => plain(slice ? [@detail[:waits]["allocate"], slice[:free]].min : @detail[:waits]["allocate"]), "effective_date" => day }
+      when "pick_task"
+        { "commitment_id" => chosen[:commitment_id], "from_slice_id" => chosen[:slice_id], "to_location_id" => "3", "request_qty" => plain(chosen[:open_qty]), "assigned_user_id" => principal.user_id }
+      when "pick_execute" then { "task_line_id" => chosen[:task_line_id], "pick_qty" => plain(chosen[:open_qty]), "effective_date" => day }
+      when "check" then { "commitment_id" => chosen[:commitment_id], "pass_qty" => plain(chosen[:open_qty]), "fail_qty" => "0" }
+      when "ship" then { "outbound_line_id" => line, "commitment_id" => chosen[:commitment_id], "ship_qty" => plain(chosen[:open_qty]), "effective_date" => day }
+      end
+    end
+
+    # The slice is chosen from the line's storage slices; a posted number that is not among them stays selectable.
+    def field_options(_field, value)
+      options = @detail ? @detail[:slices].map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(s[:free])}", s[:slice_id].to_s] } : []
+      value.present? && options.none? { |_label, id| id == value.to_s } ? options + [["구획 #{value}", value.to_s]] : options
     end
 
     def hint_for(field)
       kind = HINT_KIND[field[:name]]
       text = kind && @hints[kind].presence
-      text = "저장 구획: #{slice_rows.map { |r| r[:slice_id] }.join(', ')}" if field[:slice] && slice_rows&.any?
-      [field[:hint], text && (field[:slice] ? text : "있는 번호: #{text}")].compact.join(" / ").presence
+      [field[:hint], text && "있는 번호: #{text}"].compact.join(" / ").presence
     end
 
     def default_for(field, prefill)
@@ -214,11 +302,7 @@ module Ui
       remembered = field[:fill] && prefill[field[:fill]]
       return remembered if remembered
 
-      stocked = case field[:name]
-                when "outbound_line_id" then order_rows&.first&.fetch(:outbound_line_id)&.to_s
-                when "slice_id" then slice_rows&.first&.fetch(:slice_id)&.to_s
-                end
-      stocked || field[:default]
+      field[:default]
     end
 
     def form_for_step(step)

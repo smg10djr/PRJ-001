@@ -12,6 +12,35 @@ module WmsTestDatabase
     "/ui/inbound?line=#{line || Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")}&act=#{step}"
   end
 
+  # UI-DESIGN-03: the same for the outbound screen (the register dialog, or the panel of the newest line).
+  def outbound_form_path(step, line = nil)
+    return "/ui/outbound?new=1" if step == "order"
+
+    line ||= Wms::Sql.value("SELECT max(outbound_line_id) FROM outbound_line")
+    line ? "/ui/outbound?line=#{line}&act=#{step}" : "/ui/outbound"
+  end
+
+  # The value of a field on the current page, or nil when the form is not there. A select gives its chosen option.
+  def form_value(form, field)
+    element = css_select("##{form}_#{field}").first
+    element && (element.name == "select" ? element.at("option[selected]")&.[]("value") : element["value"])
+  end
+
+  # What a command of a step would name when the screen does not offer its form (the step is already done, or the user may not run it).
+  def outbound_default(step, field)
+    claim = ->(column) { Wms::Sql.value("SELECT #{column} FROM stock_commitment WHERE commitment_stage=? ORDER BY commitment_id DESC", step == "pick_task" ? "ALLOCATED" : "PICKED") }
+    case field
+    when "effective_date" then BUSINESS_DAY
+    when "outbound_line_id" then Wms::Sql.value("SELECT max(outbound_line_id) FROM outbound_line")
+    when "slice_id" then Wms::Sql.value("SELECT s.slice_id FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type='STORAGE' AND s.on_hand_qty>0")
+    when "assigned_user_id" then Wms::Sql.value("SELECT user_id FROM wms_user WHERE subject='demo-operator'")
+    when "commitment_id" then claim.("commitment_id")
+    when "from_slice_id" then claim.("slice_id")
+    when "task_line_id" then Wms::Sql.value("SELECT max(task_line_id) FROM warehouse_task_line WHERE commitment_id IS NOT NULL")
+    when "fail_qty" then "0"
+    end&.to_s
+  end
+
   extend ActiveSupport::Concern
 
   TOKEN = "test-token-0123456789".freeze # long enough for Api::BaseController::MIN_TOKEN_LENGTH

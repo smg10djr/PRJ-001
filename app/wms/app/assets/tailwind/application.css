@@ -127,35 +127,28 @@
 body:has(.wms-shell.expanded) { overflow: hidden; }
 .wms-shell { position: sticky; top: 0; z-index: 12; }
 [data-theme="wms"] .moon, [data-theme="wms-dark"] .sun { display: none; }
-.wms-main .shadow, .outbound-status {
+.wms-main .shadow {
   border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100));
   box-shadow: var(--shadow-sm);
 }
-.outbound-status > .shadow { border: none; box-shadow: none; margin: 0; padding: 0; }
-.outbound-forms section { scroll-margin-top: 5rem; }
-.outbound-forms section:target { border-color: var(--color-primary); }
 @media (min-width: 64rem) {
   .wms-main:has(.wms-shell.expanded) { margin-left: 16rem; }
   .wms-shell.expanded aside { top: 0; }
   .wms-shell.expanded .wms-backdrop { display: none; }
   body:has(.wms-shell.expanded) { overflow: visible; }
 }
-@media (min-width: 80rem) {
-  .outbound-lists { position: sticky; top: 5rem; align-self: start; max-height: calc(100dvh - 6rem); overflow-y: auto; }
-  .outbound-forms form .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-/* UI-DESIGN-02: list and detail panel of the inbound screen. */
-.inbound-grid { min-height: 60dvh; }
-.inbound-panel {
+/* UI-DESIGN-02: list and detail panel (inbound, outbound). */
+.board-grid { min-height: 60dvh; }
+.board-panel {
   position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow: hidden;
   background: var(--color-base-100);
 }
 @media (min-width: 64rem) {
   /* The notice of the last command takes its height from the board, not from the window. */
-  .inbound-page { display: flex; flex-direction: column; height: calc(100dvh - 4rem - 2 * var(--gutter)); min-height: 32rem; }
-  .inbound-board { flex: 1; min-height: 0; }
-  .inbound-grid { min-height: 0; }
-  .inbound-panel {
+  .board-page { display: flex; flex-direction: column; height: calc(100dvh - 4rem - 2 * var(--gutter)); min-height: 32rem; }
+  .board { flex: 1; min-height: 0; }
+  .board-grid { min-height: 0; }
+  .board-panel {
     position: static; z-index: auto; width: 400px; flex-shrink: 0; border-radius: var(--radius-box);
     border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100)); box-shadow: var(--shadow-sm);
   }

@@ -30,18 +30,20 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     find('button[aria-label="메뉴 열기 및 접기"]').click
     assert_no_selector "#wms-menu"
     find('button[aria-label="어두운 테마"]').click
-    visit "/ui/outbound"
+    visit "/ui/outbound?new=1"
     assert_selector "html[data-theme=wms-dark]"
     [1400, 390].each do |width|
       page.current_window.resize_to(width, 900)
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       assert page.evaluate_script(<<~JS)
-        [".outbound-status", "#outbound_order"].every(selector => {
+        [".board > section", "#outbound_order"].every(selector => {
           const style = getComputedStyle(document.querySelector(selector))
           return style.borderTopWidth === "1px" && style.borderTopStyle === "solid"
         })
       JS
     end
+    visit "/ui/outbound" # the register dialog covers the menu button
+    assert_selector "html[data-theme=wms-dark]"
     assert_no_selector "#wms-menu"
     find('button[aria-label="메뉴 열기 및 접기"]').click
     assert_selector "#wms-menu"
@@ -167,9 +169,9 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     putaway.("putaway_execute", "EX007-08", { source_id: "E03", move_qty: "30" }, "2. 적치 실행")
     done(8, "EX007-08")
 
-    outbound = ->(form, key, fields, title) { submit("/ui/outbound", form, key, fields, notice: { id: "outbound_notice", text: "#{title} 완료" }) }
+    outbound = ->(form, key, fields, title) { submit(outbound_form_path(form.delete_prefix("outbound_")), form, key, fields, notice: { id: "outbound_notice", text: "#{title} 완료" }) }
     outbound.("outbound_order", "EX007-09", { ship_to_party_id: "2", ext_order_no: "SO1", split_no: "1", product_id: "1", request_qty: "80" }, "1. 출고 지시")
-    assert_selector ".outbound-status .ag-row", text: "SO1"
+    assert_selector ".outbound-grid .ag-row", text: "SO1"
     done(9, "EX007-09")
     outbound.("outbound_reserve", "EX007-10", { source_id: "E08", reserve_qty: "80" }, "2. 재고 예약")
     done(10, "EX007-10")
