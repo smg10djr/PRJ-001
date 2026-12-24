@@ -4,11 +4,7 @@
 <section class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-box border border-base-content/20 bg-base-100 shadow-sm" aria-labelledby="<%= controller_name %>_status_title" data-controller="board-grid">
   <h2 class="sr-only" id="<%= controller_name %>_status_title"><%= content_for(:heading) %> 현황 · 창고 <%= status_scope[0] %> · 화주 <%= status_scope[1] %></h2>
   <div class="flex flex-wrap items-center gap-3 px-4 pt-4 pb-3">
-    <label class="input input-sm w-full sm:w-72">
-      <span class="text-muted"><%= render IconComponent.new("search", css: "size-4") %></span>
-      <input type="search" value="<%= params[:q] %>" placeholder="<%= placeholder %>" aria-label="목록 검색" data-board-grid-target="query" data-action="input->board-grid#search">
-    </label>
-    <span class="text-[13px] text-muted" data-board-grid-target="total"><%= @rows.size %>건</span>
+    <span class="text-[13px] text-muted"><%= @rows.size %>건</span>
     <% if @truncated %><span class="text-xs text-muted">처리할 줄부터 최대 <%= @limit %>줄</span><% end %>
     <div class="flex-1"></div>
     <% if allowed_new %>
@@ -32,7 +28,7 @@
        data-columns="<%= columns.to_json %>" data-rows="<%= data.to_json %>" data-selected="<%= @detail && @detail[:line_id] %>"></div>
   <div class="min-h-0 flex-1 overflow-auto" data-board-grid-target="table">
     <% if @rows.empty? %>
-      <%= render NoticeComponent.new(state: :empty, message: @tab == "all" ? empty : "조건에 맞는 자료가 없습니다.") %>
+      <%= render NoticeComponent.new(state: :empty, message: @tab == "all" && board_filters.empty? ? empty : "조건에 맞는 자료가 없습니다.") %>
     <% else %>
       <table class="table table-sm">
         <caption class="sr-only"><%= content_for(:heading) %> 줄</caption>

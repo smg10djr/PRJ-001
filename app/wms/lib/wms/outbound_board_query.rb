@@ -22,7 +22,7 @@ module Wms
 
     ROWS_SQL = <<~SQL.freeze
       WITH f AS (#{LINE_SQL})
-      SELECT * FROM f
+      SELECT * FROM f WHERE 1=1 /*filter*/
       ORDER BY CASE WHEN (is_open=1 AND ROUND(goal-issued,3)>0) OR ROUND(failed,3)>0 THEN 0 ELSE 1 END, outbound_line_id DESC
       LIMIT ?
     SQL
@@ -70,8 +70,11 @@ module Wms
 
     module_function
 
-    def rows(warehouse_id:, owner_id:, limit: LIMIT)
-      Sql.all(ROWS_SQL, warehouse_id, owner_id, limit).map { |r| line(r) }
+    FILTER_COLUMNS = { "doc" => %w[ext_order_no], "party" => %w[party_name], "product" => %w[product_code product_name] }.freeze
+
+    def rows(warehouse_id:, owner_id:, filters: {}, limit: LIMIT)
+      where, binds = BoardFilter.where(filters, FILTER_COLUMNS)
+      Sql.all(ROWS_SQL.sub("/*filter*/", where), warehouse_id, owner_id, *binds, limit).map { |r| line(r) }
     end
 
     # 한 줄의 상세. 이 창고·화주의 줄이 아니면 nil.

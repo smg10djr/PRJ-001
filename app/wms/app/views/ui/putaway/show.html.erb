@@ -2,4 +2,4 @@
 <% content_for :heading, "적치" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<%= render "ui/board/page", title: "적치", new_label: nil, placeholder: "예정 문서, 상품", empty: "반입 확정된 줄이 없습니다." %>
+<%= render "ui/board/page", title: "적치", new_label: nil, empty: "반입 확정된 줄이 없습니다." %>
