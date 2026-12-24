@@ -71,7 +71,7 @@ SQLite 성공 954건 · PostgreSQL 16 성공 79건
 | 업무 | 주요 판단 | 바로 보는 원본 |
 |---|---|---|
 | [반입](업무/반입.md) | 예정·도착·검수·분할 인수·적치 | [승인 ERD](../25-model/INBOUND-ERD-v1.2.md) · [인수 한도](../20-spec/REQ-002.md) |
-| [반출](업무/반출.md) | 예약·피킹 부족·검수·취소 | [반출 예외](../30-decisions/ADR-DEV-007-Outbound-Exceptions.md) |
+| [반출](업무/반출.md) | 예약·피킹 부족·검수·불합격 처분·취소 | [반출 예외](../30-decisions/ADR-DEV-007-Outbound-Exceptions.md) · [불합격 처분](../30-decisions/ADR-DEV-030-Check-Disposal.md) |
 | [재고관리](업무/재고관리.md) | 보유·가용량·마감·정정 | [업무 정책 10건](../30-decisions/ADR-DEV-003-WMS-Policies.md) |
 | [재고실사](업무/재고실사.md) | 실사 허용 범위·감모·증빙 소비 | [증빙 정책](../30-decisions/ADR-DEV-010-Count-Evidence.md) |
 | [권한관리](업무/권한관리.md) | 등록·승인·취소·감사 역할 | [권한 정책](../30-decisions/ADR-DEV-013-AUTH-Policy.md) |
@@ -103,7 +103,7 @@ SQLite 성공 954건 · PostgreSQL 16 성공 79건
 
 - [화면 개발 표준](../30-decisions/ADR-DEV-020-UI-Stack.md) — Rails 8, Hotwire, daisyUI, ViewComponent, AG Grid Community
 
-- [시나리오엔진](아키텍처/시나리오엔진.md) — 업무 흐름, [시나리오 조회 화면](../50-results/PRJ-001-SCN-01-result.md), [SV-01 SQL 구간 실측](../50-results/PRJ-001-SV-01-result.md)·[SV-02 검산 중복 제거](../50-results/PRJ-001-SV-02-result.md)·[SV-03 변경분 대사 실험](../50-results/PRJ-001-SV-03-result.md)과 실시간·변경분·전수 검증 구조 [합계 검산 후속 설계(기준점+변화량, 초안)](../25-model/PRJ-001-Balance-Delta-Design.md)는 SV-05 Q9의 후속으로 STAGE_DRIFT 계열 합계를 기준점 이후 변화량으로 바꾸는 안과 기준일 이전 편집 탐지 대책, 질문 (a)~(h)를 정리했다(승인 전).
+- [시나리오엔진](아키텍처/시나리오엔진.md) — 업무 흐름, [시나리오 조회 화면](../50-results/PRJ-001-SCN-01-result.md)·[남은 실행 화면 7개](../50-results/PRJ-001-SCN-02-result.md), [SV-01 SQL 구간 실측](../50-results/PRJ-001-SV-01-result.md)·[SV-02 검산 중복 제거](../50-results/PRJ-001-SV-02-result.md)·[SV-03 변경분 대사 실험](../50-results/PRJ-001-SV-03-result.md)과 실시간·변경분·전수 검증 구조 [합계 검산 후속 설계(기준점+변화량, 초안)](../25-model/PRJ-001-Balance-Delta-Design.md)는 SV-05 Q9의 후속으로 STAGE_DRIFT 계열 합계를 기준점 이후 변화량으로 바꾸는 안과 기준일 이전 편집 탐지 대책, 질문 (a)~(h)를 정리했다(승인 전).
 - [트랜잭션](아키텍처/트랜잭션.md) — 실패 시 되돌릴 범위와 재처리
 - [동시성제어](아키텍처/동시성제어.md) — SQLite에서 확인한 범위와 PostgreSQL 경합 과제
 - [인증권한](아키텍처/인증권한.md) — Rails 인증부터 엔진 재전송 검증까지
