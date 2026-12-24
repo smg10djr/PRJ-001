@@ -169,7 +169,7 @@ const segment = (key, items, now, label) => `<div class="flex gap-1 rounded-box 
 function drawList() {
   const tabs = tabsFor(ui.page), rows = rowsFor(ui.page), stock = ui.page === "stock";
   const add = { out: "출고 지시 등록", in: "반입예정 등록" }[ui.page];
-  $("#main").innerHTML = `<div class="flex min-h-0 flex-1 gap-5 px-3 pb-3 sm:px-6 sm:pb-6"><div class="flex min-w-0 flex-1 overflow-hidden rounded-box bg-base-100 shadow-sm">
+  $("#main").innerHTML = `<div class="flex min-h-0 flex-1 gap-5 px-3 pb-3 sm:px-6 sm:pb-6"><div class="flex min-w-0 flex-1 overflow-hidden rounded-box border border-base-content/20 bg-base-100 shadow-sm">
     ${stock ? '<aside id="tree" class="hidden w-48 shrink-0 overflow-y-auto border-r border-base-200 py-3 xl:block" aria-label="구역과 위치"></aside>' : ""}
     <section class="flex min-w-0 flex-1 flex-col">
       <div class="flex flex-wrap items-center gap-3 px-4 pt-4 pb-3">
@@ -236,7 +236,7 @@ function drawPanel() {
   const box = $("#panel");
   if (!box) return;
   const html = ui.sel == null ? "" : { out: linePanel, in: linePanel, put: linePanel, stock: stockPanel, ex: casePanel, hold: holdPanel }[ui.page]();
-  box.className = html ? "fixed inset-0 z-20 flex flex-col overflow-hidden bg-base-100 lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:rounded-box lg:shadow-sm" : "hidden";
+  box.className = html ? "fixed inset-0 z-20 flex flex-col overflow-hidden bg-base-100 lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:rounded-box lg:border lg:border-base-content/20 lg:shadow-sm" : "hidden";
   box.innerHTML = html;
   if (grid) grid.setColumnsVisible(FOLD[ui.page].filter((c) => grid.getColumn(c)), !html && innerWidth >= 640);
   if (grid) grid.setColumnsVisible(["party", "vendor"].filter((c) => grid.getColumn(c)), innerWidth >= 640);
@@ -396,9 +396,9 @@ function drawHome() {
   const short = list.filter((a) => a.tone === "bad").length, kinds = list.length ? `가용 부족 ${short}, 예외 ${list.length - short}` : "모두 처리했습니다";
   const kpi = [["처리할 반입", total("in"), badge(`전체 ${S.in.length}줄`, "neutral"), busy("in"), "package-open", "in"], ["처리할 출고", total("out"), badge(`전체 ${S.out.length}줄`, "neutral"), busy("out"), "truck", "out"], ["출고 확정", shipped, badge(`${goal ? Math.round((shipped / goal) * 100) : 0}%`, "ok"), `지시 ${num(goal)}개 중`, "check", "out"], ["확인 필요", list.length, list.length ? badge("조치 필요", "bad") : "", kinds, "triangle-alert", "ex"]];
   const zones = ZONES.map(([z, name]) => { const own = S.slices.filter((s) => zoneOf(s.loc) === z); return { name, on: sum(own, (s) => s.on), alloc: sum(own, (s) => s.alloc), hold: sum(own, (s) => s.hold) }; });
-  const zmax = Math.max(...zones.map((z) => z.on), 1), card = "flex flex-col rounded-box bg-base-100 shadow-sm";
+  const zmax = Math.max(...zones.map((z) => z.on), 1), card = "flex flex-col rounded-box border border-base-content/20 bg-base-100 shadow-sm";
   $("#main").innerHTML = `<div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-6 sm:px-6"><div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
-    <dl class="grid grid-cols-2 gap-3 sm:gap-5 xl:col-span-12 xl:grid-cols-4">${kpi.map(([k, v, b, s, i]) => `<div class="flex items-start justify-between gap-2 rounded-box bg-base-100 p-4 shadow-sm sm:p-5"><div class="min-w-0"><dt class="text-sm text-muted">${k}</dt><dd><span class="mt-1.5 flex flex-wrap items-center gap-x-2.5"><span class="text-2xl font-semibold">${num(v)}</span>${b}</span><span class="mt-1 block text-[13px] text-muted">${s}</span></dd></div><span class="hidden size-9 shrink-0 place-items-center rounded-box bg-base-200 sm:grid">${icon(i, "size-5")}</span></div>`).join("")}</dl>
+    <dl class="grid grid-cols-2 gap-3 sm:gap-5 xl:col-span-12 xl:grid-cols-4">${kpi.map(([k, v, b, s, i]) => `<div class="flex items-start justify-between gap-2 rounded-box border border-base-content/20 bg-base-100 p-4 shadow-sm sm:p-5"><div class="min-w-0"><dt class="text-sm text-muted">${k}</dt><dd><span class="mt-1.5 flex flex-wrap items-center gap-x-2.5"><span class="text-2xl font-semibold">${num(v)}</span>${b}</span><span class="mt-1 block text-[13px] text-muted">${s}</span></dd></div><span class="hidden size-9 shrink-0 place-items-center rounded-box bg-base-200 sm:grid">${icon(i, "size-5")}</span></div>`).join("")}</dl>
     <section class="${card} xl:col-span-7">${stageChart()}</section>
     <section class="${card} xl:col-span-5">${hourChart()}</section>
     <section class="${card} xl:col-span-7">${cardHead("boxes", "구역별 재고", legend([["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]]))}

@@ -23,8 +23,40 @@ class Ex007BrowserTest < ApplicationSystemTestCase
 
   teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
 
+  test "UI-DESIGN-01 shell, theme and outbound borders on desktop and mobile" do
+    login_as "demo-operator"
+    within("#wms-menu") { click_link "출고" }
+    assert_selector "#wms-menu [aria-current=page]", text: "출고"
+    find('button[aria-label="메뉴 열기 및 접기"]').click
+    assert_no_selector "#wms-menu"
+    find('button[aria-label="어두운 테마"]').click
+    visit "/ui/outbound"
+    assert_selector "html[data-theme=wms-dark]"
+    [1400, 390].each do |width|
+      page.current_window.resize_to(width, 900)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      assert page.evaluate_script(<<~JS)
+        [".outbound-status", "#outbound_order"].every(selector => {
+          const style = getComputedStyle(document.querySelector(selector))
+          return style.borderTopWidth === "1px" && style.borderTopStyle === "solid"
+        })
+      JS
+    end
+    assert_no_selector "#wms-menu"
+    find('button[aria-label="메뉴 열기 및 접기"]').click
+    assert_selector "#wms-menu"
+    find('button[aria-label="메뉴 닫기"]').click
+    assert_no_selector "#wms-menu"
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   def login_as(name)
     visit "/ui/login"
+    if page.current_path == "/ui"
+      click_button "로그아웃"
+      assert_current_path "/ui/login"
+    end
     fill_in "subject", with: name
     fill_in "dev_secret", with: @secret
     click_button "로그인"
@@ -114,6 +146,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
 
     outbound = ->(form, key, fields, title) { submit("/ui/outbound", form, key, fields, notice: { id: "outbound_notice", text: "#{title} 완료" }) }
     outbound.("outbound_order", "EX007-09", { ship_to_party_id: "2", ext_order_no: "SO1", split_no: "1", product_id: "1", request_qty: "80" }, "1. 출고 지시")
+    assert_selector ".outbound-status .ag-row", text: "SO1"
     done(9, "EX007-09")
     outbound.("outbound_reserve", "EX007-10", { source_id: "E08", reserve_qty: "80" }, "2. 재고 예약")
     done(10, "EX007-10")

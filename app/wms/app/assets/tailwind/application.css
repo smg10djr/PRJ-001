@@ -3,4 +3,119 @@
 /* daisyUI 5.8.3 bundle (vendored, no Node). Do not scan the plugin files for class names. */
 @source not "./daisyui{,*}.mjs";
 
-@plugin "./daisyui.mjs";
+@plugin "./daisyui.mjs" { themes: false; }
+@plugin "./daisyui-theme.mjs" {
+  name: "wms";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #eef0f2;
+  --color-base-300: #dcdee0;
+  --color-base-content: #1e2328;
+  --color-primary: #1570ef;
+  --color-primary-content: #ffffff;
+  --color-secondary: #56606b;
+  --color-secondary-content: #ffffff;
+  --color-accent: #159a86;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1e2832;
+  --color-neutral-content: #ffffff;
+  --color-info: #1267dd;
+  --color-info-content: #ffffff;
+  --color-success: #0a7f3f;
+  --color-success-content: #ffffff;
+  --color-warning: #a35a00;
+  --color-warning-content: #ffffff;
+  --color-error: #d3114f;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+@plugin "./daisyui-theme.mjs" {
+  name: "wms-dark";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #181c20;
+  --color-base-200: #22262a;
+  --color-base-300: #2f3439;
+  --color-base-content: #f0f4f8;
+  --color-primary: #1c70e8;
+  --color-primary-content: #ffffff;
+  --color-secondary: #aab4bf;
+  --color-secondary-content: #181c20;
+  --color-accent: #17a08c;
+  --color-accent-content: #ffffff;
+  --color-neutral: #dce1e6;
+  --color-neutral-content: #181c20;
+  --color-info: #5aa2ff;
+  --color-info-content: #0d1a2b;
+  --color-success: #22c76b;
+  --color-success-content: #06210f;
+  --color-warning: #f5a524;
+  --color-warning-content: #2b1a00;
+  --color-error: #ff5c8a;
+  --color-error-content: #2d0211;
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --color-page: #fafbfc;
+  --color-muted: #626b75;
+}
+
+[data-theme="wms-dark"] {
+  --color-page: #121416;
+  --color-muted: #9aa4af;
+}
+
+.wms-main {
+  --gutter: clamp(12px, 2vw, 24px);
+  padding: var(--gutter);
+  font-variant-numeric: tabular-nums;
+}
+.wms-main:has(.wms-shell) { padding-top: 0; }
+.wms-shell { margin: 0 calc(-1 * var(--gutter)) var(--gutter); }
+.wms-shell aside, .wms-backdrop { display: none; position: fixed; inset: 4rem 0 0; }
+.wms-shell.expanded aside { display: block; width: min(15rem, 85vw); z-index: 11; }
+.wms-shell.expanded .wms-backdrop { display: block; left: min(15rem, 85vw); background: #10182066; z-index: 10; }
+body:has(.wms-shell.expanded) { overflow: hidden; }
+.wms-shell { position: sticky; top: 0; z-index: 12; }
+.wms-shell [aria-current="page"] {
+  color: var(--color-info);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  font-weight: 600;
+}
+[data-theme="wms"] .sun, [data-theme="wms-dark"] .moon { display: none; }
+.wms-main .shadow, .outbound-status {
+  border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100));
+  box-shadow: var(--shadow-sm);
+}
+.outbound-status > .shadow { border: none; box-shadow: none; margin: 0; padding: 0; }
+.outbound-forms section { scroll-margin-top: 5rem; }
+.outbound-forms section:target { border-color: var(--color-primary); }
+@media (min-width: 64rem) {
+  .wms-main:has(.wms-shell.expanded) { margin-left: 15rem; }
+  .wms-shell.expanded aside { top: 0; }
+  .wms-shell.expanded .wms-backdrop { display: none; }
+  body:has(.wms-shell.expanded) { overflow: visible; }
+}
+@media (min-width: 80rem) {
+  .outbound-lists { position: sticky; top: 5rem; align-self: start; max-height: calc(100dvh - 6rem); overflow-y: auto; }
+  .outbound-forms form .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

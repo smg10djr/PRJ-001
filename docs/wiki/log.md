@@ -638,3 +638,7 @@ M4 수정분을 Codex가 재검토했고 보류 거절 3종·반입확정 재전
 ## [2026-12-24] update | UI-DESIGN-01 화면 시안 3차
 
 [시안](../../app/labs/ui_design/README.md)을 daisyUI Nexus 방식의 틀과 밝은·어두운 테마로 바꾸고 [개발현황](프로젝트관리/개발현황.md)을 맞췄다. 구현은 없다. [결과서](../50-results/PRJ-001-UI-DESIGN-01-result.md)
+
+## [2026-12-24] update | UI-DESIGN-01 제품 적용
+
+[결과서](../50-results/PRJ-001-UI-DESIGN-01-result.md)에 상단 테두리 수정과 공통 틀·출고 적용을 기록했다. [개발현황](프로젝트관리/개발현황.md)과 [남은 결정](프로젝트관리/미결사항.md)을 갱신했다.

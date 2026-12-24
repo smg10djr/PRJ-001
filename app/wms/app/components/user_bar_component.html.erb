@@ -1,14 +1,29 @@
-<div class="navbar bg-base-100 rounded-box shadow mb-4">
-  <div class="flex-1 flex items-center gap-4">
-    <a class="font-semibold" href="/ui">WMS</a>
-    <% if links.any? %>
-      <nav aria-label="화면 이동" class="flex gap-3">
-        <% links.each do |label, path| %><a class="link link-hover" href="<%= path %>"><%= label %></a><% end %>
-      </nav>
-    <% end %>
-  </div>
-  <div class="flex-none gap-3 items-center">
-    <span data-role="current-user"><%= subject %></span>
-    <%= button_to "로그아웃", logout_path, method: :post, class: "btn btn-sm" %>
-  </div>
+<div class="wms-shell" data-controller="shell" data-action="keydown.esc@window->shell#close">
+  <button type="button" class="wms-backdrop" aria-label="메뉴 닫기" data-action="shell#close"></button>
+  <aside id="wms-menu" class="overflow-y-auto border-r border-base-300 bg-base-100">
+    <a href="/ui" class="flex h-16 items-center gap-3 px-5 text-xl font-bold">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary" aria-hidden="true"><path d="M2 21V7l10-5 10 5v14H2ZM6 21V10h12v11M6 14h12M6 18h12"/></svg>WMS
+    </a>
+    <nav aria-label="화면 이동" class="grid gap-1 px-3 pb-4 text-sm">
+      <% [["업무 화면", "/ui"], *links].each do |label, path| %>
+        <%= link_to label, path, class: "rounded-field px-4 py-2.5 hover:bg-base-200",
+                    aria: { current: helpers.request.path == path ? "page" : nil } %>
+      <% end %>
+    </nav>
+  </aside>
+  <header class="flex h-16 items-center gap-3 border-b border-base-300 bg-base-100 px-4">
+    <button class="btn btn-ghost btn-square btn-sm" type="button" aria-label="메뉴 열기 및 접기" aria-controls="wms-menu"
+            data-shell-target="toggle" data-action="shell#toggle">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    </button>
+    <a class="font-semibold lg:hidden" href="/ui">WMS</a>
+    <button type="button" class="btn btn-ghost btn-circle btn-sm ml-auto" data-action="shell#theme" aria-label="어두운 테마" data-shell-target="theme">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path class="moon" d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+      </svg>
+    </button>
+    <span class="truncate text-sm" data-role="current-user"><%= subject %></span>
+    <%= button_to "로그아웃", logout_path, method: :post, class: "btn btn-sm whitespace-nowrap" %>
+  </header>
 </div>

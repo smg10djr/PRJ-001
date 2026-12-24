@@ -12,6 +12,12 @@ export default class extends Controller {
 
     this.gridTarget.replaceChildren()
     this.api = window.agGrid.createGrid(this.gridTarget, {
+      theme: window.agGrid.themeQuartz.withParams({
+        fontFamily: "inherit", fontSize: 13, spacing: 6, browserColorScheme: "inherit",
+        accentColor: "var(--color-primary)", foregroundColor: "var(--color-base-content)",
+        backgroundColor: "var(--color-base-100)", headerBackgroundColor: "var(--color-base-200)",
+        borderColor: "var(--color-base-300)", headerHeight: 42, rowHeight: 44
+      }),
       columnDefs: this.columnsValue.map((column) => this.columnDef(column)),
       rowData: this.rowsValue,
       defaultColDef: { sortable: true, filter: true, resizable: true, flex: 1, minWidth: 90 },

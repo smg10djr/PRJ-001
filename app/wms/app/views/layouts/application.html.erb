@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="light">
+<html lang="ko" data-theme="wms">
   <head>
     <title><%= content_for(:title) || "WMS" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,8 +10,8 @@
     <%= yield :head %>
     <%= javascript_importmap_tags %>
   </head>
-  <body class="min-h-screen bg-base-200">
-    <main class="container mx-auto p-4">
+  <body class="min-h-screen bg-page">
+    <main class="wms-main">
       <%= yield %>
     </main>
   </body>
