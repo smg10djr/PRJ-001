@@ -17,9 +17,9 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#334](https://github.com/smg10djr/PRJ-001/actions/runs/51587675209) · [99bb1b5](https://github.com/smg10djr/PRJ-001/commit/99bb1b57743517b8a8850f156f8435f2c7ea9adb) · 전체 건수 미확인
+**main CI 성공** [#334](https://github.com/smg10djr/PRJ-001/actions/runs/51587675209) · [99bb1b5](https://github.com/smg10djr/PRJ-001/commit/99bb1b57743517b8a8850f156f8435f2c7ea9adb) · 총 1,048건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 진행 중
+SQLite 성공 968건 · PostgreSQL 16 성공 80건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
