@@ -978,6 +978,21 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 
 사용자가 작업을 이어서 하도록 요청해 적치를 목록·상세 패널로 바꿨다. 명령 경로·엔진·스키마는 그대로다. 반입 패널에서 적치를 처리할지는 미결로 두고 ‘적치 화면’ 버튼이 그 줄을 열게 했다. SQLite 검사 통과. [결과서](PRJ-001-UI-DESIGN-04-result.md). 미검증: PostgreSQL, 대량 데이터, 독립 검토.
 
+## 2026-12-25 · WMS-006(LITE-02)·WMS-007(RAILS-34) main 반영 준비
+
+사용자가 두 작업의 main 반영 준비를 지시했다. main 병합과 푸시는 하지 않는다. 브랜치 `integrate/wms-006-007`은 로컬 main `01b77a7`에서 만들었다.
+
+- 반영 경위: `orch/LITE-02`(`7aac7bd`)를 병합했다(`77c351b`, 충돌 없음). RAILS-34의 시험 수정 `2c650bc`는 main `175883f`와 변경 내용이 같아 `orch/rails-ruby34`는 병합하지 않았고, `a3bd820`의 [결과서](PRJ-001-RAILS-34-result.md) 한 파일만 가져왔다. 결과서는 2026-12-23 당시 기록이라 고치지 않았다(Rails 462건, SQLite 22단계는 그때의 수치). 그 커밋의 일지·위키 변경은 가져오지 않고 이번 기록으로 대신한다.
+- 기본 환경 `app/prj001`의 `ruby bin/check.rb`(Windows, Ruby 3.4.8): 종료 1. a7 196건 중 오류 1건(`BusinessDaysTest` 시간대 검사의 `TZInfo::DataSourceNotFound`), 나머지 실행 단계 통과, Rails 651건 14,223단언 실패 0.
+- 병합 전 대조: main `01b77a7`을 임시 폴더에 풀어 `test/a7_test.rb --seed 1234` 실행, 183건 중 같은 오류 1건. 신규 실패가 아니다. 차이 13건은 LITE-02 시험이다.
+- 같은 코드에서 `RUBYLIB`에 설치된 tzinfo-data의 `lib`를 지정([UI-DESIGN-01 결과](PRJ-001-UI-DESIGN-01-result.md)의 방식)해 전체 재실행: 종료 0, SQLite 23단계 PASS. a7 196건 2,519단언, Rails 651건 14,223단언, mvp_system 3건 93단언. 코드·시험·기대값은 바꾸지 않았다.
+- LITE-02에 적힌 기존 Rails 실패 2건(`WmsMcpServerTest`, `Ui::ProposalConfirmTest`)은 이번 Rails 651건에서 나지 않았다.
+- 참조 SQL: 신규 조회는 호출당 창고·화주 범위의 집계 SQL 1회(LITE-02 T9). 실행계획·대량 데이터 측정은 아래 결정에 따라 미실행.
+- 사용자 결정: 대용량(P08 부하·대량 데이터) 테스트는 지금 하지 않고, 개발이 전부 완료되고 일반 테스트를 마친 뒤에 실시한다. [미결사항](../wiki/프로젝트관리/미결사항.md)·[로드맵](../wiki/프로젝트관리/로드맵.md) 반영.
+- 미검증: PostgreSQL 5묶음(`DATABASE_URL` 미설정), Ruby 3.3, 대량 데이터, 이 통합 커밋의 CI, 독립 검토.
+- 미결: `app/prj001` Gemfile에 tzinfo-data를 넣는 수정이 로컬 `fix/prj001-tzinfo-data`(`9f1c49d`)에 있으나 이번 범위가 아니라 반영하지 않았다. 원격 main은 `18173be`(PM-02 현황판 갱신 1건)로 앞서 있으며 병합 시험에서 충돌이 없었다.
+- 위키: 운영지침·지식 지도 확인, 개발현황·미결사항·로드맵·log 갱신. 지식 지도는 변경 없음.
+
 ## 2026-12-25 · P08 보류 해제와 측정 설계 검토 반영
 
 사용자가 ADR-DEV-024 M4의 P08 보류를 해제했다. H1~H3·M1~M4와 `DAY_CLOSE`를 문서에 반영했다. 합격선은 탐색 결과 뒤 본시험 전에 확정하고, SV-07 D-7은 일·월 수량 집계에 한정한다. PQ13은 24셀·약 90분으로 **재확인 대기**다. 독립 재검토 전이며 측정 코드·데이터 생성·부하 실행은 없다. [측정 설계](../20-spec/PRJ-001-P08-Performance.md) · [작업서](../40-tasks/PRJ-001-P08.md) · [PF 계획](../40-tasks/PRJ-001-P08-tests.md)
@@ -1008,6 +1023,13 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 
 2026-12-25 사용자 병합 승인("병합해주세요", paseo-secretary 에이전트가 전달): `p08-review-fix`를 PR로 올리고 CI(SQLite, PostgreSQL)가 모두 통과한 경우에만 main에 병합한다. 대용량 측정은 실행하지 않는다.
 
+## 2026-12-25 · WMS-006·007 main 병합 승인
+
+사용자가 `integrate/wms-006-007`의 main 병합을 승인했다(paseo-secretary 에이전트가 전달). 조건은 최신 origin/main을 합친 뒤 검사하고, PR의 CI(SQLite, PostgreSQL 16)가 모두 통과한 경우에만 병합하는 것이다. main 직접 푸시와 강제 푸시는 하지 않으며 대용량 테스트와 `fix/prj001-tzinfo-data`는 포함하지 않는다.
+
+- origin/main `e5a25e9`(PR #121, PM-02 포함)를 병합했다(`1602068`). 일지·변경 기록·로드맵·미결사항의 충돌은 양쪽 내용을 보존했고, 미결사항의 같은 문장은 한 번만 남겼다. `app/`과 `harness.yml`은 `77c351b`와 같다.
+- `1602068`에서 `RUBYLIB`에 tzinfo-data를 지정한 `ruby bin/check.rb`: 종료 0, SQLite 23단계 PASS(a7 196건, Rails 651건). PostgreSQL 5묶음은 로컬에서 생략했고 PR CI에서 확인한다. CI의 PostgreSQL 작업은 `pg_engine`, `pg_rails`만 실행한다.
+
 ## 2026-12-25 · UI-DESIGN-05 조회 조건 상자
 
 사용자 요청으로 반입·적치·출고에 조회 조건을 넣었다. 목록 상자 안에 넣은 모양은 반려됐고, 목록과 분리된 조회 상자로 정했다. 조건은 DB에서 거르며 명령 경로·엔진·스키마는 그대로다. SQLite 검사 통과. [결과서](PRJ-001-UI-DESIGN-05-result.md). 미검증: PostgreSQL, 대량 데이터, 독립 검토.
@@ -1017,3 +1039,7 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 2026-12-25 사용자 결정: PQ13, J-1~J-3, 디스크 공간 결정은 보류한다. 대용량 테스트를 시작할 때 정한다. PQ13 상태는 "재확인 대기"에서 "보류"로 바꿨고 과거 승인 기록은 고치지 않았다. 측정과 부하는 실행하지 않았다. [측정 설계](../20-spec/PRJ-001-P08-Performance.md)
 
 사용자 승인(2026-12-25, "네", paseo-secretary 에이전트 전달): 문서 PR을 만들고 CI(SQLite, PostgreSQL 16)가 모두 통과하면 main에 병합한다.
+
+## 2026-12-25 · WMS-006·007 PR #123 재병합
+
+PR #123의 CI(SQLite, PostgreSQL 16)가 `a247926`에서 통과했으나 main에 UI-DESIGN-05와 PR #122가 먼저 들어와 충돌 상태가 됐다. 사용자 지시에 따라 origin/main `4912966`을 다시 합쳤다. 작업 일지 충돌은 양쪽 기록을 보존했고 코드 충돌은 없었다. 로컬 검사와 PR CI를 다시 통과한 경우에만 병합한다.
