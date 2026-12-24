@@ -1,507 +1,464 @@
-// PRJ-001 WMS 화면 시안의 동작. 서버와 DB를 쓰지 않는다. 수량 규칙은 화면을 보여 주기 위한 단순화이고
-// 실제 판정은 엔진이 한다. 자료는 모두 지어낸 예시다(SO1은 EX-007 STEP 15 시점의 수량).
+// PRJ-001 WMS 화면 시안. 목록은 AG Grid Community 37, 나머지는 daisyUI 5 컴포넌트다. 수량 규칙은 model.js에 있다.
 "use strict";
 
-const DAY = "2026-12-15";
-// 상품 1은 EX-007의 상품(NB01 노트북, EA)이고 나머지는 지어낸 예시다.
-const PRODUCTS = { 1: ["NB01", "노트북"], 2: ["MN01", "모니터"], 3: ["KB01", "키보드"], 4: ["MS01", "마우스"], 5: ["HS01", "헤드셋"] };
-const nm = (p) => PRODUCTS[p][1];
-const LOCS = { 1: "in", 2: "st", 4: "st", 5: "st", 3: "out" };
-const ZONES = [["in", "입고장"], ["st", "보관"], ["out", "출고 준비"]];
-const SCREENS = [["home", "오늘 할 일"], ["in", "반입·적치"], ["out", "출고"], ["stock", "재고·보류"], ["ex", "예외·실사"]];
+const NAV = [
+  [null, [["home", "현황", "layout-dashboard"]]],
+  ["입고", [["in", "반입", "package-open"], ["put", "적치", "forklift"]]],
+  ["출고", [["out", "출고", "truck"], ["ex", "예외 처리", "triangle-alert"]]],
+  ["재고", [["stock", "재고·가용량", "boxes"], ["hold", "보류", "shield"], ["count", "실사 증빙", "clipboard-check"]]],
+  ["관리", [["master", "기준정보", "database"], ["day", "업무일", "calendar-days"], ["audit", "감사 이벤트", "scroll-text"], ["scenario", "시나리오", "workflow"], ["ai", "AI 제안", "sparkles"]]]
+];
+const PAGES = Object.fromEntries(NAV.flatMap(([group, items]) => items.map(([k, name]) => [k, { group, name }])));
 
-const seed = () => ({
-  slices: [
-    { id: 1, loc: 1, p: 3, on: 30, alloc: 0, hold: 0 },
-    { id: 2, loc: 2, p: 1, on: 40, alloc: 30, hold: 0 },
-    { id: 3, loc: 4, p: 2, on: 120, alloc: 0, hold: 0 },
-    { id: 4, loc: 4, p: 4, on: 25, alloc: 15, hold: 0 },
-    { id: 5, loc: 5, p: 3, on: 50, alloc: 0, hold: 0 },
-    { id: 6, loc: 5, p: 5, on: 12, alloc: 0, hold: 5, count: true },
-    { id: 7, loc: 3, p: 1, on: 20, alloc: 20, hold: 0 },
-    { id: 8, loc: 3, p: 4, on: 45, alloc: 45, hold: 0 }
-  ],
-  inb: [
-    { id: 2, no: "PO-002", p: 2, plan: 90, arrived: 90, pass: 80, fail: 10, confirmed: 0, returned: 0, tasked: 0, stored: 0, to: 4 },
-    { id: 3, no: "PO-003", p: 3, plan: 80, arrived: 80, pass: 80, fail: 0, confirmed: 80, returned: 0, tasked: 80, stored: 50, to: 5 },
-    { id: 5, no: "PO-005", p: 1, plan: 40, arrived: 40, pass: 0, fail: 0, confirmed: 0, returned: 0, tasked: 0, stored: 0, to: 2 },
-    { id: 4, no: "PO-004", p: 4, plan: 60, arrived: 0, pass: 0, fail: 0, confirmed: 0, returned: 0, tasked: 0, stored: 0, to: 4 },
-    { id: 1, no: "PO-001", p: 1, plan: 100, arrived: 100, pass: 90, fail: 10, confirmed: 90, returned: 10, tasked: 90, stored: 90, to: 2 }
-  ],
-  out: [
-    { id: 1, no: "SO1", p: 1, req: 80, cancel: 0, res: 80, al: 80, task: 80, pick: 50, pass: 50, fail: 0, ship: 30, from: { 2: 30 } },
-    { id: 4, no: "SO4", p: 4, req: 60, cancel: 0, res: 60, al: 60, task: 60, pick: 45, pass: 45, fail: 0, ship: 0, from: { 4: 15 } },
-    { id: 2, no: "SO2", p: 2, req: 100, cancel: 0, res: 100, al: 0, task: 0, pick: 0, pass: 0, fail: 0, ship: 0, from: {} },
-    { id: 3, no: "SO3", p: 3, req: 40, cancel: 0, res: 0, al: 0, task: 0, pick: 0, pass: 0, fail: 0, ship: 0, from: {} },
-    { id: 5, no: "SO5", p: 5, req: 25, cancel: 0, res: 20, al: 20, task: 20, pick: 20, pass: 20, fail: 0, ship: 20, from: {} },
-    { id: 6, no: "SO6", p: 2, req: 10, cancel: 0, res: 10, al: 10, task: 10, pick: 10, pass: 10, fail: 0, ship: 10, from: {} }
-  ],
-  counts: [{ id: 1, slice: 6, p: 5, loc: 5, short: 5, status: "registered", book: 12, counted: 8, by: "demo-operator", ref: "CNT-001" }],
-  holds: [],
-  serial: { RC: 2, TP: 4, PA: 4, RS: 4, AL: 4, TK: 4, PK: 5, SH: 4, UR: 1, DA: 1, TC: 1, PS: 2, PR: 1, OC: 1, H: 1, CNT: 2, CC: 1, ARR: 5, CD: 1 }
-});
-
-let S = seed();
-let ui = { screen: "home", sel: { in: 2, out: 1 }, open: null, form: {}, err: null, notice: null, product: null };
 let role = "demo-operator";
+let ui = { page: "home", tab: "all", sel: null, view: "work", act: null, form: null, err: null, q: "", loc: null, mode: "slice" };
+let grid = null;
 
 const $ = (q, root = document) => root.querySelector(q);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const sum = (list, f) => list.reduce((t, x) => t + f(x), 0);
-const free = (s) => s.on - s.alloc - s.hold;
-const eff = (l) => l.req - l.cancel;
-const sliceOf = (st, id) => st.slices.find((s) => s.id === Number(id));
-const at = (st, loc, p) => {
-  let s = st.slices.find((x) => x.loc === loc && x.p === p);
-  if (!s) st.slices.push((s = { id: Math.max(...st.slices.map((x) => x.id)) + 1, loc, p, on: 0, alloc: 0, hold: 0 }));
-  return s;
-};
-const storage = (st, p) => st.slices.filter((s) => LOCS[s.loc] === "st" && s.p === p);
-const usable = (st, p) => storage(st, p).filter((s) => !s.count && free(s) > 0);
-const pooled = (st, p) => sum(st.out.filter((l) => l.p === p), (l) => l.res - l.al);
-const avail = (st, p) => sum(storage(st, p).filter((s) => !s.count), free) - pooled(st, p);
-// 할당한 구획에서 n만큼 꺼낸다. 어느 구획에서 얼마나 줄었는지 넘겨준다.
-const draw = (st, l, n, each) => {
-  for (const id of Object.keys(l.from)) {
-    const part = Math.min(n, l.from[id]);
-    if (part <= 0) continue;
-    l.from[id] -= part; n -= part;
-    if (!l.from[id]) delete l.from[id];
-    each(sliceOf(st, id), part);
+const num = (n) => Number(n).toLocaleString("ko-KR");
+const toInt = (v) => (/^\d+$/.test(String(v).trim()) ? Number(v) : NaN);
+const can = (key) => role !== "demo-viewer" && (!A[key].manager || role === "demo-manager");
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+const sideOf = (page) => (page === "out" ? "out" : "in");
+
+/* ---------- 상태 표시 ---------- */
+const TONE = { neutral: ["badge-secondary", "bg-secondary"], info: ["badge-info", "bg-info"], ok: ["badge-success", "bg-success"], warn: ["badge-warning", "bg-warning"], bad: ["badge-error", "bg-error"] };
+const badge = (text, tone) => `<span class="badge badge-soft badge-sm gap-1.5 border-0 font-medium ${TONE[tone][0]}"><i class="size-1.5 rounded-full ${TONE[tone][1]}"></i>${text}</span>`;
+function status(side, l) {
+  const g = nextGap(side, l);
+  if (g) return { text: `${g.name} 대기`, tone: ["예약", "할당", "피킹지시", "도착", "적치지시"].includes(g.name) ? "neutral" : "info" };
+  if (side === "out") {
+    if (l.fail > 0) return { text: "불합격 처분 대기", tone: "warn" };
+    if (eff(l) === 0) return { text: "취소", tone: "neutral" };
+    return l.ship >= eff(l) ? { text: "완료", tone: "ok" } : { text: "재고 부족", tone: "bad" };
   }
-};
-const places = (l) => Object.keys(l.from).map((id) => "위치 " + sliceOf(S, id).loc).join(", ") || "보관";
+  return { text: "완료", tone: "ok" };
+}
+const doneRate = (side, l) => { const goal = side === "out" ? eff(l) : l.plan - l.fail; return goal ? Math.round(((side === "out" ? l.ship : l.stored) / goal) * 100) : 0; };
 
-// 명령. max: 지금 처리할 수 있는 수량, run: 상태 변경, say: 바닥 도면 아래의 예고 문장, over: 넘겼을 때 [코드, 문구]
-const A = {
-  // 반입·적치
-  arrive: { side: "in", verb: "도착", doc: "ARR", docLabel: "도착 문서 번호", max: (l) => l.plan - l.arrived, run: (st, l, n) => { l.arrived += n; },
-    say: (l, n) => `${nm(l.p)} ${n}개가 입고장에 도착합니다. 반입 확정 전이라 보유는 늘지 않습니다.`, over: ["PLAN_LIMIT", "예정 수량보다 많이 받을 수 없습니다."] },
-  inspect: { side: "in", verb: "검수", fail: true, max: (l) => l.arrived - l.pass - l.fail, run: (st, l, n, f) => { l.pass += n; l.fail += f.fail; },
-    say: (l, n, f) => `합격 ${n}, 불합격 ${f.fail}. 합격한 수량만 반입 확정할 수 있습니다.`, over: ["ARRIVAL_LIMIT", "도착한 수량보다 많이 검수할 수 없습니다."] },
-  confirm: { side: "in", verb: "반입 확정", doc: "RC", docLabel: "반입 전표 번호", max: (l) => l.pass - l.confirmed, run: (st, l, n) => { l.confirmed += n; at(st, 1, l.p).on += n; },
-    say: (l, n) => `${nm(l.p)} 보유가 ${n} 늘어납니다. 적치하기 전에는 가용에 들어가지 않습니다.`, over: ["PASS_SHORTAGE", "합격한 수량보다 많이 확정할 수 없습니다."] },
-  giveback: { side: "in", verb: "반송", max: (l) => l.fail - l.returned, run: (st, l, n) => { l.returned += n; },
-    say: (l, n) => `불합격 ${n}개를 돌려보냅니다. 보유는 바뀌지 않습니다.`, over: ["CUSTODY_LIMIT", "불합격 수량보다 많이 반송할 수 없습니다."] },
-  putTask: { side: "in", verb: "적치지시", doc: "TP", docLabel: "지시 문서 번호", to: true, max: (l) => l.confirmed - l.tasked, run: (st, l, n, f) => { l.tasked += n; l.to = f.to; },
-    say: (l, n, f) => `입고장의 ${n}개를 위치 ${f.to}로 옮기라는 지시를 만듭니다.`, over: ["RECEIPT_LIMIT", "반입 확정 수량보다 많이 지시할 수 없습니다."] },
-  putaway: { side: "in", verb: "적치", doc: "PA", docLabel: "적치 전표 번호", max: (l) => l.tasked - l.stored, run: (st, l, n) => { l.stored += n; at(st, 1, l.p).on -= n; at(st, l.to, l.p).on += n; },
-    say: (l, n) => `${n}개가 입고장에서 위치 ${l.to}로 갑니다. 가용 ${avail(S, l.p)}에서 ${avail(S, l.p) + n}.`, over: ["TASK_LIMIT", "지시한 수량보다 많이 적치할 수 없습니다."] },
-  // 출고
-  reserve: { side: "out", verb: "예약", doc: "RS", docLabel: "예약 전표 번호", max: (l) => Math.max(0, Math.min(eff(l) - l.res, avail(S, l.p))), run: (st, l, n) => { l.res += n; },
-    say: (l, n) => `${nm(l.p)} 가용 ${avail(S, l.p)}에서 ${avail(S, l.p) - n}. 아직 구획은 정하지 않습니다.`,
-    over: (l, n) => (n > eff(l) - l.res ? ["ORDER_LIMIT", "출고 지시 수량을 넘게 예약할 수 없습니다(이미 예약·출고한 수량 포함)."] : ["AVAILABLE", "가용 재고가 부족합니다."]) },
-  allocate: { side: "out", verb: "할당", doc: "AL", docLabel: "할당 전표 번호", slice: true, max: (l) => l.res - l.al,
-    run: (st, l, n, f) => { l.al += n; sliceOf(st, f.slice).alloc += n; l.from[f.slice] = (l.from[f.slice] || 0) + n; },
-    say: (l, n, f) => `위치 ${sliceOf(S, f.slice).loc}의 빈 수량 ${free(sliceOf(S, f.slice))} 중 ${n}개를 이 주문에 묶습니다.`,
-    check: (l, n, f) => n > free(sliceOf(S, f.slice)) && ["FREE_QTY", "이 구획의 빈 수량이 부족합니다(보유 - 할당 - 보류)."], over: ["POOL", "예약해 둔 수량이 부족합니다. 먼저 예약하세요."] },
-  pickTask: { side: "out", verb: "피킹지시", doc: "TK", docLabel: "피킹지시 번호", max: (l) => l.al - l.task, run: (st, l, n) => { l.task += n; },
-    say: (l, n) => `${places(l)}에서 ${n}개를 출고 준비로 옮기라는 지시를 만듭니다.`, over: ["ASSIGNED_LIMIT", "할당한 수량보다 많이 지시할 수 없습니다(이미 지시한 수량 포함)."] },
-  pick: { side: "out", verb: "피킹", doc: "PK", docLabel: "피킹 전표 번호", max: (l) => l.task - l.pick,
-    run: (st, l, n) => { l.pick += n; draw(st, l, n, (s, q) => { s.on -= q; s.alloc -= q; const d = at(st, 3, l.p); d.on += q; d.alloc += q; }); },
-    say: (l, n) => `${n}개가 ${places(l)}에서 출고 준비로 갑니다. 보유 합계는 그대로입니다.`, over: ["TASK_LIMIT", "지시한 수량보다 많이 피킹할 수 없습니다."] },
-  check: { side: "out", verb: "검수", fail: true, max: (l) => l.pick - l.pass - l.fail, run: (st, l, n, f) => { l.pass += n; l.fail += f.fail; },
-    say: (l, n, f) => `합격 ${n}, 불합격 ${f.fail}. 합격한 수량만 출고할 수 있습니다.`, over: ["CHECK_LIMIT", "피킹한 수량보다 많이 검수할 수 없습니다(이미 검수한 수량 포함)."] },
-  ship: { side: "out", verb: "출고 확정", doc: "SH", docLabel: "출고 전표 번호", max: (l) => l.pass - l.ship, run: (st, l, n) => { l.ship += n; const s = at(st, 3, l.p); s.on -= n; s.alloc -= n; },
-    say: (l, n) => `출고 준비에서 ${n}개가 나갑니다. ${nm(l.p)} 보유가 ${n} 줄어듭니다.`, over: ["PASS_SHORTAGE", "검수에 합격한 수량이 부족합니다. 먼저 검수하세요."] },
-  // 되돌리기와 예외. 같은 수량 칸에서 앞으로 가거나 뒤로 간다.
-  unreserve: { side: "out", verb: "예약 해제", doc: "UR", docLabel: "해제 전표 번호", max: (l) => l.res - l.al, run: (st, l, n) => { l.res -= n; },
-    say: (l, n) => `${nm(l.p)} 가용 ${avail(S, l.p)}에서 ${avail(S, l.p) + n}. 주문 수량은 그대로입니다.`, over: ["POOL", "할당하지 않은 예약보다 많이 풀 수 없습니다."] },
-  deallocate: { side: "out", verb: "할당 해제", doc: "DA", docLabel: "해제 전표 번호", max: (l) => l.al - l.task, run: (st, l, n) => { l.al -= n; draw(st, l, n, (s, q) => { s.alloc -= q; }); },
-    say: (l, n) => `${places(l)}에 묶은 ${n}개를 풉니다. 예약은 남습니다.`, over: ["ASSIGNED_LIMIT", "지시하지 않은 할당보다 많이 풀 수 없습니다."] },
-  taskCancel: { side: "out", verb: "피킹지시 취소", doc: "TC", docLabel: "취소 전표 번호", max: (l) => l.task - l.pick, run: (st, l, n) => { l.task -= n; },
-    say: (l, n) => `피킹하지 않은 지시 ${n}개를 취소합니다. 할당은 남습니다.`, over: ["TASK_LIMIT", "남은 지시보다 많이 취소할 수 없습니다."] },
-  shortage: { side: "out", verb: "부족 신고", doc: "PS", docLabel: "부족 전표 번호", whole: true, max: (l) => l.task - l.pick,
-    run: (st, l, n) => {
-      l.task -= n; l.al -= n; l.res -= n;
-      draw(st, l, n, (s, q) => { s.alloc -= q; s.hold += q; s.count = true; st.counts.push({ id: st.counts.length + 1, slice: s.id, p: s.p, loc: s.loc, short: q, status: "need", book: s.on }); });
-      const other = usable(st, l.p).find((s) => free(s) >= n);
-      if (other && avail(st, l.p) >= n) { l.res += n; l.al += n; other.alloc += n; l.from[other.id] = (l.from[other.id] || 0) + n; }
-    },
-    say: (l, n) => `${places(l)}의 ${n}개를 보류하고, 실사가 끝날 때까지 이 구획을 쓰지 않습니다.`, over: ["SHORT_QTY", "부족은 남은 지시 수량 전부로 신고합니다."] },
-  pickReturn: { side: "out", verb: "피킹 되돌림", doc: "PR", docLabel: "되돌림 전표 번호", max: (l) => l.pick - l.ship - l.fail,
-    run: (st, l, n) => { l.pick -= n; l.task -= n; l.pass = Math.min(l.pass, l.pick - l.fail); const s = at(st, 3, l.p); s.on -= n; s.alloc -= n; const d = storage(st, l.p).find((x) => !x.count) || at(st, 2, l.p); d.on += n; d.alloc += n; l.from[d.id] = (l.from[d.id] || 0) + n; },
-    say: (l, n) => `${n}개를 저장 위치로 되돌립니다. 그만큼의 검수 합격은 무효가 됩니다.`, over: ["PICKED_LIMIT", "출고하지 않은 피킹 수량보다 많이 되돌릴 수 없습니다."] },
-  orderCancel: { side: "out", verb: "주문 취소", doc: "OC", docLabel: "취소 전표 번호", manager: true, max: (l) => eff(l) - l.pick,
-    run: (st, l, n) => {
-      l.cancel += n; const top = eff(l); l.res = Math.min(l.res, top); l.task = Math.min(l.task, top);
-      if (l.al > top) { const cut = l.al - top; l.al = top; draw(st, l, cut, (s, q) => { s.alloc -= q; }); }
-    },
-    say: (l, n) => `주문 수량 ${n}개를 취소합니다. 취소는 되돌릴 수 없습니다.`, over: ["RETURN_REQUIRED", "피킹한 수량은 먼저 되돌려야 취소할 수 있습니다."] }
-};
+/* ---------- AG Grid ---------- */
+const THEME = agGrid.themeQuartz.withParams({
+  fontFamily: "inherit", fontSize: 13, headerFontSize: 12.5, headerFontWeight: 500, spacing: 6, accentColor: "#2456b8", foregroundColor: "#1d2633",
+  headerBackgroundColor: "#f4f6f9", headerTextColor: "#5c687b", borderColor: "#e2e6ed", rowHoverColor: "#f5f8fd", selectedRowBackgroundColor: "#e8effb",
+  rowHeight: 38, headerHeight: 36, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 12
+});
+const LOCALE = { noRowsToShow: "조건에 맞는 자료가 없습니다." };
+const qty = (field, headerName, more = {}) => ({ field, headerName, type: "rightAligned", width: 74, valueFormatter: (p) => (p.value ? num(p.value) : "-"), cellClass: (p) => `ag-right-aligned-cell ${p.value ? "" : "text-muted"}`, ...more });
+const goodsCols = [{ field: "code", headerName: "상품 코드", width: 92 }, { field: "name", headerName: "상품", minWidth: 130, flex: 1 }];
+const statusCol = { field: "status", headerName: "상태", width: 140, cellRenderer: (p) => (p.data ? badge(p.value, p.data.tone) : "") };
+const rateCol = { field: "rate", headerName: "진행", width: 116, cellRenderer: (p) => `<div class="flex h-full items-center gap-2"><progress class="progress progress-primary h-1.5 w-16" value="${p.value}" max="100" aria-label="진행 ${p.value}%"></progress><span class="text-xs text-muted">${p.value}%</span></div>` };
+const mixBar = (f, a, h, max) => `<div class="flex h-2.5 w-full gap-0.5" role="img" aria-label="빈 수량 ${f}, 할당 ${a}, 보류 ${h}">${[["bg-chart-free", f], ["bg-chart-alloc", a], ["bg-chart-hold", h]].filter(([, n]) => n > 0).map(([c, n]) => `<i class="${c} rounded-[2px]" style="width:${(n / max) * 100}%"></i>`).join("")}</div>`;
 
-// 단계. cur: 누적 수량, cap: 앞 단계의 누적 수량, act: 노란 칸을 처리하는 명령, back: 같은 칸을 되돌리는 명령
-const STEPS = {
-  in: [
-    { name: "예정", cur: (l) => l.plan },
-    { name: "도착", cur: (l) => l.arrived, act: "arrive", zone: "in" },
-    { name: "검수", cur: (l) => l.pass, fail: (l) => l.fail, act: "inspect", zone: "in" },
-    { name: "반입 확정", cur: (l) => l.confirmed, act: "confirm", zone: "in" },
-    { name: "반송", from: (l) => l.pass, cur: (l) => l.returned, act: "giveback", zone: "in", only: (l) => l.fail > 0 },
-    { name: "적치지시", cur: (l) => l.tasked, act: "putTask", zone: "in" },
-    { name: "적치", cur: (l) => l.stored, act: "putaway", zone: "in" }
-  ],
+const GRIDS = {
   out: [
-    { name: "지시", cur: eff },
-    { name: "예약", cur: (l) => l.res, act: "reserve", zone: "desk", want: (l) => eff(l) - l.res },
-    { name: "할당", cur: (l) => l.al, act: "allocate", back: ["unreserve"], zone: "desk" },
-    { name: "피킹지시", cur: (l) => l.task, act: "pickTask", back: ["deallocate"], zone: "desk" },
-    { name: "피킹", cur: (l) => l.pick, act: "pick", back: ["shortage", "taskCancel"], zone: "st" },
-    { name: "출고 검수", cur: (l) => l.pass, fail: (l) => l.fail, act: "check", back: ["pickReturn"], zone: "out" },
-    { name: "출고 확정", cur: (l) => l.ship, act: "ship", back: ["pickReturn"], zone: "out" }
+    { field: "no", headerName: "출고 지시", width: 126, pinned: "left", cellClass: "font-medium" }, { field: "party", headerName: "납품처", width: 116 }, ...goodsCols,
+    statusCol, qty("req", "지시"), qty("res", "예약"), qty("al", "할당"), qty("pick", "피킹"), qty("pass", "검수 합격", { width: 84 }), qty("ship", "출고"), rateCol
+  ],
+  in: [
+    { field: "no", headerName: "예정 문서", width: 126, pinned: "left", cellClass: "font-medium" }, { field: "vendor", headerName: "공급처", width: 112 }, ...goodsCols,
+    statusCol, qty("plan", "예정"), qty("arrived", "도착"), qty("pass", "합격"), qty("fail", "불합격"), qty("confirmed", "확정"), qty("stored", "적치"), rateCol
+  ],
+  put: [
+    { field: "no", headerName: "예정 문서", width: 126, pinned: "left", cellClass: "font-medium" }, ...goodsCols, statusCol, { field: "to", headerName: "도착 위치", width: 100 },
+    qty("confirmed", "반입 확정", { width: 96 }), qty("tasked", "지시"), qty("stored", "적치"), qty("left", "입고장 잔량", { width: 110 }), rateCol
+  ],
+  slice: [
+    { field: "zone", headerName: "구역", width: 96 }, { field: "loc", headerName: "위치", width: 70, cellClass: "font-medium" }, ...goodsCols,
+    qty("on", "보유"), qty("alloc", "할당"), qty("hold", "보류"), qty("free", "빈 수량", { width: 80 }),
+    { field: "mix", headerName: "구성", width: 116, sortable: false, cellRenderer: (p) => `<div class="flex h-full items-center">${mixBar(p.data.free, p.data.alloc, p.data.hold, p.data.on)}</div>` },
+    { field: "state", headerName: "상태", width: 92, cellRenderer: (p) => (p.value ? badge(p.value, "warn") : "") }
+  ],
+  product: [
+    ...goodsCols, qty("on", "보유"), qty("alloc", "할당"), qty("hold", "보류"), qty("pool", "미할당 예약", { width: 110 }), qty("wait", "가용 전", { width: 92, headerTooltip: "입고장에 있거나 실사 중인 수량" }),
+    qty("avail", "가용", { cellClass: (p) => `ag-right-aligned-cell font-semibold ${p.value <= 0 ? "text-error" : ""}`, valueFormatter: (p) => num(p.value) }),
+    { field: "mix", headerName: "구성", width: 170, sortable: false, cellRenderer: (p) => `<div class="flex h-full items-center">${mixBar(p.data.on - p.data.alloc - p.data.hold, p.data.alloc, p.data.hold, p.data.on)}</div>` }
+  ],
+  ex: [
+    { field: "kind", headerName: "구분", width: 118, cellClass: "font-medium" }, { field: "ref", headerName: "대상", width: 136 }, ...goodsCols, statusCol,
+    qty("book", "장부"), qty("short", "부족·불합격", { width: 108 }), qty("counted", "센 수량", { width: 92 }), qty("loss", "감모"), { field: "by", headerName: "등록자", width: 126 }
+  ],
+  hold: [
+    { field: "doc", headerName: "보류 전표", width: 132, cellClass: "font-medium" }, { field: "loc", headerName: "위치", width: 82 }, ...goodsCols, qty("qty", "보류 수량", { width: 100 }), { field: "reason", headerName: "사유", width: 160 }, { field: "by", headerName: "처리자", width: 130 }
   ]
 };
-const can = (key) => role !== "demo-viewer" && (!A[key].manager || role === "demo-manager");
-const gaps = (side, l) => STEPS[side].filter((s) => s.act && A[s.act].max(l) > 0);
-const nextGap = (side, l) => { const g = gaps(side, l); return g.filter((s) => s.act !== "giveback").pop() || g.pop(); };
-const lineOf = (st, side, id) => (side === "in" ? st.inb : st.out).find((l) => l.id === id);
+const CASE = { need: ["등록 대기", "info"], registered: ["승인 대기", "warn"], approved: ["확정 대기", "info"], done: ["완료", "ok"] };
+const lineRow = (side, l) => { const s = status(side, l); return { ...l, code: code(l.p), name: nm(l.p), status: s.text, tone: s.tone, rate: doneRate(side, l), left: l.confirmed - l.stored }; };
+const caseRows = () => [
+  ...S.counts.map((c) => ({ id: `c${c.id}`, kind: "부족 실사", ref: `위치 ${c.loc}`, p: c.p, book: c.book, short: c.short, counted: c.status === "need" ? 0 : c.counted, loss: c.status === "need" ? 0 : c.book - c.counted, by: c.by || "", status: CASE[c.status][0], tone: CASE[c.status][1], open: c.status !== "done" })),
+  ...S.out.filter((l) => l.fail > 0).map((l) => ({ id: `f${l.id}`, kind: "검수 불합격", ref: l.no, p: l.p, book: 0, short: l.fail, counted: 0, loss: 0, by: "", status: "처분 대기", tone: "warn", open: true }))
+].map((r) => ({ ...r, code: code(r.p), name: nm(r.p) }));
+const sliceRows = () => S.slices.filter((s) => s.on > 0).sort((a, b) => a.loc - b.loc).map((s) => ({ ...s, zone: zoneName(s.loc), code: code(s.p), name: nm(s.p), free: free(s), state: s.count ? "실사 중" : "" }));
+const productRows = () => Object.keys(PRODUCTS).map(Number).map((p) => {
+  const all = S.slices.filter((s) => s.p === p), t = (f) => sum(all, f);
+  const pool = pooled(S, p), a = avail(S, p), on = t((s) => s.on), alloc = t((s) => s.alloc), hold = t((s) => s.hold);
+  return { id: p, p, code: code(p), name: nm(p), on, alloc, hold, pool, avail: a, wait: on - alloc - hold - pool - a };
+});
 
-/* ---------- 바닥 도면 ---------- */
-const segs = (before, after) => {
-  const kinds = { free: [free(before), free(after)], alloc: [before.alloc, after.alloc], hold: [before.hold, after.hold] };
-  const list = Object.entries(kinds).map(([k, [b, a]]) => [k, Math.min(b, a)]);
-  const leave = before.on - after.on;
-  const change = sum(Object.values(kinds), ([b, a]) => Math.max(0, a - b));
-  if (leave > 0) list.push(["leave", leave]); else if (change > 0) list.push(["move", change]);
-  return list.filter(([, n]) => n > 0);
-};
-const segHtml = (list) => list.map(([k, n]) => `<span class="seg ${k}" style="--n:${n}">${n}</span>`).join("");
-const palletHtml = (key, p, total, inner, lit) =>
-  `<div class="pallet${lit ? "" : " dim"}" style="--q:${total};view-transition-name:pal-${key}" title="${nm(p)}, ${total}개"><div class="pallet-name">${nm(p)}</div><div class="pallet-bar">${inner}</div></div>`;
-
-function drawFloor() {
-  const next = preview();
-  const focus = focusProduct();
-  const all = next || S;
-  const old = (s) => sliceOf(S, s.id) || { on: 0, alloc: 0, hold: 0 };
-  const lane = (loc) => all.slices.filter((s) => s.loc === loc).map((s) => {
-    const list = segs(old(s), s);
-    const total = sum(list, ([, n]) => n);
-    return total ? palletHtml("s" + s.id, s.p, total, segHtml(list), !focus || focus === s.p) : "";
-  }).join("");
-  const waiting = all.inb.map((l) => {
-    const was = lineOf(S, "in", l.id);
-    const a = l.arrived - l.confirmed - l.returned, b = was.arrived - was.confirmed - was.returned;
-    const list = [["pend", Math.min(a, b)], [a > b ? "move" : "leave", Math.abs(a - b)]].filter(([, n]) => n > 0);
-    return list.length ? palletHtml("w" + l.id, l.p, Math.max(a, b), segHtml(list), !focus || focus === l.p) : "";
-  }).join("");
-  const none = '<span class="empty-lane">비어 있음</span>';
-  const total = (z) => sum(S.slices.filter((s) => LOCS[s.loc] === z), (s) => s.on);
-  $("#floor").innerHTML = ZONES.map(([z, name]) => {
-    const lanes = z === "in"
-      ? `<div class="lane"><span class="lane-no word">확정<br>전</span><div class="lane-body">${waiting || none}</div></div>` : "";
-    return `<div class="zone"><div class="zone-name"><span>${name}</span><span>보유 <span class="num">${total(z)}</span></span></div>${lanes}${
-      Object.keys(LOCS).filter((loc) => LOCS[loc] === z).map((loc) => `<div class="lane"><span class="lane-no" title="위치 ${loc}">${loc}</span><div class="lane-body">${lane(Number(loc)) || none}</div></div>`).join("")}</div>`;
-  }).join("");
-  $("#floor").setAttribute("aria-label", ZONES.map(([z, n]) => `${n} 보유 ${total(z)}`).join(", ") + ". 자세한 수량은 재고·보류 화면의 표에 있습니다.");
-  $("#floor").classList.toggle("focused", Boolean(focus));
-  fitFloor();
-  const o = ui.open;
-  $("#say").textContent = next && o ? A[o.key].say(lineOf(S, o.side, o.id), ui.form.qty, ui.form)
-    : focus ? `${nm(focus)} 가용 ${avail(S, focus)}, 보유 ${sum(S.slices.filter((s) => s.p === focus), (s) => s.on)}${avail(S, focus) < 0 ? ". 예약이 공급보다 많습니다." : ""}` : "막대 길이는 실제 수량 비율입니다.";
+function rowsFor(page) {
+  if (page === "out") return S.out.map((l) => lineRow("out", l));
+  if (page === "in") return S.in.map((l) => lineRow("in", l));
+  if (page === "put") return S.in.filter((l) => l.confirmed > 0).map((l) => lineRow("in", l));
+  if (page === "ex") return caseRows();
+  if (page === "hold") return S.holds.map((h) => { const s = sliceOf(S, h.slice); return { ...h, loc: s.loc, p: s.p, code: code(s.p), name: nm(s.p) }; });
+  return ui.mode === "slice" ? sliceRows() : productRows();
 }
-// 모든 칸이 같은 축척을 쓰도록 가장 빡빡한 칸에 맞춘다.
-function fitFloor() {
-  const lanes = [...document.querySelectorAll(".lane-body")].map((b) => {
-    const pallets = [...b.querySelectorAll(".pallet")].filter((p) => p.offsetParent); // 숨긴 막대는 재지 않는다
-    return pallets.length ? (b.clientWidth - 5 * pallets.length) / sum(pallets, (p) => Number(p.style.getPropertyValue("--q"))) : Infinity;
+// 탭: [키, 이름, 조건]. 단계 탭은 그 단계에 처리할 수량이 남은 줄을 모은다.
+function tabsFor(page) {
+  const stage = (side, names) => STEPS[side].filter((s) => s.act && names.includes(s.name)).map((s) => [s.act, `${s.name} 대기`, (r) => { const l = lineOf(S, side, r.id); return (s.want ? s.want(l) : A[s.act].max(l)) > 0; }]);
+  if (page === "out") return [["all", "전체", () => true], ...stage("out", STEPS.out.map((s) => s.name)), ["done", "완료", (r) => r.status === "완료"]];
+  if (page === "in") return [["all", "전체", () => true], ...stage("in", ["도착", "검수", "반입 확정", "반송"]), ["done", "반입 완료", (r) => r.confirmed + r.fail >= r.plan]];
+  if (page === "put") return [["all", "전체", () => true], ...stage("in", ["적치지시", "적치"]), ["done", "완료", (r) => r.left === 0]];
+  if (page === "ex") return [["all", "전체", () => true], ["count", "부족 실사", (r) => r.kind === "부족 실사" && r.open], ["fail", "검수 불합격", (r) => r.kind === "검수 불합격"], ["done", "완료", (r) => !r.open]];
+  return [["all", "전체", () => true]];
+}
+function filtered() {
+  const rows = rowsFor(ui.page), tab = tabsFor(ui.page).find(([k]) => k === ui.tab) || tabsFor(ui.page)[0];
+  const q = ui.q.trim().toLowerCase();
+  return rows.filter(tab[2]).filter((r) => !q || [r.no, r.doc, r.ref, r.code, r.name, r.party, r.vendor, r.loc].some((v) => v != null && String(v).toLowerCase().includes(q)))
+    .filter((r) => ui.page !== "stock" || ui.mode !== "slice" || !ui.loc || r.zone === ui.loc || r.loc === ui.loc);
+}
+
+// 상세 패널이 열리면 패널에 이미 나오는 열을 접어 목록이 잘리지 않게 한다.
+// 휴대폰 폭에서도 같은 열을 접는다.
+const FOLD = { out: ["code", "res", "al", "pick", "pass", "rate"], in: ["code", "arrived", "pass", "fail", "rate"], put: ["code", "tasked", "left", "rate"], stock: ["zone", "hold", "alloc", "pool", "wait", "code"], ex: ["code", "book", "counted", "by"], hold: ["code", "by"] };
+
+/* ---------- 틀 ---------- */
+function drawNav() {
+  const open = (side, f) => S[side].filter((l) => gaps(side, l).some(f)).length;
+  const counts = { in: open("in", (s) => !["putTask", "putaway"].includes(s.act)), put: open("in", (s) => ["putTask", "putaway"].includes(s.act)), out: open("out", () => true), ex: caseRows().filter((r) => r.open).length };
+  $("#nav").innerHTML = NAV.map(([group, items]) => `${group ? `<p class="px-3 pb-1 pt-4 text-xs text-neutral-content/60">${group}</p>` : ""}<ul class="menu w-full gap-0.5 p-0 text-[13.5px]">${items.map(([k, name, i]) => `<li><a href="#${k}" class="flex items-center gap-2.5 px-3 py-2 ${k === ui.page ? "bg-white/12 font-medium text-white" : "hover:bg-white/6 hover:text-white"}"${k === ui.page ? ' aria-current="page"' : ""}>${icon(i)}<span class="flex-1">${name}</span>${counts[k] ? `<span class="text-xs text-neutral-content/70">${counts[k]}</span>` : ""}</a></li>`).join("")}</ul>`).join("");
+  const p = PAGES[ui.page];
+  $("#crumb").textContent = p.group && p.group !== p.name ? `${p.group} /` : "";
+  $("#title").textContent = p.name;
+  document.title = `${p.name} - WMS 화면 시안`;
+}
+function toast(text) {
+  const t = el(`<div class="alert alert-success shadow-lg text-sm">${icon("check")}<span>${esc(text)}</span></div>`);
+  $("#toast").replaceChildren(t);
+  setTimeout(() => t.remove(), 4500);
+}
+
+/* ---------- 목록 화면 ---------- */
+function drawList() {
+  const tabs = tabsFor(ui.page), rows = rowsFor(ui.page), stock = ui.page === "stock";
+  const add = { out: "출고 지시 등록", in: "반입예정 등록" }[ui.page];
+  $("#main").innerHTML = `<div class="flex min-h-0 flex-1">
+    ${stock ? '<aside id="tree" class="hidden w-52 shrink-0 overflow-y-auto border-r border-base-300 bg-base-100 py-3 xl:block" aria-label="구역과 위치"></aside>' : ""}
+    <section class="flex min-w-0 flex-1 flex-col bg-base-100">
+      <div class="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
+        ${stock ? `<div class="join" role="group" aria-label="보기">${[["slice", "구획별"], ["product", "상품별"]].map(([k, n]) => `<button type="button" class="btn btn-sm join-item ${ui.mode === k ? "btn-active" : ""}" data-mode="${k}" aria-pressed="${ui.mode === k}">${n}</button>`).join("")}</div>` : ""}
+        <label class="input input-sm w-full sm:w-72"><span class="text-muted">${icon("search")}</span><input type="search" id="q" placeholder="${{ out: "지시 번호, 납품처, 상품", in: "예정 문서, 공급처, 상품", put: "예정 문서, 상품" }[ui.page] || "위치, 상품"}" value="${esc(ui.q)}" aria-label="목록 검색"></label>
+        <span class="text-[13px] text-muted" id="total"></span>
+        <div class="flex-1"></div>
+        ${stock ? `<ul class="hidden gap-4 text-xs text-muted lg:flex">${[["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]].map(([c, n]) => `<li class="flex items-center gap-1.5"><i class="size-2.5 rounded-[2px] ${c}"></i>${n}</li>`).join("")}</ul>` : ""}
+        ${add ? `<button type="button" class="btn btn-sm btn-primary" data-new${role === "demo-viewer" ? " disabled" : ""}>${icon("plus")}${add}</button>` : ""}
+      </div>
+      ${tabs.length > 1 ? `<div role="tablist" class="tabs tabs-border tabs-sm shrink-0 flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-base-300 px-2">${tabs.map(([k, n, f]) => { const c = rows.filter(f).length; return `<button type="button" role="tab" class="tab shrink-0 flex-nowrap gap-1.5 whitespace-nowrap ${ui.tab === k ? "tab-active font-semibold" : ""}" aria-selected="${ui.tab === k}" data-tab="${k}">${n}<span class="text-xs ${ui.tab === k ? "text-primary" : "text-muted"}">${c}</span></button>`; }).join("")}</div>` : '<div class="border-b border-base-300"></div>'}
+      <div id="grid" class="min-h-0 flex-1"></div>
+    </section>
+    <aside id="panel" class="hidden" aria-label="상세"></aside>
+  </div>`;
+  if (grid) grid.destroy();
+  grid = agGrid.createGrid($("#grid"), {
+    theme: THEME, localeText: LOCALE, columnDefs: GRIDS[stock ? ui.mode : ui.page], rowData: filtered(), getRowId: (p) => String(p.data.id),
+    defaultColDef: { sortable: true, resizable: true, suppressHeaderMenuButton: true }, animateRows: false,
+    rowSelection: { mode: "singleRow", checkboxes: false, enableClickSelection: "enableSelection" },
+    onSelectionChanged: (e) => { const r = e.api.getSelectedRows()[0]; if (r && String(r.id) !== String(ui.sel)) select(r.id); },
+    onFirstDataRendered: syncSelection
   });
-  const k = Math.max(0.2, Math.min(4, ...lanes));
-  $("#floor").style.setProperty("--k", k.toFixed(3));
-  // 숫자가 들어가지 않는 칸은 숫자를 감춘다. 정확한 값은 막대 설명과 재고 표에 있다.
-  document.querySelectorAll("#floor .seg").forEach((g) => { g.classList.toggle("tight", Number(g.textContent) * k < g.textContent.length * 8 + 1); });
+  $("#total").textContent = `${num(filtered().length)}건`;
+  if (stock) drawTree();
+  drawPanel();
 }
-function focusProduct() {
-  if (ui.screen === "in" || ui.screen === "out") return lineOf(S, ui.screen, ui.sel[ui.screen]).p;
-  return ui.screen === "stock" ? ui.product : null;
+function syncSelection() {
+  if (!grid) return;
+  const node = ui.sel != null && grid.getRowNode(String(ui.sel));
+  if (node) { node.setSelected(true, true); grid.ensureNodeVisible(node); } else grid.deselectAll();
 }
-function preview() {
-  const o = ui.open;
-  if (!o || !A[o.key]) return null;
-  if (problem(o)) return null;
-  const st = structuredClone(S);
-  A[o.key].run(st, lineOf(st, o.side, o.id), ui.form.qty, ui.form);
-  return st;
+// 처리한 뒤 목록, 탭 건수, 메뉴 건수를 함께 갱신한다. 표는 다시 만들지 않는다.
+function refresh() {
+  drawNav();
+  if (ui.page === "home") { drawHome(); return; }
+  if (!grid) return;
+  grid.setGridOption("rowData", filtered());
+  $("#total").textContent = `${num(filtered().length)}건`;
+  const rows = rowsFor(ui.page);
+  tabsFor(ui.page).forEach(([k, , f]) => { const t = $(`[data-tab="${k}"] span`); if (t) t.textContent = rows.filter(f).length; });
+  if (ui.page === "stock") drawTree();
+  syncSelection();
+  drawPanel();
 }
-// 입력을 검사한다. 문제가 있으면 [코드, 문구]
-function problem(o) {
-  const a = A[o.key], l = lineOf(S, o.side, o.id), f = ui.form, n = f.qty;
-  const whole = (v) => Number.isInteger(v) && v >= 0;
-  if (!whole(n) || (a.fail && !whole(f.fail)) || n + (a.fail ? f.fail : 0) <= 0) return ["QTY", "수량은 1 이상의 정수로 입력하세요."];
-  if (a.whole && n !== a.max(l)) return a.over;
-  if (n + (a.fail ? f.fail : 0) > a.max(l)) return typeof a.over === "function" ? a.over(l, n) : a.over;
-  return (a.check && a.check(l, n, f)) || null;
+function drawTree() {
+  const rows = sliceRows();
+  const item = (key, label, n, deep) => `<li><button type="button" class="flex w-full cursor-pointer items-center justify-between py-1.5 pr-4 text-[13px] ${deep ? "pl-9" : "pl-4 font-medium"} ${ui.loc === key ? "bg-primary/10 text-primary" : "hover:bg-base-200"}" data-loc="${key ?? ""}" aria-pressed="${ui.loc === key}"><span>${label}</span><span class="text-xs text-muted">${n}</span></button></li>`;
+  $("#tree").innerHTML = `<ul>${item(null, "전체 구역", rows.length)}${ZONES.map(([, z]) => { const own = rows.filter((r) => r.zone === z); return item(z, z, own.length) + [...new Set(own.map((r) => r.loc))].map((loc) => item(loc, `위치 ${loc}`, own.filter((r) => r.loc === loc).length, true)).join(""); }).join("")}</ul>`;
 }
 
-/* ---------- 입력 ---------- */
-const field = (label, inner) => `<label class="field"><span>${label}</span>${inner}</label>`;
-const errHtml = () => (ui.err ? `<p class="err" role="alert" id="err"><code>${ui.err[0]}</code>${ui.err[1]}</p>` : "");
-const docNo = (prefix) => `${prefix}-${String(S.serial[prefix]).padStart(3, "0")}`;
-const bad = () => (ui.err ? ' aria-invalid="true" aria-describedby="err"' : "");
-
-function openForm(side, id, key) {
-  const a = A[key], l = lineOf(S, side, id);
-  ui.open = { side, id, key };
-  ui.err = null; ui.notice = null;
-  ui.form = { qty: a.max(l), fail: 0, doc: a.doc ? docNo(a.doc) : null, date: DAY, to: l.to };
-  if (a.slice) {
-    const best = usable(S, l.p).sort((x, y) => free(y) - free(x))[0];
-    ui.form.slice = best ? best.id : null;
-    if (best) ui.form.qty = Math.min(ui.form.qty, free(best));
+/* ---------- 상세 패널 ---------- */
+function select(id) {
+  ui.sel = id; ui.view = "work"; ui.err = null; ui.act = null; ui.form = null;
+  if (["out", "in", "put"].includes(ui.page)) {
+    const side = sideOf(ui.page), l = lineOf(S, side, Number(id)), own = gaps(side, l).filter((s) => s.act === ui.tab)[0] || nextGap(side, l);
+    if (own && can(own.act)) open(own.act);
   }
+  history.replaceState(null, "", `#${ui.page}/${id}`);
+  drawPanel();
 }
-function formHtml(l, step) {
-  const { key } = ui.open, a = A[key], f = ui.form;
-  const max = a.max(l);
-  const slices = a.slice ? usable(S, l.p) : [];
-  const back = step ? (step.back || []).filter((k) => k !== key && can(k) && A[k].max(l) > 0) : [];
-  const fixed = [`최대 <b class="num">${max}</b>`];
-  if (["pick", "shortage", "deallocate", "pickTask"].includes(key)) fixed.push(`출발 ${places(l)}`);
-  if (key === "pick" || key === "pickTask") fixed.push("도착 위치 3");
-  if (key === "putaway") fixed.push(`입고장에서 위치 ${l.to}로`);
-  return `<form class="form" data-form aria-label="${l.no} ${a.verb}">
-    ${errHtml()}
-    <p class="fixed">${fixed.map((t) => `<span>${t}</span>`).join("")}</p>
-    <div class="form-grid">
-      ${field(a.fail ? "합격 수량" : a.verb + " 수량", `<input class="q" name="qty" inputmode="numeric" autocomplete="off" value="${esc(f.qty)}"${a.whole ? " readonly" : ""}${bad()}>`)}
-      ${a.fail ? field("불합격 수량", `<input class="q" name="fail" inputmode="numeric" autocomplete="off" value="${esc(f.fail)}">`) : ""}
-      ${a.slice ? field("할당할 구획", `<select name="slice">${slices.map((s) => `<option value="${s.id}"${s.id === f.slice ? " selected" : ""}>위치 ${s.loc}, 빈 수량 ${free(s)}</option>`).join("")}</select>`) : ""}
-      ${a.to ? field("도착 위치", `<select name="to">${[2, 4, 5].map((x) => `<option${x === f.to ? " selected" : ""}>${x}</option>`).join("")}</select>`) : ""}
-      ${a.doc ? field(a.docLabel, `<input name="doc" autocomplete="off" required value="${esc(f.doc)}">`) + field("적용일", `<input name="date" autocomplete="off" required value="${esc(f.date)}">`) : ""}
+function open(key) { ui.act = key; ui.err = null; ui.form = newForm(sideOf(ui.page), Number(ui.sel), key); }
+function drawPanel() {
+  const box = $("#panel");
+  if (!box) return;
+  const html = ui.sel == null ? "" : { out: linePanel, in: linePanel, put: linePanel, stock: stockPanel, ex: casePanel, hold: holdPanel }[ui.page]();
+  box.className = html ? "fixed inset-0 z-20 flex flex-col overflow-hidden border-l border-base-300 bg-base-100 lg:static lg:z-auto lg:w-[420px] lg:shrink-0" : "hidden";
+  box.innerHTML = html;
+  if (grid) grid.setColumnsVisible(FOLD[ui.page].filter((c) => grid.getColumn(c)), !html && innerWidth >= 640);
+  if (grid) grid.setColumnsVisible(["party", "vendor"].filter((c) => grid.getColumn(c)), innerWidth >= 640);
+}
+const panelHead = (title, sub, tag = "") => `<div class="flex items-start gap-3 px-5 pt-4 pb-3"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h2 class="text-[17px] font-semibold">${title}</h2>${tag}</div><p class="mt-0.5 text-[13px] text-muted">${sub}</p></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-close aria-label="상세 닫기">${icon("x")}</button></div>`;
+const facts = (list) => `<dl class="grid grid-cols-3 divide-x *:first:pl-5 divide-base-300 border-y border-base-300 bg-base-200/60">${list.map(([k, v, cls = ""]) => `<div class="px-4 py-2.5"><dt class="text-xs text-muted">${k}</dt><dd class="mt-0.5 text-base font-semibold ${cls}">${v}</dd></div>`).join("")}</dl>`;
+const errorBox = () => (ui.err ? `<div class="alert alert-error alert-soft mb-3 items-start py-2 text-[13px]" role="alert" id="err">${icon("triangle-alert")}<div>${ui.err[1]} <span class="opacity-70">${ui.err[0]}</span></div></div>` : "");
+const field = (label, inner, wide) => `<label class="flex flex-col gap-1 ${wide ? "col-span-2" : ""}"><span class="text-xs text-muted">${label}</span>${inner}</label>`;
+const input = (name, value, more = "") => `<input name="${name}" class="input input-sm w-full ${ui.err && name === "qty" ? "input-error" : ""}" autocomplete="off" value="${esc(value)}" ${ui.err && name === "qty" ? 'aria-invalid="true" aria-describedby="err"' : ""} ${more}>`;
+const qtyInput = (name, value, more = "") => `<span class="input input-sm w-full ${ui.err && name === "qty" ? "input-error" : ""}"><input name="${name}" class="text-right font-semibold" inputmode="numeric" autocomplete="off" value="${esc(value)}" ${ui.err && name === "qty" ? 'aria-invalid="true" aria-describedby="err"' : ""} ${more}><span class="text-xs text-muted">EA</span></span>`;
+
+function linePanel() {
+  const side = sideOf(ui.page), l = lineOf(S, side, Number(ui.sel));
+  if (!l) return "";
+  const s = status(side, l);
+  const views = [["work", "작업"], ["stock", "재고"], ["log", "이력"]];
+  const body = { work: () => workView(side, l), stock: () => stockView(l.p), log: () => logView(side, l) }[ui.view]();
+  return `${panelHead(l.no, `${side === "out" ? l.party : l.vendor}`, badge(s.text, s.tone))}
+    <div class="flex items-center gap-2 px-5 pb-3 text-sm"><span class="font-medium">${nm(l.p)}</span><span class="text-muted">${code(l.p)}</span></div>
+    ${facts(side === "out" ? [["지시", num(l.req)], ["출고", num(l.ship)], ["상품 가용", num(avail(S, l.p)), avail(S, l.p) <= 0 ? "text-error" : ""]] : [["예정", num(l.plan)], ["반입 확정", num(l.confirmed)], ["적치", num(l.stored)]])}
+    <div role="tablist" class="tabs tabs-border tabs-sm border-b border-base-300 px-3">${views.map(([k, n]) => `<button type="button" role="tab" class="tab ${ui.view === k ? "tab-active font-semibold" : ""}" aria-selected="${ui.view === k}" data-view="${k}">${n}</button>`).join("")}</div>
+    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">${body}</div>`;
+}
+function workView(side, l) {
+  const goal = side === "out" ? eff(l) : l.plan;
+  let prev = goal;
+  const steps = STEPS[side].filter((s) => !s.only || s.only(l));
+  const holder = steps.filter((s) => ui.act && (s.act === ui.act || (s.back || []).includes(ui.act)) && A[s.act].max(l) > 0).pop() || steps.find((s) => ui.act && (s.act === ui.act || (s.back || []).includes(ui.act)));
+  const list = steps.map((s) => {
+    const cur = s.cur(l), fail = s.fail ? s.fail(l) : 0, max = s.act ? A[s.act].max(l) : 0, want = s.want ? s.want(l) : max;
+    const target = s.name === "반송" ? l.fail : prev;
+    if (s.name !== "반송") prev = cur;
+    const full = target > 0 && cur + fail >= target, here = holder === s;
+    const right = here ? "" : max > 0 ? (can(s.act) ? `<button type="button" class="btn btn-xs" data-act="${s.act}">${A[s.act].verb}</button>` : "") : want > 0 ? '<span class="text-xs text-error">가용 부족</span>' : "";
+    return `<li class="step ${full ? "step-primary" : max > 0 ? "step-now" : ""}" data-content="${full ? "✓" : ""}"><div class="pb-3 pt-0.5">
+      <div class="flex min-h-6 items-center gap-2 text-[13.5px]"><span class="${max > 0 || full ? "font-medium" : "text-muted"}">${s.name}</span><span class="ml-auto">${target || cur ? `<span class="font-semibold">${num(cur)}</span><span class="text-muted"> / ${num(target)}</span>` : '<span class="text-muted">-</span>'}</span><span class="flex w-18 justify-end">${right}</span></div>
+      ${fail ? `<p class="text-xs text-warning">불합격 ${num(fail)}</p>` : ""}${here ? formHtml(side, l, s) : ""}</div></li>`;
+  }).join("");
+  const cancel = side === "out" && can("orderCancel") && A.orderCancel.max(l) > 0;
+  return `${ui.act === "orderCancel" ? formHtml(side, l, null) : ""}<ul class="steps steps-vertical flow w-full overflow-visible">${list}</ul>
+    ${role === "demo-viewer" ? '<p class="mt-2 text-[13px] text-muted">조회 권한이라 처리할 수 없습니다.</p>' : ""}
+    ${cancel && ui.act !== "orderCancel" ? '<div class="mt-2 border-t border-base-300 pt-3"><button type="button" class="btn btn-sm btn-ghost text-error" data-act="orderCancel">주문 취소</button></div>' : ""}`;
+}
+function formHtml(side, l, step) {
+  const key = ui.act, a = A[key], f = ui.form, max = a.max(l);
+  const back = step ? [step.act, ...(step.back || [])].filter((k) => k !== key && can(k) && A[k].max(l) > 0) : [];
+  const bads = ["unreserve", "deallocate", "taskCancel", "shortage", "pickReturn", "orderCancel"].includes(key);
+  return `<form class="mt-2 rounded-box border border-base-300 p-3.5" data-form aria-label="${a.verb}">
+    <div class="mb-3 flex items-baseline justify-between"><h3 class="font-semibold">${a.verb}</h3><span class="text-xs text-muted">처리 가능 ${num(max)}</span></div>${errorBox()}
+    <div class="grid grid-cols-2 gap-x-3 gap-y-2.5">
+      ${field(a.fail ? "합격 수량" : "수량", qtyInput("qty", f.qty, a.whole ? "readonly" : ""), !a.fail && !a.doc)}
+      ${a.fail ? field("불합격 수량", qtyInput("fail", f.fail)) : ""}
+      ${a.doc ? field(a.docLabel, input("doc", f.doc, "required")) : ""}
+      ${a.slice ? field("할당할 구획", `<select name="slice" class="select select-sm w-full">${usable(S, l.p).map((s) => `<option value="${s.id}"${s.id === f.slice ? " selected" : ""}>위치 ${s.loc}, 빈 수량 ${num(free(s))}</option>`).join("") || "<option value=\"\">쓸 수 있는 구획이 없습니다</option>"}</select>`, true) : ""}
+      ${a.to ? field("도착 위치", `<select name="to" class="select select-sm w-full">${[...new Set(S.slices.filter((s) => zoneOf(s.loc) === "st").map((s) => s.loc))].sort().map((x) => `<option${x === f.to ? " selected" : ""}>${x}</option>`).join("")}</select>`) : ""}
+      ${a.doc ? field("적용일", input("date", f.date, "required"), !a.to) : ""}
     </div>
-    <div class="form-actions">
-      <button class="btn go" type="submit" id="submit">${submitText(a, f)}</button>
-      <button class="btn" type="button" data-close>닫기</button>
-      ${back.length ? `<span class="back">${back.map((k) => `<button class="btn" type="button" data-open="${k}">${A[k].verb}</button>`).join("")}</span>` : ""}
-    </div>
+    <div id="effect">${effectHtml(side, l)}</div>
+    <div class="mt-3 flex flex-wrap items-center gap-2"><button type="submit" class="btn btn-sm ${bads ? "btn-error" : "btn-primary"}">${a.verb} 처리</button>
+      ${back.length ? `<span class="ml-auto flex gap-1">${back.map((k) => `<button type="button" class="btn btn-ghost btn-xs text-muted" data-act="${k}">${A[k].verb}</button>`).join("")}</span>` : ""}</div>
   </form>`;
 }
-const submitText = (a, f) => `${a.verb} ${Number.isInteger(f.qty) ? f.qty + (a.fail && Number.isInteger(f.fail) ? f.fail : 0) : ""}`.trim();
-
-/* ---------- 화면 ---------- */
-function jobs() {
-  const list = [];
-  for (const side of ["in", "out"]) for (const l of side === "in" ? S.inb : S.out) for (const s of STEPS[side]) {
-    if (!s.act) continue;
-    const n = A[s.act].max(l), want = s.want ? s.want(l) : n;
-    if (want > 0) list.push({ zone: s.zone, side, id: l.id, key: s.act, title: `${l.no} ${s.name}`, note: n > 0 ? `${nm(l.p)}` : `${nm(l.p)}, 가용 재고 없음`, qty: want, wait: n <= 0 || !can(s.act) });
+// 처리하면 바뀌는 구획의 수량을 앞뒤로 보여 준다.
+function effectHtml(side, l) {
+  const f = ui.form;
+  if (problem(side, l.id, ui.act, f)) return "";
+  const next = structuredClone(S);
+  A[ui.act].run(next, lineOf(next, side, l.id), f.qty, f);
+  const rows = next.slices.map((s) => [sliceOf(S, s.id) || { on: 0, alloc: 0, hold: 0 }, s]).filter(([a, b]) => ["on", "alloc", "hold"].some((k) => a[k] !== b[k]));
+  const cell = (a, b) => (a === b ? `<td class="text-right text-muted">${num(a)}</td>` : `<td class="text-right"><span class="text-muted">${num(a)}</span> <span aria-label="에서">→</span> <span class="font-semibold">${num(b)}</span></td>`);
+  return `<div class="mt-3 border-t border-base-300 pt-2.5"><p class="text-[13px]">${A[ui.act].say(l, f.qty, f)}</p>${rows.length ? `<table class="table table-xs mt-1.5"><thead><tr><th scope="col" class="pl-0">구획</th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right pr-0">보류</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><th scope="row" class="pl-0 font-normal">${zoneName(b.loc)} ${b.loc}</th>${cell(a.on, b.on)}${cell(a.alloc, b.alloc)}${cell(a.hold, b.hold)}</tr>`).join("")}</tbody></table>` : ""}</div>`;
+}
+function stockView(p) {
+  const rows = S.slices.filter((s) => s.p === p && s.on > 0).sort((a, b) => a.loc - b.loc);
+  return `<table class="table table-sm"><thead><tr><th scope="col" class="pl-0">구획</th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right">보류</th><th scope="col" class="text-right pr-0">빈 수량</th></tr></thead><tbody>${rows.map((s) => `<tr><th scope="row" class="pl-0 font-normal">${zoneName(s.loc)} ${s.loc}${s.count ? ' <span class="text-xs text-warning">실사 중</span>' : ""}</th><td class="text-right">${num(s.on)}</td><td class="text-right">${num(s.alloc)}</td><td class="text-right">${num(s.hold)}</td><td class="pr-0 text-right font-medium">${num(free(s))}</td></tr>`).join("") || '<tr><td colspan="5" class="pl-0 text-muted">보유 재고가 없습니다.</td></tr>'}</tbody></table>`;
+}
+function logView(side, l) {
+  const rows = S.log.filter((e) => e.side === side && e.id === l.id).reverse();
+  return rows.length ? `<ol class="divide-y divide-base-300">${rows.map((e) => `<li class="flex items-baseline gap-3 py-2 text-[13px]"><span class="w-10 text-muted">${e.time}</span><span class="min-w-0 flex-1"><span class="font-medium">${e.verb}</span> ${num(e.qty)}<br><span class="text-xs text-muted">${[esc(e.doc), e.by].filter(Boolean).join(", ")}</span></span></li>`).join("")}</ol>` : '<p class="text-[13px] text-muted">아직 처리한 내용이 없습니다.</p>';
+}
+function stockPanel() {
+  const slice = ui.mode === "slice" ? sliceOf(S, ui.sel) : null, p = slice ? slice.p : Number(ui.sel), r = productRows().find((x) => x.p === p);
+  const minus = (n) => (n ? `-${num(n)}` : "0");
+  const line = (k, v, strong) => `<div class="flex justify-between py-1.5 text-[13px] ${strong ? "border-t border-base-300 font-semibold" : ""}"><dt class="${strong ? "" : "text-muted"}">${k}</dt><dd>${v}</dd></div>`;
+  const hold = slice && zoneOf(slice.loc) === "st" && !slice.count && free(slice) > 0 && role !== "demo-viewer";
+  return `${panelHead(nm(p), code(p))}${facts([["보유", num(r.on)], ["할당", num(r.alloc)], ["가용", num(r.avail), r.avail <= 0 ? "text-error" : ""]])}
+    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <h3 class="mb-1 font-semibold">가용량 계산</h3><dl class="mb-5">${line("보유", num(r.on))}${line("할당", minus(r.alloc))}${line("보류", minus(r.hold))}${line("구획을 정하지 않은 예약", minus(r.pool))}${line("입고장에 있거나 실사 중", minus(r.wait))}${line("가용", num(r.avail), true)}</dl>
+      <h3 class="mb-1 font-semibold">구획별 재고</h3>${stockView(p)}
+      ${hold ? `<form class="mt-5 rounded-box border border-base-300 p-3.5" data-holdform><div class="mb-3 flex items-baseline justify-between"><h3 class="font-semibold">위치 ${slice.loc} 보류</h3><span class="text-xs text-muted">빈 수량 ${num(free(slice))}</span></div>${errorBox()}<div class="grid grid-cols-2 gap-x-3 gap-y-2.5">${field("수량", qtyInput("qty", ui.form ? ui.form.qty : ""))}${field("보류 전표 번호", input("doc", docNo("HD"), "required"))}${field("사유", input("reason", "RECALL_REVIEW", "required"), true)}</div><button type="submit" class="btn btn-sm mt-3">보류 처리</button></form>` : ""}
+    </div>`;
+}
+function holdPanel() {
+  const h = S.holds.find((x) => x.id === Number(ui.sel));
+  if (!h) return "";
+  const s = sliceOf(S, h.slice);
+  return `${panelHead(h.doc, `${nm(s.p)} ${code(s.p)}`)}${facts([["위치", s.loc], ["보류", num(h.qty)], ["구획 보유", num(s.on)]])}<div class="px-5 py-4"><p class="mb-4 text-[13px]">해제하면 ${num(h.qty)}개가 다시 가용에 들어갑니다. 사유는 ${esc(h.reason)}입니다.</p>${role === "demo-viewer" ? "" : '<button type="button" class="btn btn-sm btn-primary" data-release>보류 해제</button>'}</div>`;
+}
+function casePanel() {
+  const id = Number(String(ui.sel).slice(1));
+  if (String(ui.sel)[0] === "f") {
+    const l = lineOf(S, "out", id);
+    if (!l.fail) return "";
+    return `${panelHead(l.no, `${l.party}, ${nm(l.p)}`, badge("처분 대기", "warn"))}${facts([["피킹", num(l.pick)], ["합격", num(l.pass)], ["불합격", num(l.fail), "text-warning"]])}<div class="px-5 py-4">${role === "demo-manager" ? `<p class="mb-3 text-[13px]">정상이면 합격으로 바꿔 출고할 수 있고, 파손이면 재고를 막고 모자란 수량을 다시 예약합니다.</p><div class="flex gap-2"><button type="button" class="btn btn-sm btn-primary" data-dispose="ok">정상 처분</button><button type="button" class="btn btn-sm" data-dispose="bad">파손 처분</button></div>` : '<p class="text-[13px] text-muted">관리자가 처분합니다.</p>'}</div>`;
   }
-  for (const c of S.counts.filter((x) => x.status !== "done")) {
-    const [title, who] = { need: ["실사 등록", "demo-operator"], registered: ["실사 승인", "demo-manager"], approved: ["실사 확정", "demo-operator"] }[c.status];
-    list.push({ zone: "st", screen: "ex", title: `위치 ${c.loc} ${title}`, note: role === who ? `${nm(c.p)}, 부족 보류` : `${nm(c.p)}, ${who === "demo-manager" ? "관리자" : "작업자"} 차례`, qty: c.short, wait: role !== who });
-  }
-  for (const l of S.out.filter((x) => x.fail > 0)) list.push({ zone: "out", screen: "ex", title: `${l.no} 불합격 처분`, note: role === "demo-manager" ? `${nm(l.p)}` : `${nm(l.p)}, 관리자 차례`, qty: l.fail, wait: role !== "demo-manager" });
-  return list;
-}
-function homeHtml() {
-  const all = jobs();
-  const list = (z) => {
-    const rows = all.filter((j) => j.zone === z);
-    return rows.length ? `<ul class="jobs">${rows.map((j) => `<li><button type="button" class="job${j.wait ? " wait" : ""}" data-job='${JSON.stringify({ side: j.side, id: j.id, key: j.key, screen: j.screen, wait: j.wait })}'><strong>${j.title}</strong><span>${j.note}</span><b class="qty">${j.qty}</b></button></li>`).join("")}</ul>` : '<p class="muted">할 일이 없습니다.</p>';
-  };
-  return `<div class="today">
-    <section aria-labelledby="t-in"><h2 id="t-in">입고장에서</h2>${list("in")}</section>
-    <section aria-labelledby="t-st"><h2 id="t-st">보관 재고로</h2><div class="split"><div><h3>물량 잡기와 지시</h3>${list("desk")}</div><div><h3>피킹과 실사</h3>${list("st")}</div></div></section>
-    <section aria-labelledby="t-out"><h2 id="t-out">출고 준비에서</h2>${list("out")}</section>
-  </div>`;
-}
-function workHtml(side) {
-  const lines = side === "in" ? S.inb : S.out;
-  const l = lineOf(S, side, ui.sel[side]);
-  const last = STEPS[side][STEPS[side].length - 1];
-  const base = STEPS[side][0].cur;
-  const goal = (x) => (side === "in" ? x.plan - x.fail : eff(x));
-  const next = (x) => {
-    const g = nextGap(side, x);
-    if (g) return `<span class="next has">${g.name} <span class="num">${A[g.act].max(x)}</span></span>`;
-    return `<span class="next muted">${last.cur(x) >= goal(x) ? (goal(x) ? "완료" : "취소됨") : "재고 대기"}</span>`;
-  };
-  const scale = side === "in" ? l.plan : l.req;
-  const pct = (n) => (n / scale) * 100;
-  const openStep = ui.open && ui.open.side === side && ui.open.id === l.id ? ui.open.key : null;
-  let before = base(l);
-  const steps = STEPS[side].filter((s) => !s.only || s.only(l)).map((s) => {
-    const cur = s.cur(l), fail = s.fail ? s.fail(l) : 0, from = s.from ? s.from(l) : 0;
-    const max = s.act ? A[s.act].max(l) : 0, gap = s.want ? s.want(l) : max;
-    const bar = `<i class="done" style="left:${pct(from)}%;width:${pct(cur)}%"></i>${fail ? `<i class="fail" style="left:${pct(cur)}%;width:${pct(fail)}%" title="불합격 ${fail}">${fail}</i>` : ""}${gap > 0 ? `<i class="gap" style="left:${pct(from + cur + fail)}%;width:${pct(gap)}%">${gap}</i>` : ""}`;
-    let action = "";
-    if (max > 0) action = can(s.act) ? `<button type="button" class="btn todo" data-open="${s.act}" aria-expanded="${openStep === s.act}">${A[s.act].verb} ${max}</button>` : '<span class="why">권한 없음</span>';
-    else if (gap > 0) action = '<span class="why">가용 재고가 없습니다</span>';
-    before = cur;
-    const mine = openStep && (openStep === s.act || (s.back || []).includes(openStep)) && !(s.act === "check" && openStep === "pickReturn" && A.ship.max(l) > 0) && !(s.act === "ship" && openStep === "pickReturn" && A.ship.max(l) <= 0);
-    return `<div class="step${gap > 0 ? "" : " idle"}"><span class="step-name">${s.name}</span><div class="bar" aria-hidden="true">${bar}</div><span class="cum">${cur}</span><div>${action}</div></div>${mine ? formHtml(l, s) : ""}`;
-  }).join("");
-  const cancel = side === "out" && role === "demo-manager" && A.orderCancel.max(l) > 0;
-  return `<div class="work">
-    <div class="sheet lines" aria-label="${side === "in" ? "반입예정 줄" : "출고 줄"}" role="group">${lines.map((x) => `<button type="button" class="line" data-line="${x.id}"${x.id === l.id ? ' aria-current="true"' : ""}><b>${x.no}</b>${next(x)}<span class="muted">${nm(x.p)}, ${side === "in" ? "예정" : "지시"} ${side === "in" ? x.plan : x.req}</span><span class="mini"><i style="width:${goal(x) ? (last.cur(x) / goal(x)) * 100 : 0}%"></i></span></button>`).join("")}</div>
-    <section class="sheet detail" id="detail" aria-labelledby="d-title">
-      <div class="detail-head"><h2 id="d-title">${l.no}</h2><p>${nm(l.p)} (${PRODUCTS[l.p][0]}), ${side === "in" ? `예정 ${l.plan}` : `지시 ${l.req}${l.cancel ? `, 취소 ${l.cancel}` : ""}, 납품처 고객 B`}</p>${cancel ? '<button type="button" class="btn" data-open="orderCancel">주문 취소</button>' : ""}</div>
-      ${openStep === "orderCancel" ? formHtml(l, null) : ""}
-      ${steps}
-    </section></div>`;
-}
-function stockHtml() {
-  const products = [...new Set(S.slices.map((s) => s.p))].sort();
-  const shown = ui.product ? [ui.product] : products;
-  const max = Math.max(...S.slices.map((s) => s.on), 1);
-  const block = (p) => {
-    const rows = S.slices.filter((s) => s.p === p && s.on > 0).sort((a, b) => ["in", "st", "out"].indexOf(LOCS[a.loc]) - ["in", "st", "out"].indexOf(LOCS[b.loc]));
-    const pool = pooled(S, p), room = sum(storage(S, p).filter((s) => !s.count), free);
-    return `<section class="sheet" aria-labelledby="p${p}"><div class="prod-head"><h2 id="p${p}">${nm(p)} <span class="code num">${PRODUCTS[p][0]}</span></h2><p class="avail${avail(S, p) < 0 ? " minus" : ""}">가용 <b>${avail(S, p)}</b></p>${avail(S, p) < 0 ? '<p class="minus">예약이 공급보다 많습니다.</p>' : ""}<p class="muted">보관 위치의 빈 수량 ${room}${pool ? `에서 구획을 정하지 않은 예약 ${pool}개를 뺌` : ""}${storage(S, p).some((s) => s.count) ? ". 실사 중인 구획은 제외" : ""}</p></div>
-      <div class="scroll" tabindex="0" role="region" aria-label="${nm(p)} 구획별 재고"><table><thead><tr><th scope="col">위치</th><th scope="col" class="bar-cell">수량 구성</th><th scope="col">보유</th><th scope="col">할당</th><th scope="col">보류</th><th scope="col">빈 수량</th><th scope="col"><span class="muted">작업</span></th></tr></thead><tbody>
-      ${rows.map((s) => {
-        const held = S.holds.find((h) => h.slice === s.id);
-        const st = LOCS[s.loc] === "st";
-        const act = role === "demo-viewer" || !st ? "" : s.count ? "실사 중" : `${held ? `<button type="button" class="btn" data-release="${held.id}">보류 ${held.qty} 해제</button> ` : ""}${free(s) > 0 ? `<button type="button" class="btn" data-hold="${s.id}">보류하기</button>` : ""}`;
-        const form = ui.open && ui.open.hold === s.id ? `<tr class="form-row"><td colspan="7"><form class="form" data-hold-form aria-label="재고 보류">${errHtml()}<div class="form-grid">${field("보류 수량", `<input class="q" name="qty" inputmode="numeric" autocomplete="off" value="${esc(ui.form.qty)}"${bad()}>`)}${field("사유", `<input name="reason" autocomplete="off" value="RECALL_REVIEW">`)}${field("보류 전표 번호", `<input name="doc" autocomplete="off" value="${docNo("H")}">`)}</div><div class="form-actions"><button class="btn go" type="submit">보류하기</button><button class="btn" type="button" data-close>닫기</button><span>보유와 할당은 그대로이고 가용만 줄어듭니다.</span></div></form></td></tr>` : "";
-        return `<tr><th scope="row">${ZONES.find(([z]) => z === LOCS[s.loc])[1]} <span class="num">${s.loc}</span></th><td class="bar-cell"><div class="qbar" style="--max:${max}">${segHtml([["free", free(s)], ["alloc", s.alloc], ["hold", s.hold]].filter(([, n]) => n > 0))}</div></td><td class="num">${s.on}</td><td class="num">${s.alloc}</td><td class="num">${s.hold}</td><td class="num">${free(s)}</td><td>${act}</td></tr>${form}`;
-      }).join("") || '<tr><td colspan="7" class="muted">보유 재고가 없습니다.</td></tr>'}</tbody></table></div></section>`;
-  };
-  return `<div class="picks" role="group" aria-label="상품 고르기"><button type="button" class="btn" data-product="" aria-pressed="${!ui.product}">전체</button>${products.map((p) => `<button type="button" class="btn" data-product="${p}" aria-pressed="${ui.product === p}">${nm(p)}</button>`).join("")}</div><div class="stock">${shown.map(block).join("")}</div>`;
-}
-function exHtml() {
-  const open = S.counts.filter((c) => c.status !== "done");
-  const op = role === "demo-operator", mgr = role === "demo-manager";
-  const card = (c) => {
-    const s = sliceOf(S, c.slice), order = ["need", "registered", "approved"].indexOf(c.status);
-    const step = (i, name, text) => `<li class="${i < order ? "ok" : i === order ? "now" : ""}"><strong>${name}</strong>${text}</li>`;
-    const loss = c.book - c.counted, more = loss - c.short;
-    let action = "";
-    if (c.status === "need") action = op ? `<form class="form" data-count="${c.id}" aria-label="실사 등록">${ui.open && ui.open.count === c.id ? errHtml() : ""}<div class="form-grid">${field("센 수량", `<input class="q" name="counted" inputmode="numeric" autocomplete="off" value="${ui.open && ui.open.count === c.id ? esc(ui.form.counted) : ""}"${ui.open && ui.open.count === c.id ? bad() : ""}>`)}${field("실사 전표 번호", `<input name="doc" autocomplete="off" value="${docNo("CNT")}">`)}<button class="btn go" type="submit">실사 등록</button></div><p style="margin-top:10px">구획에 실제로 있는 전체 수량을 입력하세요. ${s.alloc + s.hold - c.short}부터 ${s.on}까지 등록할 수 있습니다.</p></form>` : '<p class="muted">작업자가 구획을 세고 등록할 차례입니다.</p>';
-    if (c.status === "registered") action = mgr ? `<div class="form-actions"><button type="button" class="btn go" data-approve="${c.id}">감모 ${loss} 승인</button><button type="button" class="btn" data-recount="${c.id}">취소하고 다시 세기</button></div>` : '<p class="muted">등록한 사람과 다른 관리자가 승인할 차례입니다.</p>';
-    if (c.status === "approved") action = op ? `<div class="form-actions"><button type="button" class="btn go" data-settle="${c.id}">장부를 실사 수량 ${c.counted}에 맞추기</button></div>` : '<p class="muted">작업자가 확정할 차례입니다.</p>';
-    return `<section class="sheet case" aria-labelledby="c${c.id}"><div class="case-top"><h2 id="c${c.id}">위치 ${c.loc}, ${nm(c.p)}</h2><p class="muted">실사가 끝날 때까지 이 구획은 할당과 피킹을 할 수 없습니다.</p></div>
-      <dl class="facts"><div><dt>장부</dt><dd>${c.status === "need" ? s.on : c.book}</dd></div><div><dt>신고한 부족</dt><dd>${c.short}</dd></div>${c.status === "need" ? "" : `<div><dt>센 수량</dt><dd>${c.counted}</dd></div><div><dt>감모</dt><dd>${loss}</dd></div>`}</dl>
-      ${c.status !== "need" && more > 0 ? `<p class="err">신고한 부족보다 ${more} 더 모자랍니다. 승인하기 전에 확인하세요.</p>` : ""}
-      <ol class="sign">${step(0, "등록", c.by || "작업자")}${step(1, "승인", c.approver || "관리자")}${step(2, "확정", "작업자")}</ol>${action}</section>`;
-  };
-  const failed = S.out.filter((l) => l.fail > 0);
-  return `<h2 class="section-title">부족 실사</h2><div class="cases">${open.map(card).join("") || '<p class="sheet blank">실사를 기다리는 구획이 없습니다. 출고 화면의 피킹 단계에서 부족을 신고하면 여기에 나옵니다.</p>'}</div>
-    <h2 class="section-title">출고 검수 불합격</h2><div class="cases">${failed.map((l) => `<section class="sheet case"><div class="case-top"><h3>${l.no}, ${nm(l.p)}</h3><p>불합격 <b class="num">${l.fail}</b></p></div>${mgr ? `<div class="form-actions" style="margin-top:0"><button type="button" class="btn" data-dispose="${l.id}:ok">정상으로 처분</button><button type="button" class="btn" data-dispose="${l.id}:bad">파손으로 처분</button></div>` : '<p class="muted">관리자가 처분할 차례입니다.</p>'}</section>`).join("") || '<p class="sheet blank">처분을 기다리는 불합격 수량이 없습니다.</p>'}</div>`;
+  const c = S.counts.find((x) => x.id === id), s = sliceOf(S, c.slice), at = ["need", "registered", "approved", "done"].indexOf(c.status);
+  const op = role === "demo-operator", mgr = role === "demo-manager", loss = c.book - c.counted, more = loss - c.short, low = s.alloc + s.hold - c.short;
+  const action = {
+    need: op ? `<form class="rounded-box border border-base-300 p-3.5" data-countform>${errorBox()}<div class="grid grid-cols-2 gap-3">${field("센 수량", qtyInput("qty", ui.form ? ui.form.qty : ""))}${field("실사 전표 번호", input("doc", docNo("CNT"), "required"))}</div><p class="mt-2 text-xs text-muted">구획에 실제로 있는 전체 수량입니다. ${num(low)}부터 ${num(s.on)}까지 등록할 수 있습니다.</p><button type="submit" class="btn btn-sm btn-primary mt-3">실사 등록</button></form>` : '<p class="text-[13px] text-muted">작업자가 구획을 세고 등록합니다.</p>',
+    registered: `${more > 0 ? `<div class="alert alert-warning alert-soft mb-3 py-2 text-[13px]">${icon("triangle-alert")}<span>신고한 부족보다 ${num(more)} 더 모자랍니다.</span></div>` : ""}${mgr ? `<div class="flex gap-2"><button type="button" class="btn btn-sm btn-primary" data-count="approve">감모 ${num(loss)} 승인</button><button type="button" class="btn btn-sm" data-count="again">취소하고 다시 세기</button></div>` : '<p class="text-[13px] text-muted">등록한 사람과 다른 관리자가 승인합니다.</p>'}`,
+    approved: op ? `<button type="button" class="btn btn-sm btn-primary" data-count="settle">장부를 실사 수량으로 확정</button>` : '<p class="text-[13px] text-muted">작업자가 확정합니다.</p>',
+    done: '<p class="text-[13px] text-muted">끝난 실사입니다. 이 구획을 다시 쓸 수 있습니다.</p>'
+  }[c.status];
+  const step = (i, n, who) => `<li class="step ${i < at ? "step-primary" : ""}" data-content="${i < at ? "✓" : i + 1}"><span class="text-[13px] ${i === at ? "font-semibold" : ""}">${n}<br><span class="text-xs font-normal text-muted">${who}</span></span></li>`;
+  return `${panelHead(`위치 ${c.loc} 부족 실사`, `${nm(c.p)} ${code(c.p)}`, badge(...CASE[c.status]))}${facts([["장부", num(c.status === "need" ? s.on : c.book)], ["신고한 부족", num(c.short)], ["센 수량", c.status === "need" ? "-" : num(c.counted)]])}<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4"><ul class="steps mb-5 w-full">${step(0, "등록", c.by || "작업자")}${step(1, "승인", c.approver || "관리자")}${step(2, "확정", "작업자")}</ul>${action}</div>`;
 }
 
-function render() {
-  const waiting = jobs().filter((j) => !j.wait);
-  const counts = { in: waiting.filter((j) => j.side === "in").length, out: waiting.filter((j) => j.side === "out").length, ex: waiting.filter((j) => j.screen === "ex").length };
-  $("#nav").innerHTML = SCREENS.map(([k, name]) => `<a href="#${k}"${k === ui.screen ? ' aria-current="page"' : ""}>${name}${counts[k] ? `<span class="count" aria-label="할 일 ${counts[k]}건">${counts[k]}</span>` : ""}</a>`).join("");
-  const title = SCREENS.find(([k]) => k === ui.screen)[1];
-  $("#title").textContent = title;
-  document.title = `${title} - WMS 화면 시안`;
-  const notice = ui.notice ? `<p class="notice" role="status">${ui.notice}</p>` : role === "demo-viewer" ? '<p class="notice">조회 권한입니다. 현황만 볼 수 있습니다.</p>' : "";
-  $("#main").innerHTML = notice + { home: homeHtml, in: () => workHtml("in"), out: () => workHtml("out"), stock: stockHtml, ex: exHtml }[ui.screen]();
-  drawFloor();
-  const current = $(".line[aria-current]"); // 좁은 화면의 가로 목록에서 고른 줄을 보이게 둔다
-  if (current) current.parentElement.scrollLeft = current.offsetLeft - current.parentElement.offsetLeft - 40;
+/* ---------- 현황 ---------- */
+function drawHome() {
+  if (grid) { grid.destroy(); grid = null; }
+  const stageRows = (side, page) => STEPS[side].filter((s) => s.act).map((s) => {
+    const own = S[side].map((l) => (s.want ? s.want(l) : A[s.act].max(l))).filter((n) => n > 0);
+    return { name: s.name, page: side === "in" && ["putTask", "putaway"].includes(s.act) ? "put" : page, act: s.act, lines: own.length, qty: sum(own, (n) => n) };
+  });
+  const work = (title, rows) => { const max = Math.max(...rows.map((r) => r.qty), 1); return `<section class="card card-border border-base-300 bg-base-100"><div class="px-5 pt-4 pb-2"><h2 class="text-[15px] font-semibold">${title}</h2></div><table class="table table-sm"><thead><tr><th scope="col" class="pl-5">단계</th><th scope="col" class="w-14 text-right">줄</th><th scope="col" class="w-1/2">대기 수량</th></tr></thead><tbody>${rows.map((r) => `<tr class="cursor-pointer hover:bg-base-200" data-go="${r.page}:${r.act}" title="${r.name} ${r.lines}줄, ${num(r.qty)}개"><th scope="row" class="pl-5 font-normal"><a href="#${r.page}" class="link-hover">${r.name}</a></th><td class="text-right">${r.lines || "-"}</td><td class="pr-5"><span class="flex items-center gap-2"><i class="h-2.5 rounded-r-[3px] bg-chart-alloc" style="width:${(r.qty / max) * 78}%"></i><span class="text-[13px] ${r.qty ? "font-medium" : "text-muted"}">${r.qty ? num(r.qty) : "-"}</span></span></td></tr>`).join("")}</tbody></table></section>`; };
+  const zones = ZONES.map(([z, name]) => { const own = S.slices.filter((s) => zoneOf(s.loc) === z); return { name, on: sum(own, (s) => s.on), alloc: sum(own, (s) => s.alloc), hold: sum(own, (s) => s.hold) }; });
+  const zmax = Math.max(...zones.map((z) => z.on));
+  const alerts = [
+    ...S.out.filter((l) => eff(l) > l.res && avail(S, l.p) < eff(l) - l.res).map((l) => ["out", l.id, `${l.no} 가용 부족`, `${nm(l.p)} ${num(eff(l) - l.res)}개 필요, 가용 ${num(avail(S, l.p))}`, "bad"]),
+    ...caseRows().filter((r) => r.open).map((r) => ["ex", r.id, `${r.ref} ${r.kind}`, `${r.name}, ${r.status}`, "warn"])
+  ];
+  const total = (side) => S[side].filter((l) => gaps(side, l).length || (side === "out" && l.fail)).length;
+  const kpi = [["처리할 반입", total("in"), `전체 ${S.in.length}줄`], ["처리할 출고", total("out"), `전체 ${S.out.length}줄`], ["오늘 출고 확정", sum(S.out, (l) => l.ship), `지시 ${num(sum(S.out, eff))} 중`], ["확인 필요", alerts.length, "가용 부족, 실사, 불합격"]];
+  $("#main").innerHTML = `<div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5"><div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-4 xl:grid-cols-6">
+    <dl class="card card-border grid grid-cols-2 border-base-300 bg-base-100 md:grid-cols-4 md:divide-x md:divide-base-300 xl:col-span-6">${kpi.map(([k, v, s]) => `<div class="px-5 py-4"><dt class="text-[13px] text-muted">${k}</dt><dd class="mt-1 flex items-baseline gap-2"><span class="text-2xl font-semibold">${num(v)}</span><span class="text-xs text-muted">${s}</span></dd></div>`).join("")}</dl>
+    <div class="xl:col-span-3">${work("입고 단계별 대기", stageRows("in", "in"))}</div>
+    <div class="xl:col-span-3">${work("출고 단계별 대기", stageRows("out", "out"))}</div>
+    <section class="card card-border border-base-300 bg-base-100 xl:col-span-4"><div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-2"><h2 class="text-[15px] font-semibold">구역별 재고</h2><ul class="flex gap-4 text-xs text-muted">${[["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]].map(([c, n]) => `<li class="flex items-center gap-1.5"><i class="size-2.5 rounded-[2px] ${c}"></i>${n}</li>`).join("")}</ul></div>
+      <div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th scope="col" class="pl-5">구역</th><th scope="col" class="w-2/5"><span class="sr-only">구성</span></th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right">보류</th><th scope="col" class="pr-5 text-right">빈 수량</th></tr></thead><tbody>${zones.map((z) => `<tr><th scope="row" class="pl-5 font-normal whitespace-nowrap">${z.name}</th><td class="min-w-32" title="빈 수량 ${num(z.on - z.alloc - z.hold)}, 할당 ${num(z.alloc)}, 보류 ${num(z.hold)}">${mixBar(z.on - z.alloc - z.hold, z.alloc, z.hold, zmax)}</td><td class="text-right font-medium">${num(z.on)}</td><td class="text-right">${num(z.alloc)}</td><td class="text-right">${num(z.hold)}</td><td class="pr-5 text-right">${num(z.on - z.alloc - z.hold)}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="card card-border border-base-300 bg-base-100 xl:col-span-2 xl:row-span-2"><h2 class="px-5 pt-4 pb-2 text-[15px] font-semibold">확인 필요</h2><ul class="divide-y divide-base-300 border-t border-base-300">${alerts.map(([page, id, t, s, tone]) => `<li><a href="#${page}/${id}" class="flex items-start gap-2.5 px-5 py-2.5 hover:bg-base-200"><i class="mt-1.5 size-2 shrink-0 rounded-full ${TONE[tone][1]}"></i><span class="text-[13px]"><span class="font-medium">${t}</span><br><span class="text-muted">${s}</span></span></a></li>`).join("") || '<li class="px-5 py-3 text-[13px] text-muted">확인할 것이 없습니다.</li>'}</ul></section>
+    <section class="card card-border border-base-300 bg-base-100 xl:col-span-4"><h2 class="px-5 pt-4 pb-2 text-[15px] font-semibold">최근 처리</h2><div class="overflow-x-auto"><table class="table table-sm"><thead><tr>${["시각", "작업", "문서", "상품", "수량", "전표", "처리자"].map((h, i) => `<th scope="col" class="${i === 0 ? "pl-5" : ""} ${i === 4 ? "text-right" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${S.log.slice(-8).reverse().map((e) => `<tr class="whitespace-nowrap"><td class="pl-5 text-muted">${e.time}</td><td class="font-medium">${e.verb}</td><td>${e.no}</td><td>${nm(e.p)}</td><td class="text-right">${num(e.qty)}</td><td class="text-muted">${esc(e.doc) || "-"}</td><td class="text-muted">${e.by}</td></tr>`).join("")}</tbody></table></div></section>
+  </div></div>`;
 }
-// 확정한 뒤에만 재고 막대가 새 자리로 움직인다.
-function commit(change) {
-  const go = () => { change(); render(); };
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(go); else go();
+
+/* ---------- 새 문서 ---------- */
+function openNew() {
+  const side = ui.page, out = side === "out", no = `${out ? "SO" : "PO"}-1215-${String(S[side].length + 1).padStart(3, "0")}`;
+  $("#modal").innerHTML = `<div class="modal-box max-w-md p-0"><form id="newform"><div class="flex items-center justify-between border-b border-base-300 px-5 py-3"><h2 class="font-semibold">${out ? "출고 지시 등록" : "반입예정 등록"}</h2><button type="button" class="btn btn-ghost btn-sm btn-square" data-cancel aria-label="닫기">${icon("x")}</button></div>
+    <div class="grid grid-cols-2 gap-3 px-5 py-4"><div class="col-span-2" id="newerr"></div>
+      ${field(out ? "출고 지시 번호" : "예정 문서 번호", `<input name="no" class="input input-sm w-full" required value="${no}">`, true)}
+      ${field(out ? "납품처" : "공급처", `<select name="party" class="select select-sm w-full">${(out ? PARTIES : VENDORS).map((x) => `<option>${x}</option>`).join("")}</select>`, true)}
+      ${field("상품", `<select name="p" class="select select-sm w-full">${Object.keys(PRODUCTS).map((p) => `<option value="${p}">${code(p)} ${nm(p)}</option>`).join("")}</select>`)}
+      ${field("수량", '<span class="input input-sm w-full"><input name="qty" class="text-right font-semibold" inputmode="numeric" autocomplete="off"><span class="text-xs text-muted">EA</span></span>')}</div>
+    <div class="flex justify-end gap-2 border-t border-base-300 bg-base-200/60 px-5 py-3"><button type="button" class="btn btn-sm" data-cancel>닫기</button><button type="submit" class="btn btn-sm btn-primary">등록</button></div></form></div><form method="dialog" class="modal-backdrop"><button>닫기</button></form>`;
+  $("#modal").showModal();
 }
-const done = (text) => { ui.open = null; ui.err = null; ui.notice = text; };
-const focusForm = () => { const i = $("#main form input"); if (i) { i.focus(); i.select(); } };
-const toInt = (v) => (/^\d+$/.test(String(v).trim()) ? Number(v) : NaN);
+$("#modal").addEventListener("click", (e) => { if (e.target.closest("[data-cancel]")) $("#modal").close(); });
+$("#modal").addEventListener("submit", (e) => {
+  if (e.target.id !== "newform") return;
+  e.preventDefault();
+  const f = new FormData(e.target), side = ui.page, n = toInt(f.get("qty")), no = f.get("no").trim();
+  const err = S[side].some((l) => l.no === no) ? "이미 쓴 문서 번호입니다." : !/^[A-Za-z0-9_-]{1,40}$/.test(no) ? "문서 번호는 영문, 숫자, _, -로 40자까지 입력합니다." : !(n > 0) ? "수량은 1 이상의 정수로 입력하세요." : "";
+  if (err) { $("#newerr").innerHTML = `<div class="alert alert-error alert-soft py-2 text-[13px]" role="alert">${err}</div>`; return; }
+  const id = Math.max(...S[side].map((l) => l.id)) + 1, p = Number(f.get("p"));
+  S[side].push(side === "out" ? { id, no, p, party: f.get("party"), req: n, cancel: 0, res: 0, al: 0, task: 0, pick: 0, pass: 0, fail: 0, ship: 0, from: {} } : { id, no, p, vendor: f.get("party"), plan: n, arrived: 0, pass: 0, fail: 0, confirmed: 0, returned: 0, tasked: 0, stored: 0, to: 201 });
+  record(role, side === "out" ? "출고 지시" : "반입예정", no, p, n, "", side, id);
+  $("#modal").close(); ui.tab = "all"; ui.q = ""; drawNav(); drawList(); select(id); syncSelection(); toast(`${no} 등록을 마쳤습니다.`);
+});
 
 /* ---------- 이벤트 ---------- */
 function route() {
-  const [screen, id] = location.hash.slice(1).split("/");
-  ui.screen = SCREENS.some(([k]) => k === screen) ? screen : "home";
-  if (id && (ui.screen === "in" || ui.screen === "out") && lineOf(S, ui.screen, Number(id))) ui.sel[ui.screen] = Number(id);
-  if (!ui.keep) { ui.open = null; ui.err = null; ui.notice = null; }
-  ui.keep = false;
-  render();
-  if (ui.open) focusForm();
+  const [page, id] = location.hash.slice(1).split("/");
+  const next = PAGES[page] ? page : "home";
+  if (next !== ui.page || !ui.ready) Object.assign(ui, { tab: ui.keepTab || "all", q: "", loc: null, mode: "slice" });
+  Object.assign(ui, { page: next, sel: null, act: null, form: null, err: null, keepTab: null, ready: true });
+  $("#nav-toggle").checked = false;
+  drawNav();
+  if (next === "home") drawHome();
+  else if (GRIDS[next] || next === "stock") {
+    if (id && !rowsFor(next).some((r) => String(r.id) === id)) ui.sel = null; else if (id) ui.sel = id;
+    drawList();
+    if (ui.sel != null) { select(ui.sel); syncSelection(); }
+  } else { if (grid) { grid.destroy(); grid = null; } $("#main").innerHTML = `<div class="grid flex-1 place-items-center p-6 text-center"><div><p class="font-medium">${PAGES[next].name}</p><p class="mt-1 text-[13px] text-muted">이번 시안에서 그리지 않은 화면입니다. 목록과 상세 구성은 출고 화면과 같습니다.</p></div></div>`; }
 }
-addEventListener("hashchange", () => { route(); if (!ui.open) scrollTo(0, 0); });
-addEventListener("resize", fitFloor);
-$("#role").addEventListener("change", (e) => { role = e.target.value; ui.open = null; ui.err = null; ui.notice = null; render(); });
-$("#reset").addEventListener("click", () => { S = seed(); ui.open = null; ui.err = null; ui.product = null; ui.notice = "예시 자료를 처음 상태로 되돌렸습니다."; render(); });
+addEventListener("hashchange", route);
+$("#role").addEventListener("change", (e) => { role = e.target.value; const keep = ui.sel; if (ui.page === "home") return; if (GRIDS[ui.page] || ui.page === "stock") { drawList(); if (keep != null) { select(keep); syncSelection(); } } });
+$("#reset").addEventListener("click", () => { seed(); route(); toast("예시 자료를 처음 상태로 되돌렸습니다."); });
 
+function finish(text) { ui.act = null; ui.form = null; ui.err = null; const page = ui.page; refresh(); if (["out", "in", "put"].includes(page)) select(ui.sel); toast(text); }
 $("#main").addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]");
+  if (go) { e.preventDefault(); const [page, act] = go.dataset.go.split(":"); ui.keepTab = act; ui.ready = false; location.hash = page; return; }
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
-  if (d.job) {
-    const j = JSON.parse(d.job);
-    if (j.screen) { location.hash = j.screen; return; }
-    ui.sel[j.side] = j.id;
-    if (!j.wait) { openForm(j.side, j.id, j.key); ui.keep = true; }
-    location.hash = `${j.side}/${j.id}`;
-  } else if (d.line) {
-    ui.sel[ui.screen] = Number(d.line); ui.open = null; ui.err = null; ui.notice = null;
-    render();
-    $(`[data-line="${d.line}"]`).focus({ preventScroll: true });
-  } else if (d.open) {
-    if (ui.open && ui.open.key === d.open) { ui.open = null; render(); return; }
-    openForm(ui.screen, ui.sel[ui.screen], d.open); render(); focusForm();
-  } else if ("close" in d) {
-    ui.open = null; ui.err = null; render();
-  } else if ("product" in d) {
-    ui.product = d.product ? Number(d.product) : null; ui.open = null; render(); $(`[data-product="${d.product}"]`).focus();
-  } else if (d.hold) {
-    ui.open = { hold: Number(d.hold) }; ui.err = null; ui.notice = null; ui.form = { qty: free(sliceOf(S, d.hold)) }; render(); focusForm();
-  } else if (d.release) {
-    const h = S.holds.find((x) => x.id === Number(d.release));
-    commit(() => { sliceOf(S, h.slice).hold -= h.qty; S.holds = S.holds.filter((x) => x !== h); done(`보류한 ${h.qty}개를 풀었습니다.`); });
-  } else if (d.approve || d.recount || d.settle) {
-    const c = S.counts.find((x) => x.id === Number(d.approve || d.recount || d.settle)), s = sliceOf(S, c.slice);
-    if (d.approve) commit(() => { c.status = "approved"; c.approver = role; done("실사를 승인했습니다. 작업자가 확정하면 장부가 바뀝니다."); });
-    if (d.recount) commit(() => { c.status = "need"; delete c.by; done("실사를 취소했습니다. 새 전표 번호로 다시 세어 등록하세요."); });
-    if (d.settle) commit(() => { s.on = c.counted; s.hold -= c.short; s.count = false; c.status = "done"; done(`위치 ${c.loc}의 장부를 실사 수량 ${c.counted}에 맞췄습니다. 이제 이 구획을 다시 쓸 수 있습니다.`); });
+  if (d.tab) { ui.tab = d.tab; ui.sel = null; drawList(); $(`[data-tab="${d.tab}"]`).focus(); }
+  else if (d.mode) { ui.mode = d.mode; ui.sel = null; ui.loc = null; drawList(); }
+  else if ("loc" in d) { ui.loc = d.loc === "" ? null : /^\d+$/.test(d.loc) ? Number(d.loc) : d.loc; ui.mode = "slice"; ui.sel = null; drawList(); }
+  else if ("new" in d) openNew();
+  else if ("close" in d) { ui.sel = null; history.replaceState(null, "", `#${ui.page}`); drawPanel(); grid.deselectAll(); }
+  else if (d.view) { ui.view = d.view; drawPanel(); $(`[data-view="${d.view}"]`).focus(); }
+  else if (d.act) { open(d.act); drawPanel(); const i = $("#panel form input"); if (i) { i.focus(); i.select(); } }
+  else if ("release" in d) { const h = S.holds.find((x) => x.id === Number(ui.sel)), s = sliceOf(S, h.slice); s.hold -= h.qty; S.holds = S.holds.filter((x) => x !== h); record(role, "보류 해제", `위치 ${s.loc}`, s.p, h.qty, ""); ui.sel = null; finish(`${h.doc} 보류를 해제했습니다.`); }
+  else if (d.count) {
+    const c = S.counts.find((x) => `c${x.id}` === ui.sel), s = sliceOf(S, c.slice);
+    if (d.count === "approve") { c.status = "approved"; c.approver = role; record(role, "실사 승인", `실사 ${c.id}`, c.p, c.counted, ""); finish("실사를 승인했습니다. 작업자가 확정하면 장부가 바뀝니다."); }
+    if (d.count === "again") { c.status = "need"; delete c.by; record(role, "실사 취소", `실사 ${c.id}`, c.p, c.counted, ""); finish("실사를 취소했습니다. 새 전표 번호로 다시 등록하세요."); }
+    if (d.count === "settle") { s.on = c.counted; s.hold -= c.short; s.count = false; c.status = "done"; record(role, "실사 확정", `실사 ${c.id}`, c.p, c.counted, docNo("CC")); S.serial.CC += 1; finish("장부를 실사 수량으로 맞췄습니다."); }
   } else if (d.dispose) {
-    const [id, kind] = d.dispose.split(":"), l = lineOf(S, "out", Number(id)), n = l.fail;
-    commit(() => {
-      l.fail = 0;
-      if (kind === "ok") { l.pass += n; done(`${l.no} 불합격 ${n}개를 정상으로 처분했습니다. 이제 출고할 수 있습니다.`); return; }
-      ["res", "al", "task", "pick"].forEach((k) => { l[k] -= n; });
-      const s = at(S, 3, l.p); s.alloc -= n; s.hold += n;
-      done(`${l.no} 불합격 ${n}개를 파손으로 처분했습니다. 모자란 ${n}개는 다시 예약해야 합니다.`);
-    });
+    const l = lineOf(S, "out", Number(ui.sel.slice(1))), n = l.fail;
+    l.fail = 0;
+    if (d.dispose === "ok") l.pass += n; else { ["res", "al", "task", "pick"].forEach((k) => { l[k] -= n; }); const s = at(S, STAGING, l.p); s.alloc -= n; s.hold += n; }
+    record(role, d.dispose === "ok" ? "정상 처분" : "파손 처분", l.no, l.p, n, docNo("CD"), "out", l.id); S.serial.CD += 1; ui.sel = null;
+    finish(d.dispose === "ok" ? `${l.no} 불합격 ${n}개를 정상으로 처분했습니다.` : `${l.no} 불합격 ${n}개를 파손으로 처분했습니다. 그만큼 다시 예약해야 합니다.`);
   }
 });
-
 $("#main").addEventListener("input", (e) => {
-  const o = ui.open;
-  if (!o || !A[o.key] || !e.target.closest("[data-form]")) return;
-  const { name, value } = e.target;
+  if (e.target.id === "q") { ui.q = e.target.value; grid.setGridOption("rowData", filtered()); $("#total").textContent = `${num(filtered().length)}건`; return; }
+  if (!e.target.closest("[data-form]")) return;
+  const { name, value } = e.target, side = sideOf(ui.page), l = lineOf(S, side, Number(ui.sel));
   ui.form[name] = name === "doc" || name === "date" ? value : toInt(value);
-  $("#submit").textContent = submitText(A[o.key], ui.form);
-  drawFloor();
-  const p = problem(o);
-  if (p) $("#say").textContent = p[1];
+  const p = problem(side, l.id, ui.act, ui.form);
+  $("#effect").innerHTML = p ? `<p class="mt-3 border-t border-base-300 pt-2.5 text-[13px] text-error">${p[1]}</p>` : effectHtml(side, l);
 });
-
 $("#main").addEventListener("submit", (e) => {
   e.preventDefault();
-  const f = new FormData(e.target);
-  if ("form" in e.target.dataset) {
-    const o = ui.open, a = A[o.key], l = lineOf(S, o.side, o.id);
-    const typed = e.target.elements.qty.value;
-    ui.err = problem(o);
-    if (ui.err) { if (Number.isNaN(ui.form.qty)) ui.form.qty = typed; render(); focusForm(); if (typeof ui.form.qty === "string") ui.form.qty = toInt(ui.form.qty); return; }
-    const n = ui.form.qty, doc = ui.form.doc;
-    commit(() => {
-      a.run(S, l, n, ui.form);
-      if (a.doc) S.serial[a.doc] += 1;
-      const g = nextGap(o.side, l);
-      const total = n + (a.fail ? ui.form.fail : 0);
-      done(`${l.no} ${a.verb} ${total}${doc ? `, 전표 ${esc(doc)}` : ""} 처리했습니다.${g ? ` 다음은 ${g.name} ${A[g.act].max(l)}입니다.` : ""}`);
-    });
-  } else if ("holdForm" in e.target.dataset) {
-    const s = sliceOf(S, ui.open.hold), n = toInt(f.get("qty"));
-    ui.form.qty = f.get("qty");
-    if (!(n > 0)) ui.err = ["QTY", "수량은 1 이상의 정수로 입력하세요."];
-    else if (n > free(s)) ui.err = ["FREE_QTY", "이 구획의 빈 수량이 부족합니다(보유 - 할당 - 보류)."];
-    else if (f.get("reason").trim() === "PICK_SHORTAGE") ui.err = ["RESERVED_REASON", "피킹 부족은 출고 화면에서 신고하세요."];
-    else { commit(() => { s.hold += n; S.serial.H += 1; S.holds.push({ id: S.serial.H, slice: s.id, qty: n }); done(`위치 ${s.loc}의 ${nm(s.p)} ${n}개를 보류했습니다.`); }); return; }
-    render(); focusForm();
-  } else if (e.target.dataset.count) {
-    const c = S.counts.find((x) => x.id === Number(e.target.dataset.count)), s = sliceOf(S, c.slice), n = toInt(f.get("counted"));
-    ui.open = { count: c.id }; ui.form = { counted: f.get("counted") };
-    if (!(n >= s.alloc + s.hold - c.short && n <= s.on)) { ui.err = ["COUNT_VARIANCE", `${s.alloc + s.hold - c.short}부터 ${s.on}까지의 수량만 등록할 수 있습니다.`]; render(); focusForm(); return; }
-    commit(() => { Object.assign(c, { status: "registered", counted: n, book: s.on, by: role, ref: f.get("doc") }); S.serial.CNT += 1; done("실사를 등록했습니다. 다른 관리자가 승인하면 확정할 수 있습니다."); });
+  const f = new FormData(e.target), d = e.target.dataset;
+  const fail = (err, value) => { ui.err = err; ui.form = { ...(ui.form || {}), qty: value }; drawPanel(); const i = $('#panel [name="qty"]'); i.focus(); i.select(); };
+  if ("form" in d) {
+    const side = sideOf(ui.page), id = Number(ui.sel), key = ui.act, l = lineOf(S, side, id), p = problem(side, id, key, ui.form);
+    if (p) { const typed = f.get("qty"); fail(p, typed); ui.form.qty = toInt(typed); return; }
+    const total = ui.form.qty + (A[key].fail ? ui.form.fail : 0);
+    execute(side, id, key, ui.form, role);
+    finish(`${l.no} ${A[key].verb} ${num(total)}개를 처리했습니다.`);
+  } else if ("holdform" in d) {
+    const s = sliceOf(S, ui.sel), n = toInt(f.get("qty"));
+    if (!(n > 0)) return fail(["QTY", "수량은 1 이상의 정수로 입력하세요."], f.get("qty"));
+    if (n > free(s)) return fail(["FREE_QTY", "이 구획의 빈 수량이 부족합니다(보유 - 할당 - 보류)."], f.get("qty"));
+    if (f.get("reason").trim() === "PICK_SHORTAGE") return fail(["RESERVED_REASON", "피킹 부족은 출고 화면에서 신고하세요."], f.get("qty"));
+    s.hold += n; S.holds.push({ id: Math.max(0, ...S.holds.map((h) => h.id)) + 1, slice: s.id, qty: n, reason: f.get("reason").trim(), doc: f.get("doc").trim(), by: role }); S.serial.HD += 1;
+    record(role, "보류", `위치 ${s.loc}`, s.p, n, f.get("doc").trim()); finish(`위치 ${s.loc}의 ${nm(s.p)} ${num(n)}개를 보류했습니다.`);
+  } else if ("countform" in d) {
+    const c = S.counts.find((x) => `c${x.id}` === ui.sel), s = sliceOf(S, c.slice), n = toInt(f.get("qty")), low = s.alloc + s.hold - c.short;
+    if (!(n >= low && n <= s.on)) return fail(["COUNT_VARIANCE", `${num(low)}부터 ${num(s.on)}까지의 수량만 등록할 수 있습니다.`], f.get("qty"));
+    Object.assign(c, { status: "registered", counted: n, book: s.on, by: role, ref: f.get("doc") }); S.serial.CNT += 1;
+    record(role, "실사 등록", `실사 ${c.id}`, c.p, n, f.get("doc").trim()); finish("실사를 등록했습니다. 다른 관리자가 승인하면 확정할 수 있습니다.");
   }
 });
-
+$("#brand").innerHTML = `${icon("warehouse", "size-5")}<span>WMS</span>`;
+$("#menu-button").innerHTML = icon("menu", "size-5");
 route();
-if (document.fonts) document.fonts.ready.then(fitFloor);

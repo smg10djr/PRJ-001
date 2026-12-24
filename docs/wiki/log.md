@@ -630,3 +630,7 @@ M4 수정분을 Codex가 재검토했고 보류 거절 3종·반입확정 재전
 ## [2026-12-24] update | UI-DESIGN-01 WMS 화면 시안
 
 [시안](../../app/labs/ui_design/README.md)을 만들고 [개발현황](프로젝트관리/개발현황.md)에 과제 행을, [미결사항](프로젝트관리/미결사항.md)에 정할 것 3건을 적었다. 구현은 없다. [결과서](../50-results/PRJ-001-UI-DESIGN-01-result.md)
+
+## [2026-12-24] update | UI-DESIGN-01 화면 시안 2차
+
+1차 시안이 반려되어 제품 컴포넌트로 다시 만든 [시안](../../app/labs/ui_design/README.md)으로 바꾸고 [개발현황](프로젝트관리/개발현황.md)과 [미결사항](프로젝트관리/미결사항.md)을 맞췄다. 구현은 없다. [결과서](../50-results/PRJ-001-UI-DESIGN-01-result.md)

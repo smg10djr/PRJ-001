@@ -1,54 +1,55 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="wms">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PRJ-001 WMS 화면 시안</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="ui.css">
 </head>
-<body>
-<a class="skip" href="#main">본문으로 건너뛰기</a>
-<div class="app">
-  <aside class="rail">
-    <p class="brand">WMS</p>
-    <nav id="nav" aria-label="화면 이동"></nav>
-    <div class="rail-rest">
-      <p>이번 시안에 없는 화면</p>
-      <p class="muted">기준정보, 감사 이벤트, 업무일, 시나리오, AI 제안</p>
-      <button type="button" class="btn-text" id="reset">예시 자료 처음으로</button>
-    </div>
-  </aside>
-  <div class="stage">
-    <header class="floor" id="floor-wrap">
-      <div class="floor-head">
-        <h1 id="title"></h1>
-        <dl class="scope">
-          <div><dt>창고</dt><dd class="num">W1</dd></div>
-          <div><dt>화주</dt><dd>A사</dd></div>
-          <div><dt>업무일</dt><dd class="num">2026-12-15</dd></div>
-        </dl>
-        <label class="who">사용자
-          <select id="role">
-            <option value="demo-operator">demo-operator (작업자)</option>
-            <option value="demo-manager">demo-manager (관리자)</option>
-            <option value="demo-viewer">demo-viewer (조회)</option>
-          </select>
-        </label>
+<body class="bg-base-200 text-base-content">
+<div class="drawer lg:drawer-open h-dvh">
+  <input id="nav-toggle" type="checkbox" class="drawer-toggle" aria-label="메뉴 열기">
+  <div class="drawer-content flex h-dvh min-w-0 flex-col">
+    <header class="navbar min-h-13 shrink-0 gap-3 border-b border-base-300 bg-base-100 px-4 py-0">
+      <label for="nav-toggle" class="btn btn-ghost btn-sm btn-square lg:hidden" aria-label="메뉴" id="menu-button"></label>
+      <div class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+        <span class="hidden text-muted sm:inline" id="crumb"></span>
+        <h1 class="truncate text-base font-semibold" id="title"></h1>
       </div>
-      <div id="floor" class="zones" role="img"></div>
-      <div class="floor-foot">
-        <p id="say" aria-live="polite"></p>
-        <ul class="legend" aria-label="색 안내">
-          <li><i class="k free"></i>빈 수량</li><li><i class="k alloc"></i>할당</li><li><i class="k hold"></i>보류</li><li><i class="k pend"></i>반입 확정 전</li><li><i class="k move"></i>지금 할 일, 바뀔 수량</li>
-        </ul>
-      </div>
+      <dl class="hidden items-center gap-5 text-[13px] md:flex">
+        <div class="flex gap-1.5"><dt class="text-muted">창고</dt><dd class="font-medium">W1</dd></div>
+        <div class="flex gap-1.5"><dt class="text-muted">화주</dt><dd class="font-medium">A사</dd></div>
+        <div class="flex gap-1.5"><dt class="text-muted">업무일</dt><dd class="font-medium">2026-12-15</dd></div>
+      </dl>
+      <div class="hidden h-5 w-px bg-base-300 md:block"></div>
+      <label class="flex items-center gap-2"><span class="sr-only">사용자</span>
+        <select id="role" class="select select-sm select-ghost w-44">
+          <option value="demo-operator">작업자 demo-operator</option>
+          <option value="demo-manager">관리자 demo-manager</option>
+          <option value="demo-viewer">조회 demo-viewer</option>
+        </select>
+      </label>
     </header>
-    <main id="main" tabindex="-1"></main>
+    <main id="main" class="flex min-h-0 flex-1 flex-col" tabindex="-1"></main>
+  </div>
+  <div class="drawer-side z-30">
+    <label for="nav-toggle" aria-label="메뉴 닫기" class="drawer-overlay"></label>
+    <aside class="flex min-h-full w-56 flex-col bg-neutral text-neutral-content">
+      <div class="flex h-13 items-center gap-2.5 px-5 text-[15px] font-semibold text-white" id="brand"></div>
+      <nav id="nav" aria-label="화면 이동" class="flex-1 px-2.5 pb-4"></nav>
+      <div class="border-t border-white/10 px-5 py-3 text-xs">
+        <p class="text-neutral-content/70">시안용 예시 자료</p>
+        <button type="button" id="reset" class="mt-0.5 cursor-pointer underline underline-offset-2 hover:text-white">처음 상태로 되돌리기</button>
+      </div>
+    </aside>
   </div>
 </div>
+<div class="toast toast-end z-50" id="toast" role="status" aria-live="polite"></div>
+<dialog class="modal" id="modal"></dialog>
+<script src="../../wms/vendor/javascript/ag-grid-community.min.js"></script>
+<script src="icons.js"></script>
+<script src="model.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
