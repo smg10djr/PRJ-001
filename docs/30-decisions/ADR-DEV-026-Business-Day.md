@@ -45,6 +45,7 @@ B1에 따라 [ADR-DEV-024](ADR-DEV-024-MVP-Scope.md) M1의 `WMS_BUSINESS_DAY`는
 - 포함: 업무일 상태를 여는 명령(`DAY_OPEN`)과 닫는 명령(`DAY_CLOSE`), 화면.
 - 제외: 일·월 수량 집계와 확정(STOCK_DAILY, STOCK_MONTHLY).
 - SV-07 D-7은 마감을 PostgreSQL 19 전용으로 정했다. 이 ADR은 D-7을 수량 집계 마감에 관한 결정으로 읽고, 상태 전환은 SQLite에서도 동작하게 했다. 사용자에게 이 해석을 알렸고 따로 답은 없었다. **해석의 확인은 남아 있다.**
+  - 2026-12-25 확인: 프로젝트 책임자가 **D-7의 PostgreSQL 19 전용은 일·월 수량 집계에 한정**한다고 확정했다. 위 해석의 확인 항목은 닫혔다.
 - 영구 표, 열, 제약, 트리거를 바꾸지 않았다. 처리 기록은 기존 `command_receipt`와 `auth_audit`에 남는다.
 
 ## 알려진 제한

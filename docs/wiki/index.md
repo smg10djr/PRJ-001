@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#339](https://github.com/smg10djr/PRJ-001/actions/runs/51608918098) · [a163f77](https://github.com/smg10djr/PRJ-001/commit/a163f775ebfe58c585ea6a856cb2424fc7584360) · 총 1,059건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#342](https://github.com/smg10djr/PRJ-001/actions/runs/51655898567) · [61e50ea](https://github.com/smg10djr/PRJ-001/commit/61e50eaff1073f731cce2ca186f730747e92f7c1) · 총 1,061건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 979건 · PostgreSQL 16 성공 80건
+SQLite 성공 981건 · PostgreSQL 16 성공 80건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [a163f77](https://github.com/smg10djr/PRJ-001/commit/a163f775ebfe58c585ea6a856cb2424fc7584360) UI-DESIGN-03 출고 화면을 목록·상세 패널로 바꾸고 반입과 공통 부품을 만든다 · [23e831d](https://github.com/smg10djr/PRJ-001/commit/23e831db11f01d245c43945fba71f78c4d4e82a9) UI-DESIGN-02 반입 화면을 시안의 목록·상세 패널 구성으로 바꾼다
+- main 변경 · [61e50ea](https://github.com/smg10djr/PRJ-001/commit/61e50eaff1073f731cce2ca186f730747e92f7c1) Merge pull request  121 from smg10djr p08-review-fix · [d27bca8](https://github.com/smg10djr/PRJ-001/commit/d27bca8e53f46d7d32b8492beb4b70f041bb06b1) merge  origin main(UI-DESIGN-04)을 p08-review-fix에 병합
 
 <!-- PM-02 END -->
 
@@ -45,6 +45,8 @@ SQLite 성공 979건 · PostgreSQL 16 성공 80건
 | [P09-03 실사 증빙](https://github.com/smg10djr/PRJ-001/pull/22) | 🟢 구현 병합 | 증빙 목록 조회와 화면 연결 범위 |
 
 **성능 목표** 현재고 500만 구획 · 일 신규 통합원장 100만 행 이상(예약·할당 포함). 물리 수불은 별도 집계합니다. 목표 규모의 통과 기록은 아직 없습니다.
+
+2026-12-25 사용자 결정: 대용량 테스트는 지금 하지 않는다. 개발이 전부 완료되고 일반 테스트를 마친 뒤에 실시한다.
 
 업무별 판단 표는 2026-12-19 [main 348a9e2](https://github.com/smg10djr/PRJ-001/commit/348a9e274c0790938014ce5ce3efb56252a21411) 기준입니다. 배지와 [Actions](https://github.com/smg10djr/PRJ-001/actions)는 GitHub에서 갱신됩니다. [기준 이후 변경 보기](https://github.com/smg10djr/PRJ-001/compare/348a9e274c0790938014ce5ce3efb56252a21411...main)
 
