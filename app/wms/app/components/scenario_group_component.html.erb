@@ -1,0 +1,23 @@
+<div class="bg-base-100 rounded-box shadow p-2 mb-4 overflow-x-auto">
+  <table class="table table-sm">
+    <caption class="text-left font-semibold p-2"><%= name %> <span class="font-normal opacity-70"><%= rows.size %>개</span></caption>
+    <thead><tr><th scope="col" class="w-64">시나리오</th><th scope="col">하는 일과 실행 단계</th><th scope="col" class="w-28">실행 화면</th></tr></thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <% scenario = row[:scenario] %>
+        <tr class="align-top" id="scenario_<%= scenario.code %>">
+          <th scope="row"><%= link_to scenario.name, row[:path], class: "link link-primary" %><br><code class="text-xs font-normal opacity-60"><%= scenario.code %></code></th>
+          <td>
+            <p class="mb-1"><%= scenario.summary %></p>
+            <% if scenario.error %>
+              <span class="badge badge-error">승인본과 다름 · <%= scenario.error %></span>
+            <% else %>
+              <ol class="flex flex-wrap items-center gap-1 text-xs"><% scenario.steps.each_with_index do |step, index| %><li class="badge badge-sm badge-soft"><%= index + 1 %>. <%= step.name %></li><% end %></ol>
+            <% end %>
+          </td>
+          <td><% if row[:screen] %><%= link_to row[:screen][:name], row[:screen][:path], class: "link link-hover" %><% else %><span class="opacity-60">화면 없음</span><% end %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

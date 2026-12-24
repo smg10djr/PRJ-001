@@ -1,0 +1,14 @@
+<% content_for :title, "시나리오 · WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<h1 class="text-xl font-semibold mb-1">시나리오</h1>
+<p class="text-sm opacity-70 mb-3">엔진이 실행하는 업무 시나리오 <%= @scenarios.size %>개입니다. 이름을 누르면 단계별로 무엇을 확인하고 바꾸는지 볼 수 있습니다. 업무일 열기·마감과 실사 등록·승인은 시나리오 정의 없이 처리하므로 여기에 없습니다.</p>
+<% by_code = @scenarios.index_by(&:code) %>
+<section class="bg-base-100 rounded-box shadow p-4 mb-4 overflow-x-auto" aria-labelledby="main_flow">
+  <h2 class="font-semibold mb-2" id="main_flow">기본 흐름: 반입예정부터 출고 확정까지</h2>
+  <ol class="steps text-xs break-keep">
+    <% Wms::ScenarioCatalog::MAIN_FLOW.each do |code| %><li class="step step-primary"><%= link_to by_code.fetch(code).name, ui_scenario_path(code), class: "link link-hover px-1" %></li><% end %>
+  </ol>
+</section>
+<% @scenarios.group_by(&:group).each do |name, items| %>
+  <%= render ScenarioGroupComponent.new(name: name, rows: items.map { |item| { scenario: item, path: ui_scenario_path(item.code), screen: Wms::ScenarioCatalog.screen(item.code) } }) %>
+<% end %>
