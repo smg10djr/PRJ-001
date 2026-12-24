@@ -51,9 +51,32 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1400)
   end
 
+  test "UI-DESIGN-01 home follows the mockup: chart tabs, search window and no sideways scroll" do
+    login_as "demo-operator"
+    assert_selector "[data-stage=out-ship]"
+    assert_no_selector "[data-stage=in-arrival]"
+    click_button "입고"
+    assert_selector "[data-stage=in-arrival]"
+    assert_no_selector "[data-stage=out-ship]"
+    find("body").send_keys([:control, "k"])
+    find("input[aria-label=검색어]").set("보류")
+    assert_selector "[data-shell-target=results] a", count: 1
+    find("input[aria-label=검색어]").send_keys(:enter)
+    assert_current_path "/ui/holds"
+    visit "/ui"
+    [1400, 390].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "home at #{width}px"
+      assert page.evaluate_script("[...document.querySelectorAll('.wms-main .shadow')].every(e => getComputedStyle(e).borderTopWidth === '1px')")
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   def login_as(name)
     visit "/ui/login"
     if page.current_path == "/ui"
+      find('summary[aria-label="사용자 메뉴"]').click
       click_button "로그아웃"
       assert_current_path "/ui/login"
     end

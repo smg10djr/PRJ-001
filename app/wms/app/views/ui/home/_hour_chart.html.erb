@@ -1,0 +1,16 @@
+<%# 30분마다 처리한 건수. 오늘 처리한 시간 구간만 그린다. %>
+<%
+  bins = hours[:bins]
+  top = [((bins.flat_map { |b| [b[:in], b[:out]] }.max / 5.0).ceil * 5), 5].max
+  marks = [top, top * 2 / 3.0, top / 3.0, 0].map(&:round)
+  line = ->(key) { bins.each_with_index.map { |b, i| "#{i.zero? ? 'M0,' : 'V'}#{(100 - (b[key] * 100.0 / top)).round(2)}H#{i + 1}" }.join }
+  every = (bins.size / 12.0).ceil
+%>
+<div class="flex items-center justify-between px-6 pt-5"><h2 class="font-medium">시간대별 처리 건수</h2><span class="text-xs text-muted">오늘, 30분 단위</span></div>
+<div class="flex divide-x divide-base-200 px-6 pt-4"><% [["입고", :in], ["출고", :out]].each do |name, key| %><div class="px-6 text-center first:pl-0" data-hours="<%= key %>"><p class="text-[13px] text-muted"><%= name %></p><p class="text-lg font-semibold"><%= hours[key] %>건</p></div><% end %></div>
+<div class="flex min-h-44 flex-1 gap-2 px-6 pt-5"><div class="flex flex-col justify-between text-right text-[11px] leading-none text-muted" aria-hidden="true"><% marks.each do |mark| %><span><%= mark %></span><% end %></div>
+  <div class="relative flex-1"><div class="absolute inset-0 flex flex-col justify-between" aria-hidden="true"><% marks.each do %><i class="border-t border-base-200"></i><% end %></div>
+    <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 <%= bins.size %> 100" preserveAspectRatio="none" fill="none" stroke-width="2" role="img" aria-label="30분마다 처리한 입고와 출고 건수"><path d="<%= line.(:in) %>" class="stroke-base-content/45" vector-effect="non-scaling-stroke"/><path d="<%= line.(:out) %>" class="stroke-primary" vector-effect="non-scaling-stroke"/></svg>
+    <div class="absolute inset-0 flex"><% bins.each_with_index do |b, i| %><span class="tooltip <%= i > bins.size / 2 ? "tooltip-left" : "tooltip-right" %> h-full flex-1 hover:bg-base-content/5" data-tip="<%= b[:time] %>부터 입고 <%= b[:in] %>건, 출고 <%= b[:out] %>건"></span><% end %></div></div></div>
+<div class="flex pt-2 pr-6 pl-11 text-[11px] text-muted" aria-hidden="true"><% bins.each_with_index do |b, i| %><span class="w-0 flex-1 whitespace-nowrap"><%= b[:time] if b[:time].end_with?("00") && (every < 2 || (i / 2 % every).zero?) %></span><% end %></div>
+<div class="flex justify-center px-5 pt-3 pb-5"><%= render "legend", items: [["bg-primary", "출고"], ["bg-base-content/45", "입고"]] %></div>

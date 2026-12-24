@@ -1,5 +1,5 @@
 <% content_for :title, "예외 처리 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-1">예외 처리</h1>
 <p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 표의 번호를 누르면 아래 칸이 채워집니다. 표에는 창고 1, 화주 1의 최근 <%= Wms::ExceptionStatusQuery::DEFAULT_LIMIT %>건까지 나옵니다.</p>
 <% if flash[:exceptions_notice] %>

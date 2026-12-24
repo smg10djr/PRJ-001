@@ -1,0 +1,17 @@
+<%# 단계 막대: 바탕은 문서 수량 전체, 아래는 처리한 수량, 위는 지금 기다리는 수량. 누르면 그 단계의 입력 폼으로 간다. %>
+<% path = ->(side, key) { side == "out" ? "#{ui_outbound_path}#outbound_#{key}" : %i[task execute].include?(key) ? "#{ui_putaway_path}#putaway_#{key}" : "#{ui_inbound_path}#inbound_#{key}" } %>
+<div class="flex flex-wrap items-start justify-between gap-3 px-6 pt-5"><h2 class="font-medium">단계별 처리 현황</h2>
+  <div class="flex gap-1 rounded-box bg-base-200 p-1" role="group" aria-label="입고와 출고"><% [%w[in 입고], %w[out 출고]].each do |side, name| %><button type="button" class="cursor-pointer rounded-field px-3.5 py-1 text-xs text-muted aria-pressed:bg-base-100 aria-pressed:font-medium aria-pressed:text-base-content aria-pressed:shadow-sm" aria-pressed="<%= side == "out" %>" data-chart-tabs-target="tab" data-chart-tabs-side-param="<%= side %>" data-action="chart-tabs#show"><%= name %></button><% end %></div></div>
+<% [["in", "반입예정", inbound], ["out", "출고 지시", outbound]].each do |side, base, data| %>
+  <% share = ->(n) { data[:goal].positive? ? (n * 100 / data[:goal]).clamp(0, 100).round(2).to_s("F") : "0" } %>
+  <div data-chart-tabs-target="panel" data-side="<%= side %>"<% if side == "in" %> hidden<% end %>>
+    <div class="px-6"><p class="flex items-baseline gap-2.5"><span class="text-3xl font-semibold"><%= Wms::Qty.short(data[:stages].values.sum { |s| s[:wait] }) %></span><span class="text-sm text-muted">개가 다음 처리를 기다립니다</span></p><p class="mt-0.5 text-[13px] text-muted"><%= base %> <%= Wms::Qty.short(data[:goal]) %>개 기준</p></div>
+    <div class="flex gap-1 px-4 pt-6 sm:gap-2">
+      <% data[:stages].each do |key, s| %>
+        <% done, wait = Wms::Qty.short(s[:done]), Wms::Qty.short(s[:wait]) %>
+        <a href="<%= path.(side, key) %>" class="tooltip group flex min-w-0 flex-1 flex-col items-center" data-stage="<%= side %>-<%= key %>" data-lines="<%= s[:lines] %>" data-tip="처리 <%= done %>, 대기 <%= wait %> (<%= s[:lines] %>줄)" aria-label="<%= s[:name] %>: 처리 <%= done %>개, 대기 <%= wait %>개. 화면 열기"><span class="flex h-44 w-8 flex-col justify-end gap-0.5 overflow-hidden rounded-lg bg-base-200/70 group-hover:bg-base-300"><i class="rounded-[2px] bg-chart-wait" style="height:<%= share.(s[:wait]) %>%"></i><i class="rounded-[2px] bg-chart-done" style="height:<%= share.(s[:done]) %>%"></i></span><span class="mt-2.5 text-xs text-muted"><%= s[:name] %></span><span class="text-[13px] font-medium"><%= s[:wait].positive? ? wait : "-" %></span></a>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+<div class="mt-auto flex justify-center px-5 pt-4 pb-5"><%= render "legend", items: [["bg-chart-done", "처리한 수량"], ["bg-chart-wait", "대기 수량(아래 숫자)"]] %></div>

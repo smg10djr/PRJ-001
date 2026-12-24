@@ -1,5 +1,5 @@
 <% content_for :title, "시나리오 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-3">시나리오</h1>
 <div class="mb-3"><%= render NoticeComponent.new(state: :error, code: "NOT_FOUND", message: "시나리오를 찾을 수 없습니다.") %></div>
 <p><%= link_to "시나리오 목록", ui_scenarios_path, class: "link link-primary" %></p>

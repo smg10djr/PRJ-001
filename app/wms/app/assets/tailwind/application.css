@@ -73,15 +73,45 @@
   --noise: 0;
 }
 
+/* Pretendard 1.3.9 variable font (OFL), served from vendor/assets/fonts. */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("PretendardVariable.woff2") format("woff2-variations");
+}
+
 @theme {
   --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
   --color-page: #fafbfc;
   --color-muted: #626b75;
+  --color-chart-free: #159a86;
+  --color-chart-alloc: #2f66d0;
+  --color-chart-hold: #d07a1c;
+  --color-chart-done: #6366f1;
+  --color-chart-wait: #e07b2c;
 }
 
 [data-theme="wms-dark"] {
   --color-page: #121416;
   --color-muted: #9aa4af;
+  --color-chart-free: #17a08c;
+  --color-chart-alloc: #4a8df5;
+  --color-chart-hold: #d07a1c;
+  --color-chart-done: #6d72f0;
+  --color-chart-wait: #d9772e;
+}
+
+@layer base {
+  * { scrollbar-width: thin; scrollbar-color: var(--color-base-300) transparent; }
+  body { font-size: 14px; line-height: 1.5; word-break: keep-all; }
+}
+@layer utilities {
+  .dropdown > summary { list-style: none; }
+  .dropdown > summary::-webkit-details-marker { display: none; }
+  .table-sm :is(tbody, thead) tr { font-size: 13px; }
+  .table-sm thead th { font-size: 12.5px; font-weight: 500; color: var(--color-muted); }
 }
 
 .wms-main {
@@ -92,16 +122,11 @@
 .wms-main:has(.wms-shell) { padding-top: 0; }
 .wms-shell { margin: 0 calc(-1 * var(--gutter)) var(--gutter); }
 .wms-shell aside, .wms-backdrop { display: none; position: fixed; inset: 4rem 0 0; }
-.wms-shell.expanded aside { display: block; width: min(15rem, 85vw); z-index: 11; }
-.wms-shell.expanded .wms-backdrop { display: block; left: min(15rem, 85vw); background: #10182066; z-index: 10; }
+.wms-shell.expanded aside { display: flex; flex-direction: column; width: min(16rem, 85vw); z-index: 11; }
+.wms-shell.expanded .wms-backdrop { display: block; left: min(16rem, 85vw); background: #10182066; z-index: 10; }
 body:has(.wms-shell.expanded) { overflow: hidden; }
 .wms-shell { position: sticky; top: 0; z-index: 12; }
-.wms-shell [aria-current="page"] {
-  color: var(--color-info);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  font-weight: 600;
-}
-[data-theme="wms"] .sun, [data-theme="wms-dark"] .moon { display: none; }
+[data-theme="wms"] .moon, [data-theme="wms-dark"] .sun { display: none; }
 .wms-main .shadow, .outbound-status {
   border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100));
   box-shadow: var(--shadow-sm);
@@ -110,7 +135,7 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
 .outbound-forms section { scroll-margin-top: 5rem; }
 .outbound-forms section:target { border-color: var(--color-primary); }
 @media (min-width: 64rem) {
-  .wms-main:has(.wms-shell.expanded) { margin-left: 15rem; }
+  .wms-main:has(.wms-shell.expanded) { margin-left: 16rem; }
   .wms-shell.expanded aside { top: 0; }
   .wms-shell.expanded .wms-backdrop { display: none; }
   body:has(.wms-shell.expanded) { overflow: visible; }

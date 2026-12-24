@@ -155,7 +155,7 @@ class Api::V1::McpReadsTest < ActionDispatch::IntegrationTest
     # the same screens as the menu of the browser
     login_as "demo-manager"
     get "/ui", headers: ProposalSupport::MODERN
-    assert_equal all.map(&:last), css_select("nav a").map { |a| a["href"] } & all.map(&:last)
+    assert_equal all.map(&:last).sort, (css_select("nav a").map { |a| a["href"] } & all.map(&:last)).sort # the browser groups them
   end
 
   test "T09 reading changes no table" do

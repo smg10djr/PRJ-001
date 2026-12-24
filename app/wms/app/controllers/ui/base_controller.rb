@@ -12,12 +12,29 @@ module Ui
     private
 
     attr_reader :principal
-    helper_method :principal, :nav_links, :can_post?
+    helper_method :principal, :nav_links, :can_post?, :shell_status
 
     NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["예외 처리", :ui_exceptions_path], ["재고·가용량", :ui_stock_path], ["기준정보", :ui_masters_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path], ["업무일", :ui_business_day_path], ["시나리오", :ui_scenarios_path]].freeze
 
     def nav_links
       @nav_links ||= NAV.map { |label, helper| [label, public_send(helper)] }.reject { |_label, path| closed_paths.include?(path) } + proposal_link
+    end
+
+    # The pair of the MVP (ADR-DEV-024) that the menu numbers and the home page are about.
+    STATUS_PAIR = { warehouse_id: 1, owner_id: 1 }.freeze
+
+    # UI-DESIGN-01: numbers of the menu, the alerts of the bell and the site card, read once per page. Needs STOCK_READ on
+    # the pair (nothing to refuse, so no audit row); nil without it or on a database error, and the menu stays usable.
+    def shell_status
+      return @shell_status if defined?(@shell_status)
+
+      @shell_status = if Wms::Grants.open_for(principal.user_id, *STATUS_PAIR.values, "STOCK_READ").any?
+                        { inbound: Wms::DashboardQuery.inbound(**STATUS_PAIR), outbound: Wms::DashboardQuery.outbound(**STATUS_PAIR), alerts: Wms::DashboardQuery.alerts(**STATUS_PAIR),
+                          site: Wms::DashboardQuery.site(**STATUS_PAIR), business_day: Wms::BusinessDay.current }
+                      end
+    rescue ActiveRecord::ActiveRecordError => e
+      Rails.logger.error("[wms] #{e.class} (cause: #{e.cause.class})")
+      @shell_status = nil
     end
 
     # Screens that refuse the whole page without a permission. The other screens stay in the menu: they also show

@@ -1,5 +1,5 @@
 <% content_for :title, "#{@scenario.name} · 시나리오 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <p class="mb-2 text-sm"><%= link_to "시나리오 목록", ui_scenarios_path, class: "link link-primary" %> › <%= @scenario.group %></p>
 <div class="flex flex-wrap items-center gap-2 mb-1">
   <h1 class="text-xl font-semibold"><%= @scenario.name %></h1>

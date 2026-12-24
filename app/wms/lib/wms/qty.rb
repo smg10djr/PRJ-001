@@ -15,6 +15,13 @@ module Wms
       "#{whole}.#{frac.to_s.ljust(3, '0')[0, 3]}"
     end
 
+    # For status screens only: thousands separators and no trailing zeros ("1,451", "12.5").
+    def short(value)
+      whole, frac = text(value || 0).split(".")
+      frac = frac.sub(/0+\z/, "")
+      "#{whole.gsub(/(?<=\d)(?=(\d{3})+\z)/, ',')}#{".#{frac}" unless frac.empty?}"
+    end
+
     # A stored milli-unit integer (count_evidence.*_milli) -> "12.500".
     def milli_text(milli)
       return nil if milli.nil?

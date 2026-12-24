@@ -1,6 +1,6 @@
 <% content_for :title, "재고·가용량 · WMS" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-3">재고·가용량</h1>
 <% q = screen_query %>
 <%= render QueryFormComponent.new(action: ui_stock_path, invalid: screen_state == :invalid, fields: [

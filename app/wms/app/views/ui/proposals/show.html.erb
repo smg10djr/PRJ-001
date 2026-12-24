@@ -1,5 +1,5 @@
 <% content_for :title, "AI 제안 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <p class="mb-2"><%= link_to "내 제안 목록", ui_proposals_path, class: "link" %></p>
 <% if @error %>
   <div class="mb-4" id="proposal_error"><%= render NoticeComponent.new(state: :error, code: @error[:code], message: @error[:message]) %></div>

@@ -1,76 +1,41 @@
-<% content_for :title, "업무 현황 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
-
-<div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-  <h1 class="text-xl font-semibold">업무 현황</h1>
-  <p class="text-sm text-muted" data-role="business-day">
-    업무일 <%= @business_day || "열린 날 없음" %> · 창고 <%= @scope[0] %> · 화주 <%= @scope[1] %>
-  </p>
+<% content_for :title, "현황 - WMS" %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
+<% card = "flex min-w-0 flex-col rounded-box bg-base-100 shadow" %>
+<div class="-mt-1 flex items-center justify-between gap-3 pb-4">
+  <h1 class="text-lg font-medium">현황</h1>
+  <div class="breadcrumbs hidden p-0 text-sm sm:block"><ul><li>WMS</li><li class="text-muted">현황</li></ul></div>
 </div>
 
-<% if @status == :denied %>
-  <div class="mb-4" data-role="status-denied"><%= render NoticeComponent.new(state: :info, message: "창고 #{@scope[0]} · 화주 #{@scope[1]}의 조회 권한이 없어 현황을 표시하지 않습니다.") %></div>
-<% elsif @status == :fault %>
-  <div class="mb-4"><%= render NoticeComponent.new(state: :error, message: ScreenStateComponent::FAULT) %></div>
+<% if @state == :denied %>
+  <div data-role="status-denied"><%= render NoticeComponent.new(state: :info, message: "창고 1 · 화주 1의 조회 권한이 없어 현황을 표시하지 않습니다. 왼쪽 메뉴에서 화면을 고르세요.") %></div>
+<% elsif @state == :fault %>
+  <%= render NoticeComponent.new(state: :error, message: ScreenStateComponent::FAULT) %>
 <% else %>
-  <%# 처리할 건수: 단계별 남은 줄의 합. 부분 처리한 줄은 두 단계에 함께 남을 수 있다. %>
-  <dl class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
-    <% cards = @flows.map { |f| ["처리할 #{f[:title]}", f[:total], f[:path]] } + [["확인 필요", @attention.sum { |a| a[:count] }, "#attention"]] %>
-    <% cards.each do |label, count, path| %>
-      <div class="bg-base-100 rounded-box shadow p-4">
-        <dt class="text-sm text-muted"><%= label %></dt>
-        <dd class="mt-1"><a class="text-2xl font-semibold link link-hover" href="<%= path %>" data-role="summary-count"><%= count %></a> <span class="text-sm text-muted">건</span></dd>
-      </div>
-    <% end %>
-  </dl>
-
-  <div class="grid gap-4 lg:grid-cols-3 mb-4">
-    <% @flows.each do |flow| %>
-      <section class="bg-base-100 rounded-box shadow p-4" aria-labelledby="flow-<%= flow[:path].split("/").last %>">
-        <h2 class="font-semibold mb-3" id="flow-<%= flow[:path].split("/").last %>"><%= flow[:title] %> 단계별 남은 줄</h2>
-        <ul class="grid gap-3">
-          <% flow[:stages].each do |stage| %>
-            <li>
-              <a class="block rounded-field hover:bg-base-200" href="<%= stage[:path] %>" data-stage="<%= flow[:path].split("/").last %>-<%= stage[:key] %>">
-                <span class="flex justify-between gap-3 text-sm"><span><%= stage[:label] %></span><span class="font-semibold"><%= stage[:count] %>건</span></span>
-                <progress class="progress progress-primary w-full" value="<%= stage[:count] %>" max="<%= [flow[:max], 1].max %>" aria-hidden="true"></progress>
-              </a>
-            </li>
-          <% end %>
-        </ul>
-      </section>
-    <% end %>
-  </div>
-
-  <section class="bg-base-100 rounded-box shadow p-4 mb-4" id="attention" aria-labelledby="attention-title">
-    <h2 class="font-semibold mb-2" id="attention-title">확인 필요</h2>
-    <ul class="divide-y divide-base-300">
-      <% @attention.each do |item| %>
-        <li>
-          <a class="flex justify-between gap-3 py-2 text-sm hover:bg-base-200" href="<%= item[:path] %>" data-attention="<%= item[:key] %>">
-            <span><%= item[:label] %></span>
-            <span class="badge <%= item[:count].positive? ? "badge-warning" : "badge-ghost" %>"><%= item[:count] %>건</span>
-          </a>
-        </li>
+  <%
+    inbound, outbound, alerts = @status.values_at(:inbound, :outbound, :alerts)
+    busy = ->(side) { side[:stages].values.select { |s| s[:lines].positive? }.sort_by { |s| -s[:lines] }.first(2).map { |s| "#{s[:name]} #{s[:lines]}줄" }.join(", ").presence || "기다리는 줄 없음" }
+    shipped = outbound[:stages][:ship][:done]
+    short = alerts.count { |a| a[:kind] == :short }
+    kpis = [
+      [:inbound, "처리할 반입", inbound[:open_lines], "전체 #{inbound[:line_count]}줄", "badge-secondary", busy.(inbound), "package-open"],
+      [:outbound, "처리할 출고", outbound[:open_lines], "전체 #{outbound[:line_count]}줄", "badge-secondary", busy.(outbound), "truck"],
+      [:shipped, "출고 확정", Wms::Qty.short(shipped), "#{outbound[:goal].zero? ? 0 : (shipped * 100 / outbound[:goal]).round}%", "badge-success", "지시 #{Wms::Qty.short(outbound[:goal])}개 중", "check"],
+      [:alerts, "확인 필요", alerts.size, ("조치 필요" if alerts.any?), "badge-error", alerts.any? ? "가용 부족 #{short}, 예외 #{alerts.size - short}" : "모두 처리했습니다", "triangle-alert"]
+    ]
+  %>
+  <div class="grid grid-cols-1 gap-5 overflow-x-clip pb-1 xl:grid-cols-12">
+    <dl class="grid grid-cols-2 gap-3 sm:gap-5 xl:col-span-12 xl:grid-cols-4">
+      <% kpis.each do |key, name, value, note, tone, text, icon| %>
+        <div class="flex items-start justify-between gap-2 rounded-box bg-base-100 p-4 shadow sm:p-5" data-kpi="<%= key %>"><div class="min-w-0"><dt class="text-sm text-muted"><%= name %></dt><dd><span class="mt-1.5 flex flex-wrap items-center gap-x-2.5"><span class="text-2xl font-semibold" data-role="value"><%= value %></span><% if note %><span class="badge badge-soft badge-sm border-0 font-medium <%= tone %>"><%= note %></span><% end %></span><span class="mt-1 block text-[13px] text-muted"><%= text %></span></dd></div><span class="hidden size-9 shrink-0 place-items-center rounded-box bg-base-200 sm:grid"><%= render IconComponent.new(icon, css: "size-5") %></span></div>
       <% end %>
-    </ul>
-  </section>
-
-  <% if @products[:rows].empty? %>
-    <section class="bg-base-100 rounded-box shadow p-4 mb-4">
-      <h2 class="font-semibold mb-2">상품별 재고</h2>
-      <%= render NoticeComponent.new(state: :empty, message: "보유한 재고가 없습니다.") %>
+    </dl>
+    <section class="<%= card %> xl:col-span-7" data-controller="chart-tabs"><%= render "stage_chart", inbound: inbound, outbound: outbound %></section>
+    <section class="<%= card %> xl:col-span-5"><%= render "hour_chart", hours: @hours %></section>
+    <section class="<%= card %> xl:col-span-7"><%= render "zones", zones: @zones %></section>
+    <section class="<%= card %> xl:col-span-5 xl:row-span-2" data-role="alerts">
+      <div class="flex min-h-8 flex-wrap items-center gap-2.5 px-5 pt-5 pb-3"><%= render IconComponent.new("bell", css: "size-4.5") %><h2 class="flex-1 font-medium">확인 필요</h2><a href="<%= ui_exceptions_path %>" class="btn btn-sm btn-ghost border-base-300">예외 처리로</a></div>
+      <div class="flex flex-col gap-1 px-3 pb-4"><%= render(AlertItemComponent.with_collection(alerts)) if alerts.any? %><% if alerts.empty? %><p class="px-2 py-3 text-[13px] text-muted">확인할 것이 없습니다.</p><% end %></div>
     </section>
-  <% else %>
-    <%= render ResultTableComponent.new(caption: "상품별 재고 (상품 번호순#{@products[:more] ? ", 처음 #{@products[:rows].size}개" : ""})", rows: @products[:rows], columns: [
-          { key: :product, label: "상품" }, { key: :unit, label: "단위" }, { key: :on_hand_qty, label: "보유", numeric: true },
-          { key: :allocated_qty, label: "할당", numeric: true }, { key: :held_qty, label: "보류", numeric: true },
-          { key: :available_qty, label: "가용", numeric: true }]) %>
-    <p class="text-sm text-muted mb-4">보유에는 입고장과 출고 준비 위치의 재고도 들어갑니다. 가용은 저장 위치의 사용 가능 재고에서 할당·보류·예약을 뺀 값이라 보유에서 바로 빼서 구하지 않습니다. <a class="link link-primary" href="<%= ui_stock_path %>">재고·가용량 조회</a></p>
-  <% end %>
+    <section class="<%= card %> xl:col-span-7"><%= render "recent", recent: @recent %></section>
+  </div>
 <% end %>
-
-<h2 class="font-semibold mb-2">업무 화면</h2>
-<ul class="menu bg-base-100 rounded-box shadow w-full grid grid-cols-2 md:grid-cols-4">
-  <% nav_links.each do |label, path| %><li><a href="<%= path %>"><%= label %></a></li><% end %>
-</ul>

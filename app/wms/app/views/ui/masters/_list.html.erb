@@ -1,6 +1,6 @@
 <% content_for :title, "#{title} · WMS" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-3"><%= title %></h1>
 <p class="mb-3"><%= link_to "창고·화주 목록", ui_masters_path, class: "link link-primary" %></p>
 <% q = screen_query %>

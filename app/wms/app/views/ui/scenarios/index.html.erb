@@ -1,5 +1,5 @@
 <% content_for :title, "시나리오 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-1">시나리오</h1>
 <p class="text-sm opacity-70 mb-3">엔진이 실행하는 업무 시나리오 <%= @scenarios.size %>개입니다. 이름을 누르면 단계별로 무엇을 확인하고 바꾸는지 볼 수 있습니다. 업무일 열기·마감과 실사 등록·승인은 시나리오 정의 없이 처리하므로 여기에 없습니다.</p>
 <% by_code = @scenarios.index_by(&:code) %>

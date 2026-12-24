@@ -1,0 +1,27 @@
+module Ui
+  # UI-DESIGN-01: rows of the search window: screens of the menu and, with STOCK_READ on the pair, documents and stock.
+  # Read only; without the permission only the screens are searched (nothing to refuse, so no audit row).
+  class SearchController < BaseController
+    MAX_LENGTH = 40
+
+    def show
+      text = params[:q].to_s.strip.first(MAX_LENGTH)
+      screens = nav_links.select { |label, _path| label.downcase.include?(text.downcase) }.map { |label, path| { title: label, path: path, icon: UserBarComponent.icon_for(path) } }
+      @groups = [["화면", screens]]
+      @groups += documents(text) if text.present? && Wms::Grants.open_for(principal.user_id, *STATUS_PAIR.values, "STOCK_READ").any?
+      render layout: false
+    end
+
+    private
+
+    def documents(text)
+      found = Wms::ScreenSearch.call(text, **STATUS_PAIR)
+      [["출고", found[:outbound].map { |r| r.slice(:title, :text).merge(path: ui_outbound_path, icon: "truck") }],
+       ["반입", found[:inbound].map { |r| r.slice(:title, :text).merge(path: ui_inbound_path, icon: "package-open") }],
+       ["재고", found[:stock].map do |r|
+         { title: r[:title], text: "#{r[:text]}, 보유 #{Wms::Qty.short(r[:on_hand_qty])}", icon: "boxes",
+           path: ui_stock_path(STATUS_PAIR.merge(product_id: r[:product_id], location_id: r[:location_id])) }
+       end]]
+    end
+  end
+end

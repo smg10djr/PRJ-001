@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["toggle", "theme"]
+  static targets = ["toggle", "theme", "menu", "dialog", "query", "results"]
 
   connect() {
     this.desktop = matchMedia("(min-width: 64rem)")
@@ -14,6 +14,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    clearTimeout(this.timer)
     this.desktop.removeEventListener("change", this.reset)
   }
 
@@ -26,7 +27,59 @@ export default class extends Controller {
     this.expand(!this.element.classList.contains("expanded"))
   }
 
+  // Closes the open alert and user menus on a click outside them.
+  closeMenus({ target }) {
+    this.menuTargets.forEach((menu) => { if (!menu.contains(target)) menu.open = false })
+  }
+
+  shortcut(event) {
+    if (!(event.ctrlKey || event.metaKey) || event.key?.toLowerCase() !== "k") return
+    event.preventDefault()
+    if (!this.dialogTarget.open) this.search()
+  }
+
+  search() {
+    this.queryTarget.value = ""
+    this.resultsTarget.replaceChildren()
+    this.dialogTarget.showModal()
+    this.load()
+  }
+
+  closeSearch() {
+    this.dialogTarget.close()
+  }
+
+  find() {
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.load(), 200)
+  }
+
+  // The rows are HTML rendered (and escaped) by /ui/search. An answer that arrives after a newer question is dropped.
+  async load() {
+    const text = this.queryTarget.value
+    try {
+      const response = await fetch(`/ui/search?q=${encodeURIComponent(text)}`, { headers: { Accept: "text/html" } })
+      if (response.redirected) { location.reload(); return }
+      if (!response.ok) throw new Error(response.status)
+      const html = await response.text()
+      if (text === this.queryTarget.value) this.resultsTarget.innerHTML = html
+    } catch {
+      this.resultsTarget.textContent = "검색하지 못했습니다. 잠시 뒤 다시 시도하세요."
+    }
+  }
+
+  openFirst(event) {
+    event.preventDefault()
+    this.resultsTarget.querySelector("a")?.click()
+  }
+
   close() {
+    const menu = this.menuTargets.find((item) => item.open)
+    if (menu) {
+      menu.open = false
+      menu.querySelector("summary").focus()
+      return
+    }
     if (this.desktop.matches || !this.element.classList.contains("expanded")) return
     this.expand(false)
     this.toggleTarget.focus()

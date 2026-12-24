@@ -479,56 +479,62 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     end
   end
   # --- UI-DESIGN-01: 첫 화면 현황. 같은 흐름을 따라가며 단계별 남은 줄 수를 확인한다. ---
-  STAGES = %w[inbound-arrival inbound-inspection inbound-receipt putaway-task putaway-execute outbound-reserve outbound-allocate
-              outbound-pick_task outbound-pick_execute outbound-check outbound-ship].freeze
+  STAGES = %w[in-arrival in-inspection in-receipt in-task in-execute out-reserve out-allocate out-pick_task out-pick_execute out-check out-ship].freeze
 
   def home = get("/ui", headers: MODERN)
-  def stage_count(stage) = css_select("[data-stage='#{stage}'] span.font-semibold").first.text.to_i
+  def stage_count(stage) = css_select("[data-stage='#{stage}']").first["data-lines"].to_i
   # 남은 줄이 있는 단계만 { 단계 => 건수 }.
   def open_stages = (home and STAGES.to_h { |s| [s, stage_count(s)] }.reject { |_s, n| n.zero? })
-  def attention(key) = css_select("[data-attention='#{key}'] .badge").first.text.to_i
-  def summary = css_select("[data-role=summary-count]").map { |n| n.text.to_i }
+  def attention(kind) = css_select("[data-role=alerts] [data-alert='#{kind}']").size
+  def menu_count(path) = css_select("#wms-menu a[href='#{path}'] .badge").first&.text.to_i
+  def summary = %w[inbound outbound shipped alerts].map { |key| css_select("[data-kpi=#{key}] [data-role=value]").first.text }
+  def recent = css_select("[data-role=recent] tbody tr").map { |tr| tr.css("td")[1..5].map { |td| td.text.strip } }
+  def zones = css_select("[data-role=zones] tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip }.values_at(0, 2, 3, 4, 5) }
 
   test "HOME-01 the stage counts follow the work from the inbound plan to the shipment" do
     login_as "demo-operator"
     assert_equal({}, open_stages)
-    assert_equal [0, 0, 0, 0], summary
+    assert_equal %w[0 0 0 0], summary
     s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" })
-    assert_equal({ "inbound-arrival" => 1 }, open_stages)
+    assert_equal({ "in-arrival" => 1 }, open_stages)
     get "/ui/inbound", headers: MODERN
     s1("arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-001", dock_location_id: "1", inbound_line_id: inbound_value("arrival", "inbound_line_id"),
                     actual_product_id: "1", lot_id: "", arrived_base_qty: "100" })
-    assert_equal({ "inbound-inspection" => 1 }, open_stages)
+    assert_equal({ "in-inspection" => 1 }, open_stages)
     get "/ui/inbound", headers: MODERN
     s1("inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("inspection", "arrival_line_id"), portion_no: "1", pass_qty: "90", fail_qty: "10" })
-    assert_equal({ "inbound-receipt" => 1 }, open_stages)
+    assert_equal({ "in-receipt" => 1 }, open_stages)
     get "/ui/inbound", headers: MODERN
     s1("receipt", { source_id: "RCPT-001", effective_date: inbound_value("receipt", "effective_date"), arrival_line_id: inbound_value("receipt", "arrival_line_id"),
                     inspection_id: inbound_value("receipt", "inspection_id"), confirmed_qty: "90" })
-    assert_equal({ "putaway-task" => 1 }, open_stages)
+    assert_equal({ "in-task" => 1 }, open_stages)
     get "/ui/inbound", headers: MODERN
     s1("return", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("custody_return", "arrival_line_id"), return_qty: "10" })
     step_06_to_08!
     assert_equal({}, open_stages)
     do!("order")
-    assert_equal({ "outbound-reserve" => 1 }, open_stages)
+    assert_equal({ "out-reserve" => 1 }, open_stages)
     do!("reserve", "80")
-    assert_equal({ "outbound-allocate" => 1 }, open_stages)
+    assert_equal({ "out-allocate" => 1 }, open_stages)
     do!("allocate", "80")
-    assert_equal({ "outbound-pick_task" => 1 }, open_stages)
+    assert_equal({ "out-pick_task" => 1 }, open_stages)
     do!("pick_task", "80")
-    assert_equal({ "outbound-pick_execute" => 1 }, open_stages)
+    assert_equal({ "out-pick_execute" => 1 }, open_stages)
     do!("pick_execute", "80")
-    assert_equal({ "outbound-check" => 1 }, open_stages)
+    assert_equal({ "out-check" => 1 }, open_stages)
     do!("check", "80")
-    assert_equal({ "outbound-ship" => 1 }, open_stages)
-    assert_equal [0, 0, 1, 0], summary
-    assert_select "[data-stage='outbound-ship'][href='/ui/outbound#outbound_ship']"
-    assert_select "tbody th", /·/
-    assert_select "tbody tr td", text: "90.000"
+    assert_equal({ "out-ship" => 1 }, open_stages)
+    assert_equal %w[0 1 0 0], summary
+    assert_equal 1, menu_count("/ui/outbound")
+    assert_select "[data-stage='out-ship'][href='/ui/outbound#outbound_ship']"
+    assert_equal [%w[입고장 0 0 0 0], %w[보관 10 0 0 10], ["출고 준비", "80", "80", "0", "0"]], zones
+    assert_equal [%w[검수 SO1 노트북 80 demo-operator], %w[피킹 SO1 노트북 80 demo-operator], %w[피킹지시 TK1 노트북 80 demo-operator], %w[할당 SO1 노트북 80 demo-operator],
+                  %w[예약 SO1 노트북 80 demo-operator], ["출고 지시", "SO1", "노트북", "80", "demo-operator"], %w[적치 PA-002 노트북 30 demo-operator]], recent
     do!("ship", "80")
     assert_equal({}, open_stages)
-    assert_select "tbody tr td", text: "10.000"
+    assert_equal %w[0 0 80 0], summary
+    assert_equal %w[8건 7건], %w[in out].map { |side| css_select("[data-hours=#{side}] p").last.text }
+    assert_equal 0, menu_count("/ui/outbound")
     assert_select "h1", 1
     assert_invariants_clean
   end
@@ -539,10 +545,11 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     to_pick_task!
     do!("pick_execute", "80")
     do!("check", "70", "10")
-    assert_equal({ "outbound-ship" => 1 }, open_stages)
-    assert_equal 1, attention("failed_check")
-    assert_equal 0, attention("hold")
-    assert_equal [0, 0, 1, 1], summary
+    assert_equal({ "out-ship" => 1 }, open_stages)
+    assert_equal 1, attention("failed")
+    assert_equal %w[0 1 0 1], summary
+    assert_equal 1, menu_count("/ui/exceptions")
+    assert_select "[data-role=alerts] [data-alert=failed]", /SO1 검수 불합격\s*노트북, 처분 대기/
   end
 
   test "HOME-03 without STOCK_READ only the menu is shown and no audit row is written" do
@@ -556,9 +563,45 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     home
     assert_response :ok
     assert_select "[data-role=status-denied]"
-    assert_select "[data-stage], [data-attention], table", 0
-    assert_select "ul.menu a[href='/ui/stock']"
+    assert_select "[data-stage], [data-alert], [data-role=site], #wms-menu .badge, table", 0
+    assert_select "#wms-menu a[href='/ui/stock']"
     assert_equal audits, count("auth_audit")
+  end
+
+
+  test "HOME-04 an order beyond the available stock and a pick shortage are listed, and a viewer sees no other user's name" do
+    login_as "demo-operator"
+    stock_ready!
+    do!("order", "120")
+    home
+    assert_equal 1, attention("short")
+    assert_select "[data-role=alerts] [data-alert=short]", /SO1 가용 부족\s*노트북 120개 필요, 가용 90/
+    assert_equal 0, menu_count("/ui/exceptions")
+    login_as "demo-viewer"
+    home
+    assert_equal ["다른 사용자"], recent.map(&:last).uniq
+    login_as "demo-manager" # AUDITOR
+    home
+    assert_equal ["demo-operator"], recent.map(&:last).uniq
+  end
+
+  test "HOME-05 the search finds screens, documents and stock of the pair, and only screens without STOCK_READ" do
+    login_as "demo-operator"
+    stock_ready!
+    do!("order")
+    rows = ->(q) { get("/ui/search", params: { q: q }, headers: MODERN); css_select("a").map { |a| [a["href"], a.text.squish] } }
+    assert_equal ["/ui/inbound", "반입"], rows.("").first
+    assert_equal [["/ui/outbound", "SO1 노트북"]], rows.("so1")
+    assert_equal [["/ui/inbound", "PO-001 노트북"]], rows.("PO-0")
+    assert_includes rows.("노트북"), ["/ui/stock?location_id=2&owner_id=1&product_id=1&warehouse_id=1", "위치 2 노트북, 보유 90"]
+    assert_empty rows.("%")
+    assert_empty rows.("<script>")
+    Rails.configuration.x.wms.account_admins = [[Wms::DevLogin::ISSUER, Wms::Demo::ADMIN]]
+    admin = Wms::Sql.value("SELECT user_id FROM wms_user WHERE subject=?", Wms::Demo::ADMIN).to_i
+    Wms::UserAdmin.create_user!(admin, issuer: Wms::DevLogin::ISSUER, subject: "demo-nobody")
+    login_as "demo-nobody"
+    assert_empty rows.("so1")
+    assert_equal [["/ui/stock", "재고·가용량"]], rows.("가용")
   end
 
 end

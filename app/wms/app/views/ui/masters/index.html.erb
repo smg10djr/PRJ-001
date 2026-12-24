@@ -1,5 +1,5 @@
 <% content_for :title, "기준정보 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-3">기준정보</h1>
 <% if @pairs.empty? %>
   <%= render ScreenStateComponent.new(state: :empty) %>

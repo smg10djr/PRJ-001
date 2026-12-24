@@ -1,0 +1,10 @@
+<% shown = @groups.reject { |_name, rows| rows.empty? } %>
+<% if shown.empty? %>
+  <p class="px-3 py-6 text-center text-[13px] text-muted">찾은 것이 없습니다. 문서 번호나 상품 이름으로 찾아보세요.</p>
+<% end %>
+<% shown.each do |name, rows| %>
+  <p class="px-3 pt-2 pb-1 text-xs text-muted"><%= name %></p>
+  <% rows.each do |row| %>
+    <a href="<%= row[:path] %>" class="flex items-center gap-3 rounded-box px-3 py-2 text-sm hover:bg-base-200 focus:bg-base-200"><%= render IconComponent.new(row[:icon]) %><span class="font-medium"><%= row[:title] %></span> <span class="truncate text-[13px] text-muted"><%= row[:text] %></span></a>
+  <% end %>
+<% end %>

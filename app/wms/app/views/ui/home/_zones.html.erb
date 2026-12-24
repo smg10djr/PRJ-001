@@ -1,0 +1,8 @@
+<% max = [zones.map { |z| z[:on_hand] }.max, 1].max %>
+<div class="flex min-h-8 flex-wrap items-center gap-2.5 px-5 pt-5 pb-3"><%= render IconComponent.new("boxes", css: "size-4.5") %><h2 class="flex-1 font-medium">구역별 재고</h2><%= render "legend", items: [["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]] %></div>
+<div class="overflow-x-auto pb-2"><table class="table table-sm" data-role="zones"><thead><tr><th scope="col" class="pl-5">구역</th><th scope="col" class="w-2/5"><span class="sr-only">구성</span></th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right">보류</th><th scope="col" class="pr-5 text-right">빈 수량</th></tr></thead><tbody>
+  <% zones.each do |z| %>
+    <% on, allocated, held, free = %i[on_hand allocated held free].map { |key| Wms::Qty.short(z[key]) } %>
+    <tr><th scope="row" class="py-3 pl-5 font-normal whitespace-nowrap"><%= z[:name] %></th><td class="min-w-32"><div class="flex h-2.5 w-full gap-0.5" role="img" aria-label="빈 수량 <%= free %>, 할당 <%= allocated %>, 보류 <%= held %>"><% [["bg-chart-free", :free], ["bg-chart-alloc", :allocated], ["bg-chart-hold", :held]].each do |color, key| %><% if z[key].positive? %><i class="<%= color %> rounded-[2px]" style="width:<%= (z[key] * 100 / max).round(2).to_s("F") %>%"></i><% end %><% end %></div></td><td class="text-right font-medium"><%= on %></td><td class="text-right"><%= allocated %></td><td class="text-right"><%= held %></td><td class="pr-5 text-right"><%= free %></td></tr>
+  <% end %>
+</tbody></table></div>

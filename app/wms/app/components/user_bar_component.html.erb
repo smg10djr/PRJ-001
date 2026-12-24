@@ -1,29 +1,46 @@
-<div class="wms-shell" data-controller="shell" data-action="keydown.esc@window->shell#close">
+<div class="wms-shell" data-controller="shell" data-action="keydown.esc@window->shell#close keydown@window->shell#shortcut click@document->shell#closeMenus">
   <button type="button" class="wms-backdrop" aria-label="메뉴 닫기" data-action="shell#close"></button>
-  <aside id="wms-menu" class="overflow-y-auto border-r border-base-300 bg-base-100">
-    <a href="/ui" class="flex h-16 items-center gap-3 px-5 text-xl font-bold">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary" aria-hidden="true"><path d="M2 21V7l10-5 10 5v14H2ZM6 21V10h12v11M6 14h12M6 18h12"/></svg>WMS
-    </a>
-    <nav aria-label="화면 이동" class="grid gap-1 px-3 pb-4 text-sm">
-      <% [["업무 화면", "/ui"], *links].each do |label, path| %>
-        <%= link_to label, path, class: "rounded-field px-4 py-2.5 hover:bg-base-200",
-                    aria: { current: helpers.request.path == path ? "page" : nil } %>
+  <aside id="wms-menu" class="border-r border-base-200 bg-base-100">
+    <a href="/ui" class="flex h-16 shrink-0 items-center gap-2 px-5 text-xl font-semibold text-info"><%= render IconComponent.new("warehouse", css: "size-6") %><span>WMS</span></a>
+    <nav aria-label="화면 이동" class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+      <% groups.each do |name, items| %>
+        <% if name %><p class="px-2.5 pt-4 pb-1.5 text-[13px] text-muted"><%= name %></p><% end %>
+        <ul class="flex flex-col gap-0.5">
+          <% items.each do |label, path| %>
+            <li><a href="<%= path %>" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 <%= "bg-base-200 font-medium" if current?(path) %>"<% if current?(path) %> aria-current="page"<% end %>><%= render IconComponent.new(self.class.icon_for(path)) %><span class="flex-1"><%= label %></span><% if counts[path] %><span class="badge badge-soft badge-info badge-sm border-0"><%= counts[path] %></span><% end %></a></li>
+          <% end %>
+        </ul>
       <% end %>
     </nav>
+    <% if status %>
+      <div class="border-t border-dashed border-base-300 p-2" data-role="site"><div class="flex items-center gap-3 rounded-box bg-base-200 px-3 py-2.5"><span class="grid size-8 place-items-center rounded-box bg-base-100"><%= render IconComponent.new("warehouse") %></span><span class="text-[13px] leading-tight"><span class="font-medium">창고 <%= status[:site][:warehouse] %>, 화주 <%= status[:site][:owner] %></span><span class="mt-0.5 block text-xs text-muted">업무일 <%= status[:business_day] || "열린 날 없음" %></span></span></div></div>
+    <% end %>
   </aside>
-  <header class="flex h-16 items-center gap-3 border-b border-base-300 bg-base-100 px-4">
-    <button class="btn btn-ghost btn-square btn-sm" type="button" aria-label="메뉴 열기 및 접기" aria-controls="wms-menu"
-            data-shell-target="toggle" data-action="shell#toggle">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
-    </button>
-    <a class="font-semibold lg:hidden" href="/ui">WMS</a>
-    <button type="button" class="btn btn-ghost btn-circle btn-sm ml-auto" data-action="shell#theme" aria-label="어두운 테마" data-shell-target="theme">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path class="moon" d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10Z"/>
-        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
-      </svg>
-    </button>
-    <span class="truncate text-sm" data-role="current-user"><%= subject %></span>
-    <%= button_to "로그아웃", logout_path, method: :post, class: "btn btn-sm whitespace-nowrap" %>
+  <header class="flex h-16 items-center gap-2 border-b border-base-200 bg-base-100 px-3 sm:gap-3">
+    <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="메뉴 열기 및 접기" aria-controls="wms-menu" data-shell-target="toggle" data-action="shell#toggle"><%= render IconComponent.new("menu", css: "size-5") %></button>
+    <button type="button" class="btn btn-sm btn-square btn-ghost border-base-300 font-normal text-muted sm:w-52 sm:justify-start sm:px-3" aria-label="전체 검색" data-action="shell#search"><%= render IconComponent.new("search") %><span class="hidden sm:inline">검색</span><kbd class="kbd kbd-sm ml-auto hidden sm:inline-flex">Ctrl K</kbd></button>
+    <div class="flex-1"></div>
+    <button type="button" class="btn btn-ghost btn-sm btn-circle" data-action="shell#theme" aria-label="어두운 테마" data-shell-target="theme"><span class="sun"><%= render IconComponent.new("sun", css: "size-4.5") %></span><span class="moon"><%= render IconComponent.new("moon", css: "size-4.5") %></span></button>
+    <details class="dropdown dropdown-end" data-shell-target="menu">
+      <summary class="btn btn-ghost btn-sm btn-circle relative" aria-label="알림 <%= alerts.size %>건"><%= render IconComponent.new("bell", css: "size-4.5") %><% if alerts.any? %><i class="absolute top-1 right-1 size-2 rounded-full bg-error ring-2 ring-base-100"></i><% end %></summary>
+      <div class="dropdown-content z-40 mt-3 w-80 max-w-[calc(100vw-1.5rem)] rounded-box bg-base-100 p-2 shadow-lg ring-1 ring-base-300 max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto">
+        <p class="px-2 pt-1 pb-2 text-sm font-medium">확인 필요 <%= alerts.size %>건</p>
+        <div class="max-h-80 overflow-y-auto"><%= render(AlertItemComponent.with_collection(alerts)) if alerts.any? %><% if alerts.empty? %><p class="px-2 pb-2 text-[13px] text-muted">확인할 것이 없습니다.</p><% end %></div>
+      </div>
+    </details>
+    <details class="dropdown dropdown-end" data-shell-target="menu">
+      <summary class="btn btn-ghost h-10 gap-2.5 px-1.5 font-normal" aria-label="사용자 메뉴"><span class="grid size-8 shrink-0 place-items-center rounded-box bg-primary/8 text-[13px] font-semibold text-info" aria-hidden="true"><%= title.first %></span><span class="hidden text-left leading-tight sm:block"><span class="block text-[13px] font-medium"><%= title %></span><span class="block text-xs text-muted" data-role="current-user"><%= subject %></span></span></summary>
+      <div class="dropdown-content z-40 mt-2 w-60 rounded-box bg-base-100 p-2 shadow-lg ring-1 ring-base-300">
+        <p class="px-2 pt-1 pb-1.5 text-[13px] leading-tight"><%= title %><span class="block text-xs text-muted"><%= subject %></span></p>
+        <%= button_to "로그아웃", logout_path, method: :post, class: "flex w-full cursor-pointer items-center rounded-box px-2 py-2 text-left text-[13px] hover:bg-base-200" %>
+      </div>
+    </details>
   </header>
+  <dialog class="modal" data-shell-target="dialog" aria-label="전체 검색">
+    <div class="modal-box max-w-lg p-0">
+      <label class="flex items-center gap-3 border-b border-base-200 px-5 py-4"><span class="text-muted"><%= render IconComponent.new("search") %></span><input type="search" class="flex-1 bg-transparent outline-none" placeholder="화면, 문서 번호, 상품, 위치" autocomplete="off" maxlength="40" aria-label="검색어" data-shell-target="query" data-action="input->shell#find keydown.enter->shell#openFirst"></label>
+      <div class="max-h-96 overflow-y-auto p-2" data-shell-target="results" aria-live="polite"></div>
+    </div>
+    <div class="modal-backdrop" data-action="click->shell#closeSearch"></div>
+  </dialog>
 </div>

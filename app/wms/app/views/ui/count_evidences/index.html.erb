@@ -1,5 +1,5 @@
 <% content_for :title, "실사 증빙 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-3">실사 증빙 목록</h1>
 <% q = screen_query %>
 <%= render QueryFormComponent.new(action: ui_count_evidences_path, invalid: screen_state == :invalid, fields: [

@@ -1,5 +1,5 @@
 <% content_for :title, "AI 제안 · WMS" %>
-<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="text-xl font-semibold mb-1">AI 제안</h1>
 <p class="text-sm opacity-70 mb-3">AI가 만든 내 제안입니다. 열어서 원문과 대조하고 확정해야 등록됩니다. 제안은 30분 뒤 만료됩니다.</p>
 <% if @proposals.empty? %>

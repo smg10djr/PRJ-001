@@ -265,7 +265,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
         assert_equal [path, "/ui/logout"].sort, forms.map { |f| f["action"] }.sort
         assert_select "form[method=post]", 1
         assert_select "form[action='/ui/logout']"
-        assert_select ".wms-shell button[type=button][aria-label]", 3
+        assert_select ".wms-shell button[type=button][aria-label]", 4 # menu close, menu toggle, search, theme
         assert_select "button:not([type=button]), input[type=submit]" do |buttons|
           assert_equal ["로그아웃", "조회"], buttons.map { |b| (b.text.presence || b["value"]).to_s.strip }.sort
         end
@@ -330,15 +330,15 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   test "the home page links the four screens and a screen is unreachable when the dev login is off" do
     login_as "dvera"
     get "/ui", headers: MODERN
-    assert_select "ul.menu a", 9 # SCN-01 added the scenario screen; a viewer has no evidence or audit screen; EXC-01 added the exception screen, MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
-    assert_select "ul.menu a[href='/ui/inbound']"
-    assert_select "ul.menu a[href='/ui/putaway']"
-    assert_select "ul.menu a[href='/ui/outbound']"
-    assert_select "ul.menu a[href='/ui/holds']"
+    assert_select "#wms-menu nav a:not([href='/ui'])", 9 # SCN-01 added the scenario screen; a viewer has no evidence or audit screen; EXC-01 added the exception screen, MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
+    assert_select "#wms-menu nav a[href='/ui/inbound']"
+    assert_select "#wms-menu nav a[href='/ui/putaway']"
+    assert_select "#wms-menu nav a[href='/ui/outbound']"
+    assert_select "#wms-menu nav a[href='/ui/holds']"
     assert_select "a[href='/ui/audit-events'], a[href='/ui/count-evidences']", 0
     login_as "ddina" # AUDITOR
     get "/ui", headers: MODERN
-    assert_select "ul.menu a", 11
+    assert_select "#wms-menu nav a:not([href='/ui'])", 11
     configure_wms(dev_login: false)
     %w[/ui/inbound /ui/stock /ui/count-evidences /ui/audit-events].each do |path|
       screen(path, PAIR)

@@ -70,6 +70,7 @@ Rails.application.routes.draw do
     # LLM-01 (ADR-DEV-025): the proposer's own session confirms or cancels. POST only.
     post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # the command the server stored
     post "proposals/:id/cancel", to: "proposals#cancel", as: :proposal_cancel
+    get "search", to: "search#show" # UI-DESIGN-01: rows of the search window. Read only.
     root to: "home#show"
   end
 
