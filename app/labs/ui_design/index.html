@@ -4,44 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PRJ-001 WMS 화면 시안</title>
+<script>
+  // 저장한 테마를 화면이 그려지기 전에 적용해 깜빡임을 막는다
+  try { if (localStorage.getItem("wms-theme") === "wms-dark") document.documentElement.dataset.theme = "wms-dark"; } catch (e) {}
+</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="ui.css">
 </head>
-<body class="bg-base-200 text-base-content">
-<div class="drawer lg:drawer-open h-dvh">
-  <input id="nav-toggle" type="checkbox" class="drawer-toggle" aria-label="메뉴 열기">
+<body class="bg-page text-base-content">
+<div class="drawer lg:drawer-open h-dvh" id="shell">
+  <input id="nav-toggle" type="checkbox" class="drawer-toggle" aria-hidden="true" tabindex="-1">
   <div class="drawer-content flex h-dvh min-w-0 flex-col">
-    <header class="navbar min-h-13 shrink-0 gap-3 border-b border-base-300 bg-base-100 px-4 py-0">
-      <label for="nav-toggle" class="btn btn-ghost btn-sm btn-square lg:hidden" aria-label="메뉴" id="menu-button"></label>
-      <div class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-        <span class="hidden text-muted sm:inline" id="crumb"></span>
-        <h1 class="truncate text-base font-semibold" id="title"></h1>
-      </div>
-      <dl class="hidden items-center gap-5 text-[13px] md:flex">
-        <div class="flex gap-1.5"><dt class="text-muted">창고</dt><dd class="font-medium">W1</dd></div>
-        <div class="flex gap-1.5"><dt class="text-muted">화주</dt><dd class="font-medium">A사</dd></div>
-        <div class="flex gap-1.5"><dt class="text-muted">업무일</dt><dd class="font-medium">2026-12-15</dd></div>
-      </dl>
-      <div class="hidden h-5 w-px bg-base-300 md:block"></div>
-      <label class="flex items-center gap-2"><span class="sr-only">사용자</span>
-        <select id="role" class="select select-sm select-ghost w-44">
-          <option value="demo-operator">작업자 demo-operator</option>
-          <option value="demo-manager">관리자 demo-manager</option>
-          <option value="demo-viewer">조회 demo-viewer</option>
-        </select>
-      </label>
+    <header class="flex h-16 shrink-0 items-center gap-2 border-b border-base-200 bg-base-100 px-3 sm:gap-3">
+      <button type="button" class="btn btn-ghost btn-sm btn-square" id="menu-button" aria-label="메뉴 접기와 펼치기" aria-controls="sidebar"></button>
+      <button type="button" class="btn btn-sm btn-square btn-ghost border-base-300 font-normal text-muted sm:w-52 sm:justify-start sm:px-3" id="search-button" aria-label="전체 검색"></button>
+      <div class="flex-1"></div>
+      <button type="button" class="btn btn-ghost btn-sm btn-circle" id="theme-button"></button>
+      <details class="dropdown dropdown-end" id="bell"></details>
+      <details class="dropdown dropdown-end" id="user"></details>
     </header>
+    <div class="flex shrink-0 items-center justify-between gap-3 px-4 pt-5 pb-4 sm:px-6">
+      <h1 class="text-lg font-medium" id="title"></h1>
+      <div class="breadcrumbs hidden p-0 text-sm sm:block"><ul id="crumb"></ul></div>
+    </div>
     <main id="main" class="flex min-h-0 flex-1 flex-col" tabindex="-1"></main>
   </div>
   <div class="drawer-side z-30">
     <label for="nav-toggle" aria-label="메뉴 닫기" class="drawer-overlay"></label>
-    <aside class="flex min-h-full w-56 flex-col bg-neutral text-neutral-content">
-      <div class="flex h-13 items-center gap-2.5 px-5 text-[15px] font-semibold text-white" id="brand"></div>
-      <nav id="nav" aria-label="화면 이동" class="flex-1 px-2.5 pb-4"></nav>
-      <div class="border-t border-white/10 px-5 py-3 text-xs">
-        <p class="text-neutral-content/70">시안용 예시 자료</p>
-        <button type="button" id="reset" class="mt-0.5 cursor-pointer underline underline-offset-2 hover:text-white">처음 상태로 되돌리기</button>
-      </div>
+    <aside id="sidebar" class="flex h-full w-64 flex-col border-r border-base-200 bg-base-100">
+      <a href="#home" class="flex h-16 shrink-0 items-center gap-2 px-5 text-xl font-semibold text-info" id="brand"></a>
+      <nav id="nav" aria-label="화면 이동" class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4"></nav>
+      <div class="border-t border-dashed border-base-300 p-2" id="site"></div>
     </aside>
   </div>
 </div>

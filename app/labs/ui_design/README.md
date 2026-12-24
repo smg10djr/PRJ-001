@@ -4,11 +4,11 @@
 
 |파일|내용|
 |---|---|
-|`ui.src.css`|색과 크기를 정한 daisyUI 테마 `wms`와 보정 규칙|
+|`ui.src.css`|daisyUI 테마 `wms`(밝은 화면), `wms-dark`(어두운 화면)와 보정 규칙|
 |`ui.css`|위 파일을 제품의 Tailwind로 빌드한 결과. 직접 고치지 않는다|
 |`app.js`|화면. 목록은 AG Grid, 나머지는 daisyUI 클래스|
 |`model.js`|예시 자료와 단순화한 수량 규칙|
-|`icons.js`|Lucide 0.460.0 아이콘 25개(ISC)|
+|`icons.js`|Lucide 0.460.0 아이콘 29개(ISC)|
 
 화면 클래스를 고친 뒤 `app/wms`에서 빌드한다.
 

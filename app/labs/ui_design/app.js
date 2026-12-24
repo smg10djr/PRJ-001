@@ -8,10 +8,11 @@ const NAV = [
   ["재고", [["stock", "재고·가용량", "boxes"], ["hold", "보류", "shield"], ["count", "실사 증빙", "clipboard-check"]]],
   ["관리", [["master", "기준정보", "database"], ["day", "업무일", "calendar-days"], ["audit", "감사 이벤트", "scroll-text"], ["scenario", "시나리오", "workflow"], ["ai", "AI 제안", "sparkles"]]]
 ];
+const USERS = { "demo-operator": "작업자", "demo-manager": "관리자", "demo-viewer": "조회" };
 const PAGES = Object.fromEntries(NAV.flatMap(([group, items]) => items.map(([k, name]) => [k, { group, name }])));
 
 let role = "demo-operator";
-let ui = { page: "home", tab: "all", sel: null, view: "work", act: null, form: null, err: null, q: "", loc: null, mode: "slice" };
+let ui = { page: "home", tab: "all", sel: null, view: "work", act: null, form: null, err: null, q: "", loc: null, mode: "slice", chart: "out" };
 let grid = null;
 
 const $ = (q, root = document) => root.querySelector(q);
@@ -24,7 +25,7 @@ const sideOf = (page) => (page === "out" ? "out" : "in");
 
 /* ---------- 상태 표시 ---------- */
 const TONE = { neutral: ["badge-secondary", "bg-secondary"], info: ["badge-info", "bg-info"], ok: ["badge-success", "bg-success"], warn: ["badge-warning", "bg-warning"], bad: ["badge-error", "bg-error"] };
-const badge = (text, tone) => `<span class="badge badge-soft badge-sm gap-1.5 border-0 font-medium ${TONE[tone][0]}"><i class="size-1.5 rounded-full ${TONE[tone][1]}"></i>${text}</span>`;
+const badge = (text, tone) => `<span class="badge badge-soft badge-sm border-0 font-medium ${TONE[tone][0]}">${text}</span>`;
 function status(side, l) {
   const g = nextGap(side, l);
   if (g) return { text: `${g.name} 대기`, tone: ["예약", "할당", "피킹지시", "도착", "적치지시"].includes(g.name) ? "neutral" : "info" };
@@ -38,10 +39,13 @@ function status(side, l) {
 const doneRate = (side, l) => { const goal = side === "out" ? eff(l) : l.plan - l.fail; return goal ? Math.round(((side === "out" ? l.ship : l.stored) / goal) * 100) : 0; };
 
 /* ---------- AG Grid ---------- */
+// 색을 테마 변수로 넘겨 밝은 화면과 어두운 화면이 같은 설정을 쓴다.
+const tint = (n) => `color-mix(in srgb, var(--color-primary) ${n}%, var(--color-base-100))`;
 const THEME = agGrid.themeQuartz.withParams({
-  fontFamily: "inherit", fontSize: 13, headerFontSize: 12.5, headerFontWeight: 500, spacing: 6, accentColor: "#2456b8", foregroundColor: "#1d2633",
-  headerBackgroundColor: "#f4f6f9", headerTextColor: "#5c687b", borderColor: "#e2e6ed", rowHoverColor: "#f5f8fd", selectedRowBackgroundColor: "#e8effb",
-  rowHeight: 38, headerHeight: 36, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 12
+  fontFamily: "inherit", fontSize: 13, headerFontSize: 13, headerFontWeight: 500, spacing: 6, accentColor: "var(--color-primary)", foregroundColor: "var(--color-base-content)",
+  backgroundColor: "var(--color-base-100)", headerBackgroundColor: "var(--color-base-100)", headerTextColor: "var(--color-muted)", borderColor: "var(--color-base-200)", headerColumnResizeHandleColor: "transparent",
+  rowHoverColor: "color-mix(in srgb, var(--color-base-200) 45%, var(--color-base-100))", selectedRowBackgroundColor: tint(9), browserColorScheme: "inherit",
+  rowHeight: 44, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 14
 });
 const LOCALE = { noRowsToShow: "조건에 맞는 자료가 없습니다." };
 const qty = (field, headerName, more = {}) => ({ field, headerName, type: "rightAligned", width: 74, valueFormatter: (p) => (p.value ? num(p.value) : "-"), cellClass: (p) => `ag-right-aligned-cell ${p.value ? "" : "text-muted"}`, ...more });
@@ -121,17 +125,37 @@ function filtered() {
 
 // 상세 패널이 열리면 패널에 이미 나오는 열을 접어 목록이 잘리지 않게 한다.
 // 휴대폰 폭에서도 같은 열을 접는다.
-const FOLD = { out: ["code", "res", "al", "pick", "pass", "rate"], in: ["code", "arrived", "pass", "fail", "rate"], put: ["code", "tasked", "left", "rate"], stock: ["zone", "hold", "alloc", "pool", "wait", "code"], ex: ["code", "book", "counted", "by"], hold: ["code", "by"] };
+const FOLD = { out: ["code", "res", "al", "pick", "pass", "rate"], in: ["code", "arrived", "pass", "fail", "rate"], put: ["code", "tasked", "left", "rate"], stock: ["zone", "hold", "alloc", "pool", "wait", "code", "mix"], ex: ["code", "book", "counted", "by"], hold: ["code", "by"] };
 
 /* ---------- 틀 ---------- */
+const alerts = () => [
+  ...S.out.filter((l) => eff(l) > l.res && avail(S, l.p) < eff(l) - l.res).map((l) => ({ page: "out", id: l.id, icon: "boxes", title: `${l.no} 가용 부족`, text: `${nm(l.p)} ${num(eff(l) - l.res)}개 필요, 가용 ${num(avail(S, l.p))}`, tone: "bad" })),
+  ...caseRows().filter((r) => r.open).map((r) => ({ page: "ex", id: r.id, icon: r.kind === "부족 실사" ? "clipboard-check" : "triangle-alert", title: `${r.ref} ${r.kind}`, text: `${r.name}, ${r.status}`, tone: "warn" }))
+];
+const alertItem = (a) => `<a href="#${a.page}/${a.id}" class="flex items-center gap-3 rounded-box px-2 py-2 hover:bg-base-200"><span class="grid size-9 shrink-0 place-items-center rounded-box ${a.tone === "bad" ? "bg-error/10 text-error" : "bg-warning/10 text-warning"}">${icon(a.icon)}</span><span class="min-w-0 text-[13px]"><span class="block truncate font-medium">${a.title}</span><span class="block truncate text-muted">${a.text}</span></span></a>`;
+const avatar = (who, size) => `<span class="grid ${size} shrink-0 place-items-center rounded-box bg-primary/8 text-[13px] font-semibold text-info">${USERS[who][0]}</span>`;
 function drawNav() {
   const open = (side, f) => S[side].filter((l) => gaps(side, l).some(f)).length;
   const counts = { in: open("in", (s) => !["putTask", "putaway"].includes(s.act)), put: open("in", (s) => ["putTask", "putaway"].includes(s.act)), out: open("out", () => true), ex: caseRows().filter((r) => r.open).length };
-  $("#nav").innerHTML = NAV.map(([group, items]) => `${group ? `<p class="px-3 pb-1 pt-4 text-xs text-neutral-content/60">${group}</p>` : ""}<ul class="menu w-full gap-0.5 p-0 text-[13.5px]">${items.map(([k, name, i]) => `<li><a href="#${k}" class="flex items-center gap-2.5 px-3 py-2 ${k === ui.page ? "bg-white/12 font-medium text-white" : "hover:bg-white/6 hover:text-white"}"${k === ui.page ? ' aria-current="page"' : ""}>${icon(i)}<span class="flex-1">${name}</span>${counts[k] ? `<span class="text-xs text-neutral-content/70">${counts[k]}</span>` : ""}</a></li>`).join("")}</ul>`).join("");
+  $("#nav").innerHTML = NAV.map(([group, items]) => `${group ? `<p class="px-2.5 pt-4 pb-1.5 text-[13px] text-muted">${group}</p>` : ""}<ul class="flex flex-col gap-0.5">${items.map(([k, name, i]) => `<li><a href="#${k}" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 ${k === ui.page ? "bg-base-200 font-medium" : ""}"${k === ui.page ? ' aria-current="page"' : ""}>${icon(i)}<span class="flex-1">${name}</span>${counts[k] ? `<span class="badge badge-soft badge-info badge-sm border-0">${counts[k]}</span>` : ""}</a></li>`).join("")}</ul>`).join("");
   const p = PAGES[ui.page];
-  $("#crumb").textContent = p.group && p.group !== p.name ? `${p.group} /` : "";
+  $("#crumb").innerHTML = ["WMS", ...(p.group && p.group !== p.name ? [p.group] : [])].map((t) => `<li>${t}</li>`).join("") + `<li class="text-muted">${p.name}</li>`;
   $("#title").textContent = p.name;
   document.title = `${p.name} - WMS 화면 시안`;
+  drawTop();
+}
+function drawTop() {
+  const list = alerts(), bell = $("#bell").open, user = $("#user").open;
+  $("#bell").innerHTML = `<summary class="btn btn-ghost btn-sm btn-circle relative" aria-label="알림 ${list.length}건">${icon("bell", "size-4.5")}${list.length ? '<i class="absolute top-1 right-1 size-2 rounded-full bg-error ring-2 ring-base-100"></i>' : ""}</summary>
+    <div class="dropdown-content z-40 mt-3 w-80 max-w-[calc(100vw-1.5rem)] rounded-box bg-base-100 p-2 shadow-lg ring-1 ring-base-300 max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto"><p class="px-2 pt-1 pb-2 text-sm font-medium">확인 필요 ${list.length}건</p><div class="max-h-80 overflow-y-auto">${list.map(alertItem).join("") || '<p class="px-2 pb-2 text-[13px] text-muted">확인할 것이 없습니다.</p>'}</div></div>`;
+  $("#user").innerHTML = `<summary class="btn btn-ghost h-10 gap-2.5 px-1.5 font-normal" aria-label="사용자 ${role}">${avatar(role, "size-8")}<span class="hidden text-left leading-tight sm:block"><span class="block text-[13px] font-medium">${USERS[role]}</span><span class="block text-xs text-muted">${role}</span></span></summary>
+    <div class="dropdown-content z-40 mt-2 w-60 rounded-box bg-base-100 p-2 shadow-lg ring-1 ring-base-300"><p class="px-2 pt-1 pb-1.5 text-xs text-muted">시안에서 사용자 바꾸기</p>${Object.entries(USERS).map(([id, name]) => `<button type="button" class="flex w-full cursor-pointer items-center gap-2.5 rounded-box px-2 py-1.5 text-left hover:bg-base-200" data-role="${id}" aria-pressed="${id === role}">${avatar(id, "size-7")}<span class="flex-1 text-[13px] leading-tight">${name}<span class="block text-xs text-muted">${id}</span></span>${id === role ? icon("check") : ""}</button>`).join("")}
+    <div class="my-1.5 border-t border-base-200"></div><button type="button" class="flex w-full cursor-pointer items-center gap-2.5 rounded-box px-2 py-2 text-left text-[13px] hover:bg-base-200" data-reset>${icon("rotate-ccw")}예시 자료 처음으로</button></div>`;
+  $("#bell").open = bell; $("#user").open = user;
+  const dark = document.documentElement.dataset.theme === "wms-dark", b = $("#theme-button");
+  b.innerHTML = icon(dark ? "moon" : "sun", "size-4.5");
+  b.setAttribute("aria-label", dark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기");
+  b.title = b.getAttribute("aria-label");
 }
 function toast(text) {
   const t = el(`<div class="alert alert-success shadow-lg text-sm">${icon("check")}<span>${esc(text)}</span></div>`);
@@ -139,24 +163,26 @@ function toast(text) {
   setTimeout(() => t.remove(), 4500);
 }
 
+const segment = (key, items, now, label) => `<div class="flex gap-1 rounded-box bg-base-200 p-1" role="group" aria-label="${label}">${items.map(([k, n]) => `<button type="button" class="cursor-pointer rounded-field px-3.5 py-1 text-xs ${now === k ? "bg-base-100 font-medium shadow-sm" : "text-muted"}" data-${key}="${k}" aria-pressed="${now === k}">${n}</button>`).join("")}</div>`;
+
 /* ---------- 목록 화면 ---------- */
 function drawList() {
   const tabs = tabsFor(ui.page), rows = rowsFor(ui.page), stock = ui.page === "stock";
   const add = { out: "출고 지시 등록", in: "반입예정 등록" }[ui.page];
-  $("#main").innerHTML = `<div class="flex min-h-0 flex-1">
-    ${stock ? '<aside id="tree" class="hidden w-52 shrink-0 overflow-y-auto border-r border-base-300 bg-base-100 py-3 xl:block" aria-label="구역과 위치"></aside>' : ""}
-    <section class="flex min-w-0 flex-1 flex-col bg-base-100">
-      <div class="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
-        ${stock ? `<div class="join" role="group" aria-label="보기">${[["slice", "구획별"], ["product", "상품별"]].map(([k, n]) => `<button type="button" class="btn btn-sm join-item ${ui.mode === k ? "btn-active" : ""}" data-mode="${k}" aria-pressed="${ui.mode === k}">${n}</button>`).join("")}</div>` : ""}
+  $("#main").innerHTML = `<div class="flex min-h-0 flex-1 gap-5 px-3 pb-3 sm:px-6 sm:pb-6"><div class="flex min-w-0 flex-1 overflow-hidden rounded-box bg-base-100 shadow-sm">
+    ${stock ? '<aside id="tree" class="hidden w-48 shrink-0 overflow-y-auto border-r border-base-200 py-3 xl:block" aria-label="구역과 위치"></aside>' : ""}
+    <section class="flex min-w-0 flex-1 flex-col">
+      <div class="flex flex-wrap items-center gap-3 px-4 pt-4 pb-3">
+        ${stock ? segment("mode", [["slice", "구획별"], ["product", "상품별"]], ui.mode, "보기") : ""}
         <label class="input input-sm w-full sm:w-72"><span class="text-muted">${icon("search")}</span><input type="search" id="q" placeholder="${{ out: "지시 번호, 납품처, 상품", in: "예정 문서, 공급처, 상품", put: "예정 문서, 상품" }[ui.page] || "위치, 상품"}" value="${esc(ui.q)}" aria-label="목록 검색"></label>
         <span class="text-[13px] text-muted" id="total"></span>
         <div class="flex-1"></div>
         ${stock ? `<ul class="hidden gap-4 text-xs text-muted lg:flex">${[["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]].map(([c, n]) => `<li class="flex items-center gap-1.5"><i class="size-2.5 rounded-[2px] ${c}"></i>${n}</li>`).join("")}</ul>` : ""}
         ${add ? `<button type="button" class="btn btn-sm btn-primary" data-new${role === "demo-viewer" ? " disabled" : ""}>${icon("plus")}${add}</button>` : ""}
       </div>
-      ${tabs.length > 1 ? `<div role="tablist" class="tabs tabs-border tabs-sm shrink-0 flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-base-300 px-2">${tabs.map(([k, n, f]) => { const c = rows.filter(f).length; return `<button type="button" role="tab" class="tab shrink-0 flex-nowrap gap-1.5 whitespace-nowrap ${ui.tab === k ? "tab-active font-semibold" : ""}" aria-selected="${ui.tab === k}" data-tab="${k}">${n}<span class="text-xs ${ui.tab === k ? "text-primary" : "text-muted"}">${c}</span></button>`; }).join("")}</div>` : '<div class="border-b border-base-300"></div>'}
+      ${tabs.length > 1 ? `<div role="tablist" class="tabs tabs-border tabs-sm shrink-0 flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-base-200 px-2">${tabs.map(([k, n, f]) => { const c = rows.filter(f).length; return `<button type="button" role="tab" class="tab shrink-0 flex-nowrap gap-1.5 whitespace-nowrap ${ui.tab === k ? "tab-active font-semibold" : "text-muted"}" aria-selected="${ui.tab === k}" data-tab="${k}">${n}<span class="text-xs ${ui.tab === k ? "text-info" : "text-muted"}">${c}</span></button>`; }).join("")}</div>` : '<div class="border-b border-base-200"></div>'}
       <div id="grid" class="min-h-0 flex-1"></div>
-    </section>
+    </section></div>
     <aside id="panel" class="hidden" aria-label="상세"></aside>
   </div>`;
   if (grid) grid.destroy();
@@ -191,7 +217,7 @@ function refresh() {
 }
 function drawTree() {
   const rows = sliceRows();
-  const item = (key, label, n, deep) => `<li><button type="button" class="flex w-full cursor-pointer items-center justify-between py-1.5 pr-4 text-[13px] ${deep ? "pl-9" : "pl-4 font-medium"} ${ui.loc === key ? "bg-primary/10 text-primary" : "hover:bg-base-200"}" data-loc="${key ?? ""}" aria-pressed="${ui.loc === key}"><span>${label}</span><span class="text-xs text-muted">${n}</span></button></li>`;
+  const item = (key, label, n, deep) => `<li><button type="button" class="flex w-full cursor-pointer items-center justify-between py-1.5 pr-4 text-[13px] ${deep ? "pl-9" : "pl-4 font-medium"} ${ui.loc === key ? "bg-primary/10 text-info" : "hover:bg-base-200"}" data-loc="${key ?? ""}" aria-pressed="${ui.loc === key}"><span>${label}</span><span class="text-xs text-muted">${n}</span></button></li>`;
   $("#tree").innerHTML = `<ul>${item(null, "전체 구역", rows.length)}${ZONES.map(([, z]) => { const own = rows.filter((r) => r.zone === z); return item(z, z, own.length) + [...new Set(own.map((r) => r.loc))].map((loc) => item(loc, `위치 ${loc}`, own.filter((r) => r.loc === loc).length, true)).join(""); }).join("")}</ul>`;
 }
 
@@ -210,13 +236,13 @@ function drawPanel() {
   const box = $("#panel");
   if (!box) return;
   const html = ui.sel == null ? "" : { out: linePanel, in: linePanel, put: linePanel, stock: stockPanel, ex: casePanel, hold: holdPanel }[ui.page]();
-  box.className = html ? "fixed inset-0 z-20 flex flex-col overflow-hidden border-l border-base-300 bg-base-100 lg:static lg:z-auto lg:w-[420px] lg:shrink-0" : "hidden";
+  box.className = html ? "fixed inset-0 z-20 flex flex-col overflow-hidden bg-base-100 lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:rounded-box lg:shadow-sm" : "hidden";
   box.innerHTML = html;
   if (grid) grid.setColumnsVisible(FOLD[ui.page].filter((c) => grid.getColumn(c)), !html && innerWidth >= 640);
   if (grid) grid.setColumnsVisible(["party", "vendor"].filter((c) => grid.getColumn(c)), innerWidth >= 640);
 }
 const panelHead = (title, sub, tag = "") => `<div class="flex items-start gap-3 px-5 pt-4 pb-3"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h2 class="text-[17px] font-semibold">${title}</h2>${tag}</div><p class="mt-0.5 text-[13px] text-muted">${sub}</p></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-close aria-label="상세 닫기">${icon("x")}</button></div>`;
-const facts = (list) => `<dl class="grid grid-cols-3 divide-x *:first:pl-5 divide-base-300 border-y border-base-300 bg-base-200/60">${list.map(([k, v, cls = ""]) => `<div class="px-4 py-2.5"><dt class="text-xs text-muted">${k}</dt><dd class="mt-0.5 text-base font-semibold ${cls}">${v}</dd></div>`).join("")}</dl>`;
+const facts = (list) => `<dl class="grid grid-cols-3 divide-x *:first:pl-5 divide-base-200 border-y border-base-200">${list.map(([k, v, cls = ""]) => `<div class="px-4 py-2.5"><dt class="text-xs text-muted">${k}</dt><dd class="mt-0.5 text-base font-semibold ${cls}">${v}</dd></div>`).join("")}</dl>`;
 const errorBox = () => (ui.err ? `<div class="alert alert-error alert-soft mb-3 items-start py-2 text-[13px]" role="alert" id="err">${icon("triangle-alert")}<div>${ui.err[1]} <span class="opacity-70">${ui.err[0]}</span></div></div>` : "");
 const field = (label, inner, wide) => `<label class="flex flex-col gap-1 ${wide ? "col-span-2" : ""}"><span class="text-xs text-muted">${label}</span>${inner}</label>`;
 const input = (name, value, more = "") => `<input name="${name}" class="input input-sm w-full ${ui.err && name === "qty" ? "input-error" : ""}" autocomplete="off" value="${esc(value)}" ${ui.err && name === "qty" ? 'aria-invalid="true" aria-describedby="err"' : ""} ${more}>`;
@@ -231,7 +257,7 @@ function linePanel() {
   return `${panelHead(l.no, `${side === "out" ? l.party : l.vendor}`, badge(s.text, s.tone))}
     <div class="flex items-center gap-2 px-5 pb-3 text-sm"><span class="font-medium">${nm(l.p)}</span><span class="text-muted">${code(l.p)}</span></div>
     ${facts(side === "out" ? [["지시", num(l.req)], ["출고", num(l.ship)], ["상품 가용", num(avail(S, l.p)), avail(S, l.p) <= 0 ? "text-error" : ""]] : [["예정", num(l.plan)], ["반입 확정", num(l.confirmed)], ["적치", num(l.stored)]])}
-    <div role="tablist" class="tabs tabs-border tabs-sm border-b border-base-300 px-3">${views.map(([k, n]) => `<button type="button" role="tab" class="tab ${ui.view === k ? "tab-active font-semibold" : ""}" aria-selected="${ui.view === k}" data-view="${k}">${n}</button>`).join("")}</div>
+    <div role="tablist" class="tabs tabs-border tabs-sm border-b border-base-200 px-3">${views.map(([k, n]) => `<button type="button" role="tab" class="tab ${ui.view === k ? "tab-active font-semibold" : "text-muted"}" aria-selected="${ui.view === k}" data-view="${k}">${n}</button>`).join("")}</div>
     <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">${body}</div>`;
 }
 function workView(side, l) {
@@ -329,30 +355,74 @@ function casePanel() {
 }
 
 /* ---------- 현황 ---------- */
+const stagesOf = (side) => STEPS[side].filter((s) => s.act && s.act !== "giveback").map((s) => {
+  const waits = S[side].map((l) => (s.want ? s.want(l) : A[s.act].max(l))).filter((n) => n > 0);
+  return { name: s.name, page: ["putTask", "putaway"].includes(s.act) ? "put" : side, act: s.act, lines: waits.length, wait: sum(waits, (n) => n), done: sum(S[side], (l) => s.cur(l) + (s.fail ? s.fail(l) : 0)) };
+});
+const cardHead = (name, title, right = "") => `<div class="flex min-h-8 flex-wrap items-center gap-2.5 px-5 pt-5 pb-3">${icon(name, "size-4.5")}<h2 class="flex-1 font-medium">${title}</h2>${right}</div>`;
+const legend = (items) => `<ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">${items.map(([c, n]) => `<li class="flex items-center gap-1.5"><i class="size-2.5 rounded-[2px] ${c}"></i>${n}</li>`).join("")}</ul>`;
+// 단계 막대: 바탕은 문서 수량 전체, 아래는 처리한 수량, 위는 지금 기다리는 수량
+function stageChart() {
+  const side = ui.chart, rows = stagesOf(side), goal = sum(S[side], side === "out" ? eff : (l) => l.plan), wait = sum(rows, (r) => r.wait);
+  return `<div class="flex flex-wrap items-start justify-between gap-3 px-6 pt-5"><h2 class="font-medium">단계별 처리 현황</h2>
+      ${segment("chart", [["in", "입고"], ["out", "출고"]], side, "입고와 출고")}</div>
+    <div class="px-6"><p class="flex items-baseline gap-2.5"><span class="text-3xl font-semibold">${num(wait)}</span><span class="text-sm text-muted">개가 다음 처리를 기다립니다</span></p><p class="mt-0.5 text-[13px] text-muted">${side === "out" ? "출고 지시" : "반입예정"} ${num(goal)}개 기준</p></div>
+    <div class="flex gap-1 px-4 pt-6 sm:gap-2">${rows.map((r) => `<button type="button" class="tooltip group flex min-w-0 flex-1 cursor-pointer flex-col items-center" data-go="${r.page}:${r.act}" data-tip="처리 ${num(r.done)}, 대기 ${num(r.wait)} (${r.lines}줄)" aria-label="${r.name}: 처리 ${num(r.done)}개, 대기 ${num(r.wait)}개. 목록 열기"><span class="flex h-44 w-8 flex-col justify-end gap-0.5 overflow-hidden rounded-lg bg-base-200/70 group-hover:bg-base-300"><i class="rounded-[2px] bg-chart-wait" style="height:${(r.wait / goal) * 100}%"></i><i class="rounded-[2px] bg-chart-done" style="height:${(r.done / goal) * 100}%"></i></span><span class="mt-2.5 text-xs text-muted">${r.name}</span><span class="text-[13px] font-medium">${r.wait ? num(r.wait) : "-"}</span></button>`).join("")}</div>
+    <div class="mt-auto flex justify-center px-5 pt-4 pb-5">${legend([["bg-chart-done", "처리한 수량"], ["bg-chart-wait", "대기 수량(아래 숫자)"]])}</div>`;
+}
+// 30분마다 처리한 건수
+function hourChart() {
+  const slot = (t) => { const [h, m] = t.split(":").map(Number); return h * 2 + (m >= 30 ? 1 : 0); };
+  const used = S.log.filter((e) => e.side), first = slot(S.log[0].time), last = slot(S.log[S.log.length - 1].time);
+  const bins = Array.from({ length: last - first + 1 }, (_, i) => ({ time: `${String(Math.floor((first + i) / 2)).padStart(2, "0")}:${(first + i) % 2 ? "30" : "00"}`, in: 0, out: 0 }));
+  used.forEach((e) => { bins[slot(e.time) - first][e.side] += 1; });
+  const top = Math.max(5, Math.ceil(Math.max(...bins.flatMap((b) => [b.in, b.out])) / 5) * 5), marks = [top, (top * 2) / 3, top / 3, 0].map(Math.round);
+  const path = (k) => bins.map((b, i) => `${i ? "V" : "M0,"}${100 - (b[k] / top) * 100}H${i + 1}`).join("");
+  const stat = (k, n) => `<div class="px-6 text-center first:pl-0"><p class="text-[13px] text-muted">${n}</p><p class="text-lg font-semibold">${num(used.filter((e) => e.side === k).length)}건</p></div>`;
+  return `<div class="flex items-center justify-between px-6 pt-5"><h2 class="font-medium">시간대별 처리 건수</h2><span class="text-xs text-muted">30분 단위</span></div>
+    <div class="flex divide-x divide-base-200 px-6 pt-4">${stat("in", "입고")}${stat("out", "출고")}</div>
+    <div class="flex min-h-44 flex-1 gap-2 px-6 pt-5"><div class="flex flex-col justify-between text-right text-[11px] leading-none text-muted" aria-hidden="true">${marks.map((m) => `<span>${m}</span>`).join("")}</div>
+      <div class="relative flex-1"><div class="absolute inset-0 flex flex-col justify-between" aria-hidden="true">${marks.map(() => '<i class="border-t border-base-200"></i>').join("")}</div>
+        <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 ${bins.length} 100" preserveAspectRatio="none" fill="none" stroke-width="2" role="img" aria-label="30분마다 처리한 입고와 출고 건수"><path d="${path("in")}" class="stroke-base-content/45" vector-effect="non-scaling-stroke"/><path d="${path("out")}" class="stroke-primary" vector-effect="non-scaling-stroke"/></svg>
+        <div class="absolute inset-0 flex">${bins.map((b, i) => `<span class="tooltip ${i > bins.length / 2 ? "tooltip-left" : "tooltip-right"} h-full flex-1 hover:bg-base-content/5" data-tip="${b.time}부터 입고 ${b.in}건, 출고 ${b.out}건"></span>`).join("")}</div></div></div>
+    <div class="flex pt-2 pr-6 pl-11 text-[11px] text-muted" aria-hidden="true">${bins.map((b) => `<span class="flex-1">${b.time.endsWith("00") ? b.time : ""}</span>`).join("")}</div>
+    <div class="flex justify-center px-5 pt-3 pb-5">${legend([["bg-primary", "출고"], ["bg-base-content/45", "입고"]])}</div>`;
+}
 function drawHome() {
   if (grid) { grid.destroy(); grid = null; }
-  const stageRows = (side, page) => STEPS[side].filter((s) => s.act).map((s) => {
-    const own = S[side].map((l) => (s.want ? s.want(l) : A[s.act].max(l))).filter((n) => n > 0);
-    return { name: s.name, page: side === "in" && ["putTask", "putaway"].includes(s.act) ? "put" : page, act: s.act, lines: own.length, qty: sum(own, (n) => n) };
-  });
-  const work = (title, rows) => { const max = Math.max(...rows.map((r) => r.qty), 1); return `<section class="card card-border border-base-300 bg-base-100"><div class="px-5 pt-4 pb-2"><h2 class="text-[15px] font-semibold">${title}</h2></div><table class="table table-sm"><thead><tr><th scope="col" class="pl-5">단계</th><th scope="col" class="w-14 text-right">줄</th><th scope="col" class="w-1/2">대기 수량</th></tr></thead><tbody>${rows.map((r) => `<tr class="cursor-pointer hover:bg-base-200" data-go="${r.page}:${r.act}" title="${r.name} ${r.lines}줄, ${num(r.qty)}개"><th scope="row" class="pl-5 font-normal"><a href="#${r.page}" class="link-hover">${r.name}</a></th><td class="text-right">${r.lines || "-"}</td><td class="pr-5"><span class="flex items-center gap-2"><i class="h-2.5 rounded-r-[3px] bg-chart-alloc" style="width:${(r.qty / max) * 78}%"></i><span class="text-[13px] ${r.qty ? "font-medium" : "text-muted"}">${r.qty ? num(r.qty) : "-"}</span></span></td></tr>`).join("")}</tbody></table></section>`; };
-  const zones = ZONES.map(([z, name]) => { const own = S.slices.filter((s) => zoneOf(s.loc) === z); return { name, on: sum(own, (s) => s.on), alloc: sum(own, (s) => s.alloc), hold: sum(own, (s) => s.hold) }; });
-  const zmax = Math.max(...zones.map((z) => z.on));
-  const alerts = [
-    ...S.out.filter((l) => eff(l) > l.res && avail(S, l.p) < eff(l) - l.res).map((l) => ["out", l.id, `${l.no} 가용 부족`, `${nm(l.p)} ${num(eff(l) - l.res)}개 필요, 가용 ${num(avail(S, l.p))}`, "bad"]),
-    ...caseRows().filter((r) => r.open).map((r) => ["ex", r.id, `${r.ref} ${r.kind}`, `${r.name}, ${r.status}`, "warn"])
-  ];
+  const list = alerts(), goal = sum(S.out, eff), shipped = sum(S.out, (l) => l.ship);
   const total = (side) => S[side].filter((l) => gaps(side, l).length || (side === "out" && l.fail)).length;
-  const kpi = [["처리할 반입", total("in"), `전체 ${S.in.length}줄`], ["처리할 출고", total("out"), `전체 ${S.out.length}줄`], ["오늘 출고 확정", sum(S.out, (l) => l.ship), `지시 ${num(sum(S.out, eff))} 중`], ["확인 필요", alerts.length, "가용 부족, 실사, 불합격"]];
-  $("#main").innerHTML = `<div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5"><div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-4 xl:grid-cols-6">
-    <dl class="card card-border grid grid-cols-2 border-base-300 bg-base-100 md:grid-cols-4 md:divide-x md:divide-base-300 xl:col-span-6">${kpi.map(([k, v, s]) => `<div class="px-5 py-4"><dt class="text-[13px] text-muted">${k}</dt><dd class="mt-1 flex items-baseline gap-2"><span class="text-2xl font-semibold">${num(v)}</span><span class="text-xs text-muted">${s}</span></dd></div>`).join("")}</dl>
-    <div class="xl:col-span-3">${work("입고 단계별 대기", stageRows("in", "in"))}</div>
-    <div class="xl:col-span-3">${work("출고 단계별 대기", stageRows("out", "out"))}</div>
-    <section class="card card-border border-base-300 bg-base-100 xl:col-span-4"><div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-2"><h2 class="text-[15px] font-semibold">구역별 재고</h2><ul class="flex gap-4 text-xs text-muted">${[["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]].map(([c, n]) => `<li class="flex items-center gap-1.5"><i class="size-2.5 rounded-[2px] ${c}"></i>${n}</li>`).join("")}</ul></div>
-      <div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th scope="col" class="pl-5">구역</th><th scope="col" class="w-2/5"><span class="sr-only">구성</span></th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right">보류</th><th scope="col" class="pr-5 text-right">빈 수량</th></tr></thead><tbody>${zones.map((z) => `<tr><th scope="row" class="pl-5 font-normal whitespace-nowrap">${z.name}</th><td class="min-w-32" title="빈 수량 ${num(z.on - z.alloc - z.hold)}, 할당 ${num(z.alloc)}, 보류 ${num(z.hold)}">${mixBar(z.on - z.alloc - z.hold, z.alloc, z.hold, zmax)}</td><td class="text-right font-medium">${num(z.on)}</td><td class="text-right">${num(z.alloc)}</td><td class="text-right">${num(z.hold)}</td><td class="pr-5 text-right">${num(z.on - z.alloc - z.hold)}</td></tr>`).join("")}</tbody></table></div></section>
-    <section class="card card-border border-base-300 bg-base-100 xl:col-span-2 xl:row-span-2"><h2 class="px-5 pt-4 pb-2 text-[15px] font-semibold">확인 필요</h2><ul class="divide-y divide-base-300 border-t border-base-300">${alerts.map(([page, id, t, s, tone]) => `<li><a href="#${page}/${id}" class="flex items-start gap-2.5 px-5 py-2.5 hover:bg-base-200"><i class="mt-1.5 size-2 shrink-0 rounded-full ${TONE[tone][1]}"></i><span class="text-[13px]"><span class="font-medium">${t}</span><br><span class="text-muted">${s}</span></span></a></li>`).join("") || '<li class="px-5 py-3 text-[13px] text-muted">확인할 것이 없습니다.</li>'}</ul></section>
-    <section class="card card-border border-base-300 bg-base-100 xl:col-span-4"><h2 class="px-5 pt-4 pb-2 text-[15px] font-semibold">최근 처리</h2><div class="overflow-x-auto"><table class="table table-sm"><thead><tr>${["시각", "작업", "문서", "상품", "수량", "전표", "처리자"].map((h, i) => `<th scope="col" class="${i === 0 ? "pl-5" : ""} ${i === 4 ? "text-right" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${S.log.slice(-8).reverse().map((e) => `<tr class="whitespace-nowrap"><td class="pl-5 text-muted">${e.time}</td><td class="font-medium">${e.verb}</td><td>${e.no}</td><td>${nm(e.p)}</td><td class="text-right">${num(e.qty)}</td><td class="text-muted">${esc(e.doc) || "-"}</td><td class="text-muted">${e.by}</td></tr>`).join("")}</tbody></table></div></section>
+  const busy = (side) => stagesOf(side).filter((r) => r.lines).sort((a, b) => b.lines - a.lines).slice(0, 2).map((r) => `${r.name} ${r.lines}줄`).join(", ") || "기다리는 줄 없음";
+  const short = list.filter((a) => a.tone === "bad").length, kinds = list.length ? `가용 부족 ${short}, 예외 ${list.length - short}` : "모두 처리했습니다";
+  const kpi = [["처리할 반입", total("in"), badge(`전체 ${S.in.length}줄`, "neutral"), busy("in"), "package-open", "in"], ["처리할 출고", total("out"), badge(`전체 ${S.out.length}줄`, "neutral"), busy("out"), "truck", "out"], ["출고 확정", shipped, badge(`${goal ? Math.round((shipped / goal) * 100) : 0}%`, "ok"), `지시 ${num(goal)}개 중`, "check", "out"], ["확인 필요", list.length, list.length ? badge("조치 필요", "bad") : "", kinds, "triangle-alert", "ex"]];
+  const zones = ZONES.map(([z, name]) => { const own = S.slices.filter((s) => zoneOf(s.loc) === z); return { name, on: sum(own, (s) => s.on), alloc: sum(own, (s) => s.alloc), hold: sum(own, (s) => s.hold) }; });
+  const zmax = Math.max(...zones.map((z) => z.on), 1), card = "flex flex-col rounded-box bg-base-100 shadow-sm";
+  $("#main").innerHTML = `<div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-6 sm:px-6"><div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+    <dl class="grid grid-cols-2 gap-3 sm:gap-5 xl:col-span-12 xl:grid-cols-4">${kpi.map(([k, v, b, s, i]) => `<div class="flex items-start justify-between gap-2 rounded-box bg-base-100 p-4 shadow-sm sm:p-5"><div class="min-w-0"><dt class="text-sm text-muted">${k}</dt><dd><span class="mt-1.5 flex flex-wrap items-center gap-x-2.5"><span class="text-2xl font-semibold">${num(v)}</span>${b}</span><span class="mt-1 block text-[13px] text-muted">${s}</span></dd></div><span class="hidden size-9 shrink-0 place-items-center rounded-box bg-base-200 sm:grid">${icon(i, "size-5")}</span></div>`).join("")}</dl>
+    <section class="${card} xl:col-span-7">${stageChart()}</section>
+    <section class="${card} xl:col-span-5">${hourChart()}</section>
+    <section class="${card} xl:col-span-7">${cardHead("boxes", "구역별 재고", legend([["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]]))}
+      <div class="overflow-x-auto pb-2"><table class="table table-sm"><thead><tr><th scope="col" class="pl-5">구역</th><th scope="col" class="w-2/5"><span class="sr-only">구성</span></th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right">보류</th><th scope="col" class="pr-5 text-right">빈 수량</th></tr></thead><tbody>${zones.map((z) => `<tr><th scope="row" class="py-3 pl-5 font-normal whitespace-nowrap">${z.name}</th><td class="min-w-32" title="빈 수량 ${num(z.on - z.alloc - z.hold)}, 할당 ${num(z.alloc)}, 보류 ${num(z.hold)}">${mixBar(z.on - z.alloc - z.hold, z.alloc, z.hold, zmax)}</td><td class="text-right font-medium">${num(z.on)}</td><td class="text-right">${num(z.alloc)}</td><td class="text-right">${num(z.hold)}</td><td class="pr-5 text-right">${num(z.on - z.alloc - z.hold)}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="${card} xl:col-span-5 xl:row-span-2">${cardHead("bell", "확인 필요", '<a href="#ex" class="btn btn-sm btn-ghost border-base-300">예외 처리로</a>')}<div class="flex flex-col gap-1 px-3 pb-4">${list.map(alertItem).join("") || '<p class="px-2 py-3 text-[13px] text-muted">확인할 것이 없습니다.</p>'}</div></section>
+    <section class="${card} xl:col-span-7">${cardHead("scroll-text", "최근 처리")}<div class="overflow-x-auto pb-2"><table class="table table-sm"><thead><tr>${["시각", "작업", "문서", "상품", "수량", "처리자"].map((h, i) => `<th scope="col" class="${i === 0 ? "pl-5" : ""} ${i === 4 ? "text-right" : ""}">${h}</th>`).join("")}<th scope="col" class="pr-5"><span class="sr-only">열기</span></th></tr></thead><tbody>${S.log.slice(-7).reverse().map((e) => `<tr class="whitespace-nowrap"><td class="pl-5 text-muted">${e.time}</td><td class="font-medium">${e.verb}</td><td>${e.no}</td><td>${nm(e.p)}</td><td class="text-right">${num(e.qty)}</td><td class="text-muted">${e.by}</td><td class="pr-5 text-right">${e.side ? `<a href="#${e.side}/${e.id}" class="btn btn-ghost btn-xs btn-square" aria-label="${e.no} 열기">${icon("eye")}</a>` : ""}</td></tr>`).join("")}</tbody></table></div></section>
   </div></div>`;
+}
+
+/* ---------- 전체 검색 ---------- */
+function openSearch() {
+  $("#modal").innerHTML = `<div class="modal-box max-w-lg p-0"><label class="flex items-center gap-3 border-b border-base-200 px-5 py-4"><span class="text-muted">${icon("search")}</span><input id="find" type="search" class="flex-1 bg-transparent outline-none" placeholder="화면, 문서 번호, 상품, 위치" autocomplete="off" aria-label="전체 검색"></label><div id="found" class="max-h-96 overflow-y-auto p-2"></div></div><form method="dialog" class="modal-backdrop"><button>닫기</button></form>`;
+  $("#modal").showModal();
+  drawFound("");
+  $("#find").focus();
+}
+function drawFound(q) {
+  const key = q.trim().toLowerCase(), hit = (...v) => !key || v.some((x) => String(x).toLowerCase().includes(key));
+  const groups = [["화면", NAV.flatMap(([g, items]) => items.filter(([, n]) => hit(n, g || "")).map(([k, n, i]) => [k, i, n, g || ""]))]];
+  if (key) groups.push(
+    ["출고", S.out.filter((l) => hit(l.no, l.party, nm(l.p), code(l.p))).map((l) => [`out/${l.id}`, "truck", l.no, `${l.party}, ${nm(l.p)}`])],
+    ["반입", S.in.filter((l) => hit(l.no, l.vendor, nm(l.p), code(l.p))).map((l) => [`in/${l.id}`, "package-open", l.no, `${l.vendor}, ${nm(l.p)}`])],
+    ["재고", sliceRows().filter((s) => hit(`위치 ${s.loc}`, s.name, s.code)).map((s) => [`stock/${s.id}`, "boxes", `위치 ${s.loc}`, `${s.name}, 보유 ${num(s.on)}`])]);
+  $("#found").innerHTML = groups.filter(([, r]) => r.length).map(([g, r]) => `<p class="px-3 pt-2 pb-1 text-xs text-muted">${g}</p>${r.slice(0, key ? 5 : 20).map(([href, i, t, sub]) => `<a href="#${href}" class="flex items-center gap-3 rounded-box px-3 py-2 text-sm hover:bg-base-200 focus:bg-base-200" data-cancel>${icon(i)}<span class="font-medium">${t}</span><span class="truncate text-[13px] text-muted">${sub}</span></a>`).join("")}`).join("") || '<p class="px-3 py-6 text-center text-[13px] text-muted">찾은 것이 없습니다. 문서 번호나 상품 이름으로 찾아보세요.</p>';
 }
 
 /* ---------- 새 문서 ---------- */
@@ -364,10 +434,12 @@ function openNew() {
       ${field(out ? "납품처" : "공급처", `<select name="party" class="select select-sm w-full">${(out ? PARTIES : VENDORS).map((x) => `<option>${x}</option>`).join("")}</select>`, true)}
       ${field("상품", `<select name="p" class="select select-sm w-full">${Object.keys(PRODUCTS).map((p) => `<option value="${p}">${code(p)} ${nm(p)}</option>`).join("")}</select>`)}
       ${field("수량", '<span class="input input-sm w-full"><input name="qty" class="text-right font-semibold" inputmode="numeric" autocomplete="off"><span class="text-xs text-muted">EA</span></span>')}</div>
-    <div class="flex justify-end gap-2 border-t border-base-300 bg-base-200/60 px-5 py-3"><button type="button" class="btn btn-sm" data-cancel>닫기</button><button type="submit" class="btn btn-sm btn-primary">등록</button></div></form></div><form method="dialog" class="modal-backdrop"><button>닫기</button></form>`;
+    <div class="flex justify-end gap-2 border-t border-base-200 px-5 py-3"><button type="button" class="btn btn-sm btn-ghost border-base-300" data-cancel>닫기</button><button type="submit" class="btn btn-sm btn-primary">등록</button></div></form></div><form method="dialog" class="modal-backdrop"><button>닫기</button></form>`;
   $("#modal").showModal();
 }
 $("#modal").addEventListener("click", (e) => { if (e.target.closest("[data-cancel]")) $("#modal").close(); });
+$("#modal").addEventListener("input", (e) => { if (e.target.id === "find") drawFound(e.target.value); });
+$("#modal").addEventListener("keydown", (e) => { if (e.target.id === "find" && e.key === "Enter") { e.preventDefault(); const a = $("#found a"); if (a) a.click(); } });
 $("#modal").addEventListener("submit", (e) => {
   if (e.target.id !== "newform") return;
   e.preventDefault();
@@ -396,8 +468,35 @@ function route() {
   } else { if (grid) { grid.destroy(); grid = null; } $("#main").innerHTML = `<div class="grid flex-1 place-items-center p-6 text-center"><div><p class="font-medium">${PAGES[next].name}</p><p class="mt-1 text-[13px] text-muted">이번 시안에서 그리지 않은 화면입니다. 목록과 상세 구성은 출고 화면과 같습니다.</p></div></div>`; }
 }
 addEventListener("hashchange", route);
-$("#role").addEventListener("change", (e) => { role = e.target.value; const keep = ui.sel; if (ui.page === "home") return; if (GRIDS[ui.page] || ui.page === "stock") { drawList(); if (keep != null) { select(keep); syncSelection(); } } });
-$("#reset").addEventListener("click", () => { seed(); route(); toast("예시 자료를 처음 상태로 되돌렸습니다."); });
+function setRole(next) {
+  role = next; drawTop();
+  if (ui.page !== "home" && (GRIDS[ui.page] || ui.page === "stock")) { const keep = ui.sel; drawList(); if (keep != null) { select(keep); syncSelection(); } }
+}
+$("#user").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $("#user").open = false;
+  if (b.dataset.role) setRole(b.dataset.role); else { seed(); route(); toast("예시 자료를 처음 상태로 되돌렸습니다."); }
+});
+$("#bell").addEventListener("click", (e) => { if (e.target.closest("a")) $("#bell").open = false; });
+document.addEventListener("click", (e) => ["#bell", "#user"].forEach((q) => { if (!e.target.closest(q)) $(q).open = false; }));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") ["#bell", "#user"].forEach((q) => { if ($(q).open) { $(q).open = false; $(`${q} summary`).focus(); } });
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!$("#modal").open) openSearch(); }
+});
+$("#search-button").addEventListener("click", openSearch);
+$("#theme-button").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "wms-dark" ? "wms" : "wms-dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("wms-theme", next); } catch (e) { /* 저장하지 못해도 이번 화면에는 적용된다 */ }
+  drawTop();
+});
+// 넓은 화면에서는 옆 메뉴를 접고 펴며, 좁은 화면에서는 메뉴를 위에 겹쳐 연다.
+$("#menu-button").addEventListener("click", () => {
+  if (innerWidth >= 1024) { $("#shell").classList.toggle("lg:drawer-open"); $("#nav-toggle").checked = false; } else $("#nav-toggle").checked = !$("#nav-toggle").checked;
+  menuState();
+});
+const menuState = () => $("#menu-button").setAttribute("aria-expanded", String(innerWidth >= 1024 ? $("#shell").classList.contains("lg:drawer-open") : $("#nav-toggle").checked));
 
 function finish(text) { ui.act = null; ui.form = null; ui.err = null; const page = ui.page; refresh(); if (["out", "in", "put"].includes(page)) select(ui.sel); toast(text); }
 $("#main").addEventListener("click", (e) => {
@@ -406,7 +505,8 @@ $("#main").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
-  if (d.tab) { ui.tab = d.tab; ui.sel = null; drawList(); $(`[data-tab="${d.tab}"]`).focus(); }
+  if (d.chart) { ui.chart = d.chart; drawHome(); $(`[data-chart="${d.chart}"]`).focus(); }
+  else if (d.tab) { ui.tab = d.tab; ui.sel = null; drawList(); $(`[data-tab="${d.tab}"]`).focus(); }
   else if (d.mode) { ui.mode = d.mode; ui.sel = null; ui.loc = null; drawList(); }
   else if ("loc" in d) { ui.loc = d.loc === "" ? null : /^\d+$/.test(d.loc) ? Number(d.loc) : d.loc; ui.mode = "slice"; ui.sel = null; drawList(); }
   else if ("new" in d) openNew();
@@ -459,6 +559,9 @@ $("#main").addEventListener("submit", (e) => {
     record(role, "실사 등록", `실사 ${c.id}`, c.p, n, f.get("doc").trim()); finish("실사를 등록했습니다. 다른 관리자가 승인하면 확정할 수 있습니다.");
   }
 });
-$("#brand").innerHTML = `${icon("warehouse", "size-5")}<span>WMS</span>`;
+$("#brand").innerHTML = `${icon("warehouse", "size-6")}<span>WMS</span>`;
 $("#menu-button").innerHTML = icon("menu", "size-5");
+$("#search-button").innerHTML = `${icon("search")}<span class="hidden sm:inline">검색</span><kbd class="kbd kbd-sm ml-auto hidden sm:inline-flex">Ctrl K</kbd>`;
+$("#site").innerHTML = `<div class="flex items-center gap-3 rounded-box bg-base-200 px-3 py-2.5"><span class="grid size-8 place-items-center rounded-box bg-base-100">${icon("warehouse")}</span><span class="text-[13px] leading-tight"><span class="font-medium">창고 W1, 화주 A사</span><span class="mt-0.5 block text-xs text-muted">업무일 2026-12-15</span></span></div>`;
+menuState();
 route();

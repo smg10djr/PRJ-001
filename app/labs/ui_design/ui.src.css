@@ -9,30 +9,65 @@
 @plugin "../../wms/app/assets/tailwind/daisyui-theme.mjs" {
   name: "wms";
   default: true;
+  prefersdark: false;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #f4f6f9;
-  --color-base-300: #e2e6ed;
-  --color-base-content: #1d2633;
-  --color-primary: #2456b8;
+  --color-base-200: #eef0f2;
+  --color-base-300: #dcdee0;
+  --color-base-content: #1e2328;
+  --color-primary: #1570ef;
   --color-primary-content: #ffffff;
-  --color-secondary: #51607a;
+  --color-secondary: #56606b;
   --color-secondary-content: #ffffff;
   --color-accent: #159a86;
   --color-accent-content: #ffffff;
-  --color-neutral: #1c2636;
-  --color-neutral-content: #dfe5ee;
-  --color-info: #2f66d0;
+  --color-neutral: #1e2832;
+  --color-neutral-content: #ffffff;
+  --color-info: #1267dd;
   --color-info-content: #ffffff;
-  --color-success: #1a7f55;
+  --color-success: #0a7f3f;
   --color-success-content: #ffffff;
-  --color-warning: #a85a08;
+  --color-warning: #a35a00;
   --color-warning-content: #ffffff;
-  --color-error: #c0322b;
+  --color-error: #d3114f;
   --color-error-content: #ffffff;
   --radius-selector: 0.25rem;
   --radius-field: 0.25rem;
-  --radius-box: 0.375rem;
+  --radius-box: 0.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+@plugin "../../wms/app/assets/tailwind/daisyui-theme.mjs" {
+  name: "wms-dark";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #181c20;
+  --color-base-200: #22262a;
+  --color-base-300: #2f3439;
+  --color-base-content: #f0f4f8;
+  --color-primary: #1c70e8;
+  --color-primary-content: #ffffff;
+  --color-secondary: #aab4bf;
+  --color-secondary-content: #181c20;
+  --color-accent: #17a08c;
+  --color-accent-content: #ffffff;
+  --color-neutral: #dce1e6;
+  --color-neutral-content: #181c20;
+  --color-info: #5aa2ff;
+  --color-info-content: #0d1a2b;
+  --color-success: #22c76b;
+  --color-success-content: #06210f;
+  --color-warning: #f5a524;
+  --color-warning-content: #2b1a00;
+  --color-error: #ff5c8a;
+  --color-error-content: #2d0211;
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -42,19 +77,36 @@
 
 @theme {
   --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --color-muted: #5c687b;
+  --color-page: #fafbfc;
+  --color-muted: #626b75;
   --color-chart-free: #159a86;
   --color-chart-alloc: #2f66d0;
   --color-chart-hold: #d07a1c;
+  --color-chart-done: #6366f1;
+  --color-chart-wait: #e07b2c;
+}
+@layer theme {
+  [data-theme="wms-dark"] {
+    --color-page: #121416;
+    --color-muted: #9aa4af;
+    --color-chart-free: #17a08c;
+    --color-chart-alloc: #4a8df5;
+    --color-chart-hold: #d07a1c;
+    --color-chart-done: #6d72f0;
+    --color-chart-wait: #d9772e;
+  }
 }
 
 @layer base {
+  * { scrollbar-width: thin; scrollbar-color: var(--color-base-300) transparent; }
   html { font-size: 16px; }
   body { font-size: 14px; line-height: 1.5; word-break: keep-all; font-variant-numeric: tabular-nums; }
 }
 
 /* daisyUI의 세로 단계를 한 줄에 단계 이름, 수량, 버튼이 들어가는 폭으로 쓴다 */
 @layer utilities {
+  .dropdown > summary { list-style: none; }
+  .dropdown > summary::-webkit-details-marker { display: none; }
   .table-sm :is(tbody, thead) tr { font-size: 13px; }
   .table-xs :is(tbody, thead) tr { font-size: 12.5px; }
   :is(.table-sm, .table-xs) thead th { font-size: 12.5px; font-weight: 500; color: var(--color-muted); }
