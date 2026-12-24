@@ -1022,3 +1022,10 @@ PR #108 병합 뒤 PC의 임시 폴더와 임시 DB에서 새 Claude Code에 합
 2026-12-25 사용자 결정: 대용량 테스트는 지금 하지 않는다. 개발이 전부 완료되고 일반 테스트를 마친 뒤에 실시한다. 범위는 탐색 측정을 포함한 P08의 모든 부하·대량 데이터 시험(S0·S1·S2, PF-07 이력 깊이 포함)이다. 그때까지 G3는 **미검증**이다.
 
 2026-12-25 사용자 병합 승인("병합해주세요", paseo-secretary 에이전트가 전달): `p08-review-fix`를 PR로 올리고 CI(SQLite, PostgreSQL)가 모두 통과한 경우에만 main에 병합한다. 대용량 측정은 실행하지 않는다.
+
+## 2026-12-25 · WMS-006·007 main 병합 승인
+
+사용자가 `integrate/wms-006-007`의 main 병합을 승인했다(paseo-secretary 에이전트가 전달). 조건은 최신 origin/main을 합친 뒤 검사하고, PR의 CI(SQLite, PostgreSQL 16)가 모두 통과한 경우에만 병합하는 것이다. main 직접 푸시와 강제 푸시는 하지 않으며 대용량 테스트와 `fix/prj001-tzinfo-data`는 포함하지 않는다.
+
+- origin/main `e5a25e9`(PR #121, PM-02 포함)를 병합했다(`1602068`). 일지·변경 기록·로드맵·미결사항의 충돌은 양쪽 내용을 보존했고, 미결사항의 같은 문장은 한 번만 남겼다. `app/`과 `harness.yml`은 `77c351b`와 같다.
+- `1602068`에서 `RUBYLIB`에 tzinfo-data를 지정한 `ruby bin/check.rb`: 종료 0, SQLite 23단계 PASS(a7 196건, Rails 651건). PostgreSQL 5묶음은 로컬에서 생략했고 PR CI에서 확인한다. CI의 PostgreSQL 작업은 `pg_engine`, `pg_rails`만 실행한다.
