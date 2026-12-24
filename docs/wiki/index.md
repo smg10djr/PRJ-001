@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#338](https://github.com/smg10djr/PRJ-001/actions/runs/51604186004) · [23e831d](https://github.com/smg10djr/PRJ-001/commit/23e831db11f01d245c43945fba71f78c4d4e82a9) · 총 1,057건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#339](https://github.com/smg10djr/PRJ-001/actions/runs/51608918098) · [a163f77](https://github.com/smg10djr/PRJ-001/commit/a163f775ebfe58c585ea6a856cb2424fc7584360) · 총 1,059건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 977건 · PostgreSQL 16 성공 80건
+SQLite 성공 979건 · PostgreSQL 16 성공 80건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [23e831d](https://github.com/smg10djr/PRJ-001/commit/23e831db11f01d245c43945fba71f78c4d4e82a9) UI-DESIGN-02 반입 화면을 시안의 목록·상세 패널 구성으로 바꾼다 · [403daaa](https://github.com/smg10djr/PRJ-001/commit/403daaa1b8cd900042d86232301c1c3f189c1856) UI-DESIGN-01  첫 화면과 공통 틀을 시안과 같게 만든다
+- main 변경 · [a163f77](https://github.com/smg10djr/PRJ-001/commit/a163f775ebfe58c585ea6a856cb2424fc7584360) UI-DESIGN-03 출고 화면을 목록·상세 패널로 바꾸고 반입과 공통 부품을 만든다 · [23e831d](https://github.com/smg10djr/PRJ-001/commit/23e831db11f01d245c43945fba71f78c4d4e82a9) UI-DESIGN-02 반입 화면을 시안의 목록·상세 패널 구성으로 바꾼다
 
 <!-- PM-02 END -->
 
