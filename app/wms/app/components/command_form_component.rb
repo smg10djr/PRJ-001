@@ -2,21 +2,23 @@
 # With an error the message sits inside the form and every input points at it (aria-describedby, aria-invalid).
 # The component only renders what it is given; the command runs in the controller through Wms::EngineGateway.
 class CommandFormComponent < ApplicationComponent
-  Field = Data.define(:name, :label, :value, :required, :hint, :options) # options: [[label, value], ...] makes a select
+  Field = Data.define(:name, :label, :value, :required, :hint, :options, :hidden) # options: [[label, value], ...] makes a select
 
-  def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil, locked: false)
+  def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil, locked: false, compact: false, note: nil)
     super()
     @id = id
     @title = title
     @action = action
     @request_key = request_key
-    @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, true), hint: f[:hint], options: f[:options]) }
+    @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, true), hint: f[:hint], options: f[:options], hidden: f.fetch(:hidden, false)) }
     @submit = submit
     @error = error # nil or { code:, message: }
     @locked = locked # true: the user has no grant for this command
+    @compact = compact # true: the narrow form of a detail panel or dialog
+    @note = note
   end
 
-  attr_reader :id, :title, :action, :request_key, :fields, :submit, :error, :locked
+  attr_reader :id, :title, :action, :request_key, :fields, :submit, :error, :locked, :compact, :note
 
   def input_id(field) = "#{id}_#{field.name}"
   def hint_id(field) = "#{id}_#{field.name}_hint"

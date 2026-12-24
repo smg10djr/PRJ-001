@@ -1,0 +1,14 @@
+<dialog class="modal modal-open" open aria-label="반입예정 등록">
+  <div class="modal-box flex max-w-md flex-col gap-3 p-4">
+    <div class="flex items-center justify-between">
+      <p class="font-semibold">반입예정 등록</p>
+      <%= link_to board_path(line: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
+    </div>
+    <%= render CommandFormComponent.new(**panel_form("plan").merge(title: "구매 반입예정", submit: "등록")) %>
+    <details<%= " open" if @step == "transfer_plan" %>>
+      <summary class="cursor-pointer text-[13px] text-muted">다른 창고에서 옮겨 오는 이동 반입예정</summary>
+      <div class="mt-2"><%= render CommandFormComponent.new(**panel_form("transfer_plan")) %></div>
+    </details>
+  </div>
+  <%= link_to "닫기", board_path(line: nil), class: "modal-backdrop", tabindex: -1 %>
+</dialog>

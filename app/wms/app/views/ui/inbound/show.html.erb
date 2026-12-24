@@ -1,24 +1,26 @@
 <% content_for :title, "반입 · WMS" %>
+<% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<h1 class="text-xl font-semibold mb-1">반입</h1>
-<p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 위에서 아래 순서로 처리합니다. 등록이 끝나면 다음 단계의 번호가 자동으로 채워집니다.</p>
+<div class="<%= "inbound-page" if @rows %>">
 <% if flash[:inbound_notice] %>
-  <div class="mb-4" id="inbound_notice"><%= render NoticeComponent.new(state: :info, message: flash[:inbound_notice]) %></div>
+  <div class="mb-3" id="inbound_notice"><%= render NoticeComponent.new(state: :info, message: flash[:inbound_notice]) %></div>
 <% end %>
-<% unless status_rows.nil? %>
-  <section class="mb-4" aria-labelledby="inbound_status_title">
-    <h2 class="font-semibold mb-2" id="inbound_status_title">반입 현황 · 창고 <%= status_scope[0] %> · 화주 <%= status_scope[1] %></h2>
-    <% if status_rows.empty? %>
-      <%= render NoticeComponent.new(state: :empty, message: "등록된 반입예정이 없습니다.") %>
-    <% else %>
-      <%= render ResultTableComponent.new(caption: "최근 예정 줄 #{status_rows.size}건 (최대 #{Wms::InboundStatusQuery::DEFAULT_LIMIT}건, 최신순). 미입고 = 예정 - 확정", rows: status_rows, columns: [
-        { key: :doc_no, label: "예정 문서" }, { key: :inbound_line_id, label: "예정 줄 번호", numeric: true, link: :pick_path },
-        { key: :product_id, label: "상품", numeric: true }, { key: :plan_qty, label: "예정", numeric: true },
-        { key: :arrived_qty, label: "도착", numeric: true }, { key: :confirmed_qty, label: "확정", numeric: true },
-        { key: :returned_qty, label: "반송", numeric: true }, { key: :pending_qty, label: "미입고", numeric: true },
-        { key: :type_name, label: "종류" }, { key: :revision_no, label: "개정 번호", numeric: true }
-      ]) %>
+<% if @rows.nil? %>
+  <%# No STOCK_READ: nothing of the stock is read, so there is no list; the commands stay usable with typed numbers. %>
+  <h1 class="text-xl font-semibold mb-1">반입</h1>
+  <p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 재고 조회 권한이 없어 목록 없이 번호를 직접 입력합니다.</p>
+  <%= render "ui/shared/command_forms", steps: Ui::InboundController::STEPS %>
+<% else %>
+  <h1 class="sr-only">반입</h1>
+  <% if @new && !@detail %><%= render "new_dialog" %><% end %>
+  <div class="inbound-board flex gap-5">
+    <%= render "list" %>
+    <% if @detail %>
+      <%= render "panel" %>
+    <% elsif @step && !@new %>
+      <%# A refused command whose line could not be found: the form is shown alone with what was posted. %>
+      <aside class="inbound-panel" aria-label="상세"><div class="p-5"><%= render CommandFormComponent.new(**form_for_step(@step).merge(submit: Ui::InboundController::VERBS.fetch(@step, "등록")), locked: !can_post?(Ui::InboundController::STEPS[@step])) %></div></aside>
     <% end %>
-  </section>
+  </div>
 <% end %>
-<%= render "ui/shared/command_forms", steps: Ui::InboundController::STEPS %>
+</div>

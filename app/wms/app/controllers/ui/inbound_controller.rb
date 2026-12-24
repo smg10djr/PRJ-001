@@ -46,7 +46,7 @@ module Ui
       },
       "revise" => {
         title: "반입예정 수정", gateway: :inbound_revise, scope: true, header: [],
-        line: [{ name: "inbound_line_id", label: "예정 줄 번호", pick: :inbound_line_id, hint: "현황 표의 번호를 누르면 채워집니다. 도착한 줄은 고칠 수 없습니다" },
+        line: [{ name: "inbound_line_id", label: "예정 줄 번호", pick: :inbound_line_id },
                { name: "revision_no", label: "개정 번호", pick: :revision_no }, { name: "plan_base_qty", label: "새 예정 수량", pick: :plan_qty }]
       }
     }.freeze
@@ -73,13 +73,22 @@ module Ui
       "PRODUCT_MISMATCH" => "예정 상품과 도착 상품이 다릅니다.", "DOCK" => "도크 위치가 올바르지 않습니다.",
       "LOT" => "로트가 올바르지 않습니다.", "BASIS" => "확정 근거(도착·검수)가 맞지 않습니다.",
       "CLOSED" => "마감된 업무일입니다.", "PERIOD_MISSING" => "그 업무일이 열려 있지 않습니다. 업무일 담당에게 알려 주세요.",
-      "STALE_REVISION" => "그사이 다른 사람이 이 예정을 고쳤습니다. 표에서 번호를 다시 눌러 확인하세요.",
+      "STALE_REVISION" => "그사이 다른 사람이 이 예정을 고쳤습니다. 목록에서 줄을 다시 눌러 확인하세요.",
       "ALREADY_ARRIVED" => "이미 도착한 예정 줄은 고칠 수 없습니다.", "REVISION_LIMIT" => "더 고칠 수 없는 예정 줄입니다.",
       "PERIOD_MISMATCH" => "적용일이 현재 업무일과 다릅니다.",
       "BUSY" => "다른 작업과 겹쳤습니다. 잠시 뒤 같은 화면에서 다시 등록하세요."
     }.freeze
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
+
+    # UI-DESIGN-02: list tabs (the key of a step tab is the step) and the views of the detail panel.
+    TABS = { "all" => "전체", "arrival" => "도착 대기", "inspection" => "검수 대기", "receipt" => "반입 확정 대기", "custody_return" => "반송 대기", "done" => "반입 완료" }.freeze
+    VIEWS = { "work" => "작업", "stock" => "재고", "log" => "이력" }.freeze
+    # The forms of the panel, in step order. The verb is the button of the step and of the form.
+    VERBS = { "arrival" => "도착 등록", "inspection" => "검수 등록", "receipt" => "반입 확정", "custody_return" => "반송 처리", "revise" => "예정 수정" }.freeze
+    NEW_STEPS = %w[plan transfer_plan].freeze
+    # Values the panel takes from the selected line; the user does not type them.
+    HIDDEN_FIELDS = %w[warehouse_id owner_id inbound_line_id arrival_line_id inspection_id revision_no portion_no].freeze
 
     def show
       @errors = {}
@@ -99,7 +108,7 @@ module Ui
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
       flash[:inbound_notice] = notice_for(definition[:title], result)
-      redirect_to ui_inbound_path, status: :see_other
+      redirect_to ui_inbound_path(line: line_after(step, result)), status: :see_other
     end
 
     def command_input(definition)
@@ -131,6 +140,20 @@ module Ui
       session[SESSION_KEY] = (session[SESSION_KEY] || {}).merge(field => ids.first.to_s)
     end
 
+    # The plan line the command was about, so the screen opens it again.
+    def line_after(step, result)
+      return Array(result.to_h.stringify_keys["line_ids"]).first if NEW_STEPS.include?(step)
+
+      posted_line
+    end
+
+    def posted_line
+      return params[:inbound_line_id].to_s.strip[/\A\d{1,12}\z/] if params[:inbound_line_id].present?
+
+      arrival = params[:arrival_line_id].to_s.strip[/\A\d{1,12}\z/]
+      arrival && Wms::InboundBoardQuery.line_of_arrival(arrival.to_i)
+    end
+
     LABELS = { "business_day" => "업무일", "inbound_id" => "예정 번호", "arrival_id" => "도착 번호", "receipt_id" => "반입 번호",
                "line_ids" => "줄 번호", "receipt_line_id" => "반입 줄", "event_id" => "사건" }.freeze
 
@@ -155,7 +178,7 @@ module Ui
       render :show, status: failure.status
     end
 
-    helper_method :form_for_step, :status_rows, :status_scope
+    helper_method :form_for_step, :panel_form, :status_scope, :board_path, :candidates, :available_steps
 
     # MVP scope (ADR-DEV-024): warehouse 1, owner 1. The status table needs STOCK_READ on that pair; without it the
     # table is not read at all (nothing to refuse, so no audit row).
@@ -164,21 +187,91 @@ module Ui
     HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "source_party_id" => :party, "product_id" => :product, "actual_product_id" => :product,
                   "dock_location_id" => :location, "lot_id" => :lot }.freeze
 
-    attr_reader :status_rows
-
     def status_scope = STATUS_SCOPE
 
-    def load_page
-      @hints = Wms::MasterHints.all
-      wh, owner = STATUS_SCOPE
-      @status_rows = Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any? ? Wms::InboundStatusQuery.lines(warehouse_id: wh, owner_id: owner) : nil
-      return unless @status_rows && can_post?(STEPS["revise"])
+# @rows is nil without STOCK_READ: nothing is read, and the screen shows the plain forms instead of the board.
+def load_page
+  @hints = Wms::MasterHints.all
+  @new = @step ? NEW_STEPS.include?(@step) : params[:new].present?
+  wh, owner = STATUS_SCOPE
+  @rows = nil
+  return if Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").none?
 
-      # A line without an arrival can be revised: its number opens this screen with the revise form filled.
-      @status_rows = @status_rows.map { |row| row[:arrived_qty] == "0.000" ? row.merge(pick_path: ui_inbound_path(revise_line: row[:inbound_line_id], anchor: "inbound_revise")) : row }
-    end
+  all = Wms::InboundBoardQuery.rows(warehouse_id: wh, owner_id: owner)
+  @tab = TABS.key?(params[:tab]) ? params[:tab] : "all"
+  @tab_counts = TABS.keys.to_h { |tab| [tab, all.count { |row| in_tab?(row, tab) }] }
+  @truncated = all.size == Wms::InboundBoardQuery::LIMIT
+  @rows = all.select { |row| in_tab?(row, @tab) }
+  load_detail
+end
 
-    def picked_line = request.get? && params[:revise_line].present? ? @status_rows&.find { |row| row[:pick_path] && row[:inbound_line_id].to_s == params[:revise_line].to_s } : nil
+def in_tab?(row, tab) = tab == "all" || (tab == "done" ? row[:done] : row[:open].include?(tab))
+
+def load_detail
+  id = @step ? (NEW_STEPS.include?(@step) ? nil : posted_line) : params[:line].to_s[/\A\d{1,12}\z/]
+  wh, owner = STATUS_SCOPE
+  @detail = id && Wms::InboundBoardQuery.detail(warehouse_id: wh, owner_id: owner, line_id: id.to_i)
+  return unless @detail
+
+  @view = @step || !VIEWS.key?(params[:view]) ? "work" : params[:view]
+  @act = @step || available_steps.find { |step| step == params[:act] } || available_steps.find { |step| step == @tab } || (available_steps - ["revise"]).first
+  @history = Wms::InboundBoardQuery.history(line_id: id.to_i) if @view == "log"
+  @stock = Wms::InboundBoardQuery.stock(warehouse_id: wh, owner_id: owner, product_id: @detail[:product_id]) if @view == "stock"
+end
+
+# Steps of the selected line that can be processed now by this user.
+def available_steps
+  @available_steps ||= VERBS.keys.select do |step|
+    open = step == "revise" ? @detail[:arrived].zero? : @detail[:open].include?(step)
+    open && can_post?(STEPS[step])
+  end
+end
+
+def board_path(**extra)
+  base = { tab: (@tab unless @tab == "all"), q: params[:q].presence, line: @detail&.fetch(:inbound_line_id) }
+  ui_inbound_path(base.merge(extra).compact)
+end
+
+# The arrival lines or inspections a step can work on; one is shown in the form, the others are links.
+def candidates(step)
+  case step
+  when "inspection" then @detail[:arrivals].select { |a| a[:inspection_wait].positive? }.map { |a| a.merge(pick: a[:arrival_line_id], open_qty: a[:inspection_wait]) }
+  when "receipt" then @detail[:inspections].select { |i| i[:open_qty].positive? }.map { |i| i.merge(pick: i[:inspection_id]) }
+  when "custody_return" then @detail[:arrivals].select { |a| a[:return_wait].positive? }.map { |a| a.merge(pick: a[:arrival_line_id], open_qty: a[:return_wait]) }
+  else []
+  end
+end
+
+# Default values of a panel form, taken from the selected line.
+def panel_values(step)
+  list = candidates(step)
+  chosen = list.find { |c| c[:pick].to_s == params[:pick].to_s } || list.first || {}
+  line = @detail[:inbound_line_id]
+  values = case step
+  when "arrival" then { "inbound_line_id" => line, "actual_product_id" => @detail[:product_id], "dock_location_id" => "1", "arrived_base_qty" => plain([@detail[:waits]["arrival"], 0].max) }
+  when "inspection" then { "arrival_line_id" => chosen[:arrival_line_id], "portion_no" => chosen[:next_portion], "pass_qty" => plain(chosen[:open_qty]), "fail_qty" => "0" }
+  when "receipt" then { "arrival_line_id" => chosen[:arrival_line_id], "inspection_id" => chosen[:inspection_id], "confirmed_qty" => plain(chosen[:open_qty]), "effective_date" => Wms::BusinessDay.current }
+  when "custody_return" then { "arrival_line_id" => chosen[:arrival_line_id], "return_qty" => plain(chosen[:open_qty]) }
+  when "revise" then { "inbound_line_id" => line, "revision_no" => @detail[:revision_no], "plan_base_qty" => plain(@detail[:plan]) }
+  end
+  [values.merge("warehouse_id" => STATUS_SCOPE[0].to_s, "owner_id" => STATUS_SCOPE[1].to_s), chosen]
+end
+
+def plain(qty) = qty && qty.to_s("F").delete_suffix(".0")
+
+# Component arguments of one form in the panel or in the register dialog.
+def panel_form(step)
+  definition = STEPS.fetch(step)
+  failed = @errors.key?(step)
+  values, chosen = NEW_STEPS.include?(step) ? [{ "warehouse_id" => STATUS_SCOPE[0].to_s, "owner_id" => STATUS_SCOPE[1].to_s }, {}] : panel_values(step)
+  fields = ((definition[:scope] ? SCOPE_FIELDS : []) + definition[:header] + definition[:line]).map do |f|
+    { name: f[:name], label: f[:label], required: f.fetch(:required, true), hidden: HIDDEN_FIELDS.include?(f[:name]),
+      hint: f[:pick] ? nil : hint_for(f), value: failed ? params[f[:name]] : values[f[:name]]&.to_s }
+  end
+  note = chosen[:open_qty] && "처리 가능 #{Wms::Qty.short(chosen[:open_qty])}"
+  { id: "inbound_#{step}", title: VERBS.fetch(step, definition[:title]), action: public_send("ui_inbound_#{step}_path"), request_key: @keys[step] || SecureRandom.uuid,
+    fields: fields, error: @errors[step], submit: VERBS.fetch(step, "등록"), locked: !can_post?(definition), compact: true, note: note }
+end
 
     def hint_for(field)
       kind = HINT_KIND[field[:name]]
@@ -192,8 +285,7 @@ module Ui
       failed = @errors.key?(step)
       prefill = session[SESSION_KEY] || {}
       fields = ((definition[:scope] ? SCOPE_FIELDS.map { |f| f.merge(default: "1") } : []) + definition[:header] + definition[:line]).map do |f|
-        default = if f[:pick] then picked_line&.fetch(f[:pick])
-                  elsif f[:day] then Wms::BusinessDay.current
+        default = if f[:day] then Wms::BusinessDay.current
                   else prefill[f[:name]] || f[:default]
                   end
         { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: hint_for(f),

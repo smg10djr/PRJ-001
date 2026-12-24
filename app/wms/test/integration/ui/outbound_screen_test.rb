@@ -44,13 +44,18 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
 
   # --- S1 and S2 forms (STEP 01~08) ---
   def s1(step, fields)
-    get "/ui/inbound", headers: MODERN
-    post "/ui/inbound/#{step}", params: fields.merge(request_key: css_select("#inbound_#{step == 'return' ? 'custody_return' : step}_request_key").first["value"]), headers: MODERN
+    form = step == "return" ? "custody_return" : step
+    get inbound_form_path(form), headers: MODERN
+    post "/ui/inbound/#{step}", params: fields.merge(request_key: css_select("#inbound_#{form}_request_key").first["value"]), headers: MODERN
     assert_response :see_other, alert_text
     follow_redirect!(headers: MODERN.dup)
   end
 
-  def inbound_value(step, field) = css_select("#inbound_#{step}_#{field}").first["value"]
+  # The forms are in the panel of the plan line: open the step's page, then read the value the screen filled in.
+  def inbound_value(step, field)
+    get inbound_form_path(step), headers: MODERN
+    css_select("#inbound_#{step}_#{field}").first["value"]
+  end
 
   def step_01_to_05!
     s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" })

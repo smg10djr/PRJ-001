@@ -109,12 +109,11 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
   test "L-04 the same receipt form sent again with the same key and content answers success, audited REPLAY_ALLOWED, one ledger row, on hand 90" do
     login_as "demo-operator"
     through_inspection!
-    page
     key = key_of("inbound_receipt")
     fields = receipt_fields("90")
     submit("receipt", "receipt", fields, key: key)
     assert_response :see_other
-    assert_redirected_to "/ui/inbound"
+    assert_redirected_to %r{/ui/inbound\?line=\d+\z}
     follow_redirect!(headers: MODERN.dup)
     first_notice = css_select("#inbound_notice").text.squish
     assert_match(/4\. 반입확정 완료 · .*반입 번호 \d+/, first_notice)
@@ -123,7 +122,7 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     assert_equal 0, count("auth_audit WHERE kind='REPLAY_ALLOWED'")
     submit("receipt", "receipt", fields, key: key)
     assert_response :see_other
-    assert_redirected_to "/ui/inbound"
+    assert_redirected_to %r{/ui/inbound\?line=\d+\z}
     follow_redirect!(headers: MODERN.dup)
     assert_response :ok
     assert_equal first_notice, css_select("#inbound_notice").text.squish, "the replay shows the same receipt number as the first confirmation"
@@ -151,7 +150,6 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     configure_wms(verifier: verifier)
     login_as "demo-operator"
     through_inspection!
-    page
     key = key_of("inbound_receipt")
     fields = receipt_fields("90")
     api_receipt(verifier, api_body(key, fields))
@@ -164,7 +162,7 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     page
     submit("receipt", "receipt", fields, key: key)
     assert_response :see_other
-    assert_redirected_to "/ui/inbound"
+    assert_redirected_to %r{/ui/inbound\?line=\d+\z}
     follow_redirect!(headers: MODERN.dup)
     assert_response :ok
     line = api_result["lines"].first
@@ -182,7 +180,6 @@ class Ui::KnownLimitsInboundTest < Ui::InboundScreenTest
     configure_wms(verifier: verifier)
     login_as "demo-operator"
     through_inspection!
-    page
     key = key_of("inbound_receipt")
     fields = receipt_fields("90")
     submit("receipt", "receipt", fields, key: key)

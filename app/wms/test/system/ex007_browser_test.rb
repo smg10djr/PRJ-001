@@ -93,7 +93,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     fields.each { |name, value| fill_in "#{form}_#{name}", with: value }
     page.execute_script("document.getElementById(arguments[0]).value = arguments[1]", "#{form}_request_key", key)
     page.execute_script("document.getElementById(arguments[0]).setAttribute('data-s5-old', '1')", form)
-    within("##{form}") { click_button "등록" }
+    within("##{form}") { find("button[type=submit]").click }
     wait_for_result(form, key)
     assert_selector "##{notice[:id]}", text: notice[:text]
     assert_no_selector "[role=alert]"
@@ -146,7 +146,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     @lab.compare_step(0)
 
     inbound = ->(form, key, fields, title, step = form.delete_prefix("inbound_")) do
-      submit("/ui/inbound", form, key, fields, notice: { id: "inbound_notice", text: "#{title} 완료" })
+      submit(inbound_form_path(step), form, key, fields, notice: { id: "inbound_notice", text: "#{title} 완료" })
     end
     inbound.("inbound_plan", "EX007-01", { doc_no: "IB1", source_party_id: "3", product_id: "1", plan_base_qty: "100" }, "1. 반입예정 등록")
     done(1, "EX007-01")

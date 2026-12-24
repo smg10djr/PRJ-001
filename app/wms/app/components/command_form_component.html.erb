@@ -1,14 +1,18 @@
-<section class="card bg-base-100 shadow mb-4" id="<%= id %>" aria-labelledby="<%= id %>_title" data-form-state="<%= error ? "error" : "ready" %>">
-  <%= form_with url: action, method: :post, class: "card-body gap-3" do %>
-    <h2 class="card-title text-base" id="<%= id %>_title"><%= title %></h2>
+<section class="<%= compact ? "rounded-box border border-base-300 p-3.5" : "card bg-base-100 shadow mb-4" %>" id="<%= id %>" aria-labelledby="<%= id %>_title" data-form-state="<%= error ? "error" : "ready" %>">
+  <%= form_with url: action, method: :post, class: compact ? "flex flex-col gap-2.5" : "card-body gap-3" do %>
+    <div class="flex items-baseline justify-between gap-2">
+      <h2 class="<%= compact ? "font-semibold" : "card-title text-base" %>" id="<%= id %>_title"><%= title %></h2>
+      <% if note %><span class="text-xs text-muted"><%= note %></span><% end %>
+    </div>
     <% if error %>
       <div class="alert alert-error" role="alert" id="<%= error_id %>">
         <span class="badge badge-outline"><%= error[:code] %></span><span><%= error[:message] %></span>
       </div>
     <% end %>
     <%= hidden_field_tag "request_key", request_key, id: "#{id}_request_key" %>
-    <div class="grid gap-3 md:grid-cols-4">
-      <% fields.each do |field| %>
+    <% fields.select(&:hidden).each do |field| %><%= hidden_field_tag field.name, field.value, id: input_id(field) %><% end %>
+    <div class="grid gap-3 <%= compact ? "grid-cols-2" : "md:grid-cols-4" %>">
+      <% fields.reject(&:hidden).each do |field| %>
         <div class="form-control">
           <label class="label-text" for="<%= input_id(field) %>">
             <%= field.label %><% if field.required %> <span aria-hidden="true">*</span><span class="sr-only">(필수)</span><% end %>
@@ -18,7 +22,7 @@
                   prompt: "고르세요", required: field.required,
                   "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
           <% else %>
-          <%= text_field_tag field.name, field.value, id: input_id(field), class: "input input-bordered w-full",
+          <%= text_field_tag field.name, field.value, id: input_id(field), class: compact ? "input input-sm w-full" : "input input-bordered w-full",
                 autocomplete: "off", required: field.required,
                 "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
           <% end %>
@@ -27,7 +31,7 @@
       <% end %>
     </div>
     <div class="flex items-center gap-3">
-      <button type="submit" class="btn btn-primary"<%= " disabled" if locked %>><%= submit %></button>
+      <button type="submit" class="btn btn-primary<%= " btn-sm" if compact %>"<%= " disabled" if locked %>><%= submit %></button>
       <% if locked %><span class="text-xs opacity-70">이 작업의 권한이 없습니다.</span><% end %>
     </div>
   <% end %>

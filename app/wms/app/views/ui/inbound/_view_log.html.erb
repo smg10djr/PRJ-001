@@ -1,0 +1,10 @@
+<% if @history.empty? %>
+  <p class="text-[13px] text-muted">아직 처리한 내용이 없습니다.</p>
+<% else %>
+  <ol class="divide-y divide-base-300">
+    <% @history.each do |entry| %>
+      <li class="py-2 text-[13px]"><span class="font-medium"><%= entry[:verb] %></span> <%= Wms::Qty.short(entry[:qty]) %>
+        <% if entry[:note].present? %><br><span class="text-xs text-muted"><%= entry[:note] %></span><% end %></li>
+    <% end %>
+  </ol>
+<% end %>

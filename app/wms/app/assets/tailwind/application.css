@@ -144,3 +144,28 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
   .outbound-lists { position: sticky; top: 5rem; align-self: start; max-height: calc(100dvh - 6rem); overflow-y: auto; }
   .outbound-forms form .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* UI-DESIGN-02: list and detail panel of the inbound screen. */
+.inbound-grid { min-height: 60dvh; }
+.inbound-panel {
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--color-base-100);
+}
+@media (min-width: 64rem) {
+  /* The notice of the last command takes its height from the board, not from the window. */
+  .inbound-page { display: flex; flex-direction: column; height: calc(100dvh - 4rem - 2 * var(--gutter)); min-height: 32rem; }
+  .inbound-board { flex: 1; min-height: 0; }
+  .inbound-grid { min-height: 0; }
+  .inbound-panel {
+    position: static; z-index: auto; width: 400px; flex-shrink: 0; border-radius: var(--radius-box);
+    border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100)); box-shadow: var(--shadow-sm);
+  }
+}
+/* Step list whose steps differ in height: the line runs from one icon to the next. */
+.flow { grid-auto-rows: auto; }
+.flow .step { grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; min-height: 46px; align-items: start; justify-items: stretch; text-align: start; }
+.flow .step::after, .flow .step > .step-icon { width: 22px; height: 22px; font-size: 11px; font-weight: 600; place-self: start center; }
+.flow .step::before { width: 2px; border: 0; height: calc(100% - 22px); margin-top: 22px; translate: -50% 0; }
+.flow .step:first-child::before { content: ""; }
+.flow .step:last-child::before { content: none; }
+.flow .step-now::after { border: 2px solid var(--color-primary); background-color: var(--color-base-100); }
+.flow .step-primary::before { background-color: var(--color-primary); }

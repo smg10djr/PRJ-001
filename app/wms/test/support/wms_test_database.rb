@@ -5,6 +5,13 @@ require "fileutils"
 # to run inside an outer transaction (OUTER_TRANSACTION), so Rails transactional tests are off
 # and each test starts from its own database instead.
 module WmsTestDatabase
+  # UI-DESIGN-02: where the inbound screen shows the form of a step (the register dialog, or the panel of the newest line).
+  def inbound_form_path(step, line = nil)
+    return "/ui/inbound?new=1" if %w[plan transfer_plan].include?(step)
+
+    "/ui/inbound?line=#{line || Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")}&act=#{step}"
+  end
+
   extend ActiveSupport::Concern
 
   TOKEN = "test-token-0123456789".freeze # long enough for Api::BaseController::MIN_TOKEN_LENGTH

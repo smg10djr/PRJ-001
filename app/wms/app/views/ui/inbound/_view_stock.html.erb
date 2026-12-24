@@ -1,0 +1,12 @@
+<table class="table table-sm">
+  <caption class="sr-only">상품의 구역별 재고</caption>
+  <thead><tr><th scope="col" class="pl-0">구획</th><th scope="col" class="text-right">보유</th><th scope="col" class="text-right">할당</th><th scope="col" class="text-right">보류</th><th scope="col" class="text-right pr-0">빈 수량</th></tr></thead>
+  <tbody>
+    <% @stock.each do |row| %>
+      <tr><th scope="row" class="pl-0 font-normal"><%= row[:place] %></th>
+        <% %i[on_hand allocated held].each do |key| %><td class="text-right"><%= Wms::Qty.short(row[key]) %></td><% end %>
+        <td class="pr-0 text-right font-medium"><%= Wms::Qty.short(row[:free]) %></td></tr>
+    <% end %>
+    <% if @stock.empty? %><tr><td colspan="5" class="pl-0 text-muted">보유 재고가 없습니다.</td></tr><% end %>
+  </tbody>
+</table>
