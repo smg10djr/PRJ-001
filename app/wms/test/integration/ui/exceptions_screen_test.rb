@@ -144,7 +144,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     s1("arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-2", dock_location_id: "1", inbound_line_id: inbound_value("arrival", "inbound_line_id"), actual_product_id: "1", lot_id: "", arrived_base_qty: "15" })
     s1("inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("inspection", "arrival_line_id"), portion_no: "1", pass_qty: "15", fail_qty: "0" })
     s1("receipt", { source_id: "RCPT-2", effective_date: inbound_value("receipt", "effective_date"), arrival_line_id: inbound_value("receipt", "arrival_line_id"), inspection_id: inbound_value("receipt", "inspection_id"), confirmed_qty: "15" })
-    get "/ui/putaway", headers: MODERN
+    get putaway_form_path("task"), headers: MODERN
     v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
     putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP2", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"), from_slice_id: v.("from_slice_id"), to_location_id: "4", request_qty: "15" })
     putaway("execute", { source_id: "PA-3", effective_date: css_select("#putaway_execute_effective_date").first["value"], task_line_id: css_select("#putaway_execute_task_line_id").first["value"], move_qty: "15" })

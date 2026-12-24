@@ -12,6 +12,12 @@ module WmsTestDatabase
     "/ui/inbound?line=#{line || Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")}&act=#{step}"
   end
 
+  # UI-DESIGN-04: the same for the putaway screen (the panel of the newest line).
+  def putaway_form_path(step, line = nil)
+    line ||= Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")
+    line ? "/ui/putaway?line=#{line}&act=#{step}" : "/ui/putaway"
+  end
+
   # UI-DESIGN-03: the same for the outbound screen (the register dialog, or the panel of the newest line).
   def outbound_form_path(step, line = nil)
     return "/ui/outbound?new=1" if step == "order"

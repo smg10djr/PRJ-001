@@ -9,6 +9,9 @@ module Ui
   # E3: request_key is issued with the form, kept on a failed submit and renewed after a success.
   # E4: failures are turned into a code and a message through Wms::ErrorMapper.
   class PutawayController < BaseController
+    include Board
+    include InboundLinePanel
+
     SCOPE_FIELDS = [{ name: "warehouse_id", label: "창고" }, { name: "owner_id", label: "화주" }].freeze
     STEPS = {
       "task" => {
@@ -41,10 +44,17 @@ module Ui
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
+    # UI-DESIGN-04: list tabs and the forms of the panel. The screen registers nothing, so there is no register dialog.
+    TABS = { "all" => "전체", "task" => "적치지시 대기", "execute" => "적치 대기", "done" => "완료" }.freeze
+    VERBS = { "task" => "적치지시", "execute" => "적치" }.freeze
+    NEW_STEPS = [].freeze
+    # Values the panel takes from the selected line; the user does not type them.
+    HIDDEN_FIELDS = %w[warehouse_id owner_id receipt_line_id from_slice_id task_line_id].freeze
+
     def show
       @errors = {}
       @keys = {}
-      load_page
+      load_board
     end
 
     STEPS.each_key do |step|
@@ -59,7 +69,7 @@ module Ui
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
       flash[:putaway_notice] = notice_for(definition[:title], result)
-      redirect_to ui_putaway_path, status: :see_other
+      redirect_to ui_putaway_path(line: posted_line), status: :see_other
     end
 
     def command_input(definition)
@@ -103,27 +113,60 @@ module Ui
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
       @errors = { @step => { code: failure.code, message: message } }
       @keys = { @step => params[:request_key].to_s } # E3: the same key on the next try
-      load_page
+      load_board
       render :show, status: failure.status
     end
 
-    helper_method :form_for_step, :receipt_rows, :task_rows, :status_scope
-
-    # MVP scope (ADR-DEV-024): warehouse 1, owner 1. The tables need STOCK_READ on that pair; without it nothing is
-    # read (nothing to refuse, so no audit row) and nothing is prefilled from stock.
-    STATUS_SCOPE = [1, 1].freeze
+    # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
     HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "to_location_id" => :location }.freeze
 
-    attr_reader :receipt_rows, :task_rows
+    def board_query = Wms::PutawayBoardQuery
+    def board_route(args) = ui_putaway_path(args)
 
-    def status_scope = STATUS_SCOPE
+    # The plan line the command was about, so the screen opens it again.
+    def posted_line
+      receipt = params[:receipt_line_id].to_s.strip[/\A\d{1,12}\z/]
+      return Wms::PutawayBoardQuery.line_of_receipt(receipt.to_i) if receipt
 
-    def load_page
-      @hints = Wms::MasterHints.all
-      wh, owner = STATUS_SCOPE
-      if Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any?
-        @receipt_rows = Wms::PutawayStatusQuery.receipt_lines(warehouse_id: wh, owner_id: owner)
-        @task_rows = Wms::PutawayStatusQuery.task_lines(warehouse_id: wh, owner_id: owner)
+      task = params[:task_line_id].to_s.strip[/\A\d{1,12}\z/]
+      task && Wms::PutawayBoardQuery.line_of_task(task.to_i)
+    end
+
+    def board_columns
+      [{ field: :doc, header: "예정 문서", type: "text", width: 110, pinned: true }, { field: :code, header: "상품 코드", type: "text", width: 96, fold: true },
+       { field: :name, header: "상품", type: "flex" }, { field: :status, header: "상태", type: "status", width: 132 },
+       { field: :to, header: "도착 위치", type: "text", width: 84, narrow: true }, { field: :confirmed, header: "반입 확정", type: "qty", width: 80 },
+       { field: :tasked, header: "지시", type: "qty", width: 66, fold: true }, { field: :stored, header: "적치", type: "qty", width: 66 },
+       { field: :left, header: "입고장 잔량", type: "qty", width: 90, fold: true }, { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+    end
+
+    def board_row(row)
+      row.slice(:confirmed, :tasked, :stored, :left, :rate)
+         .merge(doc: row[:doc_no], code: row[:product_code], name: row[:product_name], status: row[:status][:text], to: row[:to_location_id]&.to_s)
+    end
+
+    def step_open?(step) = @detail[:open].include?(step)
+
+    def work_steps
+      inbound = ["반입 화면", ui_inbound_path(line: @detail[:inbound_line_id])]
+      line_steps.map { |step| VERBS.key?(step[:key]) || step[:key] == "revise" ? step : step.merge(elsewhere: inbound) }
+    end
+
+    # The receipt lines or task lines a step can work on; one is shown in the form, the others are links.
+    def candidates(step)
+      case step
+      when "task" then @detail[:receipts].select { |r| r[:open_qty].positive? }.map { |r| r.merge(pick: r[:receipt_line_id], label: "반입 #{r[:receipt_id]}") }
+      when "execute" then @detail[:tasks].select { |t| t[:open_qty].positive? }.map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
+      else []
+      end
+    end
+
+    # Default values of a panel form, taken from the selected line.
+    def panel_values(step, chosen)
+      case step
+      when "task" then { "assigned_user_id" => principal.user_id, "receipt_line_id" => chosen[:receipt_line_id], "from_slice_id" => chosen[:slice_id],
+                         "to_location_id" => "2", "request_qty" => plain(chosen[:open_qty]) }
+      when "execute" then { "effective_date" => Wms::BusinessDay.current, "task_line_id" => chosen[:task_line_id], "move_qty" => plain(chosen[:open_qty]) }
       end
     end
 
@@ -133,19 +176,13 @@ module Ui
       [field[:hint], text && "있는 번호: #{text}"].compact.join(" / ").presence
     end
 
-    # Newest receipt line that still has quantity to order: default of the task form (only with STOCK_READ).
-    def open_receipt = receipt_rows&.find { |r| r[:open_qty] != "0.000" }
-
+    # The plain forms of a user without STOCK_READ: nothing of the stock is read, so only the fixed defaults and the
+    # task line of the last task made in this session are filled.
     def default_for(step, field, prefill)
       return Wms::BusinessDay.current if field[:day]
       return principal.user_id.to_s if field[:name] == "assigned_user_id"
-      return prefill[field[:name]] || field[:default] if step == "execute"
 
-      case field[:name]
-      when "receipt_line_id" then open_receipt&.fetch(:receipt_line_id)&.to_s
-      when "from_slice_id" then open_receipt&.fetch(:from_slice_id)&.to_s
-      when "request_qty" then open_receipt&.fetch(:open_qty)
-      end || field[:default]
+      (step == "execute" && prefill[field[:name]]) || field[:default]
     end
 
     def form_for_step(step)
