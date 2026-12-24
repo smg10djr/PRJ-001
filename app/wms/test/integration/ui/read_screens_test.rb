@@ -265,7 +265,8 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
         assert_equal [path, "/ui/logout"].sort, forms.map { |f| f["action"] }.sort
         assert_select "form[method=post]", 1
         assert_select "form[action='/ui/logout']"
-        assert_select "button, input[type=submit]" do |buttons|
+        assert_select ".wms-shell button[type=button][aria-label]", 3
+        assert_select "button:not([type=button]), input[type=submit]" do |buttons|
           assert_equal ["로그아웃", "조회"], buttons.map { |b| (b.text.presence || b["value"]).to_s.strip }.sort
         end
         %w[승인 취소 등록 삭제 저장].each { |word| refute_includes css_select("button, input[type=submit], a.btn").map(&:text).join, word }

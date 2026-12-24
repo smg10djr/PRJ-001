@@ -93,4 +93,4 @@ scope: WMS 화면 디자인 시안 및 제품 공통 틀·출고 적용
 | UI-DESIGN-01-B · app/wms에서 `ruby bin/rails tailwindcss:build`, `ruby bin/rails test test/components/screen_components_test.rb test/integration/ui/outbound_screen_test.rb` | 빌드, 기존 폼·권한·오류 표시 유지 | 23개 시험, 500개 단언 통과 |
 | UI-DESIGN-01-C · app/wms에서 `ruby bin/rails test test/system --seed 53548` | ex007_browser_test.rb에서 메뉴·테마 저장·상단 선·출고 그리드와 S5-01~02 확인 | 1400·390px 창, Chrome 2개 시험 통과. EX-007 20단계와 마지막 28표 일치 |
 
-`app/prj001`의 `ruby bin/check.rb` 전체 검사는 기록 시점 진행 중이다. 실제 휴대 단말, 사용자 시험과 독립 검토는 미실시. 화면 변경으로 PostgreSQL 성능을 판단하지 않는다. 위키 운영지침·지도 참조, 개발현황·미결사항·log 반영.
+전체 `ruby bin/check.rb`에서 Rails 639개 중 U07 하나와 a7 시간대 로딩이 실패했다. 나머지 실행 항목은 통과했다. U07은 read_screens_test.rb에서 화면 조작 버튼 3개와 제출 버튼을 구분하고 폼 경로·금지 동작 검사는 유지했다. `ruby bin/rails test test/integration/ui/read_screens_test.rb` 21개(686개 단언) 통과. Windows에서 설치된 tzinfo-data의 lib를 RUBYLIB에 지정해 `ruby bin/check.rb --only a7` 183개(2,468개 단언) 통과. 수정 후 로컬은 실패 범위만 재검사했다. DATABASE_URL 미설정으로 로컬 PostgreSQL 검사는 생략했다. 실제 휴대 단말, 사용자 시험과 독립 검토는 미실시. 화면 변경으로 PostgreSQL 성능을 판단하지 않는다. 위키 운영지침·지도 참조, 개발현황·미결사항·log 반영.
