@@ -4,6 +4,10 @@
 
 [DB 결정](docs/30-decisions/ADR-DEV-002-SQLite-PostgreSQL.md)에 따라 프로토타입은 SQLite 전용으로 개발하고 기능 확인 후 PostgreSQL로 전환한다. 과거 DDL, 검토서, 실습 기록의 DB 지시보다 이 결정을 우선한다. SQLite 결과로 PostgreSQL 행 잠금과 운영 성능을 판정하지 않는다.
 
+## 화면 작업
+
+WMS 화면을 새로 만들거나 수정할 때는 [공통 디자인](docs/20-spec/디자인.md)과 [화면 개발 표준](docs/30-decisions/ADR-DEV-020-UI-Stack.md)을 먼저 읽고 적용한다. 화면 유형에 맞는 기존 구성과 공통 컴포넌트를 재사용하고 디자인 문서의 완료 항목을 확인한다.
+
 ## 최상위 개발 기준 (2026-12-16)
 
 - 작업 시작 전에 `docs/00-Development-Guide.md`, `docs/00-Start.md`, `docs/40-tasks/PRJ-001-Prototype-Progress.md`를 직접 읽는다. 가이드의 DP-01~15, P01~15, G1~4 및 작업 시작/종료 체크리스트를 적용한다.

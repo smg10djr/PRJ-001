@@ -20,6 +20,8 @@ SQL·Active Record·뷰 변경 전에 SQL-01~12를 적용한다. 결과에 업�
 
 ## 화면 개발 표준
 
+신규 화면과 기존 화면 수정에 [공통 디자인](docs/20-spec/디자인.md)을 적용한다. 작업 전에 화면 유형별 예시를 읽고 완료 전에 테두리·두 테마·반응형 배치를 확인한다.
+
 화면 작업 전에 [ADR-DEV-020](docs/30-decisions/ADR-DEV-020-UI-Stack.md)을 읽는다. Rails 8 + Hotwire(Turbo·Stimulus) + daisyUI(Tailwind CSS) + ViewComponent + AG Grid Community를 적용한다. 첫 공통 화면부터 ViewComponent로 작성하고 상태별 렌더링을 시험한다.
 
 ## 명령

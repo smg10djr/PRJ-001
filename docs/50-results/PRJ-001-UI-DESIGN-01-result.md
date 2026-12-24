@@ -94,3 +94,9 @@ scope: WMS 화면 디자인 시안 및 제품 공통 틀·출고 적용
 | UI-DESIGN-01-C · app/wms에서 `ruby bin/rails test test/system --seed 53548` | ex007_browser_test.rb에서 메뉴·테마 저장·상단 선·출고 그리드와 S5-01~02 확인 | 1400·390px 창, Chrome 2개 시험 통과. EX-007 20단계와 마지막 28표 일치 |
 
 전체 `ruby bin/check.rb`에서 Rails 639개 중 U07 하나와 a7 시간대 로딩이 실패했다. 나머지 실행 항목은 통과했다. U07은 read_screens_test.rb에서 화면 조작 버튼 3개와 제출 버튼을 구분하고 폼 경로·금지 동작 검사는 유지했다. `ruby bin/rails test test/integration/ui/read_screens_test.rb` 21개(686개 단언) 통과. Windows에서 설치된 tzinfo-data의 lib를 RUBYLIB에 지정해 `ruby bin/check.rb --only a7` 183개(2,468개 단언) 통과. 수정 후 로컬은 실패 범위만 재검사했다. DATABASE_URL 미설정으로 로컬 PostgreSQL 검사는 생략했다. 실제 휴대 단말, 사용자 시험과 독립 검토는 미실시. 화면 변경으로 PostgreSQL 성능을 판단하지 않는다. 위키 운영지침·지도 참조, 개발현황·미결사항·log 반영.
+
+## 8. 공통 디자인 문서 · 2026-12-24
+
+사용자 요청에 따라 제품 기준 `99bb1b5`의 레이아웃·테마·재고·출고 화면을 [디자인.md](../20-spec/디자인.md)에 정리했다. AGENTS.md와 CLAUDE.md에 신규·수정 화면 작업 전 참조 절차를 추가했다. 위키 운영지침과 지식 지도를 참조하고 index의 수동 영역·개발현황·log와 작업 일지를 갱신했다.
+
+UI-DESIGN-01-D · Ruby로 문서의 상대 링크와 지침의 진입 경로, 두 테마의 색상 12개를 원본과 대조했다. 링크가 모두 존재하고 색상이 일치했다. PM-02 자동 영역 보존과 개발현황 단일 행을 확인하고 `git diff --cached --check`로 공백 오류를 검사했다. 문서만 변경해 화면 시험은 다시 실행하지 않았다. 추가 업무 정책 결정은 없다.

@@ -95,6 +95,8 @@ SQLite 성공 968건 · PostgreSQL 16 성공 80건
 
 ## 아키텍처
 
+- [WMS 공통 디자인](../20-spec/디자인.md) — 화면 유형별 배치, 공통 컴포넌트, 테두리와 테마, 완료 전 확인 항목
+
 - [AI 개발 오케스트레이터](아키텍처/AI개발오케스트레이터.md) — [AUTO-03B 개인 구독 전용 설정](../../labs/auto03b_subscription/README.md) · [AUTO-03A 작업 선점](../50-results/PRJ-001-AUTO-03A-Lease.md) · [PostgreSQL ENUM](../50-results/PRJ-001-AUTO-ENUM.md)
 
 - [GitHub 입문과 PM-01~04 아키텍처](아키텍처/GitHub-PM-01-04.md) — Spring Batch와 비교한 자동 시험, 위키 집계, 일일 보고의 구성과 코드
