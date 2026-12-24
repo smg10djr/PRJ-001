@@ -28,7 +28,8 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
   def key_of(step) = css_select("##{step}_request_key").first["value"]
   def value_of(step, field) = css_select("##{step}_#{field}").first["value"]
   def error_code(step) = css_select("##{step}_error .badge").first&.text
-  def putaway_page = get("/ui/putaway", headers: MODERN)
+  # The forms are in the panel of the plan line: open the step's page.
+  def putaway_page(step = "task") = get(putaway_form_path(step), headers: MODERN)
 
   def location_qty(type, column = "on_hand_qty")
     Wms::Sql.value("SELECT coalesce(sum(s.#{column}),0) FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type=?", type).to_d
@@ -79,19 +80,19 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
   end
 
   def post_execute(fields, key: nil)
-    putaway_page
+    putaway_page("execute")
     post "/ui/putaway/execute", params: fields.merge(request_key: key || key_of("putaway_execute")), headers: MODERN
   end
 
-  def create_task!(qty = "90")
+  def create_task!(qty = "90", task_no = "TP1")
     putaway_page
-    post_task(task_fields(qty))
+    post_task(task_fields(qty, task_no: task_no))
     assert_response :see_other, css_select("[role=alert]").map(&:text).join(" ").squish
     follow_redirect!(headers: MODERN.dup)
   end
 
   def execute!(qty, source)
-    putaway_page
+    putaway_page("execute")
     post_execute(execute_fields(qty, source))
     assert_response :see_other, css_select("[role=alert]").map(&:text).join(" ").squish
     follow_redirect!(headers: MODERN.dup)
@@ -104,7 +105,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "nav a[href='/ui/putaway']"
     assert_equal @users["demo-operator"].to_s, value_of("putaway_task", "assigned_user_id")
-    assert_equal "90.000", value_of("putaway_task", "request_qty")
+    assert_equal "90", value_of("putaway_task", "request_qty")
     assert_equal [90, 0, 0, 0], [location_qty("RECEIVING"), location_qty("STORAGE"), available_in_storage, completed]
     ledger = count("stock_ledger")
     post_task(task_fields("90"))
@@ -116,6 +117,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_equal ledger, count("stock_ledger")
     assert_equal [90, 0, 0, 0], quantities
     assert_equal @users["demo-operator"], Wms::Sql.value("SELECT assigned_user_id FROM warehouse_task").to_i
+    # Fully ordered, so the panel of the line now opens the execute form on the new task line.
     assert_equal Wms::Sql.value("SELECT task_line_id FROM warehouse_task_line").to_s, value_of("putaway_execute", "task_line_id")
     assert_invariants_clean
   end
@@ -132,7 +134,8 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     execute!("30", "PA-002")
     assert_equal [0, 90, 90, 90], quantities
     assert_equal %w[DONE DONE], [Wms::Sql.value("SELECT status FROM warehouse_task_line"), Wms::Sql.value("SELECT status FROM warehouse_task")]
-    assert_select "#putaway_task_title_status ~ * tbody tr td", text: "DONE"
+    assert_select "#putaway_panel li[data-step=execute].step-primary"
+    assert_select "#putaway_panel form", 0
     assert_invariants_clean
   end
 
@@ -153,7 +156,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_equal 0, count("warehouse_task_line")
 
     create_task!("90")
-    putaway_page
+    putaway_page("execute")
     before = table_snapshot
     key = key_of("putaway_execute")
     post_execute(execute_fields("91"), key: key)
@@ -193,10 +196,12 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_response :ok
     before = business_counts
     denied = count("auth_audit WHERE kind='DENIED'")
-    post_task(task_fields("10", assigned_user_id: "1", task_no: "TP2", receipt_line_id: "1", from_slice_id: "1"))
+    assert_select "#putaway_panel form", 0 # the viewer is offered no form, so the commands are posted directly
+    post "/ui/putaway/task", params: { request_key: SecureRandom.uuid, warehouse_id: "1", owner_id: "1", task_no: "TP2", assigned_user_id: "1",
+                                       receipt_line_id: "1", from_slice_id: "1", to_location_id: "2", request_qty: "10" }, headers: MODERN
     assert_response :forbidden
     assert_equal "DENIED", error_code("putaway_task")
-    post_execute({ source_id: "PA-009", effective_date: WmsTestDatabase::BUSINESS_DAY, task_line_id: line_id, move_qty: "10" })
+    post "/ui/putaway/execute", params: { request_key: SecureRandom.uuid, source_id: "PA-009", effective_date: WmsTestDatabase::BUSINESS_DAY, task_line_id: line_id, move_qty: "10" }, headers: MODERN
     assert_response :forbidden
     assert_equal "DENIED", error_code("putaway_execute")
     assert_equal denied + 2, count("auth_audit WHERE kind='DENIED'")
@@ -235,7 +240,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_equal key, key_of("putaway_task")
     assert_equal before, table_snapshot.except("auth_audit")
 
-    putaway_page
+    putaway_page("execute")
     ekey = key_of("putaway_execute")
     efields = execute_fields("60")
     post_execute(efields, key: ekey)
@@ -294,7 +299,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     step_01_to_05!
     create_task!("90")
     ActiveRecord::Base.connection.execute("UPDATE warehouse_task_line SET to_location_id = 1") # the stored destination becomes the receiving dock
-    putaway_page
+    putaway_page("execute")
     faults = []
     rejections = []
     subs = { "wms.system_fault" => faults, "wms.business_rejection" => rejections }.map do |name, sink|
@@ -322,5 +327,48 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_equal %w[VIEWER], roles["demo-viewer"]
     assert_equal ["/ui/putaway"], Wms::MenuFinder.call(@users["demo-operator"], name: "적치").map { |s| s[:view_path] }
     assert_empty Wms::MenuFinder.call(@users["demo-viewer"], name: "적치")
+  end
+
+  test "BOARD-06 the list has the confirmed plan lines only, with tabs; a line opens its panel; the inbound panel links to it" do
+    login_as "demo-operator"
+    putaway_page
+    assert_select "#putaway_new", 0
+    assert_select "#putaway_status_title ~ *", /반입 확정된 줄이 없습니다/
+    step_01_to_05!
+    line = Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")
+    s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-WAIT", product_id: "1", plan_base_qty: "5" })
+
+    get "/ui/putaway?new=1", headers: MODERN
+    assert_response :ok
+    assert_select "tbody th a[data-line]", 1 # PO-WAIT has no confirmed quantity
+    assert_select "tbody th a[data-line='#{line}']", "PO-001"
+    assert_select "tbody td", "적치지시 대기"
+    assert_select "a[data-tab=task] span", "1"
+    assert_select "a[data-tab=done] span", "0"
+    assert_select "#putaway_panel", 0
+
+    get "/ui/putaway?line=#{line}", headers: MODERN
+    assert_select "#putaway_panel #putaway_task_request_qty[value='90']"
+    assert_select "#putaway_panel #putaway_execute_move_qty", 0
+    get "/ui/inbound?line=#{line}", headers: MODERN
+    assert_select "#inbound_panel a[href=?]", "/ui/putaway?line=#{line}", text: "적치 화면"
+  end
+
+  test "BOARD-07 a split task offers both steps; the finished line moves to the done tab" do
+    login_as "demo-operator"
+    step_01_to_05!
+    create_task!("60")
+    line = Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")
+    get "/ui/putaway?line=#{line}&act=execute", headers: MODERN
+    assert_equal "60", value_of("putaway_execute", "move_qty")
+    assert_select "#putaway_panel li[data-step=task] a", "적치지시"
+    execute!("60", "PA-001")
+    create_task!("30", "TP2")
+    execute!("30", "PA-002")
+    get "/ui/putaway?tab=done", headers: MODERN
+    assert_select "tbody th a[data-line='#{line}']"
+    assert_select "tbody td", "완료"
+    get "/ui/putaway?tab=task", headers: MODERN
+    assert_select "tbody th a[data-line]", 0
   end
 end

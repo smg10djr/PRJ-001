@@ -161,8 +161,9 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     inbound.("inbound_custody_return", "EX007-05", { return_qty: "10" }, "5. 미인수 반송")
     done(5, "EX007-05")
 
-    putaway = ->(form, key, fields, title) { submit("/ui/putaway", form, key, fields, notice: { id: "putaway_notice", text: "#{title} 완료" }) }
+    putaway = ->(form, key, fields, title) { submit(putaway_form_path(form.delete_prefix("putaway_")), form, key, fields, notice: { id: "putaway_notice", text: "#{title} 완료" }) }
     putaway.("putaway_task", "TP1", { task_no: "TP1", assigned_user_id: "1", to_location_id: "2", request_qty: "90" }, "1. 적치지시 만들기")
+    assert_selector ".putaway-grid .ag-row", text: "IB1"
     done(6, "TP1")
     putaway.("putaway_execute", "EX007-07", { source_id: "E02", move_qty: "60" }, "2. 적치 실행")
     done(7, "EX007-07")

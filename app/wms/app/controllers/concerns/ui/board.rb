@@ -1,10 +1,10 @@
 module Ui
-  # UI-DESIGN-02: list and detail panel of a command screen (inbound, outbound). The screen reads warehouse 1, owner 1
+  # UI-DESIGN-02: list and detail panel of a command screen (inbound, putaway, outbound). The screen reads warehouse 1, owner 1
   # (ADR-DEV-024) and only with STOCK_READ on it; without it nothing is read and the plain command forms are shown.
   # Commands are not run here: each controller keeps its fixed POST paths.
   #
   # The including controller defines STEPS, TABS, VERBS (the forms of the panel, in step order), NEW_STEPS (the forms of
-  # the register dialog), HIDDEN_FIELDS (values taken from the selected line) and the methods of the "hooks" part below.
+  # the register dialog; empty when the screen registers nothing), HIDDEN_FIELDS (values taken from the selected line) and the methods of the "hooks" part below.
   module Board
     extend ActiveSupport::Concern
 
@@ -29,7 +29,7 @@ module Ui
     # @rows is nil without STOCK_READ.
     def load_board
       @hints = Wms::MasterHints.all
-      @new = @step ? new_steps.include?(@step) : params[:new].present?
+      @new = @step ? new_steps.include?(@step) : new_steps.any? && params[:new].present?
       @rows = nil
       return if Wms::Grants.open_for(principal.user_id, *STATUS_SCOPE, "STOCK_READ").none?
 

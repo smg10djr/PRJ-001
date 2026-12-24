@@ -9,6 +9,7 @@ module Ui
   # E4: failures are turned into a code and a message through Wms::ErrorMapper.
   class InboundController < BaseController
     include Board
+    include InboundLinePanel
 
     SCOPE_FIELDS = [{ name: "warehouse_id", label: "창고" }, { name: "owner_id", label: "화주" }].freeze
     STEPS = {
@@ -186,9 +187,6 @@ module Ui
 
     def board_query = Wms::InboundBoardQuery
     def board_route(args) = ui_inbound_path(args)
-    def panel_title = @detail[:doc_no]
-    def panel_subtitle = [@detail[:vendor] || "공급처 미지정", "#{@detail[:type_name]} 반입", "예정 줄 #{@detail[:inbound_line_id]}"].join(" · ")
-    def panel_facts = [["예정", @detail[:plan]], ["반입 확정", @detail[:confirmed]], ["적치", @detail[:stored]]]
 
     def board_columns
       [{ field: :doc, header: "예정 문서", type: "text", width: 110, pinned: true }, { field: :vendor, header: "공급처", type: "text", width: 96, narrow: true },
@@ -210,14 +208,8 @@ module Ui
     def default_step = (available_steps - ["revise"]).first
 
     def work_steps
-      d = @detail
-      putaway = ["적치 화면", ui_putaway_path]
-      steps = [{ key: "revise", name: "예정", done: d[:plan], goal: d[:plan], full: true }, { key: "arrival", name: "도착", done: d[:arrived], goal: d[:plan] },
-               { key: "inspection", name: "검수", done: d[:passed] + d[:failed], goal: d[:arrived], note: ("불합격 #{Wms::Qty.short(d[:failed])}" if d[:failed].positive?) },
-               { key: "receipt", name: "반입 확정", done: d[:confirmed], goal: d[:passed] }]
-      steps << { key: "custody_return", name: "반송", done: d[:returned], goal: d[:failed] } if d[:failed].positive? || @act == "custody_return"
-      steps + [{ key: "task", name: "적치지시", done: d[:tasked], goal: d[:confirmed], elsewhere: putaway },
-               { key: "execute", name: "적치", done: d[:stored], goal: d[:tasked], elsewhere: putaway }]
+      putaway = ["적치 화면", ui_putaway_path(line: @detail[:inbound_line_id])]
+      line_steps.map { |step| %w[task execute].include?(step[:key]) ? step.merge(elsewhere: putaway) : step }
     end
 
     # The arrival lines or inspections a step can work on; one is shown in the form, the others are links.

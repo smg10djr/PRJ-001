@@ -71,7 +71,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   end
 
   def putaway(path, fields)
-    get "/ui/putaway", headers: MODERN
+    get putaway_form_path(path), headers: MODERN
     form = path == "task" ? "putaway_task" : "putaway_execute"
     post "/ui/putaway/#{path}", params: fields.merge(request_key: css_select("##{form}_request_key").first["value"]), headers: MODERN
     assert_response :see_other, alert_text
@@ -79,12 +79,12 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   end
 
   def step_06_to_08!
-    get "/ui/putaway", headers: MODERN
+    get putaway_form_path("task"), headers: MODERN
     v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
     putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP1", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"),
                       from_slice_id: v.("from_slice_id"), to_location_id: "2", request_qty: "90" })
     [["PA-001", "60"], ["PA-002", "30"]].each do |source, qty|
-      get "/ui/putaway", headers: MODERN
+      get putaway_form_path("execute"), headers: MODERN
       putaway("execute", { source_id: source, effective_date: css_select("#putaway_execute_effective_date").first["value"],
                            task_line_id: css_select("#putaway_execute_task_line_id").first["value"], move_qty: qty })
     end

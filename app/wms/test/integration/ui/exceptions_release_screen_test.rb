@@ -207,7 +207,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     login_as "demo-operator"
     step_01_to_05!
     [["TP1", "2", "60"], ["TP2", "4", "30"]].each do |no, location, amount|
-      get "/ui/putaway", headers: MODERN
+      get putaway_form_path("task"), headers: MODERN
       from, line, user = %w[from_slice_id receipt_line_id assigned_user_id].map { |f| css_select("#putaway_task_#{f}").first["value"] }
       putaway("task", { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: user, receipt_line_id: line, from_slice_id: from, to_location_id: location, request_qty: amount })
       putaway("execute", { source_id: "PA-#{no}", effective_date: "2026-12-15", task_line_id: Wms::Sql.value("SELECT max(task_line_id) FROM warehouse_task_line"), move_qty: amount })

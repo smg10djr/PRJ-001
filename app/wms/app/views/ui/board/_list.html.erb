@@ -13,7 +13,7 @@
     <div class="flex-1"></div>
     <% if allowed_new %>
       <%= link_to board_path(new: 1, line: nil), class: "btn btn-sm btn-primary", id: "#{controller_name}_new" do %><%= render IconComponent.new("plus", css: "size-4") %><%= new_label %><% end %>
-    <% else %>
+    <% elsif new_steps.any? %>
       <button type="button" class="btn btn-sm btn-primary" id="<%= controller_name %>_new" disabled><%= render IconComponent.new("plus", css: "size-4") %><%= new_label %></button>
     <% end %>
   </div>

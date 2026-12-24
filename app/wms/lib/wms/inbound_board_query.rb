@@ -30,7 +30,7 @@ module Wms
     LINE_JOINS = "FROM inbound_line l JOIN inbound_order o ON o.inbound_id=l.inbound_id " \
                  "JOIN product p ON p.product_id=l.product_id LEFT JOIN party v ON v.party_id=o.source_party_id".freeze
 
-    ROWS_SQL = <<~SQL.freeze
+    LINES_CTE = <<~SQL.freeze
       WITH f AS (
         SELECT #{ARRIVAL_COLUMNS}
         FROM arrival_line al JOIN arrival a ON a.arrival_id=al.arrival_id WHERE a.warehouse_id=? AND al.owner_id=?),
@@ -52,6 +52,10 @@ module Wms
                COALESCE(g.task_open,0) AS task_open, COALESCE(g.execute_open,0) AS execute_open
         #{LINE_JOINS} LEFT JOIN g ON g.inbound_line_id=l.inbound_line_id
         WHERE o.warehouse_id=? AND o.owner_id=?)
+    SQL
+
+    ROWS_SQL = <<~SQL.freeze
+      #{LINES_CTE}
       SELECT * FROM n
       ORDER BY CASE WHEN arrival_open+inspection_open+receipt_open+return_open+task_open+execute_open>0 THEN 0 ELSE 1 END, inbound_line_id DESC
       LIMIT ?
@@ -106,14 +110,17 @@ module Wms
     module_function
 
     def rows(warehouse_id:, owner_id:, limit: LIMIT)
-      Sql.all(ROWS_SQL, warehouse_id, owner_id, warehouse_id, owner_id, limit).map do |r|
-        quantities = %i[arrived passed failed confirmed returned tasked stored].to_h { |key| [key, decimal(r[key])] }
-        open = OPEN_KEYS.select { |_step, key| r[key].to_i.positive? }.keys
-        plan = decimal(r[:plan_base_qty])
-        goal = plan - quantities[:failed]
-        line(r).merge(quantities, line_id: r[:inbound_line_id], open: open, status: status(open), done: quantities[:confirmed] + quantities[:failed] >= plan,
-                      rate: goal.positive? ? [(quantities[:stored] * 100 / goal).round, 100].min : 0)
-      end
+      Sql.all(ROWS_SQL, warehouse_id, owner_id, warehouse_id, owner_id, limit).map { |r| row(r) }
+    end
+
+    # 목록 한 줄 (LINES_CTE 의 n 한 행).
+    def row(r)
+      quantities = %i[arrived passed failed confirmed returned tasked stored].to_h { |key| [key, decimal(r[key])] }
+      open = OPEN_KEYS.select { |_step, key| r[key].to_i.positive? }.keys
+      plan = decimal(r[:plan_base_qty])
+      goal = plan - quantities[:failed]
+      line(r).merge(quantities, line_id: r[:inbound_line_id], open: open, status: status(open), done: quantities[:confirmed] + quantities[:failed] >= plan,
+                    rate: goal.positive? ? [(quantities[:stored] * 100 / goal).round, 100].min : 0)
     end
 
     # 한 줄의 상세. 이 창고·화주의 줄이 아니면 nil.
