@@ -42,7 +42,7 @@ class Ui::ScenariosScreenTest < ActionDispatch::IntegrationTest
     row = css_select("#scenario_STOCK_RESERVE").first
     assert_equal ["1. 예약 조건 확인", "2. 업무 사건 기록", "3. 예약 수량 확보"], row.css("li").map { |li| li.text.strip }
     assert_equal "/ui/outbound", row.css("td:last-child a").first["href"]
-    assert_includes css_select("#scenario_STOCK_UNRESERVE").first.text, "화면 없음"
+    assert_equal "/ui/exceptions", css_select("#scenario_STOCK_UNRESERVE td:last-child a").first["href"]
     assert_empty audit_rows.drop(@audit_start)
   end
 
@@ -65,7 +65,7 @@ class Ui::ScenariosScreenTest < ActionDispatch::IntegrationTest
       assert_select "[data-action-code=ADVANCE_TASK] a[href='/ui/scenarios/PUTAWAY_EXECUTE']", "적치 실행"
       assert_select "pre", /code: PICK_EXECUTE/
     end
-    screen("/ui/scenarios/STOCK_UNRESERVE") # no role allows it
+    screen("/ui/scenarios/STOCK_UNRESERVE") # OUTBOUND only
     assert_select "#scenario_permission", "없음"
   end
 

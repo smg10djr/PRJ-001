@@ -7,9 +7,10 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
   def self.runnable_methods = super.select { |name| public_instance_methods(false).map(&:to_s).include?(name) }
 
   XPATHS = { "shortage" => "shortage", "count_register" => "count", "count_approve" => "count-approve", "count_cancel" => "count-cancel",
-             "count_confirm" => "count-confirm", "pick_return" => "return", "order_cancel" => "cancel" }.freeze
-  OPERATOR = %w[shortage count_register count_confirm pick_return].freeze
-  MANAGER = %w[shortage count_approve count_cancel pick_return order_cancel].freeze
+             "count_confirm" => "count-confirm", "pick_return" => "return", "order_cancel" => "cancel", "task_cancel" => "task-cancel",
+             "deallocate" => "deallocate", "unreserve" => "unreserve", "dispose" => "dispose", "loss_register" => "loss-count", "loss_confirm" => "loss-confirm", "assign" => "assign" }.freeze
+  OPERATOR = %w[shortage count_register count_confirm pick_return task_cancel deallocate unreserve loss_register loss_confirm].freeze
+  MANAGER = %w[shortage count_approve count_cancel pick_return order_cancel task_cancel deallocate unreserve dispose assign].freeze
 
   def xpage(**query) = get("/ui/exceptions", params: query, headers: MODERN)
   def xvalue(step, field) = css_select("#exceptions_#{step}_#{field}").first&.[]("value")
@@ -197,13 +198,23 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
 
   test "X-07 each user sees the forms of the own roles, and a direct request for the others is 403 with one DENIED row" do
     shortage!
+    do!("check", "65", "5")
+    check_id = Wms::Sql.value("SELECT max(check_id) FROM outbound_check").to_i
+    xdo!("loss_register", { check_id: check_id }, source_ref: "LC1", counted_qty: "0")
+    lost = evidence_id
     xdo!("count_register", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "15")
     number = evidence_id
+    case_id = Wms::Sql.value("SELECT max(case_id) FROM shortage_entry").to_i
+    common = { effective_date: "2026-12-15", outbound_line_id: order_line }
     fields = { "shortage" => { source_id: "A", effective_date: "2026-12-15", task_line_id: pick_line, outbound_line_id: order_line, short_qty: "10" },
                "count_register" => { source_ref: "Z", hold_id: hold_id, counted_qty: "1" }, "count_approve" => { evidence_id: number },
                "count_cancel" => { evidence_id: number, reason: "RECOUNT" }, "count_confirm" => { source_id: "B", effective_date: "2026-12-15", evidence_id: number },
                "pick_return" => { source_id: "C", effective_date: "2026-12-15", commitment_id: picked_id, outbound_line_id: order_line, slice_id: slice_id, return_qty: "1" },
-               "order_cancel" => { source_id: "D", effective_date: "2026-12-15", outbound_line_id: order_line, cancel_qty: "1" } }
+               "order_cancel" => { source_id: "D", effective_date: "2026-12-15", outbound_line_id: order_line, cancel_qty: "1" },
+               "task_cancel" => common.merge(source_id: "E", task_line_id: pick_line, cancel_qty: "1"), "deallocate" => common.merge(source_id: "F", commitment_id: picked_id, release_qty: "1"),
+               "unreserve" => common.merge(source_id: "G", release_qty: "1"), "dispose" => common.merge(source_id: "H", check_id: check_id, disposition: "PASS", dispose_qty: "1"),
+               "loss_register" => { source_ref: "I", check_id: check_id, counted_qty: "1" }, "loss_confirm" => { source_id: "J", effective_date: "2026-12-15", evidence_id: lost },
+               "assign" => common.merge(source_id: "K", case_id: case_id, assignee_id: @users["demo-operator"]) }
     before = business
     { "demo-operator" => OPERATOR, "demo-manager" => MANAGER, "demo-viewer" => [] }.each do |name, allowed|
       login_as name
@@ -327,7 +338,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     db.execute("INSERT INTO scope_grant(user_id,warehouse_id,owner_id,role_code,valid_from,granted_by) SELECT #{eve},1,2,role_code,valid_from,granted_by FROM scope_grant WHERE user_id IN (#{@users.values_at('demo-operator', 'demo-manager').join(',')}) AND role_code IN ('COUNTER','SUPERVISOR','CANCELLER','COUNT_EXECUTOR')")
     login_as "eve"
     xpage
-    assert_equal %w[count_register count_approve count_cancel count_confirm], xforms
+    assert_equal %w[count_register count_approve count_cancel count_confirm loss_register], xforms
     assert_select "table", 0
     { "count_register" => [:hold_id, hold, { source_ref: "E1", counted_qty: "1" }], "count_approve" => [:evidence_id, evidence, {}],
       "count_cancel" => [:evidence_id, evidence, {}], "count_confirm" => [:evidence_id, evidence, { source_id: "E2" }] }.each do |step, (field, id, rest)|
@@ -348,14 +359,14 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     end
   end
 
-  test "X-14 every reason of the four commands has a status, and every refusal of the user's input has a message" do
+  test "X-14 every reason of the commands has a status, and every refusal of the user's input has a message" do
     lib = Rails.root.join("..", "prj001", "lib")
     source = File.read(lib.join("outbound_changes.rb"), encoding: "UTF-8") + File.read(lib.join("restrictions.rb"), encoding: "UTF-8").split("class CountResolution").last
     codes = source.scan(/"([A-Z][A-Z_]+)"\)/).flatten.uniq & source.scan(/guard\(.*?"([A-Z][A-Z_]+)"\)/m).flatten.uniq
     assert_includes codes, "RETURN_REQUIRED"
-    other_command = %w[FAIL_LIMIT FAIL_DRIFT AMBIGUOUS_ORIGIN TASK_ASSIGNED TASK_BASIS POOL EVIDENCE_PURPOSE CHECK_BASIS] # CHECK_DISPOSE, STOCK_* and PICK_TASK_CANCEL only
     drift = %w[CHECK_DRIFT TASK_LIMIT ORDER_LIMIT STAGE] # also input refusals of the outbound screen, so they keep 422
-    codes -= other_command
+    codes += File.read(lib.join("shortage_history.rb"), encoding: "UTF-8").scan(/guard\(.*?"([A-Z][A-Z_]+)"\)/m).flatten + %w[DISPOSITION ASSIGNEE]
+    assert_includes codes, "CASE_CLOSED"
     assert_empty codes - Wms::ErrorMapper::STATUS.keys - Wms::ErrorMapper::INTERNAL
     assert_empty codes - Wms::ErrorMapper::INTERNAL - drift - Ui::ExceptionsController::MESSAGES.keys
   end

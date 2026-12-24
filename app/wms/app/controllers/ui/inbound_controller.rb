@@ -1,5 +1,5 @@
 module Ui
-  # MVP S1 (ADR-DEV-024 M2): inbound command screen. Five forms, each posting to its own fixed path that names one
+  # MVP S1 (ADR-DEV-024 M2): inbound command screen. Seven forms, each posting to its own fixed path that names one
   # engine command (no route or parameter picks the command). The screen calls Wms::EngineGateway directly with the dev
   # login principal (channel UI), so the same ExecutionPolicy, audit rows and engine checks apply as on the API.
   #
@@ -37,13 +37,24 @@ module Ui
       "custody_return" => {
         title: "5. 미인수 반송", gateway: :custody_return, scope: true, header: [],
         line: [{ name: "arrival_line_id", label: "도착 줄 번호" }, { name: "return_qty", label: "반송 수량" }]
+      },
+      # ADR-DEV-030: outside the numbered order. The revision is the one the user saw, so a change in between is refused.
+      "transfer_plan" => {
+        title: "이동 반입예정 등록", gateway: :transfer_plan_register, scope: true,
+        header: [{ name: "doc_no", label: "예정 문서 번호", hint: "다른 창고에서 옮겨 올 때 씁니다. 도착부터는 위의 2번과 같습니다" }],
+        line: [{ name: "product_id", label: "상품" }, { name: "plan_base_qty", label: "예정 수량" }]
+      },
+      "revise" => {
+        title: "반입예정 수정", gateway: :inbound_revise, scope: true, header: [],
+        line: [{ name: "inbound_line_id", label: "예정 줄 번호", pick: :inbound_line_id, hint: "현황 표의 번호를 누르면 채워집니다. 도착한 줄은 고칠 수 없습니다" },
+               { name: "revision_no", label: "개정 번호", pick: :revision_no }, { name: "plan_base_qty", label: "새 예정 수량", pick: :plan_qty }]
       }
     }.freeze
     # Fields typed as integers when they are plain digits. Anything else is passed as text so the engine answers ID.
     INTEGER_FIELDS = %w[warehouse_id owner_id source_party_id dock_location_id product_id inbound_line_id actual_product_id lot_id
-                        arrival_line_id portion_no inspection_id].freeze
+                        arrival_line_id portion_no inspection_id revision_no].freeze
     # After a success, ids of the result fill the matching fields of the next forms.
-    PREFILL = { "plan" => "inbound_line_id", "arrival" => "arrival_line_id", "inspection" => "inspection_id" }.freeze
+    PREFILL = { "plan" => "inbound_line_id", "transfer_plan" => "inbound_line_id", "arrival" => "arrival_line_id", "inspection" => "inspection_id" }.freeze
     SESSION_KEY = "mvp_inbound_prefill".freeze
 
     MESSAGES = {
@@ -62,6 +73,8 @@ module Ui
       "PRODUCT_MISMATCH" => "예정 상품과 도착 상품이 다릅니다.", "DOCK" => "도크 위치가 올바르지 않습니다.",
       "LOT" => "로트가 올바르지 않습니다.", "BASIS" => "확정 근거(도착·검수)가 맞지 않습니다.",
       "CLOSED" => "마감된 업무일입니다.", "PERIOD_MISSING" => "그 업무일이 열려 있지 않습니다. 업무일 담당에게 알려 주세요.",
+      "STALE_REVISION" => "그사이 다른 사람이 이 예정을 고쳤습니다. 표에서 번호를 다시 눌러 확인하세요.",
+      "ALREADY_ARRIVED" => "이미 도착한 예정 줄은 고칠 수 없습니다.", "REVISION_LIMIT" => "더 고칠 수 없는 예정 줄입니다.",
       "PERIOD_MISMATCH" => "적용일이 현재 업무일과 다릅니다.",
       "BUSY" => "다른 작업과 겹쳤습니다. 잠시 뒤 같은 화면에서 다시 등록하세요."
     }.freeze
@@ -159,7 +172,13 @@ module Ui
       @hints = Wms::MasterHints.all
       wh, owner = STATUS_SCOPE
       @status_rows = Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any? ? Wms::InboundStatusQuery.lines(warehouse_id: wh, owner_id: owner) : nil
+      return unless @status_rows && can_post?(STEPS["revise"])
+
+      # A line without an arrival can be revised: its number opens this screen with the revise form filled.
+      @status_rows = @status_rows.map { |row| row[:arrived_qty] == "0.000" ? row.merge(pick_path: ui_inbound_path(revise_line: row[:inbound_line_id], anchor: "inbound_revise")) : row }
     end
+
+    def picked_line = request.get? && params[:revise_line].present? ? @status_rows&.find { |row| row[:pick_path] && row[:inbound_line_id].to_s == params[:revise_line].to_s } : nil
 
     def hint_for(field)
       kind = HINT_KIND[field[:name]]
@@ -173,7 +192,10 @@ module Ui
       failed = @errors.key?(step)
       prefill = session[SESSION_KEY] || {}
       fields = ((definition[:scope] ? SCOPE_FIELDS.map { |f| f.merge(default: "1") } : []) + definition[:header] + definition[:line]).map do |f|
-        default = f[:day] ? Wms::BusinessDay.current : (prefill[f[:name]] || f[:default])
+        default = if f[:pick] then picked_line&.fetch(f[:pick])
+                  elsif f[:day] then Wms::BusinessDay.current
+                  else prefill[f[:name]] || f[:default]
+                  end
         { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: hint_for(f),
           value: failed ? params[f[:name]] : default }
       end

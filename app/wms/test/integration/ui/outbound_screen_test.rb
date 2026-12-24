@@ -110,7 +110,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     { source_id: source, effective_date: value_of("pick_execute", "effective_date"), task_line_id: value_of("pick_execute", "task_line_id"), pick_qty: qty }
   end
 
-  def check_fields(qty) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty }
+  def check_fields(qty, fail = value_of("check", "fail_qty")) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty, fail_qty: fail }
 
   def ship_fields(qty, source = "SH-001")
     { source_id: source, effective_date: value_of("ship", "effective_date"), outbound_line_id: value_of("ship", "outbound_line_id"),
@@ -397,11 +397,11 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_select "#outbound_notice", /5\. 피킹 실행 완료/
     outbound_page
     check_key = key_of("check")
-    post_step("check", "50", key: check_key, fail_qty: "5", business_day: "2030-01-01")
+    post_step("check", "45", key: check_key, fail_qty: "5", business_day: "2030-01-01", approver_id: "1")
     assert_response :see_other
     check_result = JSON.parse(Wms::Sql.value("SELECT result_data FROM be_doc_request WHERE source_system='WMS' AND request_key=?", check_key))
     assert_equal ["OUTBOUND_CHECK", "2026-12-15"], check_result.values_at("scenario", "business_day")
-    assert_equal [0, 50], Wms::Sql.all("SELECT fail_qty, pass_qty FROM outbound_check").first.values_at(:fail_qty, :pass_qty).map(&:to_d)
+    assert_equal [5, 45], Wms::Sql.all("SELECT fail_qty, pass_qty FROM outbound_check").first.values_at(:fail_qty, :pass_qty).map(&:to_d)
     assert_equal [90, 80, 10, 40, 50, 0], quantities
     # R5: the business day the server used, read from the events these requests made (not from the reference table)
     assert_equal ["2026-12-15"], Wms::Sql.all("SELECT DISTINCT effective_date FROM work_event WHERE event_id > ?", first_outbound_event).map { |r| r[:effective_date].to_s }
@@ -451,8 +451,8 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "S3-11 the demo seed gives the three outbound roles to the operator and the manager, not to the viewer; the menu follows" do
-    assert_equal %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE], Wms::Roles::MAP.fetch("OUTBOUND")
-    assert_equal %w[PICK_TASK_CREATE PICK_EXECUTE PICK_SHORTAGE PICK_RETURN], Wms::Roles::MAP.fetch("PICKER")
+    assert_equal %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE STOCK_UNRESERVE STOCK_DEALLOCATE], Wms::Roles::MAP.fetch("OUTBOUND")
+    assert_equal %w[PICK_TASK_CREATE PICK_EXECUTE PICK_SHORTAGE PICK_RETURN PICK_TASK_CANCEL], Wms::Roles::MAP.fetch("PICKER")
     assert_equal %w[OUTBOUND_CHECK SHIP_CONFIRM], Wms::Roles::MAP.fetch("SHIPPER")
     roles = Wms::Sql.all("SELECT u.subject, g.role_code FROM scope_grant g JOIN wms_user u ON u.user_id=g.user_id WHERE g.revoked_at IS NULL")
                     .group_by { |r| r[:subject] }.transform_values { |rows| rows.map { |r| r[:role_code] } }

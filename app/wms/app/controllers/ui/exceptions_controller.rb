@@ -1,9 +1,10 @@
 module Ui
   # 예외 처리 화면 (ADR-DEV-027): 피킹 부족 신고, 실사 등록·승인·취소·확정, 피킹 되돌림, 주문 취소.
+  # ADR-DEV-030: 피킹지시 취소, 할당·예약 해제, 검수 불합격 처분(분실은 실사와 승인을 거친다), 부족 담당자 지정.
   # 폼마다 고정 경로 하나가 명령 하나를 부른다. 재고 명령은 Wms::EngineGateway, 실사 증빙은 Wms::EvidenceService 를 쓰므로
   # API 와 같은 권한 정책, 감사, 엔진 검사를 거친다.
   #
-  # E1: 아래 fields 만 폼에서 읽는다. 실사자·승인자·업무일은 서버가 정하고, 실사 확정의 보류 번호와 수량은 저장된 실사에서 읽는다.
+  # E1: 아래 fields 만 폼에서 읽는다. 실사자·승인자·업무일은 서버가 정하고, 실사 확정과 분실 처분의 대상과 수량은 저장된 실사에서 읽는다.
   # E2: 여기서 트랜잭션을 열지 않는다. E3: request_key 는 폼과 함께 발급하고 거절되면 유지한다. E4: 오류는 ErrorMapper 로 바꾼다.
   # 되돌릴 수 없는 일이 섞여 있어, 다른 화면과 달리 번호를 미리 채우지 않는다. 표에서 번호를 누른 줄만 채운다.
   class ExceptionsController < BaseController
@@ -42,17 +43,60 @@ module Ui
         title: "주문 취소", action: "OUTBOUND_CANCEL", submit: "주문 취소",
         fields: [{ name: "source_id", label: "취소 전표 번호" }, DATE, { name: "outbound_line_id", label: "출고 줄 번호" },
                  { name: "cancel_qty", label: "취소 수량", hint: "취소는 되돌릴 수 없습니다. 피킹한 수량은 먼저 되돌려야 합니다." }]
+      },
+      "task_cancel" => {
+        title: "피킹지시 취소", action: "PICK_TASK_CANCEL", submit: "지시 취소",
+        fields: [{ name: "source_id", label: "지시 취소 전표 번호" }, DATE, { name: "task_line_id", label: "피킹지시 줄 번호" },
+                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "cancel_qty", label: "취소할 지시 수량", hint: "할당은 그대로 남습니다. 재고가 없어서라면 부족 신고를 하세요" }]
+      },
+      "deallocate" => {
+        title: "할당 해제", action: "STOCK_DEALLOCATE", submit: "할당 해제",
+        fields: [{ name: "source_id", label: "할당 해제 전표 번호" }, DATE, { name: "commitment_id", label: "할당 번호" },
+                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "release_qty", label: "해제 수량", hint: "예약 상태로 돌아갑니다. 피킹지시가 남은 수량은 지시를 먼저 취소하세요" }]
+      },
+      "unreserve" => {
+        title: "예약 해제", action: "STOCK_UNRESERVE", submit: "예약 해제",
+        fields: [{ name: "source_id", label: "예약 해제 전표 번호" }, DATE, { name: "outbound_line_id", label: "출고 줄 번호" },
+                 { name: "release_qty", label: "해제 수량", hint: "다른 주문이 쓸 수 있게 됩니다. 주문은 그대로 남습니다" }]
+      },
+      "dispose" => {
+        title: "불합격 처분", action: "CHECK_DISPOSE:PASS", submit: "처분",
+        fields: [{ name: "source_id", label: "처분 전표 번호" }, DATE, { name: "check_id", label: "검수 번호" }, { name: "outbound_line_id", label: "출고 줄 번호" },
+                 { name: "disposition", label: "처분 종류", options: [["정상: 출고 가능", "PASS"], ["파손: 파손 재고로", "DAMAGE"], ["오피킹: 저장 구획으로", "WRONG_PICK"]] },
+                 { name: "dispose_qty", label: "처분 수량", hint: "처분하면 내 승인으로 기록되고 되돌릴 수 없습니다. 실물이 없으면 분실 실사를 하세요" }]
+      },
+      "loss_register" => {
+        title: "분실 실사 등록", action: "EVIDENCE_REGISTER", submit: "분실 실사 등록",
+        fields: [{ name: "source_ref", label: "실사 전표 번호" }, { name: "check_id", label: "검수 번호" },
+                 { name: "counted_qty", label: "찾은 수량", hint: "남은 불합격 수량 중 실제로 있는 수량. 모두 없으면 0. 처분을 확정할 때까지 이 상품의 피킹과 출고를 멈추세요. 움직이면 다시 세어야 합니다" }]
+      },
+      "loss_confirm" => {
+        title: "분실 처분 확정", action: "CHECK_DISPOSE:MISSING", submit: "분실 처분",
+        fields: [{ name: "source_id", label: "분실 처분 전표 번호" }, DATE,
+                 { name: "evidence_id", label: "승인된 분실 실사 번호", hint: "못 찾은 수량만큼 보유 재고를 줄입니다." }]
+      },
+      "assign" => {
+        title: "부족 담당자 지정", action: "SHORTAGE_ASSIGN", submit: "담당자 지정",
+        fields: [{ name: "source_id", label: "지정 전표 번호" }, DATE, { name: "case_id", label: "부족 건 번호" },
+                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "assignee_id", label: "담당자 번호" }]
       }
     }.freeze
-    INTEGER_FIELDS = %w[outbound_line_id task_line_id hold_id evidence_id commitment_id slice_id].freeze
-    # 표의 번호를 누르면 그 줄의 값으로 채우는 칸: 폼 => [표, 줄을 고르는 열, { 칸 => 열 }].
+    INTEGER_FIELDS = %w[outbound_line_id task_line_id hold_id evidence_id commitment_id slice_id check_id case_id assignee_id].freeze
+    # 표의 번호를 누르면 그 줄의 값으로 채우는 칸: 폼 => [표, 줄을 고르는 열, { 칸 => 열 }, 실사 용도(실사 표만)].
     PICK = {
       "shortage" => [:pick_rows, :task_line_id, { "task_line_id" => :task_line_id, "outbound_line_id" => :outbound_line_id, "short_qty" => :open_qty }],
       "count_register" => [:hold_rows, :hold_id, { "hold_id" => :hold_id }],
       "count_approve" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }],
       "count_cancel" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }],
-      "count_confirm" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }],
-      "pick_return" => [:picked_rows, :commitment_id, { "commitment_id" => :commitment_id, "outbound_line_id" => :outbound_line_id, "slice_id" => :return_slice_id, "return_qty" => :open_qty }],
+      "count_confirm" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }, "SHORTAGE_COUNT"],
+      "loss_confirm" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }, "MISSING"],
+      "task_cancel" => [:pick_rows, :task_line_id, { "task_line_id" => :task_line_id, "outbound_line_id" => :outbound_line_id, "cancel_qty" => :open_qty }],
+      "deallocate" => [:allocated_rows, :commitment_id, { "commitment_id" => :commitment_id, "outbound_line_id" => :outbound_line_id, "release_qty" => :free_qty }],
+      "unreserve" => [:reserved_rows, :commitment_id, { "outbound_line_id" => :outbound_line_id, "release_qty" => :open_qty }],
+      "dispose" => [:failed_rows, :check_id, { "check_id" => :check_id, "outbound_line_id" => :outbound_line_id, "dispose_qty" => :failed_qty }],
+      "loss_register" => [:failed_rows, :check_id, { "check_id" => :check_id }],
+      "assign" => [:case_rows, :case_id, { "case_id" => :case_id, "outbound_line_id" => :outbound_line_id }],
+      "pick_return" => [:picked_rows, :commitment_id, { "commitment_id" => :commitment_id, "outbound_line_id" => :outbound_line_id, "slice_id" => :return_slice_id, "return_qty" => :returnable_qty }],
       "order_cancel" => [:order_rows, :outbound_line_id, { "outbound_line_id" => :outbound_line_id, "cancel_qty" => :cancellable_qty }]
     }.freeze
     ISSUER = "WMS-UI".freeze # 이 화면에서 등록한 실사 전표의 발행처. 전표 번호는 창고·화주와 무관하게 한 번만 쓴다 (ADR-DEV-016)
@@ -64,7 +108,7 @@ module Ui
       "ORDER_CLOSED" => "이미 끝났거나 취소된 출고 지시입니다.",
       "COUNT_REQUIRED" => "실사를 기다리는 구획입니다. 실사를 확정한 뒤 다시 하세요.",
       "SHORT_BASIS" => "출고 줄과 피킹지시 줄이 맞지 않거나, 부족 수량이 지시 줄의 남은 수량과 다릅니다. 찾은 만큼 먼저 피킹하고 나머지 전부를 신고하세요.",
-      "CLAIM_LIMIT" => "출고 줄과 피킹지시 줄이 맞지 않거나 할당 수량을 넘습니다.", "TASK_STATUS" => "이미 끝난 피킹지시입니다.",
+      "CLAIM_LIMIT" => "출고 줄과 피킹지시 줄 또는 할당 번호가 맞지 않거나, 할당 수량을 넘습니다.", "TASK_STATUS" => "이미 끝난 피킹지시입니다.",
       "NOT_OPEN_SHORTAGE" => "실사를 기다리는 부족 보류가 아닙니다.", "COUNT_VARIANCE" => "허용 범위를 벗어난 수량입니다. 장부보다 많거나, 이 구획에 남은 할당(같은 주문 포함)과 다른 보류보다 적습니다. 다시 세어도 적으면 주문을 취소해 할당을 줄이거나 보류를 푼 뒤 등록하세요.",
       "EVIDENCE_REF" => "실사 전표 번호는 영문·숫자·_.:- 로 100자까지 입력합니다.",
       "EVIDENCE_SOURCE_CONFLICT" => "이 실사 전표 번호는 다른 내용으로 이미 쓰였습니다. 새 번호로 등록하세요.",
@@ -76,9 +120,16 @@ module Ui
       "REASON" => "취소 사유는 영문 대문자로 시작하고 영문 대문자·숫자·_ 만 쓸 수 있습니다(40자까지).",
       "RETURN_LIMIT" => "피킹 완료 번호가 맞지 않거나 남은 피킹 수량을 넘습니다.",
       "RETURN_DESTINATION" => "되돌릴 곳은 같은 상품·로트의 사용 가능한 저장 구획이어야 합니다.",
-      "FAIL_QUARANTINE" => "검수에서 불합격한 수량은 되돌릴 수 없습니다.",
-      "CANCEL_LIMIT" => "아직 출고하지 않은 수량보다 많이 취소할 수 없습니다.",
-      "RETURN_REQUIRED" => "이미 피킹한 수량이 들어 있습니다. 피킹 되돌림을 먼저 하세요."
+      "FAIL_QUARANTINE" => "검수에서 불합격한 수량은 되돌릴 수 없습니다. 불합격 처분을 먼저 하세요.",
+      "CANCEL_LIMIT" => "남은 수량보다 많이 취소할 수 없습니다.",
+      "RETURN_REQUIRED" => "이미 피킹한 수량이 들어 있습니다. 피킹 되돌림을 먼저 하세요. 검수 불합격이면 처분을 먼저 하세요.",
+      "TASK_ASSIGNED" => "피킹지시가 남아 있는 수량입니다. 피킹지시를 먼저 취소하세요.", "TASK_BASIS" => "이 할당의 피킹지시가 아닙니다.",
+      "POOL" => "아직 할당하지 않은 예약 수량보다 많이 풀 수 없습니다. 할당한 수량은 할당 해제를 먼저 하세요.",
+      "DISPOSITION" => "처분 종류를 고르세요.", "CHECK_BASIS" => "검수 번호와 출고 줄이 맞지 않거나 이미 끝난 검수입니다.",
+      "FAIL_LIMIT" => "남은 불합격 수량을 넘거나 남은 불합격이 없습니다.",
+      "AMBIGUOUS_ORIGIN" => "여러 저장 구획에서 모은 재고라 되돌릴 구획을 자동으로 정할 수 없습니다. 출고를 멈추고 정상으로 처분한 뒤, 피킹 되돌림에서 구획을 직접 고르세요.",
+      "CASE_CLOSED" => "이미 끝났거나 이 출고 줄의 부족 건이 아닙니다.", "ASSIGNEE" => "이 창고·화주에 역할이 있는 사용자만 지정할 수 있습니다.",
+      "EVIDENCE_PURPOSE" => "이 처리에 쓸 수 없는 번호입니다."
     ).freeze
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
@@ -102,16 +153,7 @@ module Ui
 
     def count_register
       input = form_input
-      hold_id, counted = input.values_at("hold_id", "counted_qty")
-      raise BusinessEngine::Error, "FIELDS" unless input["source_ref"] && hold_id && counted
-      raise BusinessEngine::Error, "ID" unless hold_id.is_a?(Integer)
-      raise BusinessEngine::Error, "EVIDENCE_REF" unless SOURCE_REF.match?(input["source_ref"])
-
-      pair = Wms::EvidenceScope.target_pair("SHORTAGE_COUNT", hold_id, nil) || raise(ActiveRecord::RecordNotFound)
-      check_range!(pair, hold_id, counted)
-      id = evidence_call("EVIDENCE_REGISTER", pair) do
-        Wms::EvidenceService.register(principal, purpose: "SHORTAGE_COUNT", issuer: ISSUER, source_ref: input["source_ref"], counted_qty: counted, hold_id: hold_id)
-      end
+      id = register_count("SHORTAGE_COUNT", input, "hold_id") { |pair| check_range!(pair, input["hold_id"], input["counted_qty"]) }
       excess = live_count!(id)
       done "실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 확정할 수 있습니다.#{excess_note(excess)}"
     end
@@ -129,22 +171,14 @@ module Ui
       reason = form_input["reason"]
       replay = -> { Wms::EvidenceReplay.cancelled_by?(id, principal.user_id, reason) }
       evidence_call("EVIDENCE_CANCEL", Wms::EvidenceScope.evidence_pair(id), replay: replay) { Wms::EvidenceService.cancel(principal, id, reason: reason) }
-      done "실사 번호 #{id} 취소를 마쳤습니다. 부족 보류는 그대로 남습니다."
+      done "실사 번호 #{id} 취소를 마쳤습니다. 부족 보류나 검수 불합격은 그대로 남습니다."
     end
 
     # 수량과 보류는 승인받은 실사에서 읽는다. 사용자가 다시 입력하면 승인 내용과 어긋날 수 있을 뿐이다.
     def count_confirm
-      stored = BusinessEngine::CountEvidenceStore.fetch(evidence_id!)
-      raise ActiveRecord::RecordNotFound unless stored && stored[:purpose_code] == "SHORTAGE_COUNT"
-
-      input = engine_input.merge("hold_id" => stored[:hold_id], "counted_qty" => Wms::Qty.milli_text(stored[:counted_milli]))
-      result = begin
+      result = with_stored_count("SHORTAGE_COUNT") do |stored|
+        input = engine_input.merge("hold_id" => stored[:hold_id], "counted_qty" => Wms::Qty.milli_text(stored[:counted_milli]))
         Wms::EngineGateway.shortage_count(input, principal: principal)
-      rescue BusinessEngine::Error
-        # 엔진은 형식을 권한보다 먼저 본다. 어떤 사유든 역할이 없는 창고·화주의 번호는 없는 번호로 답한다 (OPEN-02).
-        raise if Wms::EvidenceScope.any_role?(principal.user_id, stored.values_at(:warehouse_id, :owner_id))
-
-        raise ActiveRecord::RecordNotFound
       end
       loss = BigDecimal(result["loss_qty"].to_s)
       done "실사를 확정했습니다. 구획 수량 #{qty(result['counted_qty'])}, 감모 #{qty(loss)}. 이 구획을 다시 쓸 수 있습니다."
@@ -160,6 +194,57 @@ module Ui
     def order_cancel
       result = Wms::EngineGateway.outbound_cancel(engine_input, principal: principal)
       done "주문을 취소했습니다(수량 #{qty(result['cancelled_qty'])}). 취소한 수량에 걸려 있던 예약과 할당, 피킹지시도 풀렸습니다."
+    end
+
+    def task_cancel
+      result = Wms::EngineGateway.pick_task_cancel(engine_input, principal: principal)
+      done "피킹지시를 취소했습니다(지시 줄 #{result['task_line_id']}, 수량 #{qty(result['cancelled_qty'])}). 할당은 남아 있습니다. 새 피킹지시를 만들거나 할당을 해제하세요."
+    end
+
+    def deallocate
+      result = Wms::EngineGateway.stock_deallocate(engine_input, principal: principal)
+      done "할당을 해제했습니다(예약 번호 #{result['commitment_id']}). 다른 구획에 다시 할당하거나 예약을 해제하세요."
+    end
+
+    def unreserve
+      Wms::EngineGateway.stock_unreserve(engine_input, principal: principal)
+      done "예약을 해제했습니다. 주문은 그대로 남아 있습니다. 다시 예약하거나 주문을 취소하세요. 부족 때문에 새로 예약한 수량이었다면 부족 건은 다시 나타나지 않습니다."
+    end
+
+    DISPOSED = { "PASS" => "정상으로 처분했습니다. 출고 화면에서 출고를 확정할 수 있습니다.", "DAMAGE" => "파손으로 처분했습니다. 파손 재고 구획 %<slice>s로 옮겼습니다.",
+                 "WRONG_PICK" => "오피킹으로 처분했습니다. 저장 구획 %<slice>s로 되돌렸습니다." }.freeze
+
+    # 근거 번호는 검수 번호이고 승인자는 처분한 관리자다 (ADR-DEV-030). 분실은 실사와 승인이 필요하므로 여기서 받지 않는다.
+    def dispose
+      input = engine_input
+      raise BusinessEngine::Error, "DISPOSITION" unless DISPOSED.key?(input["disposition"])
+
+      input["evidence_id"] = input["check_id"] if input["check_id"]
+      result = Wms::EngineGateway.check_dispose(input, principal: principal)
+      done "#{format(DISPOSED.fetch(result["disposition"]), slice: result["slice_id"])}#{refill_note(result)}"
+    end
+
+    def loss_register
+      id = register_count("MISSING", form_input, "check_id")
+      live_count!(id)
+      done "분실 실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 분실 처분을 확정할 수 있습니다."
+    end
+
+    def loss_confirm
+      lost = nil
+      result = with_stored_count("MISSING") do |stored|
+        lost = Wms::Qty.milli_text(stored[:book_milli] - stored[:counted_milli])
+        input = engine_input.merge(stored.slice(:outbound_line_id, :check_id).stringify_keys).merge("disposition" => "MISSING", "dispose_qty" => lost)
+        Wms::EngineGateway.check_dispose(input, principal: principal)
+      end
+      done "분실로 처분했습니다. 보유 재고가 #{qty(lost)} 줄었습니다.#{refill_note(result)}"
+    end
+
+    def assign
+      input = engine_input
+      check_assignee!(input)
+      result = Wms::EngineGateway.shortage_assign(input, principal: principal)
+      done "부족 건 #{result['case_id']}의 담당자를 #{input['assignee_id']}번으로 정했습니다."
     end
 
     private
@@ -192,6 +277,52 @@ module Ui
       raise BusinessEngine::Error, "ID" unless id.is_a?(Integer)
 
       id
+    end
+
+    def refill_note(result)
+      " 주문에서 모자란 수량은 부족 건 #{result['case_id']}로 남았습니다. 다시 예약하거나 주문을 취소하세요." if result["case_id"]
+    end
+
+    # 실사 전표 하나를 등록한다. target 은 대상 번호의 칸이다. 블록은 등록 전에 [창고, 화주]로 더 확인할 것이 있을 때 쓴다.
+    def register_count(purpose, input, target)
+      id, counted = input.values_at(target, "counted_qty")
+      raise BusinessEngine::Error, "FIELDS" unless input["source_ref"] && id && counted
+      raise BusinessEngine::Error, "ID" unless id.is_a?(Integer)
+      raise BusinessEngine::Error, "EVIDENCE_REF" unless SOURCE_REF.match?(input["source_ref"])
+
+      pair = Wms::EvidenceScope.target_pair(purpose, input["hold_id"], input["check_id"]) || raise(ActiveRecord::RecordNotFound)
+      yield pair if block_given?
+      evidence_call("EVIDENCE_REGISTER", pair) do
+        Wms::EvidenceService.register(principal, purpose: purpose, issuer: ISSUER, source_ref: input["source_ref"], counted_qty: counted, target.to_sym => id)
+      end
+    end
+
+    # 저장된 실사로 엔진 명령을 부른다. 엔진은 형식을 권한보다 먼저 본다.
+    # 어떤 사유든 역할이 없는 창고·화주의 번호는 없는 번호로 답한다 (OPEN-02).
+    def with_stored_count(purpose)
+      stored = BusinessEngine::CountEvidenceStore.fetch(evidence_id!)
+      raise ActiveRecord::RecordNotFound unless stored && stored[:purpose_code] == purpose
+
+      begin
+        yield stored
+      rescue BusinessEngine::Error
+        raise if Wms::EvidenceScope.any_role?(principal.user_id, stored.values_at(:warehouse_id, :owner_id))
+
+        raise ActiveRecord::RecordNotFound
+      end
+    end
+
+    # 엔진은 담당자가 실제 사용자인지 보지 않고, 기록은 고칠 수 없다. 그래서 먼저 확인한다.
+    # 권한이 없으면 건너뛰어 엔진이 거절하고 감사하게 한다. 이미 처리한 요청의 재전송도 엔진이 답한다.
+    def check_assignee!(input)
+      assignee, line = input.values_at("assignee_id", "outbound_line_id")
+      return unless assignee.is_a?(Integer) && line.is_a?(Integer)
+
+      pair = Wms::HiddenTarget.pair_of(Wms::HiddenTarget::ORDER, line)
+      return unless pair && Wms::Grants.open_for(principal.user_id, *pair, "SHORTAGE_ASSIGN").any?
+      return if BusinessEngine::CommandReceipt.exists?(source_system: "WMS", request_key: input["request_key"])
+
+      raise BusinessEngine::Error, "ASSIGNEE" unless Wms::EvidenceScope.any_role?(assignee, pair)
     end
 
     # 등록과 승인의 완료 안내에, 신고한 부족보다 더 모자란 실사임을 알린다 (ADR-DEV-028).
@@ -236,7 +367,8 @@ module Ui
       failure = Wms::ErrorMapper.call(error)
       Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
-      message = "취소된 실사의 전표 번호입니다. 새 전표 번호로 등록하세요." if action_name == "count_register" && failure.code == "EVIDENCE_STATE"
+      message = "취소된 실사의 전표 번호입니다. 새 전표 번호로 등록하세요." if %w[count_register loss_register].include?(action_name) && failure.code == "EVIDENCE_STATE"
+      message = "찾은 수량은 남은 불합격 수량보다 적어야 합니다. 모두 찾았으면 분실이 아닙니다." if action_name == "loss_register" && failure.code == "EVIDENCE_QTY"
       range = @range || confirm_range if failure.code == "COUNT_VARIANCE"
       message += " 허용 범위는 #{range}입니다." if range
       @errors = { action_name => { code: failure.code, message: message } }
@@ -256,43 +388,50 @@ module Ui
       return unless Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any?
 
       scope = { warehouse_id: wh, owner_id: owner }
-      @pick_rows = linked(Wms::ExceptionStatusQuery.pick_lines(**scope), :task_line_id, "shortage")
-      @hold_rows = linked(Wms::ExceptionStatusQuery.shortage_holds(**scope), :hold_id, "holds")
-      @picked_rows = linked(Wms::ExceptionStatusQuery.picked(**scope), :commitment_id, "return")
-      @order_rows = linked(Wms::ExceptionStatusQuery.orders(**scope), :outbound_line_id, "orders")
+      @pick_rows = linked(Wms::ExceptionStatusQuery.pick_lines(**scope), :pick_rows, "shortage")
+      @hold_rows = linked(Wms::ExceptionStatusQuery.shortage_holds(**scope), :hold_rows, "holds")
+      @picked_rows = linked(Wms::ExceptionStatusQuery.picked(**scope), :picked_rows, "return")
+      @order_rows = linked(Wms::ExceptionStatusQuery.orders(**scope), :order_rows, "orders")
+      @allocated_rows = linked(Wms::ExceptionStatusQuery.allocated(**scope), :allocated_rows, "allocated")
+      @reserved_rows = linked(Wms::ExceptionStatusQuery.reserved(**scope), :reserved_rows, "reserved")
+      @failed_rows = linked(Wms::ExceptionStatusQuery.failed_checks(**scope), :failed_rows, "failed")
+      @case_rows = linked(Wms::ExceptionStatusQuery.cases(**scope), :case_rows, "cases")
+      @assignees = Wms::ExceptionStatusQuery.assignees(**scope) if @steps.include?("assign")
       return unless COUNT_READ.any? { |action| Wms::Grants.open_for(principal.user_id, wh, owner, action).any? }
 
-      rows = Wms::EvidenceListQuery.call(**scope, purpose_code: "SHORTAGE_COUNT", limit: Wms::ExceptionStatusQuery::DEFAULT_LIMIT)[:evidences]
+      rows = Wms::EvidenceListQuery.call(**scope, limit: Wms::ExceptionStatusQuery::DEFAULT_LIMIT)[:evidences]
       facts = Wms::ExceptionStatusQuery.count_facts(rows.map { |row| row[:evidence_id] })
-      live, ended = rows.map { |row| row.merge(excess_qty: qty(facts.dig(row[:evidence_id], :excess) || 0), loss_qty: qty(BigDecimal(row[:book_qty]) - BigDecimal(row[:counted_qty])), status_name: COUNT_STATUS.fetch(row[:status])) }
+      live, ended = rows.map { |row| row.merge(excess_qty: qty(facts.dig(row[:evidence_id], :excess) || 0), loss_qty: qty(BigDecimal(row[:book_qty]) - BigDecimal(row[:counted_qty])), status_name: COUNT_STATUS.fetch(row[:status]),
+                                         purpose_name: row[:purpose_code] == "MISSING" ? "분실 처분 (검수 #{facts.dig(row[:evidence_id], :check_id)})" : "부족 보류") }
                         .partition { |row| %w[PENDING APPROVED].include?(row[:status]) }
       live = live.map { |row| facts.dig(row[:evidence_id], :moved) ? row.merge(status_name: "다시 세기 필요") : row }
-      @count_rows = (linked(live, :evidence_id, "counts") + ended).sort_by { |row| -row[:evidence_id] }
+      @count_rows = (linked(live, :count_rows, "counts") + ended).sort_by { |row| -row[:evidence_id] }
     end
 
     # 표의 번호를 누르면 같은 화면이 그 번호를 고른 채로 열린다. 읽기만 하며, 그 번호를 쓰는 폼이 없는 사용자에게는 링크를 주지 않는다.
-    def linked(rows, key, section)
-      return rows unless PICK.any? { |step, (_table, column, _fields)| column == key && @steps.include?(step) }
+    def linked(rows, table, section)
+      key = PICK.find { |step, pick| pick[0] == table && @steps.include?(step) }&.last&.at(1)
+      return rows unless key
 
       rows.map { |row| row.merge(pick_path: ui_exceptions_path(key => row[key], anchor: "exceptions_#{section}_section")) }
     end
 
     def picked_row(step)
-      table, key, = PICK.fetch(step)
+      table, key, _fields, purpose = PICK.fetch(step)
       return unless request.get? && params[key].present?
 
-      instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s }
+      instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s && (purpose.nil? || r[:purpose_code] == purpose) }
     end
 
     # 승인하기 전에 무엇을 승인하는지 칸 옆에 보여 준다 (ADR-DEV-028).
     def approval_hint(row)
-      hint = "장부 #{row[:book_qty]}, 센 수량 #{row[:counted_qty]}. 승인하면 재고를 #{row[:loss_qty]}까지 줄일 수 있습니다."
+      hint = "#{row[:purpose_code] == 'MISSING' ? '불합격' : '장부'} #{row[:book_qty]}, 센 수량 #{row[:counted_qty]}. 승인하면 재고를 #{row[:loss_qty]}까지 줄일 수 있습니다."
       row[:excess_qty] == "0.000" ? hint : "#{hint} 신고한 부족보다 #{row[:excess_qty]} 더 모자랍니다."
     end
 
     def picked_values(step)
       row = picked_row(step)
-      fields = PICK.fetch(step).last
+      fields = PICK.fetch(step)[2]
       row ? fields.transform_values { |column| row[column].to_s unless row[column].to_s == "0.000" } : {} # 0은 처리할 수량이 없다는 뜻이다
     end
 
@@ -305,7 +444,11 @@ module Ui
       approving = step == "count_approve" && !failed && picked_row(step)
       fields = definition[:fields].map do |f|
         default = f[:name] == "effective_date" ? Wms::BusinessDay.current : f[:default]
-        { name: f[:name], label: f[:label], hint: approving ? approval_hint(approving) : f[:hint], value: failed ? params[f[:name]] : values[f[:name]] || default }
+        hint = if approving then approval_hint(approving)
+               elsif f[:name] == "assignee_id" && @assignees&.any? then "있는 번호: #{@assignees.map { |user| user.values_at(:user_id, :subject).join(' ') }.join(' · ')}"
+               else f[:hint]
+               end
+        { name: f[:name], label: f[:label], options: f[:options], hint: hint, value: failed ? params[f[:name]] : values[f[:name]] || default }
       end
       { id: "exceptions_#{step}", title: definition[:title], action: public_send("ui_exceptions_#{step}_path"), submit: definition[:submit],
         request_key: failed ? params[:request_key].to_s : SecureRandom.uuid, fields: fields, error: @errors[step] }

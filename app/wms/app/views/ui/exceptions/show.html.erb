@@ -8,12 +8,18 @@
 <% if @steps.empty? %>
   <div class="mb-4" id="exceptions_no_role"><%= render NoticeComponent.new(state: :empty, message: "예외 업무를 처리할 권한이 없습니다. 현황만 볼 수 있습니다.") %></div>
 <% end %>
-<%= render "section", id: "shortage", title: "피킹 부족", rows: @pick_rows, steps: %w[shortage],
-      about: "지시한 만큼 재고가 없을 때 남은 수량을 신고합니다. 찾은 수량은 출고 화면에서 먼저 피킹하세요.",
+<%= render "section", id: "shortage", title: "피킹 부족과 피킹지시 취소", rows: @pick_rows, steps: %w[shortage task_cancel],
+      about: "지시한 만큼 재고가 없을 때 남은 수량을 신고합니다. 찾은 수량은 출고 화면에서 먼저 피킹하세요. 재고는 있지만 피킹을 그만둘 때는 피킹지시를 취소합니다.",
       caption: "남은 수량이 있는 피킹지시 줄", empty: "남은 피킹지시가 없습니다.", columns: [
         { key: :task_line_id, label: "지시 줄 번호", numeric: true, link: :pick_path }, { key: :task_no, label: "지시 문서" },
         { key: :outbound_line_id, label: "출고 줄 번호", numeric: true }, { key: :from_slice_id, label: "출발 구획", numeric: true },
         { key: :request_qty, label: "지시", numeric: true }, { key: :completed_qty, label: "피킹 완료", numeric: true }, { key: :open_qty, label: "남은 수량", numeric: true }
+      ] %>
+<%= render "section", id: "failed", title: "검수 불합격", rows: @failed_rows, steps: %w[dispose loss_register],
+      about: "출고 검수에서 불합격한 재고는 처분할 때까지 출고하거나 되돌릴 수 없습니다. 실물이 없으면 분실 실사를 등록해 다른 사람의 승인을 받습니다.",
+      caption: "처분을 기다리는 불합격", empty: "처분할 불합격이 없습니다.", columns: [
+        { key: :check_id, label: "검수 번호", numeric: true, link: :pick_path }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
+        { key: :commitment_id, label: "피킹 완료 번호", numeric: true }, { key: :product_id, label: "상품", numeric: true }, { key: :failed_qty, label: "남은 불합격", numeric: true }
       ] %>
 <%= render "section", id: "holds", title: "실사", rows: @hold_rows, steps: %w[count_register],
       about: "부족을 신고한 구획은 등록, 승인, 확정을 마쳐야 다시 쓸 수 있습니다. 등록과 승인은 다른 사람이 합니다.",
@@ -22,18 +28,31 @@
         { key: :product_id, label: "상품", numeric: true }, { key: :location_id, label: "위치", numeric: true },
         { key: :on_hand_qty, label: "장부", numeric: true }, { key: :hold_qty, label: "부족 보류", numeric: true }, { key: :claimed_qty, label: "남은 할당·보류", numeric: true }, { key: :range, label: "허용 실사 수량", numeric: true }
       ] %>
-<%= render "section", id: "counts", title: "실사 승인과 확정", rows: @count_rows, steps: %w[count_approve count_cancel count_confirm],
+<%= render "section", id: "counts", title: "실사 승인과 확정", rows: @count_rows, steps: %w[count_approve count_cancel count_confirm loss_confirm],
       about: nil, caption: "등록한 실사", empty: "등록한 실사가 없습니다.", columns: [
         { key: :evidence_id, label: "실사 번호", numeric: true, link: :pick_path }, { key: :status_name, label: "상태" },
         { key: :hold_id, label: "보류 번호", numeric: true }, { key: :slice_id, label: "구획 번호", numeric: true },
         { key: :book_qty, label: "장부", numeric: true }, { key: :counted_qty, label: "센 수량", numeric: true }, { key: :loss_qty, label: "감모", numeric: true }, { key: :excess_qty, label: "신고 초과", numeric: true },
-        { key: :counted_by, label: "등록자", numeric: true }, { key: :approved_by, label: "승인자", numeric: true }
+        { key: :counted_by, label: "등록자", numeric: true }, { key: :approved_by, label: "승인자", numeric: true }, { key: :purpose_name, label: "용도" }
       ] %>
 <%= render "section", id: "return", title: "피킹 되돌림", rows: @picked_rows, steps: %w[pick_return],
       about: "출고 준비 위치로 옮긴 재고를 저장 구획으로 되돌립니다. 출고 확정한 수량은 되돌릴 수 없습니다.",
       caption: "출고 준비 위치에 남은 피킹 완료 재고", empty: "되돌릴 피킹 완료 재고가 없습니다.", columns: [
         { key: :commitment_id, label: "피킹 완료 번호", numeric: true, link: :pick_path }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
-        { key: :product_id, label: "상품", numeric: true }, { key: :open_qty, label: "남은 수량", numeric: true }, { key: :return_slice_id, label: "되돌릴 구획", numeric: true }
+        { key: :product_id, label: "상품", numeric: true }, { key: :open_qty, label: "남은 수량", numeric: true }, { key: :failed_qty, label: "불합격", numeric: true }, { key: :return_slice_id, label: "되돌릴 구획", numeric: true }
+      ] %>
+<%= render "section", id: "allocated", title: "할당 해제", rows: @allocated_rows, steps: %w[deallocate],
+      about: "저장 구획에 배정한 수량을 예약 상태로 되돌립니다. 다른 구획에서 꺼내려 할 때 씁니다.",
+      caption: "아직 피킹하지 않은 할당. 해제 가능 = 할당 - 남은 피킹지시", empty: "해제할 할당이 없습니다.", columns: [
+        { key: :commitment_id, label: "할당 번호", numeric: true, link: :pick_path }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
+        { key: :product_id, label: "상품", numeric: true }, { key: :slice_id, label: "구획 번호", numeric: true }, { key: :open_qty, label: "할당", numeric: true },
+        { key: :tasked_qty, label: "남은 피킹지시", numeric: true }, { key: :free_qty, label: "해제 가능", numeric: true }
+      ] %>
+<%= render "section", id: "reserved", title: "예약 해제", rows: @reserved_rows, steps: %w[unreserve],
+      about: "아직 구획을 정하지 않은 예약을 풀어 가용 재고로 돌립니다.",
+      caption: "아직 할당하지 않은 예약", empty: "해제할 예약이 없습니다.", columns: [
+        { key: :commitment_id, label: "예약 번호", numeric: true, link: :pick_path }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
+        { key: :product_id, label: "상품", numeric: true }, { key: :open_qty, label: "예약", numeric: true }
       ] %>
 <%= render "section", id: "orders", title: "주문 취소", rows: @order_rows, steps: %w[order_cancel],
       about: "아직 출고하지 않은 수량을 취소합니다.",
@@ -41,4 +60,11 @@
         { key: :outbound_line_id, label: "출고 줄 번호", numeric: true, link: :pick_path }, { key: :ext_order_no, label: "출고 지시 번호" },
         { key: :product_id, label: "상품", numeric: true }, { key: :request_qty, label: "지시", numeric: true }, { key: :issued_qty, label: "출고", numeric: true },
         { key: :cancelled_qty, label: "취소", numeric: true }, { key: :picked_qty, label: "피킹 완료", numeric: true }, { key: :cancellable_qty, label: "바로 취소 가능", numeric: true }
+      ] %>
+<%= render "section", id: "cases", title: "부족 담당자", rows: @case_rows, steps: %w[assign],
+      about: "해결되지 않은 부족 건을 조사할 담당자를 정합니다. 다시 지정하면 마지막 담당자로 바뀝니다.",
+      caption: "수량이 모자라거나 실사를 기다리는 부족 건", empty: "해결되지 않은 부족 건이 없습니다.", columns: [
+        { key: :case_id, label: "부족 건 번호", numeric: true, link: :pick_path }, { key: :reason_name, label: "원인" }, { key: :outbound_line_id, label: "출고 줄 번호", numeric: true },
+        { key: :slice_id, label: "구획 번호", numeric: true }, { key: :qty, label: "부족", numeric: true }, { key: :unresolved_qty, label: "미해결", numeric: true },
+        { key: :count_name, label: "실사" }, { key: :assignee_id, label: "담당자 번호", numeric: true }, { key: :assignee_name, label: "담당자" }
       ] %>

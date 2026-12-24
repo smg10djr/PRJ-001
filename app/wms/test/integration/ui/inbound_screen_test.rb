@@ -62,13 +62,13 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
       confirmed_qty: qty }
   end
 
-  test "S1-01 the screen shows five forms, each with its own request key and the business day" do
+  test "S1-01 the screen shows seven forms, each with its own request key and the business day" do
     login_as "demo-operator"
     page
     assert_response :ok
-    keys = %w[plan arrival inspection receipt custody_return].map { |s| key_of("inbound_#{s}") }
-    assert_equal 5, keys.uniq.size
-    assert_select "form[method=post]", 6 # five commands and the logout
+    keys = %w[plan arrival inspection receipt custody_return transfer_plan revise].map { |s| key_of("inbound_#{s}") }
+    assert_equal 7, keys.uniq.size
+    assert_select "form[method=post]", 8 # seven commands and the logout
     assert_select "#inbound_receipt_effective_date[value=?]", WmsTestDatabase::BUSINESS_DAY
     assert_select "nav a[href='/ui/inbound']"
   end
@@ -197,7 +197,7 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
   test "S1-06 a viewer is refused (403 DENIED) with one DENIED audit row on channel UI, no document" do
     login_as "demo-viewer"
     page
-    assert_select "form button[type=submit].btn-primary[disabled]", 5 # no grant: every command button is off
+    assert_select "form button[type=submit].btn-primary[disabled]", 7 # no grant: every command button is off
     login_as "demo-operator"
     page
     assert_select "form button[type=submit].btn-primary[disabled]", 0
@@ -260,11 +260,11 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     assert_select "#inbound_status_title ~ [data-state=empty]"
     through_inspection!
     line = value_of("inbound_arrival", "inbound_line_id")
-    assert_equal [["PO-001", line, "1", "100.000", "100.000", "0.000", "0.000", "100.000"]], status_cells
+    assert_equal [["PO-001", line, "1", "100.000", "100.000", "0.000", "0.000", "100.000", "구매", "1"]], status_cells
     succeed("receipt", "receipt", receipt_fields("90"))
     succeed("custody_return", "return", { warehouse_id: "1", owner_id: "1",
                                          arrival_line_id: value_of("inbound_custody_return", "arrival_line_id"), return_qty: "10" })
-    assert_equal [["PO-001", line, "1", "100.000", "100.000", "90.000", "10.000", "10.000"]], status_cells
+    assert_equal [["PO-001", line, "1", "100.000", "100.000", "90.000", "10.000", "10.000", "구매", "1"]], status_cells
   end
 
   test "S1-12 a user without STOCK_READ gets the forms but no status table, and nothing is read or audited" do
@@ -277,5 +277,58 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "#inbound_status_title", 0
     assert_equal before, count("auth_audit")
+  end
+
+  test "SCN-02 a transfer plan is registered as TRANSFER and its line goes on to the arrival" do
+    login_as "demo-operator"
+    fields = { warehouse_id: "1", owner_id: "1", doc_no: "TR-001", product_id: "1", plan_base_qty: "30" }
+    key = succeed("transfer_plan", "transfer-plan", fields)
+    line = Wms::Sql.one("SELECT l.inbound_line_id, o.inbound_type, l.plan_base_qty FROM inbound_line l JOIN inbound_order o ON o.inbound_id=l.inbound_id")
+    assert_equal ["TRANSFER", 30], [line[:inbound_type], line[:plan_base_qty].to_i]
+    assert_equal line[:inbound_line_id].to_s, value_of("inbound_arrival", "inbound_line_id")
+    assert_equal "이동", status_cells.first[8]
+    before = table_snapshot.except("auth_audit")
+    submit("transfer_plan", "transfer-plan", fields, key: key)
+    assert_response :see_other
+    submit("transfer_plan", "transfer-plan", fields.merge(plan_base_qty: "31"), key: key)
+    assert_response :conflict
+    submit("transfer_plan", "transfer-plan", fields)
+    assert_response :conflict
+    assert_equal "DOCUMENT_CONFLICT", error_code("inbound_transfer_plan")
+    assert_equal before, table_snapshot.except("auth_audit")
+    assert_equal 0, on_hand
+  end
+
+  test "SCN-02 a plan line is revised from the table; a change in between, an arrival and a missing line are refused" do
+    login_as "demo-operator"
+    plan!
+    line = Wms::Sql.value("SELECT inbound_line_id FROM inbound_line").to_s
+    assert_nil value_of("inbound_revise", "inbound_line_id"), "nothing is filled in before a number is chosen"
+    open_line = lambda do
+      get "/ui/inbound", params: { revise_line: line }, headers: MODERN
+      %w[inbound_line_id revision_no plan_base_qty].to_h { |field| [field, value_of("inbound_revise", field)] }.merge("warehouse_id" => "1", "owner_id" => "1")
+    end
+    seen = open_line.call
+    assert_equal [line, "1", "100.000"], seen.values.first(3)
+    succeed("revise", "revise", seen.merge("plan_base_qty" => "80"))
+    stored = -> { Wms::Sql.one("SELECT plan_base_qty, revision_no FROM inbound_line").values.map(&:to_i) }
+    assert_equal [80, 2], stored.call
+    refuse = lambda do |status, code, fields|
+      submit("revise", "revise", fields)
+      assert_response status, code
+      assert_equal code, error_code("inbound_revise")
+      refute_includes css_select("#inbound_revise_error").text, "업무 규칙에 맞지 않아"
+      assert_equal [80, 2], stored.call
+    end
+    refuse.call(409, "STALE_REVISION", seen.merge("plan_base_qty" => "70"))
+    refuse.call(400, "QTY", open_line.call.merge("plan_base_qty" => "0"))
+    refuse.call(404, "NOT_FOUND", seen.merge("inbound_line_id" => "999999"))
+    login_as "demo-viewer"
+    refuse.call(403, "DENIED", seen.merge("revision_no" => "2"))
+    assert_select "#inbound_status_title ~ * a.link", 0
+    login_as "demo-operator"
+    succeed("arrival", "arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-001", dock_location_id: "1", inbound_line_id: line, actual_product_id: "1", lot_id: "", arrived_base_qty: "80" })
+    assert_nil open_line.call["inbound_line_id"], "an arrived line is not offered"
+    refuse.call(422, "ALREADY_ARRIVED", seen.merge("revision_no" => "2"))
   end
 end

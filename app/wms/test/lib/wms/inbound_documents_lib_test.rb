@@ -30,7 +30,7 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
     assert_equal %w[RETURNER], Wms::Roles.roles_for("CUSTODY_RETURN")
     assert_equal %w[RECEIVER], Wms::Roles.roles_for("RECEIPT_CONFIRM")
     assert_equal "auth-v1:#{Digest::SHA256.hexdigest(JSON.generate(Wms::Roles::MAP))[0, 12]}", Wms::Roles::POLICY_VERSION
-    assert_equal 18, Wms::Roles::MAP.size # EXC-01 added ORDER_CANCELLER; MVP S2 added PUTAWAY, S3 OUTBOUND, PICKER and SHIPPER, S4 HOLDER, DAY-01 DAY_MANAGER
+    assert_equal 19, Wms::Roles::MAP.size # SCN-02 added EXCEPTION_MANAGER; EXC-01 added ORDER_CANCELLER; MVP S2 added PUTAWAY, S3 OUTBOUND, PICKER and SHIPPER, S4 HOLDER, DAY-01 DAY_MANAGER
   end
 
   test "IN02-04 IN02-11 the reasons the four document commands can raise are mapped to the contract statuses" do

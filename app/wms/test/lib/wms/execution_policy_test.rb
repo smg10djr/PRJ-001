@@ -17,12 +17,22 @@ class Wms::ExecutionPolicyTest < ActiveSupport::TestCase
 
   def within_tx(&block) = ActiveRecord::Base.transaction(&block)
 
-  test "the role table is code, CHECK_DISPOSE exists only for MISSING, and the version string is stable" do
+  test "the role table is code, CHECK_DISPOSE is granted per disposition (ADR-DEV-030), and the version string is stable" do
     assert_match(/\Aauth-v1:\h{12}\z/, Wms::Roles::POLICY_VERSION)
     assert_equal %w[LOSS_EXECUTOR], Wms::Roles.roles_for("CHECK_DISPOSE:MISSING")
-    assert_empty Wms::Roles.roles_for("CHECK_DISPOSE:PASS")
+    %w[PASS DAMAGE WRONG_PICK].each { |kind| assert_equal %w[EXCEPTION_MANAGER], Wms::Roles.roles_for("CHECK_DISPOSE:#{kind}") }
+    assert_empty Wms::Roles.roles_for("CHECK_DISPOSE:OTHER")
     assert_empty Wms::Roles.roles_for("CHECK_DISPOSE")
     assert_predicate Wms::Roles::MAP, :frozen?
+  end
+
+  test "ADR-DEV-030 the disposing manager is the approver only for the disposition of the policy, never for a loss or a count" do
+    approver = ->(action, disposition) { policy("alice", action).verify_approval!("CHECK_DISPOSE", SCOPE, { "disposition" => disposition, "evidence_id" => 999_999 }) }
+    %w[PASS DAMAGE WRONG_PICK].each { |kind| assert_equal @users["alice"], approver.call("CHECK_DISPOSE:#{kind}", kind) }
+    assert_nil approver.call("CHECK_DISPOSE:MISSING", "MISSING")
+    assert_nil approver.call("CHECK_DISPOSE:PASS", "MISSING")
+    assert_nil approver.call("CHECK_DISPOSE:MISSING", "PASS")
+    assert_nil approver.call("SHORTAGE_COUNT", nil)
   end
 
   test "call is a plain boolean and refuses a code that does not match the action" do

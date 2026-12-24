@@ -6,7 +6,7 @@ class HiddenTargetTest < ActiveSupport::TestCase
   include WmsTestDatabase
   include AuthSupport
 
-  ROLES = %w[INBOUND RECEIVER PUTAWAY OUTBOUND PICKER SHIPPER HOLDER ORDER_CANCELLER COUNT_EXECUTOR].freeze
+  ROLES = %w[INBOUND RECEIVER PUTAWAY OUTBOUND PICKER SHIPPER HOLDER ORDER_CANCELLER COUNT_EXECUTOR EXCEPTION_MANAGER].freeze
   NONE = 999_999
   DAY = WmsTestDatabase::BUSINESS_DAY
 
@@ -39,6 +39,11 @@ class HiddenTargetTest < ActiveSupport::TestCase
       "PICK_SHORTAGE" => [:outbound_line_id, order_id, { task_line_id: task_id, short_qty: 1 }],
       "PICK_RETURN" => [:outbound_line_id, order_id, { commitment_id: claim, slice_id: 2, return_qty: 1 }],
       "OUTBOUND_CANCEL" => [:outbound_line_id, order_id, { cancel_qty: 1 }],
+      "PICK_TASK_CANCEL" => [:outbound_line_id, order_id, { task_line_id: task_id, cancel_qty: 1 }],
+      "STOCK_DEALLOCATE" => [:outbound_line_id, order_id, { commitment_id: claim, release_qty: 1 }],
+      "STOCK_UNRESERVE" => [:outbound_line_id, order_id, { release_qty: 1 }],
+      "CHECK_DISPOSE" => [:outbound_line_id, order_id, { check_id: 1, evidence_id: 1, disposition: "PASS", dispose_qty: 1 }],
+      "SHORTAGE_ASSIGN" => [:outbound_line_id, order_id, { case_id: 1, assignee_id: 1 }],
       "SHORTAGE_COUNT" => [:hold_id, lab.results[16]["hold_id"], { evidence_id: 1, counted_qty: 1 }] }
   end
 
@@ -50,7 +55,7 @@ class HiddenTargetTest < ActiveSupport::TestCase
       denied = audit_rows("DENIED").size
       assert_equal [404, "NOT_FOUND", nil], answer("eve", code, rest.merge(key => id)), code
       row = audit_rows("DENIED").last
-      assert_equal [denied + 1, code, "NO_GRANT", @users["eve"], 1, 1],
+      assert_equal [denied + 1, code == "CHECK_DISPOSE" ? "CHECK_DISPOSE:PASS" : code, "NO_GRANT", @users["eve"], 1, 1],
                    [audit_rows("DENIED").size, *row.values_at(:action_code, :reason_code, :actor_id, :warehouse_id, :owner_id)]
       assert_equal [403, "DENIED", nil], answer("vera", code, rest.merge(key => id)), "#{code}: a role on the pair keeps the refusal"
     end
@@ -95,6 +100,14 @@ class HiddenTargetTest < ActiveSupport::TestCase
     BusinessEngine::StockHold.create!(hold_id: 990_001, slice_id: stored, hold_qty: 1, hold_reason: "PICK_SHORTAGE")
     assert_equal missing, answer("eve", "PICK_TASK_CREATE", task.(3, commitment_id: foreign_claim, from_slice_id: stored)) # COUNT_REQUIRED inside
     assert_equal [422, "COUNT_REQUIRED", nil], answer("eve", "PICK_TASK_CREATE", task.(3, commitment_id: own_claim, from_slice_id: stored))
+    # ADR-DEV-030: the second numbers of the new commands. A claim or a case of another owner already answers like a missing one.
+    foreign_task = Wms::Sql.value("SELECT task_line_id FROM warehouse_task_line WHERE commitment_id IS NOT NULL ORDER BY task_line_id LIMIT 1")
+    foreign_check = Wms::Sql.value("SELECT check_id FROM outbound_check ORDER BY check_id LIMIT 1")
+    assert foreign_task && foreign_check
+    line = { outbound_line_id: order }
+    [NONE, foreign_task].each { |id| assert_equal missing, answer("eve", "PICK_TASK_CANCEL", line.merge(task_line_id: id, cancel_qty: 1)) }
+    [NONE, foreign_check].each { |id| assert_equal missing, answer("eve", "CHECK_DISPOSE", line.merge(check_id: id, evidence_id: 1, disposition: "PASS", dispose_qty: 1)) }
+    [NONE, foreign_claim].each { |id| assert_equal [422, "CLAIM_LIMIT", nil], answer("eve", "STOCK_DEALLOCATE", line.merge(commitment_id: id, release_qty: 1)) }
     assert_equal before, business_counts
   end
 

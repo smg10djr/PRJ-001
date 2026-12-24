@@ -39,4 +39,15 @@ class CommandFormComponentTest < ActiveSupport::TestCase
     assert_select "input#f_doc_no[aria-invalid=true][aria-describedby=f_error]"
     assert_select "input#f_lot_id[aria-describedby='f_lot_id_hint f_error']"
   end
+
+  test "C03 options make a select with a prompt; the posted value stays chosen and the error is announced" do
+    form = ->(value, error) { CommandFormComponent.new(id: "f", title: "처분", action: "/x", request_key: "k", error: error, fields: [{ name: "kind", label: "종류", value: value, options: [%w[정상 PASS], %w[파손 DAMAGE]] }]) }
+    render_inline(form.call(nil, nil))
+    assert_select "label[for=f_kind]", /종류/
+    assert_equal ["", "PASS", "DAMAGE"], css_select("select#f_kind[name=kind][required] option").map { |option| option["value"] }
+    assert_select "option[selected]", 0
+    assert_select "input[type=text]", 0
+    render_inline(form.call("DAMAGE", { code: "FAIL_LIMIT", message: "초과" }))
+    assert_select "select#f_kind[aria-invalid=true][aria-describedby=f_error] option[selected][value=DAMAGE]"
+  end
 end
