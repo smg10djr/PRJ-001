@@ -1,6 +1,76 @@
-<% content_for :title, "WMS" %>
+<% content_for :title, "업무 현황 · WMS" %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links) %>
-<h1 class="text-xl font-semibold mb-3">업무 화면</h1>
-<ul class="menu bg-base-100 rounded-box shadow w-full max-w-sm">
+
+<div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+  <h1 class="text-xl font-semibold">업무 현황</h1>
+  <p class="text-sm text-muted" data-role="business-day">
+    업무일 <%= @business_day || "열린 날 없음" %> · 창고 <%= @scope[0] %> · 화주 <%= @scope[1] %>
+  </p>
+</div>
+
+<% if @status == :denied %>
+  <div class="mb-4" data-role="status-denied"><%= render NoticeComponent.new(state: :info, message: "창고 #{@scope[0]} · 화주 #{@scope[1]}의 조회 권한이 없어 현황을 표시하지 않습니다.") %></div>
+<% elsif @status == :fault %>
+  <div class="mb-4"><%= render NoticeComponent.new(state: :error, message: ScreenStateComponent::FAULT) %></div>
+<% else %>
+  <%# 처리할 건수: 단계별 남은 줄의 합. 부분 처리한 줄은 두 단계에 함께 남을 수 있다. %>
+  <dl class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+    <% cards = @flows.map { |f| ["처리할 #{f[:title]}", f[:total], f[:path]] } + [["확인 필요", @attention.sum { |a| a[:count] }, "#attention"]] %>
+    <% cards.each do |label, count, path| %>
+      <div class="bg-base-100 rounded-box shadow p-4">
+        <dt class="text-sm text-muted"><%= label %></dt>
+        <dd class="mt-1"><a class="text-2xl font-semibold link link-hover" href="<%= path %>" data-role="summary-count"><%= count %></a> <span class="text-sm text-muted">건</span></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <div class="grid gap-4 lg:grid-cols-3 mb-4">
+    <% @flows.each do |flow| %>
+      <section class="bg-base-100 rounded-box shadow p-4" aria-labelledby="flow-<%= flow[:path].split("/").last %>">
+        <h2 class="font-semibold mb-3" id="flow-<%= flow[:path].split("/").last %>"><%= flow[:title] %> 단계별 남은 줄</h2>
+        <ul class="grid gap-3">
+          <% flow[:stages].each do |stage| %>
+            <li>
+              <a class="block rounded-field hover:bg-base-200" href="<%= stage[:path] %>" data-stage="<%= flow[:path].split("/").last %>-<%= stage[:key] %>">
+                <span class="flex justify-between gap-3 text-sm"><span><%= stage[:label] %></span><span class="font-semibold"><%= stage[:count] %>건</span></span>
+                <progress class="progress progress-primary w-full" value="<%= stage[:count] %>" max="<%= [flow[:max], 1].max %>" aria-hidden="true"></progress>
+              </a>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+
+  <section class="bg-base-100 rounded-box shadow p-4 mb-4" id="attention" aria-labelledby="attention-title">
+    <h2 class="font-semibold mb-2" id="attention-title">확인 필요</h2>
+    <ul class="divide-y divide-base-300">
+      <% @attention.each do |item| %>
+        <li>
+          <a class="flex justify-between gap-3 py-2 text-sm hover:bg-base-200" href="<%= item[:path] %>" data-attention="<%= item[:key] %>">
+            <span><%= item[:label] %></span>
+            <span class="badge <%= item[:count].positive? ? "badge-warning" : "badge-ghost" %>"><%= item[:count] %>건</span>
+          </a>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <% if @products[:rows].empty? %>
+    <section class="bg-base-100 rounded-box shadow p-4 mb-4">
+      <h2 class="font-semibold mb-2">상품별 재고</h2>
+      <%= render NoticeComponent.new(state: :empty, message: "보유한 재고가 없습니다.") %>
+    </section>
+  <% else %>
+    <%= render ResultTableComponent.new(caption: "상품별 재고 (상품 번호순#{@products[:more] ? ", 처음 #{@products[:rows].size}개" : ""})", rows: @products[:rows], columns: [
+          { key: :product, label: "상품" }, { key: :unit, label: "단위" }, { key: :on_hand_qty, label: "보유", numeric: true },
+          { key: :allocated_qty, label: "할당", numeric: true }, { key: :held_qty, label: "보류", numeric: true },
+          { key: :available_qty, label: "가용", numeric: true }]) %>
+    <p class="text-sm text-muted mb-4">보유에는 입고장과 출고 준비 위치의 재고도 들어갑니다. 가용은 저장 위치의 사용 가능 재고에서 할당·보류·예약을 뺀 값이라 보유에서 바로 빼서 구하지 않습니다. <a class="link link-primary" href="<%= ui_stock_path %>">재고·가용량 조회</a></p>
+  <% end %>
+<% end %>
+
+<h2 class="font-semibold mb-2">업무 화면</h2>
+<ul class="menu bg-base-100 rounded-box shadow w-full grid grid-cols-2 md:grid-cols-4">
   <% nav_links.each do |label, path| %><li><a href="<%= path %>"><%= label %></a></li><% end %>
 </ul>

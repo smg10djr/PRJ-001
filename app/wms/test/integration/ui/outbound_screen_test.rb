@@ -478,4 +478,87 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
       assert Ui::OutboundController::MESSAGES.key?(code), "#{code} needs a screen message"
     end
   end
+  # --- UI-DESIGN-01: 첫 화면 현황. 같은 흐름을 따라가며 단계별 남은 줄 수를 확인한다. ---
+  STAGES = %w[inbound-arrival inbound-inspection inbound-receipt putaway-task putaway-execute outbound-reserve outbound-allocate
+              outbound-pick_task outbound-pick_execute outbound-check outbound-ship].freeze
+
+  def home = get("/ui", headers: MODERN)
+  def stage_count(stage) = css_select("[data-stage='#{stage}'] span.font-semibold").first.text.to_i
+  # 남은 줄이 있는 단계만 { 단계 => 건수 }.
+  def open_stages = (home and STAGES.to_h { |s| [s, stage_count(s)] }.reject { |_s, n| n.zero? })
+  def attention(key) = css_select("[data-attention='#{key}'] .badge").first.text.to_i
+  def summary = css_select("[data-role=summary-count]").map { |n| n.text.to_i }
+
+  test "HOME-01 the stage counts follow the work from the inbound plan to the shipment" do
+    login_as "demo-operator"
+    assert_equal({}, open_stages)
+    assert_equal [0, 0, 0, 0], summary
+    s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-001", product_id: "1", plan_base_qty: "100" })
+    assert_equal({ "inbound-arrival" => 1 }, open_stages)
+    get "/ui/inbound", headers: MODERN
+    s1("arrival", { warehouse_id: "1", owner_id: "1", doc_no: "ARR-001", dock_location_id: "1", inbound_line_id: inbound_value("arrival", "inbound_line_id"),
+                    actual_product_id: "1", lot_id: "", arrived_base_qty: "100" })
+    assert_equal({ "inbound-inspection" => 1 }, open_stages)
+    get "/ui/inbound", headers: MODERN
+    s1("inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("inspection", "arrival_line_id"), portion_no: "1", pass_qty: "90", fail_qty: "10" })
+    assert_equal({ "inbound-receipt" => 1 }, open_stages)
+    get "/ui/inbound", headers: MODERN
+    s1("receipt", { source_id: "RCPT-001", effective_date: inbound_value("receipt", "effective_date"), arrival_line_id: inbound_value("receipt", "arrival_line_id"),
+                    inspection_id: inbound_value("receipt", "inspection_id"), confirmed_qty: "90" })
+    assert_equal({ "putaway-task" => 1 }, open_stages)
+    get "/ui/inbound", headers: MODERN
+    s1("return", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("custody_return", "arrival_line_id"), return_qty: "10" })
+    step_06_to_08!
+    assert_equal({}, open_stages)
+    do!("order")
+    assert_equal({ "outbound-reserve" => 1 }, open_stages)
+    do!("reserve", "80")
+    assert_equal({ "outbound-allocate" => 1 }, open_stages)
+    do!("allocate", "80")
+    assert_equal({ "outbound-pick_task" => 1 }, open_stages)
+    do!("pick_task", "80")
+    assert_equal({ "outbound-pick_execute" => 1 }, open_stages)
+    do!("pick_execute", "80")
+    assert_equal({ "outbound-check" => 1 }, open_stages)
+    do!("check", "80")
+    assert_equal({ "outbound-ship" => 1 }, open_stages)
+    assert_equal [0, 0, 1, 0], summary
+    assert_select "[data-stage='outbound-ship'][href='/ui/outbound#outbound_ship']"
+    assert_select "tbody th", /·/
+    assert_select "tbody tr td", text: "90.000"
+    do!("ship", "80")
+    assert_equal({}, open_stages)
+    assert_select "tbody tr td", text: "10.000"
+    assert_select "h1", 1
+    assert_invariants_clean
+  end
+
+  test "HOME-02 a failed check waits for disposal and is neither to check again nor to ship" do
+    login_as "demo-operator"
+    stock_ready!
+    to_pick_task!
+    do!("pick_execute", "80")
+    do!("check", "70", "10")
+    assert_equal({ "outbound-ship" => 1 }, open_stages)
+    assert_equal 1, attention("failed_check")
+    assert_equal 0, attention("hold")
+    assert_equal [0, 0, 1, 1], summary
+  end
+
+  test "HOME-03 without STOCK_READ only the menu is shown and no audit row is written" do
+    login_as "demo-operator"
+    stock_ready!
+    Rails.configuration.x.wms.account_admins = [[Wms::DevLogin::ISSUER, Wms::Demo::ADMIN]]
+    admin = Wms::Sql.value("SELECT user_id FROM wms_user WHERE subject=?", Wms::Demo::ADMIN).to_i
+    Wms::UserAdmin.create_user!(admin, issuer: Wms::DevLogin::ISSUER, subject: "demo-nobody")
+    login_as "demo-nobody"
+    audits = count("auth_audit")
+    home
+    assert_response :ok
+    assert_select "[data-role=status-denied]"
+    assert_select "[data-stage], [data-attention], table", 0
+    assert_select "ul.menu a[href='/ui/stock']"
+    assert_equal audits, count("auth_audit")
+  end
+
 end
