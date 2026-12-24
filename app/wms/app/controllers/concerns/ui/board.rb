@@ -12,7 +12,7 @@ module Ui
     STATUS_SCOPE = [1, 1].freeze
 
     included do
-      helper_method :status_scope, :board_path, :candidates, :available_steps, :panel_form, :form_for_step, :board_tabs, :board_views, :board_verbs,
+      helper_method :board_filters, :filter_fields, :board_route, :status_scope, :board_path, :candidates, :available_steps, :panel_form, :form_for_step, :board_tabs, :board_views, :board_verbs,
                     :new_steps, :step_definition, :board_columns, :board_row, :work_steps, :work_open?, :panel_facts, :panel_subtitle, :panel_title
     end
 
@@ -24,6 +24,18 @@ module Ui
     def board_verbs = self.class::VERBS
     def new_steps = self.class::NEW_STEPS
     def step_definition(step) = self.class::STEPS.fetch(step)
+    def filter_fields = self.class::FILTERS
+
+    # UI-DESIGN-05: the search conditions of this request. A condition with a list of options takes those values only.
+    def board_filters
+      @board_filters ||= filter_fields.filter_map do |field|
+        value = params[field[:name]].to_s.strip.first(50)
+        next if value.empty? || (field[:options] && !field[:options].key?(value))
+
+        [field[:name], value]
+      end.to_h
+    end
+
     def pair = { warehouse_id: STATUS_SCOPE[0], owner_id: STATUS_SCOPE[1] }
 
     # @rows is nil without STOCK_READ.
@@ -33,7 +45,7 @@ module Ui
       @rows = nil
       return if Wms::Grants.open_for(principal.user_id, *STATUS_SCOPE, "STOCK_READ").none?
 
-      all = board_query.rows(**pair)
+      all = board_query.rows(**pair, filters: board_filters)
       @tab = board_tabs.key?(params[:tab]) ? params[:tab] : "all"
       @tab_counts = board_tabs.keys.to_h { |tab| [tab, all.count { |row| in_tab?(row, tab) }] }
       @limit = board_query::LIMIT
@@ -62,9 +74,9 @@ module Ui
       @available_steps ||= board_verbs.keys.select { |step| step_open?(step) && can_post?(step_definition(step)) }
     end
 
-    # The path of this screen with the current tab, search text and line; a nil value takes one out.
+    # The path of this screen with the current tab, search conditions and line; a nil value takes one out.
     def board_path(**extra)
-      base = { tab: (@tab unless @tab == "all"), q: params[:q].presence, line: @detail&.fetch(:line_id) }
+      base = { tab: (@tab unless @tab == "all"), line: @detail&.fetch(:line_id) }.merge(board_filters.symbolize_keys)
       board_route(base.merge(extra).compact)
     end
 
@@ -91,7 +103,7 @@ module Ui
           hint: f[:pick] ? nil : hint_for(f), value: value, options: (field_options(f, value) if f[:slice]) }
       end
       note = chosen[:open_qty] && "처리 가능 #{Wms::Qty.short(chosen[:open_qty])}"
-      { id: "#{controller_name}_#{step}", title: board_verbs.fetch(step, definition[:title]), action: public_send("ui_#{controller_name}_#{step}_path"),
+      { id: "#{controller_name}_#{step}", title: board_verbs.fetch(step, definition[:title]), action: public_send("ui_#{controller_name}_#{step}_path", board_filters),
         request_key: @keys[step] || SecureRandom.uuid, fields: fields, error: @errors[step], submit: board_verbs.fetch(step, "등록"),
         locked: !can_post?(definition), compact: true, note: note }
     end

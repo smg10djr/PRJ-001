@@ -2,4 +2,4 @@
 <% content_for :heading, "반입" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<%= render "ui/board/page", title: "반입", new_label: "반입예정 등록", placeholder: "예정 문서, 공급처, 상품", empty: "등록된 반입예정이 없습니다." %>
+<%= render "ui/board/page", title: "반입", new_label: "반입예정 등록", empty: "등록된 반입예정이 없습니다." %>

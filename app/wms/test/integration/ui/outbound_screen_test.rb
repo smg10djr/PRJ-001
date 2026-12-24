@@ -661,4 +661,21 @@ class Ui::OutboundBoardTest < Ui::OutboundScreenTest
       assert_select "#outbound_status_title ~ * tbody tr", 0
     end
   end
+
+  test "BOARD-09 the search conditions of the outbound list filter by order, ship-to and product" do
+    login_as "demo-operator"
+    stock_ready!
+    do!("order")
+    count = ->(query) { get("/ui/outbound#{query}", headers: MODERN) && css_select("tbody th a[data-line]").size }
+
+    assert_equal 1, count.("")
+    order = Wms::Sql.value("SELECT ext_order_no FROM outbound_order")
+    party = Wms::Sql.value("SELECT d.name FROM outbound_order o JOIN party d ON d.party_id=o.ship_to_party_id")
+    assert_equal 1, count.("?#{{ doc: order.downcase, party: party, product: "NB" }.to_query}")
+    assert_equal 0, count.("?doc=no-such-order")
+    assert_equal 0, count.("?party=no-such-party")
+    assert_equal 0, count.("?product=no-such-product")
+    assert_select "#outbound_status_title ~ *", /조건에 맞는 자료가 없습니다/
+    assert_select "#outbound_search a[href='/ui/outbound']", "초기화"
+  end
 end

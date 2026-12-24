@@ -371,4 +371,34 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     get "/ui/putaway?tab=task", headers: MODERN
     assert_select "tbody th a[data-line]", 0
   end
+
+  test "BOARD-08 the search conditions of the inbound and putaway lists filter in the database and stay on the links" do
+    login_as "demo-operator"
+    step_01_to_05!
+    s1("plan", { warehouse_id: "1", owner_id: "1", doc_no: "XX_9", product_id: "1", plan_base_qty: "5" })
+    docs = ->(path) { get(path, headers: MODERN) && css_select("tbody th a[data-line]").map(&:text) }
+
+    assert_equal ["XX_9", "PO-001"], docs.("/ui/inbound")
+    assert_equal ["PO-001"], docs.("/ui/inbound?doc=po-0"), "part of the text, any case"
+    assert_equal ["XX_9"], docs.("/ui/inbound?doc=_9"), "_ is a plain character"
+    assert_empty docs.("/ui/inbound?doc=%25"), "% is a plain character"
+    assert_empty docs.("/ui/inbound?doc=P_-001")
+    assert_select "#inbound_status_title ~ *", /조건에 맞는 자료가 없습니다/
+    assert_empty docs.("/ui/inbound?party=no-such-party")
+    assert_empty docs.("/ui/inbound?kind=TRANSFER")
+    assert_equal 2, docs.("/ui/inbound?kind=nonsense").size, "a value outside the list is ignored"
+    assert_equal 2, docs.("/ui/inbound?product=NB").size
+    assert_select "#inbound_search_product[value=NB]"
+    assert_select "a[data-tab=all] span", "2"
+
+    assert_equal ["PO-001"], docs.("/ui/putaway?doc=PO")
+    assert_select "tbody th a[href*='doc=PO']"
+    assert_empty docs.("/ui/putaway?product=no-such-product")
+
+    line = Wms::Sql.value("SELECT min(inbound_line_id) FROM inbound_line")
+    get "/ui/putaway?doc=PO&line=#{line}&act=task", headers: MODERN
+    assert_select "#putaway_task[action=?], #putaway_task form[action=?]", "/ui/putaway/task?doc=PO", "/ui/putaway/task?doc=PO"
+    post "/ui/putaway/task?doc=PO", params: task_fields("90").merge(request_key: key_of("putaway_task")), headers: MODERN
+    assert_redirected_to "/ui/putaway?doc=PO&line=#{line}"
+  end
 end

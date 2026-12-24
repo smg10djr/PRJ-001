@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#342](https://github.com/smg10djr/PRJ-001/actions/runs/51655898567) · [61e50ea](https://github.com/smg10djr/PRJ-001/commit/61e50eaff1073f731cce2ca186f730747e92f7c1) · 총 1,061건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#345](https://github.com/smg10djr/PRJ-001/actions/runs/51658970783) · [2a18e2d](https://github.com/smg10djr/PRJ-001/commit/2a18e2d4588aee38ef54191c2f08831a973a2995) · 총 1,063건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 981건 · PostgreSQL 16 성공 80건
+SQLite 성공 983건 · PostgreSQL 16 성공 80건
 
-- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 7건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [61e50ea](https://github.com/smg10djr/PRJ-001/commit/61e50eaff1073f731cce2ca186f730747e92f7c1) Merge pull request  121 from smg10djr p08-review-fix · [d27bca8](https://github.com/smg10djr/PRJ-001/commit/d27bca8e53f46d7d32b8492beb4b70f041bb06b1) merge  origin main(UI-DESIGN-04)을 p08-review-fix에 병합
+- main 변경 · [2a18e2d](https://github.com/smg10djr/PRJ-001/commit/2a18e2d4588aee38ef54191c2f08831a973a2995) 반입·적치·출고 화면에 조회 조건 상자 추가 (UI-DESIGN-05) · [61e50ea](https://github.com/smg10djr/PRJ-001/commit/61e50eaff1073f731cce2ca186f730747e92f7c1) Merge pull request  121 from smg10djr p08-review-fix
 
 <!-- PM-02 END -->
 

@@ -56,10 +56,12 @@ module Wms
 
     ROWS_SQL = <<~SQL.freeze
       #{LINES_CTE}
-      SELECT * FROM n
+      SELECT * FROM n WHERE 1=1 /*filter*/
       ORDER BY CASE WHEN arrival_open+inspection_open+receipt_open+return_open+task_open+execute_open>0 THEN 0 ELSE 1 END, inbound_line_id DESC
       LIMIT ?
     SQL
+
+    FILTER_COLUMNS = { "doc" => %w[doc_no], "party" => %w[vendor_name], "product" => %w[product_code product_name], "kind" => "inbound_type" }.freeze
 
     OPEN_KEYS = { "arrival" => :arrival_open, "inspection" => :inspection_open, "receipt" => :receipt_open,
                   "custody_return" => :return_open, "task" => :task_open, "execute" => :execute_open }.freeze
@@ -109,8 +111,9 @@ module Wms
 
     module_function
 
-    def rows(warehouse_id:, owner_id:, limit: LIMIT)
-      Sql.all(ROWS_SQL, warehouse_id, owner_id, warehouse_id, owner_id, limit).map { |r| row(r) }
+    def rows(warehouse_id:, owner_id:, filters: {}, limit: LIMIT)
+      where, binds = BoardFilter.where(filters, FILTER_COLUMNS)
+      Sql.all(ROWS_SQL.sub("/*filter*/", where), warehouse_id, owner_id, warehouse_id, owner_id, *binds, limit).map { |r| row(r) }
     end
 
     # 목록 한 줄 (LINES_CTE 의 n 한 행).
