@@ -14,6 +14,8 @@ module Wms
       "PUTAWAY_EXECUTE" => ["task_line_id", TASK], "PICK_EXECUTE" => ["task_line_id", TASK],
       "STOCK_RESERVE" => ["outbound_line_id", ORDER], "STOCK_ALLOCATE" => ["outbound_line_id", ORDER], "SHIP_CONFIRM" => ["outbound_line_id", ORDER],
       "PICK_SHORTAGE" => ["outbound_line_id", ORDER], "PICK_RETURN" => ["outbound_line_id", ORDER], "OUTBOUND_CANCEL" => ["outbound_line_id", ORDER],
+      "PICK_TASK_CANCEL" => ["outbound_line_id", ORDER], "STOCK_DEALLOCATE" => ["outbound_line_id", ORDER], "STOCK_UNRESERVE" => ["outbound_line_id", ORDER],
+      "CHECK_DISPOSE" => ["outbound_line_id", ORDER], "SHORTAGE_ASSIGN" => ["outbound_line_id", ORDER],
       "STOCK_HOLD" => ["slice_id", SLICE], "RELEASE_HOLD" => ["hold_id", HOLD], "SHORTAGE_COUNT" => ["hold_id", HOLD]
     }.freeze
     # 엔진이 권한을 판정하기 전이나 판정하면서 내는 사유. 권한이 있는 대상의 업무 거절은 바꾸지 않는다.
@@ -27,7 +29,10 @@ module Wms
       "PICK_TASK_CREATE" => ["commitment_id", %w[SOURCE DESTINATION COUNT_REQUIRED PICK_BASIS], CLAIM],
       "SHIP_CONFIRM" => ["commitment_id", %w[SHIP_BASIS], CLAIM],
       # PICK_RETURN 의 할당·구획 번호는 엔진이 주문의 범위 안에서만 찾으므로 없는 번호와 같은 사유가 난다.
+      # STOCK_DEALLOCATE 의 할당 번호와 SHORTAGE_ASSIGN 의 부족 건 번호도 같다.
       "PICK_SHORTAGE" => ["task_line_id", %w[CLAIM_LIMIT SHORT_BASIS], TASK],
+      "PICK_TASK_CANCEL" => ["task_line_id", %w[CLAIM_LIMIT], TASK],
+      "CHECK_DISPOSE" => ["check_id", %w[CHECK_BASIS], "SELECT k.warehouse_id, k.owner_id FROM outbound_check c JOIN stock_commitment k ON k.commitment_id=c.commitment_id WHERE c.check_id=?"],
       "SHORTAGE_COUNT" => ["evidence_id", %w[EVIDENCE_PURPOSE EVIDENCE_USED EVIDENCE_STATE EVIDENCE_SCOPE], "SELECT warehouse_id, owner_id FROM count_evidence WHERE evidence_id=?"]
     }.freeze
 

@@ -168,6 +168,53 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_invariants_clean
   end
 
+  test "SCN-02 the added queries and the seven commands run on PostgreSQL in user mode" do
+    setup_auth!
+    make_user("op", "INBOUND", "OUTBOUND", "PICKER", "SHIPPER", "COUNTER", "LOSS_EXECUTOR")
+    make_user("boss", "SUPERVISOR", "EXCEPTION_MANAGER")
+    day = { effective_date: WmsTestDatabase::BUSINESS_DAY }
+    scope = { warehouse_id: 1, owner_id: 1 }
+    query = Wms::ExceptionStatusQuery
+    plan = run_as("op", "TRANSFER_PLAN_REGISTER", scope.merge(request_key: "TP", doc_no: "TP", lines: [{ product_id: 1, plan_base_qty: 7 }]))["line_ids"].first
+    revise = scope.merge(request_key: "RV", lines: [{ inbound_line_id: plan, revision_no: 1, plan_base_qty: 6 }])
+    run_as("op", "INBOUND_REVISE", revise)
+    assert_equal "STALE_REVISION", assert_raises(BusinessEngine::Error) { run_as("op", "INBOUND_REVISE", revise.merge(request_key: "RV2")) }.message
+    assert_equal ["이동", 2, "6.000"], Wms::InboundStatusQuery.lines(**scope).find { |r| r[:inbound_line_id] == plan }.values_at(:type_name, :revision_no, :plan_qty)
+
+    lab.run(13) # 50 of 80 picked
+    line = day.merge(outbound_line_id: order_id)
+    claim = query.allocated(**scope).first
+    assert_equal %w[30.000 30.000 0.000], claim.values_at(:open_qty, :tasked_qty, :free_qty)
+    run_as("op", "PICK_TASK_CANCEL", line.merge(request_key: "TC", source_id: "TC", task_line_id: task_id, cancel_qty: 10))
+    assert_equal "10.000", query.allocated(**scope).first[:free_qty]
+    run_as("op", "STOCK_DEALLOCATE", line.merge(request_key: "DA", source_id: "DA", commitment_id: claim[:commitment_id], release_qty: 10))
+    assert_equal ["10.000"], query.reserved(**scope).pluck(:open_qty)
+    run_as("op", "STOCK_UNRESERVE", line.merge(request_key: "UR", source_id: "UR", release_qty: 10))
+    assert_empty query.reserved(**scope)
+
+    picked = query.picked(**scope).first[:commitment_id]
+    check = run_as("op", "OUTBOUND_CHECK", scope.merge(request_key: "QC", lines: [{ commitment_id: picked, pass_qty: 40, fail_qty: 10 }]))["line_ids"].first
+    assert_equal [[check, "10.000"]], query.failed_checks(**scope).map { |r| r.values_at(:check_id, :failed_qty) }
+    assert_equal %w[50.000 10.000 40.000], query.picked(**scope).first.values_at(:open_qty, :failed_qty, :returnable_qty)
+    dispose = ->(name, kind, qty, evidence) { run_as(name, "CHECK_DISPOSE", line.merge(request_key: "Q#{kind}", source_id: "Q#{kind}", check_id: check, evidence_id: evidence, disposition: kind, dispose_qty: qty)) }
+    assert_equal "DENIED", assert_raises(BusinessEngine::Error) { dispose.call("op", "PASS", 1, check) }.message
+    dispose.call("boss", "PASS", 1, check)
+    dispose.call("boss", "DAMAGE", 2, check)
+    wrong = dispose.call("boss", "WRONG_PICK", 3, check)
+    assert_equal [@users["boss"]], Wms::Sql.all("SELECT DISTINCT manager_id FROM check_action").pluck(:manager_id)
+    count = Wms::EvidenceService.register(principal_for("op"), purpose: "MISSING", issuer: "T", source_ref: "L1", counted_qty: "1", check_id: check)
+    assert_equal({ count => { moved: false, excess: 0, check_id: check } }, query.count_facts([count]))
+    Wms::EvidenceService.approve(principal_for("boss"), count)
+    dispose.call("op", "MISSING", 3, count)
+    assert_equal ["1.000"], query.failed_checks(**scope).pluck(:failed_qty)
+
+    assert_equal %w[분실 오피킹 파손], query.cases(**scope).pluck(:reason_name)
+    run_as("boss", "SHORTAGE_ASSIGN", line.merge(request_key: "AS", source_id: "AS", case_id: wrong["case_id"], assignee_id: @users["op"]))
+    assert_includes query.assignees(**scope).pluck(:user_id), @users["op"]
+    assert_equal @users["op"], query.cases(**scope).find { |r| r[:case_id] == wrong["case_id"] }[:assignee_id]
+    assert_invariants_clean
+  end
+
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do
     setup_auth!
     make_user("counter", "COUNTER", "COUNT_EXECUTOR")

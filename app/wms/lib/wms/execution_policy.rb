@@ -77,8 +77,14 @@ module Wms
     def record_success!(resource, row, _scopes) = write("COMMAND_COMMITTED", resource, row)
 
     # 엔진에 approval: 로 전달된다. 승인자의 user_id 를 반환하거나 nil 을 반환한다 (nil 이면 엔진이 거절).
+    # ADR-DEV-030: 처분을 실행한 관리자가 곧 승인자인 처분. 장부 총량이 줄지 않는다. 분실(MISSING)은 아래의 증빙 승인을 거친다.
+    MANAGER_DISPOSALS = %w[PASS DAMAGE WRONG_PICK].freeze
+
     # 저장된 증빙의 승인 정보를 다시 검증한다: 승인 존재 여부, 자기 승인 금지, 승인 당시 권한의 유효성.
     def verify_approval!(_code, _scope, facts)
+      # 이 처분의 권한은 begin_attempt! 이 같은 트랜잭션에서 이미 확인하고 고정했다.
+      return @principal.user_id if MANAGER_DISPOSALS.include?(facts["disposition"]) && @action == "CHECK_DISPOSE:#{facts['disposition']}"
+
       evidence = BusinessEngine::CountEvidenceStore.fetch(facts["evidence_id"])
       return nil unless evidence && evidence[:approved_grant_id] && evidence[:approved_by]
 

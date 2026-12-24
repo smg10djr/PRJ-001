@@ -139,7 +139,7 @@ module Wms
 
     # 이 시나리오를 실행하는 화면 { name:, path: }. 없으면 nil.
     def screen(code)
-      found = MenuFinder::SCREENS.find { |item| item[:path] != "/ui/proposals" && item[:actions].include?(code) }
+      found = MenuFinder::SCREENS.find { |item| item[:path] != "/ui/proposals" && item[:actions].any? { |action| action.split(":").first == code } }
       found&.slice(:name, :path)
     end
 
@@ -148,8 +148,8 @@ module Wms
       Roles::MAP.select { |_role, actions| actions.any? { |action| action.split(":").first == code } }.keys
     end
 
-    # 역할이 시나리오의 일부에만 효력이 있을 때 붙이는 설명.
-    ROLE_NOTES = { "CHECK_DISPOSE" => "분실 처분만" }.freeze
+    # 역할마다 시나리오의 일부에만 효력이 있을 때 붙이는 설명.
+    ROLE_NOTES = { "CHECK_DISPOSE" => "분실은 LOSS_EXECUTOR, 나머지 처분은 EXCEPTION_MANAGER" }.freeze
 
     # 같은 Action 을 쓰는 다른 재고 시나리오. 사건 기록은 보류를 뺀 모든 재고 시나리오가 쓰므로 보여 주지 않는다.
     def sharing(action, except:)

@@ -5,7 +5,7 @@ module Ui
   # rows and engine checks apply as on the API.
   #
   # E1: only the fields listed below are read from the form; authorize, business_day and approval come from the server.
-  #     The failed quantity of the check form is fixed to 0 by the server (failed-check handling is out of scope).
+  #     A failed quantity of the check form is settled on the exception screen (ADR-DEV-030).
   # E2: no transaction here; the gateway runs the engine outside any.
   # E3: request_key is issued with the form, kept on a failed submit and renewed after a success.
   # E4: failures are turned into a code and a message through Wms::ErrorMapper.
@@ -48,8 +48,9 @@ module Ui
         labels: { "commitment_id" => "피킹 완료 번호" }
       },
       "check" => {
-        title: "6. 출고 검수", gateway: :outbound_check, scope: true, header: [], fixed: { "fail_qty" => "0" },
-        line: [{ name: "commitment_id", label: "피킹 완료 번호", fill: "picked_commitment_id" }, { name: "pass_qty", label: "합격 수량" }],
+        title: "6. 출고 검수", gateway: :outbound_check, scope: true, header: [],
+        line: [{ name: "commitment_id", label: "피킹 완료 번호", fill: "picked_commitment_id" }, { name: "pass_qty", label: "합격 수량" },
+               { name: "fail_qty", label: "불합격 수량", default: "0", hint: "불합격은 예외 처리 화면에서 처분합니다" }],
         labels: { "line_ids" => "검수 번호" }
       },
       "ship" => {
@@ -133,7 +134,6 @@ module Ui
       else
         line = {}
         definition[:line].each { |f| put(line, f[:name]) }
-        line.merge!(definition.fetch(:fixed, {})) # server-owned values: never read from the form
         input["lines"] = [line]
       end
       input

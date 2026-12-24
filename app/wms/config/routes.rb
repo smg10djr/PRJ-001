@@ -21,6 +21,8 @@ Rails.application.routes.draw do
     post "inbound/inspection", to: "inbound#inspection", as: :inbound_inspection     # INSPECTION_REGISTER
     post "inbound/receipt", to: "inbound#receipt", as: :inbound_receipt              # RECEIPT_CONFIRM
     post "inbound/return", to: "inbound#custody_return", as: :inbound_custody_return # CUSTODY_RETURN
+    post "inbound/transfer-plan", to: "inbound#transfer_plan", as: :inbound_transfer_plan # TRANSFER_PLAN_REGISTER (ADR-DEV-030)
+    post "inbound/revise", to: "inbound#revise", as: :inbound_revise                 # INBOUND_REVISE
     # MVP S2: putaway screen. One fixed path per engine command.
     get "putaway", to: "putaway#show"
     post "putaway/task", to: "putaway#task", as: :putaway_task              # PUTAWAY_TASK_CREATE
@@ -47,6 +49,14 @@ Rails.application.routes.draw do
     post "exceptions/count-confirm", to: "exceptions#count_confirm", as: :exceptions_count_confirm # SHORTAGE_COUNT
     post "exceptions/return", to: "exceptions#pick_return", as: :exceptions_pick_return           # PICK_RETURN
     post "exceptions/cancel", to: "exceptions#order_cancel", as: :exceptions_order_cancel         # OUTBOUND_CANCEL
+    # ADR-DEV-030
+    post "exceptions/task-cancel", to: "exceptions#task_cancel", as: :exceptions_task_cancel      # PICK_TASK_CANCEL
+    post "exceptions/deallocate", to: "exceptions#deallocate", as: :exceptions_deallocate         # STOCK_DEALLOCATE
+    post "exceptions/unreserve", to: "exceptions#unreserve", as: :exceptions_unreserve            # STOCK_UNRESERVE
+    post "exceptions/dispose", to: "exceptions#dispose", as: :exceptions_dispose                  # CHECK_DISPOSE: PASS, DAMAGE, WRONG_PICK
+    post "exceptions/loss-count", to: "exceptions#loss_register", as: :exceptions_loss_register   # EVIDENCE_REGISTER (MISSING)
+    post "exceptions/loss-confirm", to: "exceptions#loss_confirm", as: :exceptions_loss_confirm   # CHECK_DISPOSE: MISSING
+    post "exceptions/assign", to: "exceptions#assign", as: :exceptions_assign                     # SHORTAGE_ASSIGN
     # ADR-DEV-026: business day. One fixed path per engine command.
     get "business-day", to: "business_day#show"
     post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN

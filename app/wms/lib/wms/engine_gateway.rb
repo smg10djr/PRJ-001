@@ -41,6 +41,14 @@ module Wms
     def self.pick_return(input, principal: nil) = execute("PICK_RETURN", input, principal: principal)
     def self.outbound_cancel(input, principal: nil) = execute("OUTBOUND_CANCEL", input, principal: principal)
     def self.shortage_count(input, principal: nil) = execute("SHORTAGE_COUNT", input, principal: principal)
+    # ADR-DEV-030: 남은 시나리오 7개. CHECK_DISPOSE 의 분실(MISSING)은 저장된 승인 증빙이 있어야 성공한다.
+    def self.transfer_plan_register(input, principal: nil) = execute("TRANSFER_PLAN_REGISTER", input, principal: principal)
+    def self.inbound_revise(input, principal: nil) = execute("INBOUND_REVISE", input, principal: principal)
+    def self.pick_task_cancel(input, principal: nil) = execute("PICK_TASK_CANCEL", input, principal: principal)
+    def self.stock_deallocate(input, principal: nil) = execute("STOCK_DEALLOCATE", input, principal: principal)
+    def self.stock_unreserve(input, principal: nil) = execute("STOCK_UNRESERVE", input, principal: principal)
+    def self.check_dispose(input, principal: nil) = execute("CHECK_DISPOSE", input, principal: principal)
+    def self.shortage_assign(input, principal: nil) = execute("SHORTAGE_ASSIGN", input, principal: principal)
     # ADR-DEV-026: 업무일.
     def self.day_open(input, principal: nil) = execute("DAY_OPEN", input, principal: principal)
     def self.day_close(input, principal: nil) = execute("DAY_CLOSE", input, principal: principal)
@@ -135,8 +143,8 @@ module Wms
       end
     end
 
-    # CHECK_DISPOSE 는 처분 종류(disposition)별로 권한이 부여된다. 역할 표에는 MISSING 만 있다
-    # (알 수 없는 값은 거부된다). 그 외 명령은 코드를 그대로 동작 이름으로 쓴다.
+    # CHECK_DISPOSE 는 처분 종류(disposition)별로 권한이 부여된다 (ADR-DEV-030).
+    # 역할 표에 없는 값은 거부된다. 그 외 명령은 코드를 그대로 동작 이름으로 쓴다.
     def self.action_for(code, input)
       return code unless code == "CHECK_DISPOSE"
 

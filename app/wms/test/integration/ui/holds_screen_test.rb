@@ -110,7 +110,7 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     { source_id: source, effective_date: value_of("pick_execute", "effective_date"), task_line_id: value_of("pick_execute", "task_line_id"), pick_qty: qty }
   end
 
-  def check_fields(qty) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty }
+  def check_fields(qty, fail = value_of("check", "fail_qty")) = { warehouse_id: "1", owner_id: "1", commitment_id: value_of("check", "commitment_id"), pass_qty: qty, fail_qty: fail }
 
   def ship_fields(qty, source = "SH-001")
     { source_id: source, effective_date: value_of("ship", "effective_date"), outbound_line_id: value_of("ship", "outbound_line_id"),

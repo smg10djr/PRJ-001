@@ -12,10 +12,11 @@
       <%= render NoticeComponent.new(state: :empty, message: "등록된 반입예정이 없습니다.") %>
     <% else %>
       <%= render ResultTableComponent.new(caption: "최근 예정 줄 #{status_rows.size}건 (최대 #{Wms::InboundStatusQuery::DEFAULT_LIMIT}건, 최신순). 미입고 = 예정 - 확정", rows: status_rows, columns: [
-        { key: :doc_no, label: "예정 문서" }, { key: :inbound_line_id, label: "예정 줄 번호", numeric: true },
+        { key: :doc_no, label: "예정 문서" }, { key: :inbound_line_id, label: "예정 줄 번호", numeric: true, link: :pick_path },
         { key: :product_id, label: "상품", numeric: true }, { key: :plan_qty, label: "예정", numeric: true },
         { key: :arrived_qty, label: "도착", numeric: true }, { key: :confirmed_qty, label: "확정", numeric: true },
-        { key: :returned_qty, label: "반송", numeric: true }, { key: :pending_qty, label: "미입고", numeric: true }
+        { key: :returned_qty, label: "반송", numeric: true }, { key: :pending_qty, label: "미입고", numeric: true },
+        { key: :type_name, label: "종류" }, { key: :revision_no, label: "개정 번호", numeric: true }
       ]) %>
     <% end %>
   </section>

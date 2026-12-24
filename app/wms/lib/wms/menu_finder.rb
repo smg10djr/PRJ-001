@@ -3,11 +3,13 @@ module Wms
   # 사용자가 어느 창고·화주에서든 해당 동작 권한을 하나라도 가진 화면만 알려 준다.
   module MenuFinder
     SCREENS = [
-      { name: "반입", path: "/ui/inbound", actions: %w[INBOUND_REGISTER ARRIVAL_REGISTER INSPECTION_REGISTER RECEIPT_CONFIRM CUSTODY_RETURN] },
+      { name: "반입", path: "/ui/inbound", actions: %w[INBOUND_REGISTER ARRIVAL_REGISTER INSPECTION_REGISTER RECEIPT_CONFIRM CUSTODY_RETURN TRANSFER_PLAN_REGISTER INBOUND_REVISE] },
       { name: "적치", path: "/ui/putaway", actions: %w[PUTAWAY_TASK_CREATE PUTAWAY_EXECUTE] },
       { name: "출고", path: "/ui/outbound", actions: %w[OUTBOUND_REGISTER STOCK_RESERVE STOCK_ALLOCATE PICK_TASK_CREATE PICK_EXECUTE OUTBOUND_CHECK SHIP_CONFIRM] },
       { name: "보류", path: "/ui/holds", actions: %w[STOCK_HOLD RELEASE_HOLD] },
-      { name: "예외 처리", path: "/ui/exceptions", actions: %w[PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL SHORTAGE_COUNT] },
+      { name: "예외 처리", path: "/ui/exceptions", actions: %w[PICK_SHORTAGE PICK_RETURN OUTBOUND_CANCEL EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL SHORTAGE_COUNT
+                                                                 PICK_TASK_CANCEL STOCK_DEALLOCATE STOCK_UNRESERVE SHORTAGE_ASSIGN
+                                                                 CHECK_DISPOSE:PASS CHECK_DISPOSE:DAMAGE CHECK_DISPOSE:WRONG_PICK CHECK_DISPOSE:MISSING] },
       { name: "재고·가용량", path: "/ui/stock", actions: %w[STOCK_READ] },
       { name: "기준정보", path: "/ui/masters", actions: %w[STOCK_READ] },
       { name: "실사 증빙", path: "/ui/count-evidences", actions: %w[EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL AUDIT_READ] },

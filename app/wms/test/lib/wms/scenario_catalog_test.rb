@@ -40,11 +40,12 @@ class Wms::ScenarioCatalogTest < ActiveSupport::TestCase
   test "SCN-01 screens, roles and scenarios that share an Action" do
     assert_equal({ name: "출고", path: "/ui/outbound" }, Catalog.screen("SHIP_CONFIRM"))
     assert_equal "/ui/inbound", Catalog.screen("ARRIVAL_REGISTER")[:path]
-    without = %w[TRANSFER_PLAN_REGISTER INBOUND_REVISE PICK_TASK_CANCEL STOCK_DEALLOCATE STOCK_UNRESERVE CHECK_DISPOSE SHORTAGE_ASSIGN]
-    assert_equal without.sort, Catalog::CODES.reject { |code| Catalog.screen(code) }.sort
+    assert_empty Catalog::CODES.reject { |code| Catalog.screen(code) }, "every scenario has a screen"
+    assert_empty Catalog::CODES.select { |code| Catalog.roles(code).empty? }, "and a role"
+    assert_equal "/ui/exceptions", Catalog.screen("CHECK_DISPOSE")[:path]
     assert_equal %w[PICKER], Catalog.roles("PICK_EXECUTE")
-    assert_equal %w[LOSS_EXECUTOR], Catalog.roles("CHECK_DISPOSE")
-    assert_empty Catalog.roles("STOCK_UNRESERVE")
+    assert_equal %w[EXCEPTION_MANAGER LOSS_EXECUTOR], Catalog.roles("CHECK_DISPOSE")
+    assert_equal %w[OUTBOUND], Catalog.roles("STOCK_UNRESERVE")
     assert_equal %w[PICK_EXECUTE], Catalog.sharing("ADVANCE_TASK", except: "PUTAWAY_EXECUTE")
     assert_empty Catalog.sharing("CREATE_EVENT", except: "PICK_EXECUTE") # nearly every scenario has it
     assert_equal "피킹 실행", Catalog.label("PICK_EXECUTE")
