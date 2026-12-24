@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#334](https://github.com/smg10djr/PRJ-001/actions/runs/51587675209) · [99bb1b5](https://github.com/smg10djr/PRJ-001/commit/99bb1b57743517b8a8850f156f8435f2c7ea9adb) · 총 1,048건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#335](https://github.com/smg10djr/PRJ-001/actions/runs/51588630913) · [8783f62](https://github.com/smg10djr/PRJ-001/commit/8783f62a5513547987cdd8862afc8796b19fa4df) · 총 1,048건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 968건 · PostgreSQL 16 성공 80건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [99bb1b5](https://github.com/smg10djr/PRJ-001/commit/99bb1b57743517b8a8850f156f8435f2c7ea9adb) UI-DESIGN-01  조회 화면에서 메뉴 조작과 폼 제출 검사를 구분한다 · [59a9e54](https://github.com/smg10djr/PRJ-001/commit/59a9e54c8ea2cb36e8a523d6387355ebbe66a0d4) UI-DESIGN-01  상자 테두리를 선명하게 하고 공통 메뉴와 두 테마를 출고 화면에 적용
+- main 변경 · [8783f62](https://github.com/smg10djr/PRJ-001/commit/8783f62a5513547987cdd8862afc8796b19fa4df) UI-DESIGN-01  WMS 공통 디자인 문서를 화면 작업 지침에 연결 · [99bb1b5](https://github.com/smg10djr/PRJ-001/commit/99bb1b57743517b8a8850f156f8435f2c7ea9adb) UI-DESIGN-01  조회 화면에서 메뉴 조작과 폼 제출 검사를 구분한다
 
 <!-- PM-02 END -->
 
