@@ -26,6 +26,14 @@ module WmsTestDatabase
     line ? "/ui/outbound?line=#{line}&act=#{step}" : "/ui/outbound"
   end
 
+  # UI-DESIGN-06: the hold form is the register dialog; the release form is in the panel of the newest hold.
+  def holds_form_path(step, hold = nil)
+    return "/ui/holds?new=1" if step == "hold"
+
+    hold ||= Wms::Sql.value("SELECT max(hold_id) FROM stock_hold")
+    hold ? "/ui/holds?line=#{hold}&act=release" : "/ui/holds"
+  end
+
   # The value of a field on the current page, or nil when the form is not there. A select gives its chosen option.
   def form_value(form, field)
     element = css_select("##{form}_#{field}").first

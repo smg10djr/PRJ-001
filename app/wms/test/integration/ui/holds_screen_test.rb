@@ -143,10 +143,12 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     follow_redirect!(headers: MODERN.dup)
   end
 
-  def hold_page = get("/ui/holds", headers: MODERN)
+  # The hold form is in the register dialog, the release form in the panel of the hold.
+  def hold_page(step = "hold", hold = nil) = get(holds_form_path(step, hold), headers: MODERN)
 
-  def key_of_holds(step) = css_select("#holds_#{step}_request_key").first["value"]
-  def hvalue(step, field) = css_select("#holds_#{step}_#{field}").first["value"]
+  # A step that is not offered gets a new key, as a form opened earlier would have.
+  def key_of_holds(step) = form_value("holds_#{step}", "request_key") || SecureRandom.uuid
+  def hvalue(step, field) = form_value("holds_#{step}", field)
   def herror(step) = css_select("#holds_#{step}_error .badge").first&.text
   def slice_id = Wms::Sql.value("SELECT slice_id FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type='STORAGE' AND s.on_hand_qty > 0").to_s
 
@@ -157,18 +159,19 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
   end
 
   def hold_fields(qty = "5", reason = "RECALL_REVIEW", source = "E10", slice: nil)
-    { source_id: source, effective_date: hvalue("hold", "effective_date"), slice_id: slice || hvalue("hold", "slice_id"), hold_qty: qty, hold_reason: reason }
+    { source_id: source, effective_date: hvalue("hold", "effective_date") || WmsTestDatabase::BUSINESS_DAY, slice_id: slice || hvalue("hold", "slice_id"), hold_qty: qty, hold_reason: reason }
   end
 
   def release_fields(source = "E11", hold: nil)
-    { source_id: source, effective_date: hvalue("release", "effective_date"), hold_id: hold || hvalue("release", "hold_id") }
+    { source_id: source, effective_date: hvalue("release", "effective_date") || WmsTestDatabase::BUSINESS_DAY,
+      hold_id: hold || hvalue("release", "hold_id") || Wms::Sql.value("SELECT max(hold_id) FROM stock_hold").to_s }
   end
 
   HFIELDS = { "hold" => :hold_fields, "release" => :release_fields }.freeze
 
   # Opens the screen, builds the fields from the prefilled form and posts them.
   def post_hold(step, *args, key: nil, **extra)
-    hold_page
+    hold_page(step, extra[:hold])
     fields = send(HFIELDS.fetch(step), *args, **extra.slice(:slice, :hold)).merge(extra.except(:slice, :hold))
     post "/ui/holds/#{HOLD_PATHS.fetch(step)}", params: fields.merge(request_key: key || key_of_holds(step)), headers: MODERN
   end
@@ -201,16 +204,18 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     assert_select "nav a[href='/ui/holds']"
     assert_equal slice_id, hvalue("hold", "slice_id")
     assert_equal "RECALL_REVIEW", hvalue("hold", "hold_reason")
-    assert_select "#holds_hold_slice_id_hint", /저장 구획: #{slice_id}/
-    assert_select "#holds_open_title_status ~ *", /열린 보류가 없습니다/
+    assert_select "#holds_hold_slice_id option[selected][value=?]", slice_id
+    get "/ui/holds", headers: MODERN
+    assert_select "#holds_status_title ~ *", /열린 보류가 없습니다/
     hdo!("hold", "5")
     assert_select "#holds_notice", /1\. 재고 보류 완료 · .*보류 번호 \d+/
     assert_equal [40, 30, 5, 5, ledger], slice_quantities
     assert_equal 1, count("stock_hold WHERE released_at IS NULL")
     assert_equal "RECALL_REVIEW", Wms::Sql.value("SELECT hold_reason FROM stock_hold")
     assert_equal Wms::Sql.value("SELECT hold_id FROM stock_hold").to_s, hvalue("release", "hold_id")
-    assert_select "#holds_open_title_status ~ * tbody tr td", text: "RECALL_REVIEW"
-    assert_select "#holds_slice_title_status ~ * tbody tr td", text: "5.000"
+    assert_select "#holds_status_title ~ * tbody tr td", text: "RECALL_REVIEW"
+    assert_select "#holds_status_title ~ * tbody tr th", text: "E10"
+    assert_select "#holds_panel dd", text: "5"
     assert_invariants_clean
   end
 
@@ -224,7 +229,8 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     assert_equal [40, 30, 0, 10, ledger], slice_quantities
     assert_equal 0, count("stock_hold WHERE released_at IS NULL")
     assert_equal 1, count("stock_hold WHERE released_at IS NOT NULL")
-    assert_select "#holds_open_title_status ~ *", /열린 보류가 없습니다/
+    assert_select "#holds_status_title ~ *", /열린 보류가 없습니다/
+    assert_select "#holds_panel", /해제됨/
     assert_invariants_clean
   end
 
@@ -256,7 +262,7 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     hold_page
     before = table_snapshot
     key = key_of_holds("release")
-    post "/ui/holds/release", params: { source_id: "E12", effective_date: hvalue("release", "effective_date"), hold_id: hold_id, request_key: key }, headers: MODERN
+    post "/ui/holds/release", params: release_fields("E12", hold: hold_id).merge(request_key: key), headers: MODERN
     assert_response :unprocessable_entity
     assert_equal "ALREADY_RELEASED", herror("release")
     assert_select "#holds_release_error", /이미 해제/
@@ -371,6 +377,35 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
       assert_equal status, result.status, code
       assert_equal code, result.code
       assert Ui::HoldsController::MESSAGES.key?(code), "#{code} needs a screen message"
+    end
+  end
+
+  test "BOARD-10 the search conditions filter the open holds; the panel shows the hold and its events; a hold of another owner opens no panel" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    hdo!("hold", "5")
+    hold_id = Wms::Sql.value("SELECT hold_id FROM stock_hold").to_s
+    location = Wms::Sql.value("SELECT location_id FROM stock_slice WHERE slice_id=?", slice_id.to_i).to_s
+    rows = ->(query) { get("/ui/holds#{query}", headers: MODERN) && css_select("tbody th a[data-line]").map(&:text) }
+
+    assert_equal ["E10"], rows.("")
+    assert_select "a[data-tab]", 0
+    assert_equal ["E10"], rows.("?doc=e1&location=#{location}&product=NB&reason=recall")
+    %w[doc location product reason].each { |name| assert_equal [], rows.("?#{name}=999"), name }
+    get "/ui/holds?line=#{hold_id}&view=log", headers: MODERN
+    assert_select "#holds_panel ol li", /보류 5/
+    get "/ui/holds?line=#{hold_id}&view=stock", headers: MODERN
+    assert_select "#holds_panel tbody tr", /보관 2/
+
+    db = SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database)
+    db.execute("PRAGMA foreign_keys=OFF")
+    db.execute("UPDATE stock_slice SET owner_id=2")
+    db.close
+    [hold_id, "999999", "x"].each do |id|
+      get "/ui/holds?line=#{id}", headers: MODERN
+      assert_response :ok
+      assert_select "#holds_panel", 0
+      assert_select "tbody th a[data-line]", 0
     end
   end
 end

@@ -187,7 +187,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     outbound.("outbound_ship", "EX007-15", { source_id: "E05", ship_qty: "30" }, "7. 출고 확정")
     done(15, "EX007-15")
 
-    submit("/ui/holds", "holds_hold", "EX007-16", { source_id: "E10", hold_qty: "5", hold_reason: "RECALL_REVIEW" }, notice: { id: "holds_notice", text: "1. 재고 보류 완료" })
+    submit(holds_form_path("hold"), "holds_hold", "EX007-16", { source_id: "E10", hold_qty: "5", hold_reason: "RECALL_REVIEW" }, notice: { id: "holds_notice", text: "1. 재고 보류 완료" })
     done(16, "EX007-16")
 
     outbound.("outbound_pick_execute", "EX007-17", { source_id: "E06", pick_qty: "30" }, "5. 피킹 실행")
@@ -197,7 +197,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     outbound.("outbound_ship", "EX007-19", { source_id: "E07", ship_qty: "50" }, "7. 출고 확정")
     done(19, "EX007-19")
 
-    submit("/ui/holds", "holds_release", "EX007-20", { source_id: "E11" }, notice: { id: "holds_notice", text: "2. 보류 해제 완료" })
+    submit(holds_form_path("release"), "holds_release", "EX007-20", { source_id: "E11" }, notice: { id: "holds_notice", text: "2. 보류 해제 완료" })
     done(20, "EX007-20")
 
     # S5-02

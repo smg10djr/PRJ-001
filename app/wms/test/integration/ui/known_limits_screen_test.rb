@@ -84,7 +84,7 @@ class Ui::KnownLimitsHoldsTest < Ui::HoldsScreenTest
     assert_equal ["2026-12-15"], Wms::Sql.all("SELECT DISTINCT effective_date FROM work_event WHERE event_type='HOLD'").map { |r| r[:effective_date].to_s }
     older, newer = Wms::Sql.all("SELECT hold_id FROM stock_hold ORDER BY hold_id").map { |r| r[:hold_id].to_s }
     hold = older
-    hold_page
+    hold_page("release")
     assert_equal newer, hvalue("release", "hold_id"), "the form default is the hold made last"
     refute_equal newer, hold
     BusinessEngine::BePeriod.create!(business_day: Date.new(2026, 12, 14), status: "OPEN")

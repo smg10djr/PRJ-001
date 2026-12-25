@@ -1,5 +1,5 @@
 module Ui
-  # UI-DESIGN-02: list and detail panel of a command screen (inbound, putaway, outbound). The screen reads warehouse 1, owner 1
+  # UI-DESIGN-02: list and detail panel of a command screen (inbound, putaway, outbound, holds). The screen reads warehouse 1, owner 1
   # (ADR-DEV-024) and only with STOCK_READ on it; without it nothing is read and the plain command forms are shown.
   # Commands are not run here: each controller keeps its fixed POST paths.
   #
@@ -97,7 +97,7 @@ module Ui
       chosen = new_steps.include?(step) ? {} : chosen_candidate(step)
       values = new_steps.include?(step) ? new_values(step) : panel_values(step, chosen)
       values = values.merge(scope_values)
-      fields = ((definition[:scope] ? self.class::SCOPE_FIELDS : []) + definition[:header] + definition[:line]).map do |f|
+      fields = step_fields(definition).map do |f|
         value = failed ? params[f[:name]] : values[f[:name]]&.to_s
         { name: f[:name], label: f[:label], required: f.fetch(:required, true), hidden: self.class::HIDDEN_FIELDS.include?(f[:name]),
           hint: f[:pick] ? nil : hint_for(f), value: value, options: (field_options(f, value) if f[:slice]) }
@@ -109,6 +109,7 @@ module Ui
     end
 
     # --- hooks with a default ---
+    def step_fields(definition) = (definition[:scope] ? self.class::SCOPE_FIELDS : []) + definition[:header] + definition[:line]
     def new_values(_step) = {}
     def field_options(_field, _value) = nil
     # A step that is open for the line but has no form on this screen may still be shown as waiting.

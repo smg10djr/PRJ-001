@@ -1,0 +1,11 @@
+<dialog class="modal modal-open" open aria-label="재고 보류">
+  <div class="modal-box flex max-w-md flex-col gap-3 p-4">
+    <div class="flex items-center justify-between">
+      <p class="font-semibold">재고 보류</p>
+      <%= link_to board_path(line: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
+    </div>
+    <p class="text-[13px] text-muted">구획의 재고 일부를 보류하면 가용 수량이 줄고 보유·할당은 그대로입니다.</p>
+    <%= render CommandFormComponent.new(**panel_form("hold").merge(title: "보류", submit: "보류")) %>
+  </div>
+  <%= link_to "닫기", board_path(line: nil), class: "modal-backdrop", tabindex: -1 %>
+</dialog>

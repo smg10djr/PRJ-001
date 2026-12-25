@@ -13,13 +13,17 @@
       <button type="button" class="btn btn-sm btn-primary" id="<%= controller_name %>_new" disabled><%= render IconComponent.new("plus", css: "size-4") %><%= new_label %></button>
     <% end %>
   </div>
-  <nav class="tabs tabs-border tabs-sm shrink-0 flex-nowrap overflow-x-auto overflow-y-hidden border-b border-base-200 px-2 [scrollbar-width:none]" aria-label="처리 단계">
-    <% board_tabs.each do |key, name| %>
-      <%= link_to board_path(tab: (key unless key == "all")), class: "tab shrink-0 flex-nowrap gap-1.5 whitespace-nowrap #{@tab == key ? "tab-active font-semibold" : "text-muted"}", data: { tab: key }, "aria-current": (@tab == key ? "page" : nil) do %>
-        <%= name %><span class="text-xs <%= @tab == key ? "text-info" : "text-muted" %>"><%= @tab_counts[key] %></span>
+  <% if board_tabs.size > 1 %>
+    <nav class="tabs tabs-border tabs-sm shrink-0 flex-nowrap overflow-x-auto overflow-y-hidden border-b border-base-200 px-2 [scrollbar-width:none]" aria-label="처리 단계">
+      <% board_tabs.each do |key, name| %>
+        <%= link_to board_path(tab: (key unless key == "all")), class: "tab shrink-0 flex-nowrap gap-1.5 whitespace-nowrap #{@tab == key ? "tab-active font-semibold" : "text-muted"}", data: { tab: key }, "aria-current": (@tab == key ? "page" : nil) do %>
+          <%= name %><span class="text-xs <%= @tab == key ? "text-info" : "text-muted" %>"><%= @tab_counts[key] %></span>
+        <% end %>
       <% end %>
-    <% end %>
-  </nav>
+    </nav>
+  <% else %>
+    <div class="border-b border-base-200"></div>
+  <% end %>
   <% data = @rows.zip(rows).map do |source, row|
        cells = columns.to_h { |c| value = row[c[:field]]; [c[:field], value.is_a?(BigDecimal) ? value.to_s("F").delete_suffix(".0") : value] }
        cells.merge(id: source[:line_id], tone: source[:status][:tone], path: board_path(line: source[:line_id]))

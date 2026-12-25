@@ -11,6 +11,8 @@ module Ui
   # The hold reason is typed by the user (default RECALL_REVIEW). The screen keeps no list of reasons: the engine refuses
   # PICK_SHORTAGE (RESERVED_REASON) and a malformed reason (HOLD_REASON).
   class HoldsController < BaseController
+    include Board
+
     STEPS = {
       "hold" => {
         title: "1. 재고 보류", gateway: :stock_hold,
@@ -43,10 +45,20 @@ module Ui
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
+    # UI-DESIGN-06: the list has the open holds only, so there is one tab. A hold is made in the register dialog and
+    # released in the panel of its line.
+    TABS = { "all" => "전체" }.freeze
+    VERBS = { "release" => "보류 해제" }.freeze
+    NEW_STEPS = %w[hold].freeze
+    FILTERS = [{ name: "doc", label: "보류 전표" }, { name: "location", label: "위치" }, { name: "product", label: "상품" }, { name: "reason", label: "사유" }].freeze
+    # Values the panel takes from the selected line; the user does not type them.
+    HIDDEN_FIELDS = %w[hold_id].freeze
+    SLICE_LIMIT = 200
+
     def show
       @errors = {}
       @keys = {}
-      load_page
+      load_board
     end
 
     STEPS.each_key do |step|
@@ -61,7 +73,7 @@ module Ui
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
       flash[:holds_notice] = notice_for(definition, result)
-      redirect_to ui_holds_path, status: :see_other
+      redirect_to ui_holds_path(board_filters.merge("line" => line_after(result)).compact), status: :see_other
     end
 
     def command_input(definition)
@@ -97,50 +109,69 @@ module Ui
       message = failure.status >= 500 && failure.code != "BUSY" ? "서버 오류로 처리하지 못했습니다. 관리자에게 알려 주세요." : MESSAGES.fetch(failure.code, "업무 규칙에 맞지 않아 거절됐습니다.")
       @errors = { @step => { code: failure.code, message: message } }
       @keys = { @step => params[:request_key].to_s } # E3: the same key on the next try
-      load_page
+      load_board
       render :show, status: failure.status
     end
 
-    helper_method :form_for_step, :slice_rows, :hold_rows, :status_scope
+    # The hold the command was about, so the screen opens it: the new one after a hold, the posted one after a release.
+    def line_after(result) = result.to_h.stringify_keys["hold_id"] || posted_line
 
-    # MVP scope (ADR-DEV-024): warehouse 1, owner 1. The tables need STOCK_READ on that pair; without it nothing is
-    # read (nothing to refuse, so no audit row) and nothing is prefilled from stock.
-    STATUS_SCOPE = [1, 1].freeze
+    def posted_line = params[:hold_id].to_s.strip[/\A\d{1,12}\z/]
 
-    attr_reader :slice_rows, :hold_rows
+    # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
+    def board_query = Wms::HoldBoardQuery
+    def board_route(args) = ui_holds_path(args)
+    def panel_title = @detail[:doc]
+    def panel_subtitle = ["위치 #{@detail[:location_id]}", "구획 #{@detail[:slice_id]}", "사유 #{@detail[:reason]}"].join(" · ")
+    def panel_facts = [["위치", BigDecimal(@detail[:location_id].to_s)], ["보류", @detail[:qty]], ["구획 보유", @detail[:on_hand]]]
 
-    def status_scope = STATUS_SCOPE
-
-    def load_page
-      wh, owner = STATUS_SCOPE
-      return unless Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any?
-
-      @slice_rows = Wms::HoldStatusQuery.slices(warehouse_id: wh, owner_id: owner)
-      @hold_rows = Wms::HoldStatusQuery.open_holds(warehouse_id: wh, owner_id: owner)
+    def board_columns
+      [{ field: :doc, header: "보류 전표", type: "text", width: 130, pinned: true }, { field: :location, header: "위치", type: "text", width: 80, fold: true },
+       { field: :code, header: "상품 코드", type: "text", width: 96, fold: true }, { field: :name, header: "상품", type: "flex" },
+       { field: :status, header: "상태", type: "status", width: 100 }, { field: :qty, header: "보류 수량", type: "qty", width: 96 },
+       { field: :reason, header: "사유", type: "text", width: 170, narrow: true }, { field: :date, header: "적용일", type: "text", width: 108, fold: true }]
     end
 
-    def hint_for(field)
-      return unless field[:slice] && slice_rows&.any?
-
-      "저장 구획: #{slice_rows.map { |r| r[:slice_id] }.join(', ')}"
+    def board_row(row)
+      { doc: row[:doc], location: row[:location_id].to_s, code: row[:product_code], name: row[:product_name], status: row[:status][:text],
+        qty: row[:qty], reason: row[:reason], date: row[:date]&.to_s }
     end
 
-    def default_for(field, prefill)
-      return Wms::BusinessDay.current if field[:day]
+    def step_fields(definition) = definition[:fields]
+    def step_open?(step) = @detail[:open].include?(step)
 
-      remembered = field[:fill] && prefill[field[:fill]]
-      return remembered if remembered
-
-      stocked = field[:slice] ? slice_rows&.first&.fetch(:slice_id)&.to_s : nil
-      stocked || field[:default]
+    def work_steps
+      released = @detail[:done] ? @detail[:qty] : BigDecimal(0)
+      [{ key: "hold", name: "보류", done: @detail[:qty], goal: @detail[:qty], full: true },
+       { key: "release", name: "해제", done: released, goal: @detail[:qty] }]
     end
 
+    def candidates(_step) = []
+    def panel_values(_step, _chosen) = { "effective_date" => Wms::BusinessDay.current, "hold_id" => @detail[:line_id] }
+
+    def new_values(_step)
+      { "effective_date" => Wms::BusinessDay.current, "slice_id" => params[:slice_id].presence || slices.first&.fetch(:slice_id), "hold_reason" => "RECALL_REVIEW" }
+    end
+
+    # The slices a hold can be made on; read only when the register dialog is shown (STOCK_READ is checked by load_board).
+    def slices = @slices ||= Wms::HoldStatusQuery.slices(warehouse_id: status_scope[0], owner_id: status_scope[1], limit: SLICE_LIMIT)
+
+    def field_options(_field, value)
+      options = slices.map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(BigDecimal(s[:free_qty]))}", s[:slice_id].to_s] }
+      value.present? && options.none? { |_label, id| id == value.to_s } ? options + [["구획 #{value}", value.to_s]] : options
+    end
+
+    def hint_for(_field) = nil
+
+    # The plain forms of a user without STOCK_READ: nothing of the stock is read, so only the fixed defaults and the
+    # hold number of the last hold made in this session are filled.
     def form_for_step(step)
       definition = STEPS.fetch(step)
       failed = @errors.key?(step)
       prefill = session[SESSION_KEY] || {}
       fields = definition[:fields].map do |f|
-        { name: f[:name], label: f[:label], required: true, hint: hint_for(f), value: failed ? params[f[:name]] : default_for(f, prefill) }
+        default = f[:day] ? Wms::BusinessDay.current : (f[:fill] && prefill[f[:fill]]) || f[:default]
+        { name: f[:name], label: f[:label], required: true, value: failed ? params[f[:name]] : default }
       end
       { id: "holds_#{step}", title: definition[:title], action: public_send("ui_holds_#{step}_path"),
         request_key: @keys[step] || SecureRandom.uuid, fields: fields, error: @errors[step] }
