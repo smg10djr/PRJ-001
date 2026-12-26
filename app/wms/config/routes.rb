@@ -82,6 +82,18 @@ Rails.application.routes.draw do
       post "arrivals", to: "arrivals#create"                       # ARRIVAL_REGISTER
       post "inbound-inspections", to: "inbound_inspections#create" # INSPECTION_REGISTER
       post "custody-returns", to: "custody_returns#create"         # CUSTODY_RETURN
+      # P09-05 (ADR-DEV-031): putaway, outbound and hold commands, user mode only. One fixed path per engine command.
+      post "putaway-tasks", to: "putaway_tasks#create"     # PUTAWAY_TASK_CREATE
+      post "putaways", to: "putaways#create"               # PUTAWAY_EXECUTE
+      post "outbound-orders", to: "outbound_orders#create" # OUTBOUND_REGISTER
+      post "reservations", to: "reservations#create"       # STOCK_RESERVE
+      post "allocations", to: "allocations#create"         # STOCK_ALLOCATE
+      post "pick-tasks", to: "pick_tasks#create"           # PICK_TASK_CREATE
+      post "picks", to: "picks#create"                     # PICK_EXECUTE
+      post "outbound-checks", to: "outbound_checks#create" # OUTBOUND_CHECK
+      post "shipments", to: "shipments#create"             # SHIP_CONFIRM
+      post "stock-holds", to: "stock_holds#create"         # STOCK_HOLD
+      post "hold-releases", to: "hold_releases#create"     # RELEASE_HOLD
       # P09-03: four fixed evidence paths (user mode only). No dynamic command route. The id segment accepts any
       # text without a slash so that a malformed id reaches the controller and answers 400 ID.
       post "count-evidences", to: "count_evidences#register"

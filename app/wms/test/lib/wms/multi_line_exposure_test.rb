@@ -3,8 +3,8 @@ require_relative "../../support/outbound_chain"
 
 # P09-05 IN05-33, 34 (API contract 8.2). What the gateway answers when a two-line task document names another owner's
 # number on line 2, compared with a number that does not exist. The gateway behaviour is not changed by P09-05; the
-# HTTP paths of these two documents are to accept one line only (ADR-DEV-031 Q4). IN05-35 is open: a one-line pick task
-# with a used task number still tells the two apart (docs/50-results/PRJ-001-P09-05-result.md).
+# HTTP paths of these two documents are to accept one line only (ADR-DEV-031 Q4). IN05-35: with a used task number the
+# one-line pick task answered 409 for another owner's commitment; it is concealed as 404 since the 2026-12-26 approval.
 class Wms::MultiLineExposureTest < ActiveSupport::TestCase
   include WmsTestDatabase
   include AuthSupport
@@ -63,7 +63,7 @@ class Wms::MultiLineExposureTest < ActiveSupport::TestCase
     assert_equal [404, "NOT_FOUND"], task(:putaway_task_create, "T4", [line.merge(receipt_line_id: NOWHERE)])
   end
 
-  test "IN05-35 pick task, one line with a used task number: another owner's commitment and a missing one" do
+  test "IN05-35 pick task, one line with a used task number: another owner's commitment and a missing one answer the same" do
     line = { commitment_id: @x[:commitment], from_slice_id: @x[:slice], to_location_id: 3, request_qty: 1 }
     assert_equal [200, "OK"], task(:pick_task_create, "USED", [line])
     again = lambda do |key, commitment|
@@ -72,8 +72,18 @@ class Wms::MultiLineExposureTest < ActiveSupport::TestCase
           "assigned_user_id" => 1, "lines" => [line.merge(commitment_id: commitment).stringify_keys] }, principal: principal_for("op"))
       end
     end
-    assert_equal [409, "DOCUMENT_CONFLICT"], again.("D1", @y[:commitment])
+    assert_equal [404, "NOT_FOUND"], again.("D1", @y[:commitment])
     assert_equal [404, "NOT_FOUND"], again.("D2", NOWHERE)
+    # the caller keeps the 409 on their own commitment and on a pair where they hold any role, and a resend still replays
+    assert_equal [409, "DOCUMENT_CONFLICT"], again.("D5", @x[:commitment])
+    assert_equal [200, "OK"], again.("USED", @x[:commitment])
+    make_user("seer", "PICKER")
+    Wms::UserAdmin.grant!(@admin, user_id: @users["seer"], warehouse_id: 1, owner_id: 2, role: "VIEWER")
+    seer = answer do
+      Wms::EngineGateway.pick_task_create({ "warehouse_id" => 1, "owner_id" => 1, "request_key" => "D6", "task_no" => "USED",
+        "assigned_user_id" => 1, "lines" => [line.merge(commitment_id: @y[:commitment]).stringify_keys] }, principal: principal_for("seer"))
+    end
+    assert_equal [409, "DOCUMENT_CONFLICT"], seer
   end
 
   test "IN05-35 putaway task, one line with a used task number: both answer the same" do
