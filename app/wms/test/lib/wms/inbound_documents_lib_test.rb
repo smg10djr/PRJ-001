@@ -94,7 +94,10 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
     api = routes.select { |_v, path| path.start_with?("/api") }
     assert_equal [["POST", "/api/v1/receipts"], ["POST", "/api/v1/inbound-orders"], ["POST", "/api/v1/arrivals"],
                   ["POST", "/api/v1/inbound-inspections"], ["POST", "/api/v1/custody-returns"], *EVIDENCE_ROUTES, *READ_ROUTES,
-                  *PROPOSAL_ROUTES, *MCP_READ_ROUTES].sort, api.sort
+                  *PROPOSAL_ROUTES, *MCP_READ_ROUTES,
+                  # P09-05 (ADR-DEV-031)
+                  *%w[putaway-tasks putaways outbound-orders reservations allocations pick-tasks picks outbound-checks shipments
+                      stock-holds hold-releases].map { |name| ["POST", "/api/v1/#{name}"] }].sort, api.sort
     assert api.none? { |_v, path| path.include?("*") }, "no wildcard route"
     assert_equal [["GET", "/api/v1/mcp/proposals/:id"], ["POST", "/api/v1/count-evidences/:id/approve"], ["POST", "/api/v1/count-evidences/:id/cancel"]],
                  api.select { |_v, path| path.include?(":") }.sort, "no dynamic segment may pick a command"

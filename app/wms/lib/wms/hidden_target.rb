@@ -45,15 +45,18 @@ module Wms
 
     # 숨길 번호 때문에 난 거절이면 오류에 표시한다. 받은 오류를 그대로 돌려준다.
     def conceal(error, code, input, principal)
-      return error unless error.is_a?(BusinessEngine::Error) && principal && EngineGateway.auth_mode == "user" && input.is_a?(Hash)
+      # 지시번호 겹침(409)은 할당 번호가 있어야 난다(없는 번호는 그 전에 404). 그래서 다른 화주의 할당이면 함께 가린다 (ADR-DEV-031).
+      # 적치지시의 지시번호 겹침은 없는 입고 줄 번호에도 같은 409 라 가리지 않는다.
+      conflict = code == "PICK_TASK_CREATE" && ErrorMapper.document_conflict?(error)
+      return error unless (conflict || error.is_a?(BusinessEngine::Error)) && principal && EngineGateway.auth_mode == "user" && input.is_a?(Hash)
 
       target = TARGETS[code] if TARGET_ERRORS.include?(error.message)
-      reference = REFERENCES[code] if REFERENCES.dig(code, 1)&.include?(error.message)
+      reference = REFERENCES[code] if conflict || REFERENCES.dig(code, 1)&.include?(error.message)
       return error unless target || reference
 
       data = input.stringify_keys
       lines = data["lines"]
-      rows = lines ? lines.map(&:stringify_keys) : [data] # 이 사유들은 엔진이 입력 형식을 검사한 뒤에만 난다
+      rows = lines ? lines.map(&:stringify_keys) : [data] # 이 사유와 겹침은 엔진이 입력 형식을 검사한 뒤에만 난다
       if target
         # 줄이 여럿이면 없는 번호든 숨길 번호든 첫 줄의 번호로 답한다. 그러지 않으면 줄 번호로 둘을 구별할 수 있다.
         key, sql = target
