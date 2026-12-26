@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#352](https://github.com/smg10djr/PRJ-001/actions/runs/51906212072) · [2f6d934](https://github.com/smg10djr/PRJ-001/commit/2f6d934b84993a7d8f6f9966f54f91bcca83dab3) · 총 1,077건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#358](https://github.com/smg10djr/PRJ-001/actions/runs/51954325202) · [e368881](https://github.com/smg10djr/PRJ-001/commit/e368881234ef5bd30ec778ce19c2da1b519b5425) · 총 1,107건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 997건 · PostgreSQL 16 성공 80건
+SQLite 성공 1,027건 · PostgreSQL 16 성공 80건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [2f6d934](https://github.com/smg10djr/PRJ-001/commit/2f6d934b84993a7d8f6f9966f54f91bcca83dab3) Merge pull request  124 from smg10djr p09-05-design · [3971828](https://github.com/smg10djr/PRJ-001/commit/3971828674ca7f851c4741de93fcdd29aa7cdbff) docs(P09-05)  적치·출고·보류 HTTP 쓰기 API 설계 초안
+- main 변경 · [e368881](https://github.com/smg10djr/PRJ-001/commit/e368881234ef5bd30ec778ce19c2da1b519b5425) Merge pull request  125 from smg10djr p09-05-impl · [72eb08d](https://github.com/smg10djr/PRJ-001/commit/72eb08d8d768433e1845c67a50d0b39d3bbdc80f) fix(P09-05)  2 63을 넘는 정수를 게이트웨이 전에 400으로 거절
 
 <!-- PM-02 END -->
 
