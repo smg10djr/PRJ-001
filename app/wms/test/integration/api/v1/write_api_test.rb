@@ -268,6 +268,37 @@ class WriteApiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # IN05-19: an integer the database cannot hold must be refused before the engine, or a lookup that happens first
+  # (missing number: 404) tells it from a later insert failure (existing number: 500).
+  test "IN05-19 an oversized integer answers the same for a missing, another owner's and the caller's own number" do
+    stages!
+    y = chain!("y", owner: 2)
+    too_big = 2**63
+    task = ->(path, field, id) do
+      body = @sent[path].first
+      body.merge(request_key: "O#{path}#{id}", task_no: "O#{id}", assigned_user_id: too_big, lines: [body[:lines][0].merge(field => id, :request_qty => 1)])
+    end
+    { "pick-tasks" => [:commitment_id, @sent["pick-tasks"].first[:lines][0][:commitment_id], y[:commitment]],
+      "putaway-tasks" => [:receipt_line_id, @sent["putaway-tasks"].first[:lines][0][:receipt_line_id], y[:receipt_line]] }.each do |path, (field, own, foreign)|
+      bodies = [NOWHERE, foreign, own].map do |id|
+        refuse [400, "RANGE"], path, task.(path, field, id)
+        response.body
+      end
+      assert_equal 1, bodies.uniq.size, path
+    end
+  end
+
+  test "IN05-19 every integer of every path is bounded, in the header and in the lines" do
+    stages!
+    @sent.each do |path, (body, _)|
+      fresh = body.merge(request_key: "G#{path}")
+      fresh.each { |name, value| refuse [400, "RANGE"], path, fresh.merge(name => 2**63) if value.is_a?(Integer) }
+      (fresh[:lines] || []).first.to_h.each do |name, value|
+        refuse [400, "RANGE"], path, fresh.merge(lines: [fresh[:lines][0].merge(name => 2**63)]) if value.is_a?(Integer)
+      end
+    end
+  end
+
   # --- replay and rollback --------------------------------------------------------------------------------------------
   test "IN05-40, 45 the same key and body replay on all eleven paths, also after the day is closed" do
     stages!
@@ -322,14 +353,25 @@ class WriteApiTest < ActionDispatch::IntegrationTest
     refuse [409, "DOCUMENT_CONFLICT"], "pick-tasks", pick.merge(request_key: "N6", lines: [pick[:lines][0].merge(commitment_id: claim, request_qty: 1)])
   end
 
-  test "IN05-47 a failure in the middle of the transaction leaves nothing and the same request succeeds later" do
+  test "IN05-47 a failure after the ledger is written rolls everything back and the same request succeeds later" do
     stages!
     body = flat("FAIL", task_line_id: @sent["picks"].first[:task_line_id], pick_qty: 10)
-    audits = audit_rows("COMMAND_COMMITTED").size
-    BusinessEngine::StockCommitment.stub(:find, ->(*) { raise ActiveRecord::StatementInvalid, "injected" }) do
-      refuse [500, "DB_ERROR"], "picks", body
+    counts = -> { [BusinessEngine::StockLedger, BusinessEngine::WorkEvent, BusinessEngine::CommandReceipt].map(&:count) + [audit_rows.size] }
+    before = counts.()
+    written = nil
+    original = Wms::ExecutionPolicy.instance_method(:record_success!)
+    Wms::ExecutionPolicy.define_method(:record_success!) do |*args|
+      original.bind_call(self, *args) # the success audit row is written too
+      written = counts.()
+      raise ActiveRecord::StatementInvalid, "injected"
     end
-    assert_equal audits, audit_rows("COMMAND_COMMITTED").size
+    begin
+      refuse [500, "DB_ERROR"], "picks", body # business rows, slices and claims included, are unchanged
+    ensure
+      Wms::ExecutionPolicy.define_method(:record_success!, original)
+    end
+    assert written.zip(before).all? { |inside, outside| inside > outside }, "injected too early: #{before} -> #{written}"
+    assert_equal before, counts.()
     accept("picks", body)
     assert_invariants_clean
   end

@@ -1064,3 +1064,7 @@ PR #123의 CI(SQLite, PostgreSQL 16)가 `a247926`에서 통과했으나 main에 
 ## 2026-12-26 · P09-05 A안 승인과 쓰기 API 구현
 
 사용자가 A안을 승인했다([ADR-DEV-031](../30-decisions/ADR-DEV-031-P09-05-Write-API.md)). 피킹지시 지시번호 중복의 가림을 고치고 고정 POST 11개를 구현했다. EX-007 STEP 01~20이 HTTP만으로 28표 78행과 일치한다. 로컬 `check.rb`는 기존 시간대 데이터 오류(`a7` 1건)로 FAIL이고 환경 지정 `a7` 재확인은 PASS다. 미결: `DISPOSAL_LEG` 분류, 독립 검토·병합. [결과](PRJ-001-P09-05-result.md)
+
+## 2026-12-26 · P09-05 `DISPOSAL_LEG` 분류와 독립 검토 지적 반영
+
+승인에 따라 `DISPOSAL_LEG`를 500 분류에 더했다(`051c9ee`). 그 커밋의 독립 검토는 조건부였다. High: `assigned_user_id` 2^63으로 `pick-tasks`의 번호 존재가 드러남(재현) → 게이트웨이 전 400 `RANGE`. Low: IN05-47 주입 지점 이동, 결과서·개발현황 정정. 미결: 반영분 재확인, 병합, 기존 반입 API의 큰 정수 응답 미확인. [결과](PRJ-001-P09-05-result.md)
