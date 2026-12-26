@@ -18,7 +18,7 @@ database: SQLite
 |---|---|
 |경로|`/api/v1/` `putaway-tasks`, `putaways`, `outbound-orders`, `reservations`, `allocations`, `pick-tasks`, `picks`, `outbound-checks`, `shipments`, `stock-holds`, `hold-releases`|
 |컨트롤러|`write_controller.rb`(user 모드 확인, 줄 수 제한)와 경로별 컨트롤러 11개. 기존 `DocumentsController`는 바꾸지 않았다|
-|오류 분류(Q5)|계약 7.1의 검산 코드 23개를 500 `ENGINE_INVARIANT`, `STALE_TASK`·`STALE_HOLD`를 409로. 화면 응답도 같이 바뀐다. 검산과 차단 시점은 그대로다|
+|오류 분류(Q5)|계약 7.1의 검산 코드 23개와 `DISPOSAL_LEG`(2026-12-26 추가 승인)를 500 `ENGINE_INVARIANT`, `STALE_TASK`·`STALE_HOLD`를 409로. 화면 응답도 같이 바뀐다. 검산과 차단 시점은 그대로다|
 |가림(A안)|`hidden_target.rb`: `PICK_TASK_CREATE`의 지시번호 중복(409)도 다른 화주의 할당이면 404. 새 SQL 없음(기존 `CLAIM` 조회를 409일 때 1회 더 실행). SQL 수·읽기량은 측정하지 않았다|
 |기존 시험|경로 목록 고정값만 갱신(S06: API 25→36, POST 12→23, IN02-11: 11개 추가). 다른 기대값은 바꾸지 않았다|
 
@@ -49,7 +49,7 @@ database: SQLite
 |`PUTAWAY_TASK_CREATE`, `OUTBOUND_CHECK`, `OUTBOUND_REGISTER`|IN05-35·36|같음|
 |`SHORTAGE_COUNT`(`evidence_id`)|코드 판독|전표 번호 검사가 증빙 조회보다 앞서고 증빙 거절 사유는 이미 가려진다. 쓴 `source_id` 조합은 실행하지 않았다|
 
-**남는 것(시험하지 않음, 코드 판독).** 게이트웨이에 `CHECK_DISPOSE`를 직접 부르면 `evidence_id`가 다른 화주의 증빙일 때와 없는 번호일 때 사유가 다를 수 있다. 지금은 외부에서 닿지 않는다: API 경로가 없고, 화면의 일반 처분은 `evidence_id`를 서버가 `check_id`로 정하며, 분실 처분은 저장된 증빙의 창고·화주로 먼저 가린다. 이 명령의 API를 열 때 다시 확인해야 한다.
+**이 명령의 API를 열 때 재확인 (2026-12-26 결정, 코드 수정 없음. 시험하지 않음, 코드 판독).** 게이트웨이에 `CHECK_DISPOSE`를 직접 부르면 `evidence_id`가 다른 화주의 증빙일 때와 없는 번호일 때 사유가 다를 수 있다. 지금은 외부에서 닿지 않는다: API 경로가 없고, 화면의 일반 처분은 `evidence_id`를 서버가 `check_id`로 정하며, 분실 처분은 저장된 증빙의 창고·화주로 먼저 가린다.
 
 ## 시험 (시험 ID별)
 
@@ -84,13 +84,16 @@ database: SQLite
 |---|---|
 |`ruby bin/check.rb` (app/prj001, 전체)|**FAIL**: `a7` 196건 중 오류 1건(`TZInfo::DataSourceNotFound`, 이 PC의 시간대 데이터, 기존 문제). 나머지 SQLite 단계 PASS(rails 682건, mvp_system 3건, 실패 0), PostgreSQL 5묶음 SKIP|
 |`RUBYLIB`에 tzinfo-data 지정, `ruby bin/check.rb --only a7`|PASS, 196건 실패 0·오류 0. 환경을 지정하지 않고 전체를 한 번에 통과한 로컬 실행은 없다|
+|`DISPOSAL_LEG` 추가 뒤 `ruby bin/rails test`(`error_mapper_test.rb`, 예외 처리 화면 시험 2개)|49 runs, 실패 0·오류 0. 로컬 `check.rb` 전체는 다시 돌리지 않았다|
 |CI(PR #125, 커밋 `8266fc6`)|SQLite 작업 PASS(4분 8초), PostgreSQL 16 작업 PASS(1분 23초)|
 
 ## 미실행·미검증
 
 PostgreSQL에서의 새 경로(CI의 PostgreSQL 작업은 기존 `pg_engine`·`pg_rails`만 실행한다), 두 연결 동시 호출, 대량 데이터(개발·일반 테스트 뒤), 실행 서버 호출, 실제 인증기관, 독립 검토.
 
-## 남은 질문
+## 남은 항목
 
-1. `DISPOSAL_LEG`(불합격 처분의 원장 검산)는 승인한 7.1 목록에 없어 분류하지 않았다(422와 내부 이름). 500에 더할지.
-2. 독립 검토 방식과 병합.
+1. `CHECK_DISPOSE`의 API를 열 때 `evidence_id`의 번호 노출을 재확인한다(위 번호 노출 절).
+2. 독립 검토는 별도 세션에서 한다. 병합은 그 뒤에 정한다.
+
+`DISPOSAL_LEG` 분류는 2026-12-26 승인으로 더했다. `error_mapper_test.rb` IN05-50이 500 `ENGINE_INVARIANT`를 확인한다.

@@ -110,7 +110,7 @@ class Wms::ErrorMapperTest < ActiveSupport::TestCase
   test "IN05-50 the check codes the P09-05 commands can reach answer 500, the two stale codes 409" do
     %w[UNEXPECTED_LEDGER TXN HISTORY RIGHTS RIGHTS_ONLY DUAL_DELTA MISSING_DUAL_LEG PICK_ALLOCATION PICK_ARGUMENT
        PICK_COMPLETED_MISMATCH PICK_HISTORY PICK_TOTALS TASK TRANSFER SHIPMENT SHIP_HISTORY SHIP_TOTAL SLICE_CLAIMS
-       STAGE_DRIFT USE_SUM HOLD_LINK HOLD_POSTING PHYSICAL_CHANGE].each do |code|
+       STAGE_DRIFT USE_SUM HOLD_LINK HOLD_POSTING PHYSICAL_CHANGE DISPOSAL_LEG].each do |code|
       assert_equal [500, "ENGINE_INVARIANT", nil], map(BusinessEngine::Error.new(code)).to_a, code
       assert Wms::ErrorMapper.system_code?(code), code
     end
