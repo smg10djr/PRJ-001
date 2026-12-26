@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#350](https://github.com/smg10djr/PRJ-001/actions/runs/51735368814) · [7784ec8](https://github.com/smg10djr/PRJ-001/commit/7784ec856cf4455b4e083b754efaf4fd0cd8c371) · 총 1,077건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#352](https://github.com/smg10djr/PRJ-001/actions/runs/51906212072) · [2f6d934](https://github.com/smg10djr/PRJ-001/commit/2f6d934b84993a7d8f6f9966f54f91bcca83dab3) · 총 1,077건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 997건 · PostgreSQL 16 성공 80건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [7784ec8](https://github.com/smg10djr/PRJ-001/commit/7784ec856cf4455b4e083b754efaf4fd0cd8c371) 보류 화면을 시안의 목록·상세 패널 구성으로 변경 (UI-DESIGN-06) · [85125f6](https://github.com/smg10djr/PRJ-001/commit/85125f6adbd90b63bdfe8556f23cfd7b288e415c) Merge pull request  123 from smg10djr integrate wms-006-00
+- main 변경 · [2f6d934](https://github.com/smg10djr/PRJ-001/commit/2f6d934b84993a7d8f6f9966f54f91bcca83dab3) Merge pull request  124 from smg10djr p09-05-design · [3971828](https://github.com/smg10djr/PRJ-001/commit/3971828674ca7f851c4741de93fcdd29aa7cdbff) docs(P09-05)  적치·출고·보류 HTTP 쓰기 API 설계 초안
 
 <!-- PM-02 END -->
 
