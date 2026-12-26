@@ -84,7 +84,7 @@ database: SQLite
 |---|---|
 |`ruby bin/check.rb` (app/prj001, 전체)|**FAIL**: `a7` 196건 중 오류 1건(`TZInfo::DataSourceNotFound`, 이 PC의 시간대 데이터, 기존 문제). 나머지 SQLite 단계 PASS(rails 682건, mvp_system 3건, 실패 0), PostgreSQL 5묶음 SKIP|
 |`RUBYLIB`에 tzinfo-data 지정, `ruby bin/check.rb --only a7`|PASS, 196건 실패 0·오류 0. 환경을 지정하지 않고 전체를 한 번에 통과한 로컬 실행은 없다|
-|CI|PR의 검사 결과를 따른다|
+|CI(PR #125, 커밋 `8266fc6`)|SQLite 작업 PASS(4분 8초), PostgreSQL 16 작업 PASS(1분 23초)|
 
 ## 미실행·미검증
 
