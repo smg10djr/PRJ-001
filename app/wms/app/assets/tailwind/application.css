@@ -135,6 +135,9 @@
 .wms-shell.expanded .wms-backdrop { display: block; left: min(16rem, 85vw); background: #10182066; z-index: 10; }
 body:has(.wms-shell.expanded) { overflow: hidden; }
 .wms-shell { position: sticky; top: 0; z-index: 12; }
+/* UI-TABS-01: open screens. The height is reserved so the page does not move when the tabs are drawn. */
+.wms-tabs { height: 2.5rem; }
+.wms-tabs ul { scrollbar-width: none; }
 [data-theme="wms"] .moon, [data-theme="wms-dark"] .sun { display: none; }
 .wms-main .shadow {
   border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100));
@@ -154,11 +157,11 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
 }
 @media (min-width: 64rem) {
   /* The notice of the last command takes its height from the board, not from the window. */
-  .board-page { display: flex; flex-direction: column; height: calc(100dvh - 4rem - 2 * var(--gutter)); min-height: 32rem; }
+  .board-page { display: flex; flex-direction: column; height: calc(100dvh - 6.5rem - 2 * var(--gutter)); min-height: 32rem; }
   .board { flex: 1; min-height: 0; }
   .board-grid { min-height: 0; }
   .board-panel {
-    position: static; z-index: auto; width: 400px; flex-shrink: 0; border-radius: var(--radius-box);
+    position: relative; z-index: auto; width: 400px; flex-shrink: 0; border-radius: var(--radius-box);
     border: 1px solid color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100)); box-shadow: var(--shadow-sm);
   }
 }
