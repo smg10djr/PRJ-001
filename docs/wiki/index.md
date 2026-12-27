@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#385](https://github.com/smg10djr/PRJ-001/actions/runs/52099791372) · [7d6b78a](https://github.com/smg10djr/PRJ-001/commit/7d6b78a5f1f34f37d9414c304dbb6839242a15a2) · 총 1,155건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#387](https://github.com/smg10djr/PRJ-001/actions/runs/52112736030) · [5c8fccf](https://github.com/smg10djr/PRJ-001/commit/5c8fccf92c8d077ef01bfbe0b7cbb7f6a046274e) · 총 1,159건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 1,073건 · PostgreSQL 16 성공 82건
+SQLite 성공 1,077건 · PostgreSQL 16 성공 82건
 
 - [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [7d6b78a](https://github.com/smg10djr/PRJ-001/commit/7d6b78a5f1f34f37d9414c304dbb6839242a15a2) Merge pull request  135 from smg10djr claude project-threa · [0df5f0b](https://github.com/smg10djr/PRJ-001/commit/0df5f0b2bb30b4fb895fe90a5009b90f0eebe076) feat(UI-DESIGN-10)  재고 화면의 새 모양을 나머지 화면에 적용
+- main 변경 · [5c8fccf](https://github.com/smg10djr/PRJ-001/commit/5c8fccf92c8d077ef01bfbe0b7cbb7f6a046274e) Merge pull request  136 from smg10djr perf menu-speed · [4253807](https://github.com/smg10djr/PRJ-001/commit/42538076b748faf71787d5e300844a405da1db49) perf(UI-PERF-01)  왼쪽 메뉴를 누른 뒤 화면이 뜨는 시간 단축
 
 <!-- PM-02 END -->
 
