@@ -1,6 +1,7 @@
 module Ui
   class SystemController < BaseController
-    before_action :require_admin
+    before_action :require_admin, except: :mine
+    before_action :require_system_page
     ERRORS = {
       "CYCLE" => "상위 부서가 순환하지 않도록 선택하세요.", "DEPT_USED" => "소속 사용자와 사용 중인 하위 부서를 먼저 이동하세요.",
       "DEPARTMENT" => "사용 중인 부서를 선택하세요.", "SELECT" => "이동할 항목을 선택하세요.",
@@ -62,6 +63,44 @@ module Ui
       end
     end
 
+    # Personal views never accept a target user, team or scope from the request.
+    def mine
+      id = principal.user_id
+      @pages = Wms::SystemAdmin::PAGES
+      case @page
+      when "users", "departments"
+        @profile = Wms::Sql.one(<<~SQL, id)
+          SELECT u.subject,p.label,d.name AS department FROM wms_user u
+          LEFT JOIN sys_profile p ON p.user_id=u.user_id
+          LEFT JOIN sys_staff s ON s.user_id=u.user_id
+          LEFT JOIN sys_department d ON d.code=s.department WHERE u.user_id=?
+        SQL
+      when "groups", "members", "permissions", "scopes", "effective", "menus", "programs"
+        @user = { user_id: id, status: "ACTIVE" }
+        load_grants
+        @menus = @visible_paths.map do |path|
+          @access.menu(path).merge(path: path, description: @access.program(path)[:description])
+        end
+      when "codes"
+        @codes = Wms::Sql.all(<<~SQL)
+          SELECT c.code,c.label,g.label AS category FROM sys_code c
+          JOIN sys_code g ON g.category=c.category AND g.code='' AND g.enabled=1
+          WHERE c.enabled=1 AND c.code<>'' ORDER BY g.position,g.category,c.position,c.code
+        SQL
+      when "notices"
+        @notices = Wms::SystemDirectory.published
+      when "logins", "visits"
+        @names = { id => principal.subject }
+        @activity = Wms::SystemActivity.latest(@page.to_sym).select { |row| row[:user_id] == id }
+      when "history"
+        @history = Wms::Sql.all(<<~SQL, id)
+          SELECT occurred_at,kind,warehouse_id,owner_id FROM auth_audit
+          WHERE checked_user_id=? AND kind IN ('USER_CREATED','USER_DISABLED','USER_ENABLED','GRANTED','REVOKED')
+          ORDER BY occurred_at DESC,audit_id DESC LIMIT 50
+        SQL
+      end
+    end
+
     def update
       flash.delete(:alert)
       flash.delete(:notice)
@@ -76,8 +115,11 @@ module Ui
     private
 
     def require_admin
-      return head :forbidden unless Wms::GlobalAuthority.account_admin?(principal.user_id)
-      @page = params[:page] || "users"
+      head :forbidden unless Wms::GlobalAuthority.account_admin?(principal.user_id)
+    end
+
+    def require_system_page
+      @page = request.path_parameters[:page] || "users"
       return head :not_found unless Wms::SystemAdmin::PAGES.key?(@page)
       render plain: "시스템관리 DB 설치가 필요합니다.", status: :service_unavailable unless Wms::SystemCatalog.installed? && Wms::Sql.conn.table_exists?("sys_notice")
     end

@@ -8,9 +8,7 @@ module Ui
       text = params[:q].to_s.strip.first(MAX_LENGTH)
       screens = nav_links.flat_map do |label, path|
         links = if path == ui_system_path
-          next [] unless system_admin?
-
-          Wms::SystemAdmin::PAGES.map { |key, title| ["#{label} · #{title}", ui_system_path(key)] }
+          Wms::SystemAdmin::PAGES.map { |key, title| ["#{label} · #{title}", system_page_path(key)] }
         else
           [[label, path]]
         end

@@ -28,7 +28,13 @@ class BoardEmptyTest < ApplicationSystemTestCase
     visit "/ui/inbound"
     assert_selector ".board-page .board-search input[type=search]:enabled"
     find("#wms-menu summary", text: "시스템관리").click
-    assert_selector "#wms-menu [aria-disabled=true][data-system-page]", count: 14
+    assert_selector "#wms-menu details a", count: 14
+    Wms::SystemAdmin::PAGES.each do |key, title|
+      find("#wms-menu a[href='/ui/system/#{key}/mine']").click
+      assert_current_path "/ui/system/#{key}/mine"
+      assert_selector "[data-role=personal-system] h1", text: title
+      assert_sheet_fits "my-#{key}" if %w[users effective].include?(key)
+    end
   end
 
   test "UAT-01 U-01 empty lists connect and disconnect without a console error" do
