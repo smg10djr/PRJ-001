@@ -384,7 +384,9 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   test "the home page links the four screens and a screen is unreachable when the dev login is off" do
     login_as "dvera"
     get "/ui", headers: MODERN
-    assert_select "#wms-menu nav a:not([href='/ui'])", 9 # SCN-01 added the scenario screen; a viewer has no evidence or audit screen; EXC-01 added the exception screen, MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
+    business = "#wms-menu nav a:not([href='/ui']):not([href^='/ui/system'])"
+    assert_select "#wms-menu nav a[href^='/ui/system/'][href$='/mine']", 14 # UI-DESIGN-13: every account opens its own read-only system screens
+    assert_select business, 9 # SCN-01 added the scenario screen; a viewer has no evidence or audit screen; EXC-01 added the exception screen, MVP S1 added the inbound screen, S2 the putaway screen, S3 the outbound screen, S4 the hold screen, MD-01 the master data screen, DAY-01 the business day screen
     assert_select "#wms-menu nav a[href='/ui/inbound']"
     assert_select "#wms-menu nav a[href='/ui/putaway']"
     assert_select "#wms-menu nav a[href='/ui/outbound']"
@@ -392,7 +394,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     assert_select "a[href='/ui/audit-events'], a[href='/ui/count-evidences']", 0
     login_as "ddina" # AUDITOR
     get "/ui", headers: MODERN
-    assert_select "#wms-menu nav a:not([href='/ui'])", 11
+    assert_select business, 11
     configure_wms(dev_login: false)
     %w[/ui/inbound /ui/stock /ui/count-evidences /ui/audit-events].each do |path|
       screen(path, PAIR)
