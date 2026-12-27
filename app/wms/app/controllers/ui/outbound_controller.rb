@@ -108,6 +108,7 @@ module Ui
              "check" => "검수 대기", "ship" => "출고 확정 대기", "done" => "완료" }.freeze
     VERBS = { "reserve" => "예약", "allocate" => "할당", "pick_task" => "피킹지시", "pick_execute" => "피킹 실행", "check" => "검수 등록", "ship" => "출고 확정" }.freeze
     NEW_STEPS = %w[order].freeze
+    SEARCH = "주문번호, 납품처, 상품".freeze # what the search box looks in
     FILTERS = [{ name: "doc", label: "주문번호" }, { name: "party", label: "납품처" }, { name: "product", label: "상품" }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[warehouse_id owner_id outbound_line_id commitment_id from_slice_id task_line_id].freeze

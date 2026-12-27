@@ -391,6 +391,20 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_select "#inbound_search_product[value=NB]"
     assert_select "a[data-tab=all] span", "2"
 
+    # UI-DESIGN-11: the search box looks in the document, the party and the product; the other conditions still apply.
+    assert_equal ["PO-001"], docs.("/ui/inbound?q=po-0")
+    assert_equal 2, docs.("/ui/inbound?q=nb01").size
+    assert_equal 2, docs.("/ui/inbound?q=#{CGI.escape('노트')}").size
+    assert_empty docs.("/ui/inbound?q=%25")
+    assert_equal ["PO-001"], docs.("/ui/inbound?q=nb01&doc=PO")
+    assert_select "#inbound_search_q[value=nb01]"
+    assert_select "a[aria-label='예정 문서 PO 조건 빼기'][href='/ui/inbound?q=nb01']"
+    assert_equal ["PO-001"], docs.("/ui/putaway?q=po")
+    %w[outbound holds exceptions].each do |name|
+      get "/ui/#{name}?q=nb01", headers: MODERN
+      assert_response :ok
+      assert_select "##{name}_search_q[value=nb01]"
+    end
     assert_equal ["PO-001"], docs.("/ui/putaway?doc=PO")
     assert_select "tbody th a[href*='doc=PO']"
     assert_empty docs.("/ui/putaway?product=no-such-product")

@@ -70,7 +70,8 @@ module Wms
 
     module_function
 
-    FILTER_COLUMNS = { "doc" => %w[ext_order_no], "party" => %w[party_name], "product" => %w[product_code product_name] }.freeze
+    FILTER_COLUMNS = { "doc" => %w[ext_order_no], "party" => %w[party_name], "product" => %w[product_code product_name],
+                       "q" => %w[ext_order_no party_name product_code product_name] }.freeze
 
     def rows(warehouse_id:, owner_id:, filters: {}, limit: LIMIT)
       where, binds = BoardFilter.where(filters, FILTER_COLUMNS)

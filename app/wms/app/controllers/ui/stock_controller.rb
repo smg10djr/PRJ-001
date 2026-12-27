@@ -110,7 +110,7 @@ module Ui
     def stock_row(row)
       { location: row[:location], zone: row[:zone], code: row[:product_code], name: row[:product_name], lot: row[:lot], on: row[:on_hand],
         allocated: row[:allocated], held: row[:held], free: row[:free], pool: row[:pool], wait: row[:wait], available: row[:available],
-        mix: row.values_at(:free, :allocated, :held).map { |qty| qty.to_s("F") }, status: row[:status][:text] }
+        mix: row.values_at(:free, :allocated, :held, :wait).map { |qty| qty.to_s("F") }, status: row[:status][:text] }
     end
 
     # --- hold of the selected slice ---

@@ -18,10 +18,11 @@ class ScreenStateComponent < ApplicationComponent
   EMPTY = "조건에 맞는 내용이 없습니다.".freeze
   DOM_ID = "screen-state".freeze
 
-  def initialize(state:, error_code: nil)
+  def initialize(state:, error_code: nil, initial: INITIAL)
     super()
     @state = state.to_sym
     @error_code = error_code
+    @initial = initial
   end
 
   attr_reader :state, :error_code
@@ -37,7 +38,7 @@ class ScreenStateComponent < ApplicationComponent
 
   def message
     case state
-    when :initial then INITIAL
+    when :initial then @initial
     when :empty then EMPTY
     when :denied then DENIED
     when :invalid then MESSAGES.fetch(error_code.to_s, "조건이 올바르지 않습니다.")

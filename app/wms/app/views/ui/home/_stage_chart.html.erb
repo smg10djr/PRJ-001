@@ -9,9 +9,9 @@
     <div class="flex gap-1 px-4 pt-6 sm:gap-2">
       <% data[:stages].each do |key, s| %>
         <% done, wait = Wms::Qty.short(s[:done]), Wms::Qty.short(s[:wait]) %>
-        <a href="<%= path.(side, key) %>" class="tooltip group flex min-w-0 flex-1 flex-col items-center" data-stage="<%= side %>-<%= key %>" data-lines="<%= s[:lines] %>" data-tip="처리 <%= done %>, 대기 <%= wait %> (<%= s[:lines] %>줄)" aria-label="<%= s[:name] %>: 처리 <%= done %>개, 대기 <%= wait %>개. 화면 열기"><span class="flex h-44 w-8 flex-col justify-end gap-0.5 overflow-hidden rounded-lg bg-base-200/70 group-hover:bg-base-300"><i class="rounded-[2px] bg-chart-wait" style="height:<%= share.(s[:wait]) %>%"></i><i class="rounded-[2px] bg-chart-done" style="height:<%= share.(s[:done]) %>%"></i></span><span class="mt-2.5 text-xs text-muted"><%= s[:name] %></span><span class="text-[13px] font-medium"><%= s[:wait].positive? ? wait : "-" %></span></a>
+        <a href="<%= path.(side, key) %>" class="tooltip group flex min-w-0 flex-1 flex-col items-center" data-stage="<%= side %>-<%= key %>" data-lines="<%= s[:lines] %>" data-tip="처리 <%= done %>, 대기 <%= wait %> (<%= s[:lines] %>줄)" aria-label="<%= s[:name] %>: 처리 <%= done %>개, 대기 <%= wait %>개. 화면 열기"><span class="flex h-44 w-8 flex-col justify-end gap-0.5 overflow-hidden rounded-lg bg-base-200/70 group-hover:bg-base-300"><i class="rounded-[2px] bg-chart-wait" style="height:<%= share.(s[:wait]) %>%"></i><i class="rounded-[2px] bg-chart-<%= side %>" style="height:<%= share.(s[:done]) %>%"></i></span><span class="mt-2.5 text-xs text-muted"><%= s[:name] %></span><span class="text-[13px] font-medium"><%= s[:wait].positive? ? wait : "-" %></span></a>
       <% end %>
     </div>
+    <div class="flex justify-center px-5 pt-4 pb-5"><%= render "legend", items: [["bg-chart-#{side}", "#{side == "in" ? "입고" : "출고"} 처리한 수량"], ["bg-chart-wait", "대기 수량(아래 숫자)"]] %></div>
   </div>
 <% end %>
-<div class="mt-auto flex justify-center px-5 pt-4 pb-5"><%= render "legend", items: [["bg-chart-done", "처리한 수량"], ["bg-chart-wait", "대기 수량(아래 숫자)"]] %></div>

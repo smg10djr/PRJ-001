@@ -72,7 +72,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     screen("/ui/stock", PAIR.merge(product_id: 1, show_empty: 1))
     assert_response :ok
     assert_nil state, "a list needs no state message"
-    assert_equal [["3", "3", "출고 준비", "NB01", "LOT001", "70", "70", "-", "-", "-"], ["2", "2", "보관", "NB01", "LOT001", "20", "-", "10", "10", "실사 중"],
+    assert_equal [["3", "3", "출고 준비", "NB01", "LOT001", "70", "70", "-", "-", "-"], ["2", "2", "보관", "NB01", "LOT001", "20", "-", "10", "-", "실사 중"],
                   ["1", "1", "입고장", "NB01", "LOT001", "-", "-", "-", "-", "-"]], stock_rows
     assert_select "[data-role=available-qty]", "0.000"
     assert_select "[data-role=page-count]", "3건"
@@ -87,9 +87,28 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     rows = JSON.parse(grid["data-rows"])
     columns = JSON.parse(grid["data-columns"])
     assert_equal %w[location zone code name lot on allocated held free mix status], columns.map { |c| c["field"] }
-    assert_equal [%w[3 70 70 0 0], %w[2 20 0 10 10]], rows.map { |row| row.values_at("id", "on", "allocated", "held", "free").map(&:to_s) }
+    assert_equal [%w[3 70 70 0 0], %w[2 20 0 10 0]], rows.map { |row| row.values_at("id", "on", "allocated", "held", "free").map(&:to_s) }
     assert_equal stock_rows.map { |row| row.first(5) }, rows.map { |row| row.values_at("id", "location", "zone", "code", "lot").map(&:to_s) }
-    assert_equal [%w[0.0 70.0 0.0], %w[10.0 0.0 10.0]], rows.map { |row| row["mix"] }
+    assert_equal [%w[0.0 70.0 0.0 0.0], %w[0.0 0.0 10.0 10.0]], rows.map { |row| row["mix"] }
+  end
+
+  test "UI-DESIGN-11 damaged stock is never shown as free: not in the list, the panel, the product view or the home page" do
+    login_as "dvera"
+    ActiveRecord::Base.connection.execute("INSERT INTO stock_slice(slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status,on_hand_qty,allocated_qty,updated_at) " \
+                                          "SELECT 90,warehouse_id,owner_id,product_id,location_id,lot_id,'DAMAGED',30,0,updated_at FROM stock_slice WHERE slice_id=2")
+    screen("/ui/stock", PAIR.merge(line: 90))
+    assert_equal ["90", "2", "보관", "NB01", "LOT001", "30", "-", "-", "-", "파손"], stock_rows.first
+    row = JSON.parse(css_select("[data-board-grid-target=grid]").first["data-rows"]).first
+    assert_equal ["bad", %w[0.0 0.0 0.0 30.0]], row.values_at("tone", "mix")
+    assert_select "#stock_panel tbody tr", /파손.*가용 제외 30/m
+    assert_select "#stock_hold", 0
+    screen("/ui/stock", PAIR.merge(mode: "product"))
+    row = JSON.parse(css_select("[data-board-grid-target=grid]").first["data-rows"]).first
+    assert_equal BigDecimal(row["on"].to_s), row["mix"].sum { |part| BigDecimal(part) }
+    assert_equal BigDecimal(row["wait"].to_s), BigDecimal(row["mix"].last)
+    assert_operator BigDecimal(row["wait"].to_s), :>=, 30
+    get "/ui", headers: MODERN
+    assert_equal ["보관", "50", "0", "10", "0", "40"], css_select("[data-role=zones] tbody tr")[1].css("th,td").map { |c| c.text.strip }.values_at(0, 2, 3, 4, 5, 6)
   end
 
   test "U01 S1 next page: the link keeps the conditions and moves the cursor" do

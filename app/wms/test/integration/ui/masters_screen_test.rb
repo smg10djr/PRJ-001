@@ -48,17 +48,38 @@ class Ui::MastersScreenTest < ActionDispatch::IntegrationTest
   def table_rows = css_select("tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
   def new_audit = audit_rows.drop(@audit_start)
 
-  test "MD-01 index: only the pairs the user may read, with links to the three lists" do
+  test "UI-DESIGN-11 the menu opens the products of the pair; its name is shown and the three lists are one click away" do
     login_as "mvera"
     screen("/ui/masters")
-    assert_response :ok
-    assert_equal [["1", "W1", "1", "O1", "A사(화주)", "상품", "거래처", "위치"]], table_rows
-    css_select("tbody a").each do |link|
+    assert_redirected_to "/ui/masters/products?owner_id=1&warehouse_id=1"
+    follow_redirect!(headers: MODERN.dup)
+    assert_select "[data-role=pair]", "창고 W1 · A사(화주)"
+    assert_select "[data-role=pairs]", 0, "one pair: nothing to choose"
+    links = css_select("[data-kind]")
+    assert_equal %w[상품 거래처 위치], links.map { |a| a.text.strip }
+    links.each do |link|
       get link["href"], headers: MODERN
       assert_response :ok
       assert_nil state
     end
     assert_empty new_audit
+  end
+
+  test "UI-DESIGN-11 pairs are chosen by name, only those the user may read, and no number is typed" do
+    Wms::UserAdmin.grant!(@admin, user_id: @viewer, warehouse_id: 2, owner_id: 1, role: "VIEWER")
+    Wms::UserAdmin.grant!(@admin, user_id: @viewer, warehouse_id: 1, owner_id: 2, role: "COUNTER") # does not read stock
+    login_as "mvera"
+    screen("/ui/masters/locations", PAIR)
+    choices = css_select("[data-role=pairs] a")
+    assert_equal ["창고 W1 · A사(화주)", "창고 W2 · A사(화주)"], choices.map { |a| a.text.strip }
+    assert_equal ["창고 W1 · A사(화주)"], css_select("[data-role=pairs] [aria-current]").map { |a| a.text.strip }
+    get choices.last["href"], headers: MODERN
+    assert_equal [["번호 9", "보관", "사용"]], table_rows
+    [{}, { warehouse_id: "x", owner_id: 1 }].each do |query|
+      screen("/ui/masters/products", query)
+      assert_select "[data-role=pairs] a", 2
+      assert_select "input:not([type=hidden])[name=warehouse_id]", 0
+    end
   end
 
   test "MD-01 index: no stock read role, or a revoked one, shows no pair" do

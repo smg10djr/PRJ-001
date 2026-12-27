@@ -24,9 +24,9 @@
     shipped = outbound[:stages][:ship][:done]
     short = alerts.count { |a| a[:kind] == :short }
     kpis = [
-      [:inbound, "처리할 반입", inbound[:open_lines], "전체 #{inbound[:line_count]}줄", "badge-secondary", busy.(inbound), "package-open", "alloc"],
-      [:outbound, "처리할 출고", outbound[:open_lines], "전체 #{outbound[:line_count]}줄", "badge-secondary", busy.(outbound), "truck", "done"],
-      [:shipped, "출고 확정", Wms::Qty.short(shipped), "#{outbound[:goal].zero? ? 0 : (shipped * 100 / outbound[:goal]).round}%", "badge-success", "지시 #{Wms::Qty.short(outbound[:goal])}개 중", "check", "free"],
+      [:inbound, "처리할 반입", inbound[:open_lines], "전체 #{inbound[:line_count]}줄", "badge-secondary", busy.(inbound), "package-open", "in"],
+      [:outbound, "처리할 출고", outbound[:open_lines], "전체 #{outbound[:line_count]}줄", "badge-secondary", busy.(outbound), "truck", "out"],
+      [:shipped, "출고 확정", Wms::Qty.short(shipped), "#{outbound[:goal].zero? ? 0 : (shipped * 100 / outbound[:goal]).round}%", "badge-success", "지시 #{Wms::Qty.short(outbound[:goal])}개 중", "check", "out"],
       [:alerts, "확인 필요", alerts.size, ("조치 필요" if alerts.any?), "badge-error", alerts.any? ? "가용 부족 #{short}, 예외 #{alerts.size - short}" : "모두 처리했습니다", "triangle-alert", "hold"]
     ]
   %>

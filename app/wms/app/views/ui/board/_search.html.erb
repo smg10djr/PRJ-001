@@ -1,19 +1,31 @@
-<%# UI-DESIGN-05, 10: the search conditions in one row above the list; the name of a condition is inside its box. %>
+<%# UI-DESIGN-11: the same search as the stock screen. One box looks in the documents, names and products; the single conditions are behind "필터". %>
 <%= form_with url: board_route({}), method: :get, id: "#{controller_name}_search", role: "search", "aria-label": "조회 조건",
-      class: "board-search grid shrink-0 grid-cols-2 items-center gap-2 px-4 pb-3 sm:flex sm:flex-wrap lg:px-6" do %>
-  <% filter_fields.each do |field| %>
-    <% if field[:options] %>
-      <%= select_tag field[:name], options_for_select([["#{field[:label]} 전체", ""]] + field[:options].map(&:reverse), board_filters[field[:name]]), id: "#{controller_name}_search_#{field[:name]}", "aria-label": field[:label], class: "select select-sm h-9 w-full sm:w-44" %>
-    <% else %>
-      <label class="input input-sm h-9 w-full min-w-0 gap-2 sm:w-52">
-        <span class="shrink-0 text-[13px] text-muted"><%= field[:label] %></span>
-        <%= text_field_tag field[:name], board_filters[field[:name]], id: "#{controller_name}_search_#{field[:name]}", class: "min-w-0 flex-1", autocomplete: "off", maxlength: 50 %>
-      </label>
-    <% end %>
+      class: "board-search flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 lg:px-6" do %>
+  <div class="input input-sm h-9 min-w-0 flex-1 gap-2 sm:w-72 sm:flex-none">
+    <label for="<%= controller_name %>_search_q" class="sr-only"><%= controller.class::SEARCH %></label>
+    <%= search_field_tag "q", board_filters["q"], id: "#{controller_name}_search_q", enterkeyhint: "search", placeholder: controller.class::SEARCH, class: "min-w-0 flex-1", autocomplete: "off", maxlength: 50 %>
+    <span class="text-muted"><%= render IconComponent.new("search", css: "size-4") %></span>
+  </div>
+  <button type="button" class="btn btn-sm filter-button h-9 font-medium" popovertarget="<%= controller_name %>_filter"><%= render IconComponent.new("sliders-horizontal", css: "size-4") %>필터</button>
+  <% search_chips.each do |name, path| %>
+    <%= link_to path, class: "flex h-7 items-center gap-1 rounded-field bg-base-200 pr-1.5 pl-2.5 text-[13px] hover:bg-base-300", "aria-label": "#{name} 조건 빼기" do %><%= name %><%= render IconComponent.new("x", css: "size-3.5") %><% end %>
   <% end %>
   <%= hidden_field_tag :tab, @tab, id: nil unless @tab == "all" %>
-  <div class="col-span-2 flex gap-2">
-    <button type="submit" class="btn btn-sm h-9 font-medium"><%= render IconComponent.new("search", css: "size-4") %>조회</button>
-    <%= link_to "초기화", board_route({ tab: (@tab unless @tab == "all") }.compact), class: "btn btn-sm btn-ghost h-9 font-normal" %>
+  <div id="<%= controller_name %>_filter" popover class="filter-popover">
+    <% filter_fields.each do |field| %>
+      <% id = "#{controller_name}_search_#{field[:name]}" %>
+      <div class="w-full">
+        <label for="<%= id %>" class="mb-1 block text-[13px] font-medium"><%= field[:label] %></label>
+        <% if field[:options] %>
+          <%= select_tag field[:name], options_for_select([["전체", ""]] + field[:options].map(&:reverse), board_filters[field[:name]]), id: id, class: "select select-sm w-full" %>
+        <% else %>
+          <%= text_field_tag field[:name], board_filters[field[:name]], id: id, class: "input input-sm w-full", autocomplete: "off", maxlength: 50 %>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="flex justify-end gap-2">
+      <%= link_to "초기화", board_route({ tab: (@tab unless @tab == "all") }.compact), class: "btn btn-sm btn-ghost" %>
+      <button type="submit" class="btn btn-sm btn-primary">조회</button>
+    </div>
   </div>
 <% end %>

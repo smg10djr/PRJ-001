@@ -17,7 +17,6 @@ class MastersBrowserTest < ApplicationSystemTestCase
   test "MST-01 register, edit and stop from the list and the panel, both widths and themes" do
     login_as "demo-manager"
     within("#wms-menu") { click_link "기준정보" }
-    click_link "상품", match: :first
     assert_selector ".ag-row", text: "NB01"
 
     click_link "상품 등록"
