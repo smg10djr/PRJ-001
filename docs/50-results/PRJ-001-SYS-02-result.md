@@ -25,6 +25,7 @@ Windows · Ruby 3.4.8 · SQLite · Chrome.
 | `bin/check.rb` | rails 700건·16,387개, mvp_system 7건·302개 통과. **전체 판정은 FAIL**: a7 196건 중 1건 `TZInfo::DataSourceNotFound` |
 | `bin/check.rb --fast` | EX-007 28표 78행, 불변식 통과 |
 | 공통코드 열 너비 수정 후 | system_console_test.rb + system_admin_test.rb 13건·309개 통과 |
+| 원격 main 6365d4d에 합친 sys-01-integrated | `ruby bin/rails test test/system test/integration test/components` 512건·14,917개 통과 |
 
 a7 실패는 app/prj001/Gemfile에 Windows용 tzinfo-data가 없어서 생긴다. 이번 변경은 app/prj001을 건드리지 않았다. 자료를 불러온 상태에서 test/business_days_test.rb 14건·181개가 통과했다.
 
