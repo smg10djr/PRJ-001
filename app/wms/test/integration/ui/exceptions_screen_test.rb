@@ -100,7 +100,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     xpage("shortage", task_line_id: pick_line)
     assert_equal [pick_line.to_s, order_line.to_s, "10"], %w[task_line_id outbound_line_id short_qty].map { |f| xvalue("shortage", f) }
     xdo!("shortage", { task_line_id: pick_line }, source_id: "PS1")
-    assert_match(/부족 신고를 마쳤습니다\(수량 10, 보류 번호 #{hold_id}\).*대신 할당할 수 있는 구획이 없습니다/, notice)
+    assert_match(/부족 신고를 마쳤습니다\(수량 10\).*대신 할당할 수 있는 구획이 없습니다/, notice)
     assert_equal [20, 0, 10, 0], slice_quantities.first(4), "the whole slice is out of the available quantity"
     assert_equal hold_id.to_s, xvalue("count_register", "hold_id"), "the screen goes on to the count"
     assert_includes css_select("#exceptions_count_register_counted_qty_hint").text, "0부터 20까지"

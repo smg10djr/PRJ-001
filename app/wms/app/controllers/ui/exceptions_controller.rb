@@ -147,9 +147,9 @@ module Ui
     def shortage
       result = Wms::EngineGateway.pick_shortage(engine_input, principal: principal)
       @next_line = case_key(result["hold_id"]) # 다음 일은 그 구획의 실사다
-      text = "부족 신고를 마쳤습니다(수량 #{qty(result['short_qty'])}, 보류 번호 #{result['hold_id']}). 이 구획은 실사가 끝날 때까지 쓸 수 없습니다. "
+      text = "부족 신고를 마쳤습니다(수량 #{qty(result['short_qty'])}). 이 구획은 실사가 끝날 때까지 쓸 수 없습니다. "
       text += if result["state"] == "REALLOCATED"
-                "구획 #{result['slice_id']}에서 대신 할당했습니다(할당 번호 #{result['commitment_id']}). 출고 화면에서 새 피킹지시를 만드세요."
+                "구획 #{result['slice_id']}에서 대신 할당했습니다. 출고 화면에서 새 피킹지시를 만드세요."
               else
                 "대신 할당할 수 있는 구획이 없습니다. 출고 화면에서 다시 예약하거나 주문을 취소하세요."
               end
@@ -161,7 +161,7 @@ module Ui
       input = form_input
       id = register_count("SHORTAGE_COUNT", input, "hold_id") { |pair| check_range!(pair, input["hold_id"], input["counted_qty"]) }
       excess = live_count!(id)
-      done "실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 확정할 수 있습니다.#{excess_note(excess)}"
+      done "실사를 등록했습니다. 관리자가 승인하면 확정할 수 있습니다.#{excess_note(excess)}"
     end
 
     def count_approve
@@ -169,7 +169,7 @@ module Ui
       replay = -> { Wms::EvidenceReplay.approved_by?(id, principal.user_id) }
       evidence_call("EVIDENCE_APPROVE", Wms::EvidenceScope.evidence_pair(id), replay: replay) { Wms::EvidenceService.approve(principal, id) }
       excess = Wms::ExceptionStatusQuery.count_facts([id]).dig(id, :excess)
-      done "실사 번호 #{id} 승인을 마쳤습니다. 작업자가 확정하면 재고에 반영됩니다.#{excess_note(excess)}"
+      done "실사를 승인했습니다. 작업자가 확정하면 재고에 반영됩니다.#{excess_note(excess)}"
     end
 
     def count_cancel
@@ -177,7 +177,7 @@ module Ui
       reason = form_input["reason"]
       replay = -> { Wms::EvidenceReplay.cancelled_by?(id, principal.user_id, reason) }
       evidence_call("EVIDENCE_CANCEL", Wms::EvidenceScope.evidence_pair(id), replay: replay) { Wms::EvidenceService.cancel(principal, id, reason: reason) }
-      done "실사 번호 #{id} 취소를 마쳤습니다. 부족 보류나 검수 불합격은 그대로 남습니다."
+      done "실사를 취소했습니다. 부족 보류나 검수 불합격은 그대로 남습니다."
     end
 
     # 수량과 보류는 승인받은 실사에서 읽는다. 사용자가 다시 입력하면 승인 내용과 어긋날 수 있을 뿐이다.
@@ -192,7 +192,7 @@ module Ui
 
     def pick_return
       result = Wms::EngineGateway.pick_return(engine_input, principal: principal)
-      text = "저장 구획으로 되돌렸습니다(할당 번호 #{result['commitment_id']}). 다시 출고하려면 새 피킹지시를, 그만두려면 주문 취소를 하세요."
+      text = "저장 구획으로 되돌렸습니다. 다시 출고하려면 새 피킹지시를, 그만두려면 주문 취소를 하세요."
       text += " 검수 합격은 되돌린 만큼 무효가 됐습니다." if result["cancelled_checks"].any?
       done text
     end
@@ -204,12 +204,12 @@ module Ui
 
     def task_cancel
       result = Wms::EngineGateway.pick_task_cancel(engine_input, principal: principal)
-      done "피킹지시를 취소했습니다(지시 줄 #{result['task_line_id']}, 수량 #{qty(result['cancelled_qty'])}). 할당은 남아 있습니다. 새 피킹지시를 만들거나 할당을 해제하세요."
+      done "피킹지시를 취소했습니다(수량 #{qty(result['cancelled_qty'])}). 할당은 남아 있습니다. 새 피킹지시를 만들거나 할당을 해제하세요."
     end
 
     def deallocate
-      result = Wms::EngineGateway.stock_deallocate(engine_input, principal: principal)
-      done "할당을 해제했습니다(예약 번호 #{result['commitment_id']}). 다른 구획에 다시 할당하거나 예약을 해제하세요."
+      Wms::EngineGateway.stock_deallocate(engine_input, principal: principal)
+      done "할당을 해제했습니다. 다른 구획에 다시 할당하거나 예약을 해제하세요."
     end
 
     def unreserve
@@ -236,7 +236,7 @@ module Ui
     def loss_register
       id = register_count("MISSING", form_input, "check_id")
       live_count!(id)
-      done "분실 실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 분실 처분을 확정할 수 있습니다."
+      done "분실 실사를 등록했습니다. 관리자가 승인하면 분실 처분을 확정할 수 있습니다."
     end
 
     def loss_confirm
@@ -252,8 +252,8 @@ module Ui
     def assign
       input = engine_input
       check_assignee!(input)
-      result = Wms::EngineGateway.shortage_assign(input, principal: principal)
-      done "부족 건 #{result['case_id']}의 담당자를 #{input['assignee_id']}번으로 정했습니다."
+      Wms::EngineGateway.shortage_assign(input, principal: principal)
+      done "부족 담당자를 정했습니다."
     end
 
     private
