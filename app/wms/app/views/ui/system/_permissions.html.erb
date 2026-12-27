@@ -1,0 +1,28 @@
+<% if @group %>
+  <% roles = @group.roles; paths = @group.paths %>
+  <%= form_with url: ui_system_path("permissions"), class: "grid gap-4 min-w-0" do |f| %>
+    <%= f.hidden_field :operation, value: "permissions" %><%= f.hidden_field :team_id, value: @team[:id] %>
+    <div class="flex flex-wrap gap-3 items-center justify-between">
+      <p><strong><%= @team[:name] %></strong> · 배정 <%= @team[:members] %>건에 즉시 적용됩니다.</p>
+      <%= f.submit "권한 저장", class: "btn btn-primary", data: { turbo_confirm: "선택한 메뉴와 역할을 그룹 전체에 적용할까요?" } %>
+    </div>
+    <section class="bg-base-100 rounded-box shadow p-4">
+      <h2 class="font-semibold">접근 메뉴</h2>
+      <p class="text-sm text-muted my-2">화면 접근과 업무 실행을 각각 선택하세요. 메뉴만 선택하면 실행 권한은 생기지 않습니다.</p>
+      <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <% Wms::SystemCatalog::SCREENS.each_key do |path| %>
+          <label class="flex items-center gap-2 text-sm"><%= check_box_tag "paths[]", path, paths.include?(path), id: nil, class: "checkbox checkbox-sm" %><%= @catalog.menu(path)[:label] %></label>
+        <% end %>
+      </div>
+    </section>
+    <section class="bg-base-100 rounded-box shadow p-4">
+      <h2 class="font-semibold mb-3">업무 역할 · 허용 기능</h2>
+      <% Wms::Roles::MAP.each do |role, actions| %>
+        <label class="flex flex-wrap items-center gap-2 text-sm py-2 border-b border-base-200">
+          <%= check_box_tag "roles[]", role, roles.include?(role), id: nil, class: "checkbox checkbox-sm" %>
+          <strong><%= role_name(role) %></strong><span class="text-muted break-all"><%= actions.join(" · ") %></span>
+        </label>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

@@ -9,6 +9,7 @@ module Ui
       screens = nav_links.select { |label, _path| label.downcase.include?(text.downcase) }.map { |label, path| { title: label, path: path, icon: UserBarComponent.icon_for(path) } }
       @groups = [["화면", screens]]
       @groups += documents(text) if text.present? && Wms::Grants.open_for(principal.user_id, *STATUS_PAIR.values, "STOCK_READ").any?
+      @groups.each { |_, rows| rows.select! { |row| system_catalog.accessible?(row[:path].split("?").first) } }
       render layout: false
     end
 

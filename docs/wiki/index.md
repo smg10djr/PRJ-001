@@ -76,7 +76,7 @@ SQLite 성공 1,036건 · PostgreSQL 16 성공 81건
 | [반출](업무/반출.md) | 예약·피킹 부족·검수·불합격 처분·취소 | [반출 예외](../30-decisions/ADR-DEV-007-Outbound-Exceptions.md) · [불합격 처분](../30-decisions/ADR-DEV-030-Check-Disposal.md) |
 | [재고관리](업무/재고관리.md) | 보유·가용량·마감·정정 | [업무 정책 10건](../30-decisions/ADR-DEV-003-WMS-Policies.md) |
 | [재고실사](업무/재고실사.md) | 실사 허용 범위·감모·증빙 소비 | [증빙 정책](../30-decisions/ADR-DEV-010-Count-Evidence.md) |
-| [권한관리](업무/권한관리.md) | 등록·승인·취소·감사 역할 | [권한 정책](../30-decisions/ADR-DEV-013-AUTH-Policy.md) |
+| [권한관리](업무/권한관리.md) | 등록·승인·취소·감사 역할과 그룹별 시스템관리 | [권한 정책](../30-decisions/ADR-DEV-013-AUTH-Policy.md) · [관리 화면](../40-tasks/PRJ-001-SYS-01.md) |
 
 ## 데이터모델
 

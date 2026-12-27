@@ -1,0 +1,21 @@
+<% if @group %>
+  <%= form_with url: ui_system_path("members"), class: "bg-base-100 rounded-box shadow p-4 flex items-center gap-3 flex-wrap" do |f| %>
+    <%= f.hidden_field :operation, value: "join" %><%= f.hidden_field :team_id, value: @team[:id] %>
+    <p class="w-full text-sm">‘<%= @team[:name] %>’의 역할이 선택한 창고·화주에 적용됩니다. 가입 후에는 소속 그룹에서 허용한 업무 메뉴만 열립니다.</p>
+    <%= f.label :user_id, "사용자" %>
+    <%= f.select :user_id, @users.select { |u| u[:status] == "ACTIVE" && u[:user_id] != principal.user_id }.map { |u| [@names[u[:user_id]], u[:user_id]] }, {}, class: "select w-auto max-w-full" %>
+    <%= f.label :pair, "창고번호 : 화주번호" %><%= f.select :pair, @pairs, {}, class: "select w-auto" %>
+    <%= f.submit "그룹에 추가", class: "btn btn-primary" %>
+  <% end %>
+  <section class="bg-base-100 rounded-box shadow p-4">
+    <h2 class="font-semibold"><%= @team[:name] %> · 배정 <%= @team[:members] %>건</h2>
+    <% @group.members.each do |m| %>
+      <% pair = "#{m[:warehouse_id]}:#{m[:owner_id]}" %>
+      <div class="flex flex-wrap gap-3 items-center py-3 border-b border-base-200">
+        <%= link_to @names[m[:user_id]], ui_system_path("effective", user_id: m[:user_id]), class: "link" %>
+        창고 <%= m[:warehouse_id] %> · 화주 <%= m[:owner_id] %>
+        <%= button_to "제외", ui_system_path("members"), params: { operation: "leave", team_id: @team[:id], user_id: m[:user_id], pair: pair }, class: "btn btn-sm", form: { data: { turbo_confirm: "이 배정을 해제하고 그룹 전용 권한을 회수할까요?" } } %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

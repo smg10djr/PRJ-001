@@ -1,0 +1,14 @@
+<% if @user %>
+  <section class="bg-base-100 rounded-box shadow p-4 text-sm">
+    <h2 class="font-semibold text-base"><%= @names[@user[:user_id]] %> · <%= @user[:status] == "ACTIVE" ? "활성" : "중지" %></h2>
+    <p class="my-2">전역 계정 관리자 · <%= @global ? "예" : "아니요" %></p>
+    <p>소속 · <%= @memberships.map { |m| "#{m[:name]} (#{m[:warehouse_id]}:#{m[:owner_id]})" }.join(", ").presence || "없음" %></p>
+    <h3 class="font-semibold mt-4 mb-2">접근 가능한 업무 메뉴</h3>
+    <% paths = Wms::SystemCatalog::SCREENS.keys.select { |path| @access.accessible?(path) } %>
+    <% paths.delete("/ui/proposals") unless Wms::LlmPropose.enabled? %>
+    <% paths.delete("/ui/audit-events") unless Wms::Grants.any_open?(@user[:user_id], "AUDIT_READ") %>
+    <% paths.delete("/ui/count-evidences") unless Wms::SystemCatalog::SCREENS["/ui/count-evidences"][:actions].any? { |a| Wms::Grants.any_open?(@user[:user_id], a) } %>
+    <%= @user[:status] == "ACTIVE" ? (paths.map { |p| @access.menu(p)[:label] }.join(" · ").presence || "없음") : "없음" %>
+  </section>
+  <%= render "grants" %>
+<% end %>

@@ -12,12 +12,17 @@ module Ui
     private
 
     attr_reader :principal
-    helper_method :principal, :nav_links, :can_post?, :shell_status
+    helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog
 
     NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["예외 처리", :ui_exceptions_path], ["재고·가용량", :ui_stock_path], ["기준정보", :ui_masters_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path], ["업무일", :ui_business_day_path], ["시나리오", :ui_scenarios_path]].freeze
 
     def nav_links
-      @nav_links ||= NAV.map { |label, helper| [label, public_send(helper)] }.reject { |_label, path| closed_paths.include?(path) } + proposal_link
+      @nav_links ||= begin
+        available = NAV.map { |label, helper| [label, public_send(helper)] }.reject { |_label, path| closed_paths.include?(path) }
+        links = system_catalog.links(available + proposal_link)
+        links << ["시스템관리", ui_system_path] if Wms::GlobalAuthority.account_admin?(principal.user_id)
+        links
+      end
     end
 
     # The pair of the MVP (ADR-DEV-024) that the menu numbers and the home page are about.
@@ -71,9 +76,19 @@ module Ui
       render plain: "Not Found", status: :not_found
     end
 
+    def system_catalog = @system_catalog ||= Wms::SystemCatalog.new(principal.user_id)
+
     def require_login!
       @principal = Wms::DevLogin.principal_for(session, request_id: request.request_id)
-      return if @principal
+      if @principal
+        path = "/ui/#{controller_name.tr('_', '-')}"
+        begin
+          head :forbidden if Wms::SystemCatalog::SCREENS.key?(path) && !system_catalog.accessible?(path)
+        rescue ActiveRecord::ActiveRecordError
+          render plain: "화면 접근 권한을 확인할 수 없습니다.", status: :internal_server_error
+        end
+        return
+      end
 
       Wms::DevLogin.end_session!(session)
       redirect_to ui_login_path

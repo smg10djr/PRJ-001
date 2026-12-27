@@ -1,0 +1,20 @@
+<%= form_with url: ui_system_path("groups"), class: "bg-base-100 rounded-box shadow p-4 flex items-center gap-3 flex-wrap" do |f| %>
+  <%= f.hidden_field :operation, value: "team" %>
+  <%= f.label :label, "새 그룹명" %><%= f.text_field :label, required: true, maxlength: 100, class: "input" %>
+  <%= f.submit "그룹 등록", class: "btn btn-primary" %>
+<% end %>
+<section class="bg-base-100 rounded-box shadow p-4">
+  <h2 class="font-semibold">그룹 <%= @teams.size %>개</h2>
+  <% @teams.each do |t| %>
+    <div class="flex flex-wrap gap-3 items-center border-b border-base-200 py-3">
+      <%= form_with url: ui_system_path("groups"), class: "flex flex-wrap gap-2" do |f| %>
+        <%= f.hidden_field :operation, value: "rename_team" %><%= f.hidden_field :team_id, value: t[:id] %>
+        <%= f.text_field :label, required: true, value: t[:name], class: "input input-sm w-48", aria: { label: "그룹 #{t[:id]} 이름" } %>
+        <%= f.submit "이름 저장", class: "btn btn-sm" %>
+      <% end %>
+      <%= link_to "사용자 배정 #{t[:members]}건", ui_system_path("members", team_id: t[:id]), class: "link" %>
+      <%= link_to "메뉴·기능권한", ui_system_path("permissions", team_id: t[:id]), class: "link" %>
+      <%= button_to "삭제", ui_system_path("groups"), params: { operation: "delete_team", team_id: t[:id] }, disabled: t[:members].positive?, class: "btn btn-sm", form: { data: { turbo_confirm: "빈 그룹과 그룹 설정을 삭제할까요?" } } %>
+    </div>
+  <% end %>
+</section>

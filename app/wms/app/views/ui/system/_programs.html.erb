@@ -1,0 +1,14 @@
+<p class="text-sm text-muted">서버에 등록된 화면만 관리합니다. 중지하면 해당 업무 화면과 화면 내 처리가 차단됩니다. API 권한은 별도로 유지됩니다.</p>
+<section class="bg-base-100 rounded-box shadow p-4">
+  <% Wms::SystemCatalog::SCREENS.each do |path, screen| %>
+    <% program = @catalog.program(path) %>
+    <%= form_with url: ui_system_path("programs"), class: "flex flex-wrap items-center gap-3 border-b border-base-200 py-3 text-sm" do |f| %>
+      <%= f.hidden_field :operation, value: "program" %><%= f.hidden_field :path, value: path %>
+      <strong class="w-48"><%= screen[:name] %><br><%= path %></strong>
+      <label>설명 <%= f.text_field :description, value: program[:description], maxlength: 100, class: "input input-sm w-48" %></label>
+      <label>상태 <%= f.select :enabled, [["사용",1],["중지",0]], { selected: program[:enabled] }, class: "select select-sm w-24" %></label>
+      <%= f.submit "저장", class: "btn btn-sm btn-primary" %>
+      <small class="w-full text-muted break-all"><%= screen[:actions].join(" · ") %></small>
+    <% end %>
+  <% end %>
+</section>

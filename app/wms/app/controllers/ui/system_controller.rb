@@ -1,0 +1,84 @@
+module Ui
+  class SystemController < BaseController
+    before_action :require_admin
+    ERRORS = {
+      "SELF_ADMIN" => "자신의 계정이나 권한은 변경할 수 없습니다.", "USER_EXISTS" => "이미 등록된 사용자입니다.",
+      "GRANT_EXISTS" => "이미 부여한 권한입니다.", "IN_USE" => "연결된 그룹 또는 사용자를 먼저 해제하세요.",
+      "CATEGORY" => "코드 그룹을 먼저 등록하세요.", "USER_STATE" => "계정 상태를 확인하세요.",
+      "RESERVED" => "예약된 계정은 사용할 수 없습니다.", "DENIED" => "관리 권한이 없습니다."
+    }.freeze
+
+    def show
+      @pages = Wms::SystemAdmin::PAGES
+      @catalog = system_catalog
+      @teams = Wms::Sql.all("SELECT t.*,count(m.user_id) AS members FROM sys_team t LEFT JOIN sys_member m ON m.team_id=t.id GROUP BY t.id ORDER BY t.name")
+      @team = selected(@teams, :id, :team_id)
+      if %w[users members scopes effective].include?(@page)
+        @users = Wms::Sql.all(<<~SQL, Wms::UserAdmin::RESERVED_ISSUER)
+          SELECT u.user_id,u.issuer,u.subject,u.status,p.label,p.restricted FROM wms_user u
+          LEFT JOIN sys_profile p ON p.user_id=u.user_id WHERE u.issuer<>? ORDER BY u.user_id
+        SQL
+        @user = selected(@users, :user_id, :user_id)
+        @names = @users.to_h { |u| [u[:user_id], [u[:subject], u[:label].presence, "##{u[:user_id]}"].compact.join(" · ")] }
+      end
+      @pairs = BusinessEngine::BusinessDays.scopes.map { |s| "#{s[:warehouse_id]}:#{s[:owner_id]}" } if %w[members scopes].include?(@page)
+      case @page
+      when "members", "permissions"
+        @group = Wms::SystemGroups.new(principal.user_id, @team[:id]) if @team
+      when "scopes", "effective"
+        load_grants if @user
+      when "codes"
+        @codes = Wms::Sql.all("SELECT * FROM sys_code ORDER BY category,code<>'',position,code")
+      when "history"
+        @offset = params[:offset].to_s.to_i.clamp(0, 10_000_000)
+        @events = Wms::Sql.all(<<~SQL, @offset)
+          SELECT occurred_at,actor_id,operation,target FROM sys_event WHERE operation NOT IN ('create','enable','disable','grant','revoke')
+          UNION ALL
+          SELECT occurred_at,actor_id,kind,printf('사용자 %d · %s',checked_user_id,
+            CASE WHEN grant_id IS NULL THEN '' ELSE printf('%d:%d · %s',warehouse_id,owner_id,reason_code) END)
+          FROM auth_audit WHERE kind IN ('USER_CREATED','USER_DISABLED','USER_ENABLED','GRANTED','REVOKED')
+          ORDER BY occurred_at DESC,actor_id,operation,target LIMIT 51 OFFSET ?
+        SQL
+      end
+    end
+
+    def update
+      flash.delete(:alert)
+      flash.delete(:notice)
+      Wms::SystemAdmin.new(principal.user_id, params).save!(@page)
+      redirect_to return_path, notice: "저장했습니다.", status: :see_other
+    rescue Wms::ServiceError => e
+      redirect_to return_path, alert: ERRORS.fetch(e.message, "입력값과 대상의 현재 상태를 확인하세요."), status: :see_other
+    rescue ActiveRecord::RecordNotUnique
+      redirect_to return_path, alert: "이미 등록된 항목입니다.", status: :see_other
+    end
+
+    private
+
+    def require_admin
+      return head :forbidden unless Wms::GlobalAuthority.account_admin?(principal.user_id)
+      @page = params[:page] || "users"
+      return head :not_found unless Wms::SystemAdmin::PAGES.key?(@page)
+      render plain: "시스템관리 DB 설치가 필요합니다.", status: :service_unavailable unless Wms::SystemCatalog.installed?
+    end
+
+    def return_path
+      ui_system_path(@page, params.permit(:team_id, :user_id).to_h)
+    end
+
+    def selected(rows, key, param)
+      rows.find { |row| row[key].to_s == params[param] } || rows.first
+    end
+
+    def load_grants
+      id = @user[:user_id]
+      @grants = Wms::Sql.all(<<~SQL, id)
+        SELECT g.*,s.grant_id AS managed FROM scope_grant g LEFT JOIN sys_managed s ON g.grant_id=s.grant_id
+        WHERE g.user_id=? AND g.revoked_at IS NULL ORDER BY g.warehouse_id,g.owner_id,g.role_code
+      SQL
+      @memberships = Wms::Sql.all("SELECT t.name,m.warehouse_id,m.owner_id FROM sys_member m JOIN sys_team t ON t.id=m.team_id WHERE m.user_id=?", id)
+      @access = Wms::SystemCatalog.new(id)
+      @global = Wms::GlobalAuthority.account_admin?(id)
+    end
+  end
+end

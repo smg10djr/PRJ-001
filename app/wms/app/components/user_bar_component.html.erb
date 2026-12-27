@@ -7,7 +7,7 @@
         <% if name %><p class="px-2.5 pt-4 pb-1.5 text-[13px] text-muted"><%= name %></p><% end %>
         <ul class="flex flex-col gap-0.5">
           <% items.each do |label, path| %>
-            <li><a href="<%= path %>" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 <%= "bg-base-200 font-medium" if current?(path) %>"<% if current?(path) %> aria-current="page"<% end %>><%= render IconComponent.new(self.class.icon_for(path)) %><span class="flex-1"><%= label %></span><% if counts[path] %><span class="badge badge-soft badge-info badge-sm border-0"><%= counts[path] %></span><% end %></a></li>
+            <li><a href="<%= path %>" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 <%= "bg-base-200 font-medium" if current?(path) %>"<% if current?(path) %> aria-current="page"<% end %>><%= render IconComponent.new(menu_icon(path)) %><span class="flex-1"><%= label %></span><% if counts[path] %><span class="badge badge-soft badge-info badge-sm border-0"><%= counts[path] %></span><% end %></a></li>
           <% end %>
         </ul>
       <% end %>
