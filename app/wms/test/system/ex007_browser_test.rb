@@ -111,6 +111,9 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     assert_selector "body.look-calm"
     assert_selector ".stock-grid .ag-row", count: 2
     assert_operator menu_width, :<, 80
+    assert page.evaluate_script("(([tabs, search]) => Math.abs(tabs.top + tabs.bottom - search.top - search.bottom) < 4 && tabs.right <= search.left)(['.wms-tabs', '[aria-label=\"전체 검색\"]'].map(s => document.querySelector(s).getBoundingClientRect()))"), "the tabs share the row of the search"
+    assert_selector ".stock-grid .badge-staging", text: "출고 준비"
+    assert_selector ".stock-grid .product-tile", count: 2
     find('button[aria-label="메뉴 열기 및 접기"]').click
     assert_operator menu_width, :>, 200
     assert_no_selector "#f_zone"

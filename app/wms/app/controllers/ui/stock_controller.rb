@@ -10,6 +10,7 @@ module Ui
 
     MODES = { "slice" => "구획별", "product" => "상품별" }.freeze
     SCREEN_NAMES = %w[show_empty product zone mode line].freeze
+    ZONE_TONES = Wms::DashboardQuery::ZONES.values.zip(%w[info ok staging]).to_h.freeze
     HOLD = HoldsController::STEPS.fetch("hold")
 
     helper_method :mode, :search_chips, :stock_page, :stock_columns, :stock_row, :hold_form
@@ -100,7 +101,7 @@ module Ui
          { field: :wait, header: "가용 제외", type: "qty", width: 92, fold: true }, { field: :available, header: "가용", type: "avail", width: 80 },
          { field: :mix, header: "구성", type: "mix", width: 150, fold: true }]
       else
-        [{ field: :location, header: "위치", type: "text", width: 70, pinned: true }, { field: :zone, header: "구역", type: "text", width: 84, fold: true }, *goods,
+        [{ field: :location, header: "위치", type: "text", width: 70, pinned: true }, { field: :zone, header: "구역", type: "zone", tones: ZONE_TONES, width: 100, fold: true }, *goods,
          { field: :lot, header: "로트", type: "text", width: 88, fold: true }, *quantities, { field: :free, header: "빈 수량", type: "qty", width: 80 },
          { field: :mix, header: "구성", type: "mix", width: 170, fold: true }, { field: :status, header: "상태", type: "status", width: 84 }]
       end

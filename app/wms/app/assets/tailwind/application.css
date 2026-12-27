@@ -176,14 +176,14 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
 .flow .step-primary::before { background-color: var(--color-primary); }
 
 /* UI-DESIGN-09: the calm look, for the screens that set content_for(:calm). Icon rail, one white sheet on a grey ground,
-   small round tabs, black main button. The other screens keep the look above. */
+   small round tabs in the top bar, one blue accent, colour for zones, products and quantities. The other screens keep the look above. */
 .look-calm {
   --color-page: #f0f0ef;
   --color-base-200: #f1f1f0;
   --color-base-300: #e2e2e0;
   --color-base-content: #1b1b1a;
   --color-muted: #676764;
-  --color-primary: #1f1f1e;
+  --color-primary: #2563eb;
   --color-primary-content: #ffffff;
   --radius-box: 0.625rem;
   --radius-field: 0.5rem;
@@ -196,8 +196,8 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
   --color-base-300: #353533;
   --color-base-content: #f1f1ef;
   --color-muted: #a3a39f;
-  --color-primary: #ededeb;
-  --color-primary-content: #1a1a19;
+  --color-primary: #3b76f0;
+  --color-primary-content: #ffffff;
 }
 .look-calm .wms-main { padding: 0; min-height: 100dvh; background: var(--color-base-100); color: var(--color-base-content); }
 .look-calm .wms-shell { margin: 0; background: var(--color-base-100); }
@@ -207,11 +207,20 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
 .look-calm .wms-tabs ul { gap: .125rem; }
 .look-calm .wms-tabs li { height: 1.75rem; border: 0; border-radius: var(--radius-field); }
 .look-calm .wms-tabs li:hover { background: var(--color-base-200); }
-.look-calm .wms-tabs li:has([aria-current]) { background: var(--color-base-200); color: var(--color-base-content); box-shadow: none; }
+.look-calm .wms-tabs li:has([aria-current]) { background: color-mix(in srgb, var(--color-primary) 12%, var(--color-base-100)); color: var(--color-info); box-shadow: none; }
 .look-calm .wms-tabs a { padding-inline: .75rem .375rem; }
 .look-calm .wms-tabs a:last-child { padding-inline-end: .75rem; }
-.look-calm .wms-shell aside :is(a[aria-current], details[open] > summary) { background: var(--color-base-300); }
+.look-calm .wms-shell aside :is(a[aria-current], details[open] > summary) { background: var(--color-primary); color: var(--color-primary-content); }
 .look-calm .board > :first-child { padding-top: .25rem; }
+/* Colour of a product, by its code: the same product has the same colour on every row. */
+.product-tile { --tile: #2563eb; display: inline-grid; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border-radius: .5rem; font-size: 12px; font-weight: 600; line-height: 1; color: color-mix(in srgb, var(--tile) 78%, var(--color-base-content)); background: color-mix(in srgb, var(--tile) 16%, var(--color-base-100)); }
+.product-tile[data-tile="1"] { --tile: #0d9488; }
+.product-tile[data-tile="2"] { --tile: #d97706; }
+.product-tile[data-tile="3"] { --tile: #db2777; }
+.product-tile[data-tile="4"] { --tile: #7c3aed; }
+.product-tile[data-tile="5"] { --tile: #4d7c0f; }
+.badge.badge-staging { color: color-mix(in srgb, #7c3aed 72%, var(--color-base-content)); background: color-mix(in srgb, #7c3aed 13%, var(--color-base-100)); }
+.stock-fact { border-radius: var(--radius-field); padding: .5rem .75rem; background: color-mix(in srgb, var(--fact, var(--color-muted)) 11%, var(--color-base-100)); }
 .stock-filter-button { anchor-name: --stock-filter; }
 .stock-filter {
   width: min(18rem, calc(100vw - 2rem)); padding: 1rem; border: 1px solid var(--color-base-300); border-radius: var(--radius-box);
@@ -225,6 +234,13 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
   .look-calm { display: flow-root; } /* keeps the margin of the sheet inside the body */
   .look-calm .wms-main { display: flex; flex-direction: column; height: calc(100dvh - 1rem); min-height: 0; margin: .5rem .5rem .5rem 3.5rem; overflow-y: auto; border: 1px solid var(--color-base-300); border-radius: .875rem; }
   .look-calm .wms-main:has(.wms-shell.expanded) { margin-left: 14rem; }
+  /* The tabs sit in the top bar, between the menu button and the search: no row of their own. */
+  .look-calm .wms-shell { display: flex; align-items: center; gap: .5rem; height: 3.5rem; flex-shrink: 0; padding: 0 .75rem; border-bottom: 1px solid var(--color-base-200); }
+  .look-calm .wms-shell > header { display: contents; }
+  .look-calm .wms-shell > header > * { order: 2; }
+  .look-calm .wms-shell > header > :first-child { order: 0; }
+  .look-calm .wms-shell > header > .flex-1 { display: none; }
+  .look-calm .wms-tabs { order: 1; flex: 1; min-width: 0; height: 1.75rem; padding: 0; border: 0; }
   .look-calm .wms-shell aside { display: flex; flex-direction: column; top: 0; width: 3.5rem; border: 0; background: none; }
   .look-calm .wms-shell.expanded aside { width: 14rem; }
   .look-calm .board-page { flex: 1 0 32rem; height: auto; }
