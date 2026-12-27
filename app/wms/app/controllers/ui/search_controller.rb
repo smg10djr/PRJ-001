@@ -20,7 +20,7 @@ module Ui
        ["반입", found[:inbound].map { |r| r.slice(:title, :text).merge(path: ui_inbound_path, icon: "package-open") }],
        ["재고", found[:stock].map do |r|
          { title: r[:title], text: "#{r[:text]}, 보유 #{Wms::Qty.short(r[:on_hand_qty])}", icon: "boxes",
-           path: ui_stock_path(STATUS_PAIR.merge(product_id: r[:product_id], location_id: r[:location_id])) }
+           path: ui_stock_path(STATUS_PAIR.merge(line: r[:slice_id])) }
        end]]
     end
   end

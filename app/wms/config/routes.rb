@@ -8,6 +8,7 @@ Rails.application.routes.draw do
     post "logout", to: "sessions#destroy"
     # Read screens (S1~S3). Same query parameters as the matching JSON paths.
     get "stock", to: "stock#show"
+    post "stock/hold", to: "stock#hold", as: :stock_hold # STOCK_HOLD, from the panel of a slice (UI-DESIGN-07)
     get "count-evidences", to: "count_evidences#index"
     get "audit-events", to: "audit_events#index"
     # MD-01: master data the user may read (STOCK_READ). Read only.

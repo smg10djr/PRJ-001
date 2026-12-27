@@ -1,0 +1,33 @@
+<% short = ->(qty) { Wms::Qty.short(qty) }
+   minus = ->(qty) { qty.zero? ? "0" : short.(-qty) } %>
+<aside class="board-panel" aria-label="상세" id="stock_panel">
+  <div class="flex items-start gap-3 px-5 pt-4 pb-3">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-[17px] font-semibold"><%= @product[:product_name] %></h2>
+        <% if @detail[:status][:text] %><%= render "ui/board/status", status: @detail[:status] %><% end %>
+      </div>
+      <p class="mt-0.5 text-[13px] text-muted"><%= [@product[:product_code], (@slice && "위치 #{@slice[:location_id]}"), (@slice && "구획 #{@slice[:slice_id]}"), (@slice && @slice[:lot] && "로트 #{@slice[:lot]}")].compact.join(" · ") %></p>
+    </div>
+    <%= link_to stock_page(line: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "상세 닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
+  </div>
+  <dl class="grid grid-cols-3 divide-x divide-base-200 border-y border-base-200">
+    <% [["보유", @product[:on_hand]], ["할당", @product[:allocated]], ["가용", @product[:available]]].each do |label, value| %>
+      <div class="px-5 py-2.5"><dt class="text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-base font-semibold <%= "text-error" if label == "가용" && !value.positive? %>"><%= short.(value) %></dd></div>
+    <% end %>
+  </dl>
+  <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+    <h3 class="mb-1 font-semibold">가용량 계산</h3>
+    <dl class="mb-5" data-role="availability-steps">
+      <% [["보유", short.(@product[:on_hand])], ["할당", minus.(@product[:allocated])], ["보류", minus.(@product[:held])], ["구획을 정하지 않은 예약", minus.(@product[:pool])],
+          ["보관 구역 밖, 실사 중, 파손·격리", minus.(@product[:wait])]].each do |label, value| %>
+        <div class="flex justify-between py-1.5 text-[13px]"><dt class="text-muted"><%= label %></dt><dd><%= value %></dd></div>
+      <% end %>
+      <div class="flex justify-between border-t border-base-300 py-1.5 text-[13px] font-semibold"><dt>가용</dt><dd><%= short.(@product[:available]) %></dd></div>
+    </dl>
+    <h3 class="mb-1 font-semibold">구획별 재고</h3>
+    <%= render "ui/board/view_stock" %>
+    <% if @stock_truncated %><p class="mt-1 text-xs text-muted">최근 <%= @stock.size %>개 구획만 보입니다. 나머지는 구획별 목록에서 조회하세요.</p><% end %>
+    <% if (form = hold_form) %><div class="mt-5"><%= render CommandFormComponent.new(**form) %></div><% end %>
+  </div>
+</aside>

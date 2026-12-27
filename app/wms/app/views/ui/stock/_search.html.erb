@@ -1,0 +1,29 @@
+<%# The search conditions, in the box of the other list-and-panel screens (ui/board/_search). %>
+<% q = screen_query
+   invalid = screen_state == :invalid
+   fields = [["warehouse_id", "창고", "sm:w-16", true], ["owner_id", "화주", "sm:w-16", true], ["product", "상품", "sm:w-40", false]]
+   fields << ["location_id", "위치", "sm:w-20", false] if mode == "slice" %>
+<%= form_with url: ui_stock_path, method: :get, id: "stock_search", role: "search", "aria-label": "조회 조건",
+      class: "board-search mb-3 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 rounded-box border border-base-content/20 bg-base-100 px-4 py-3 shadow-sm" do %>
+  <% fields.each do |name, label, width, required| %>
+    <div class="flex w-full items-center gap-2 sm:w-auto">
+      <label for="f_<%= name %>" class="w-16 shrink-0 whitespace-nowrap text-[13px] font-medium sm:w-auto"><%= label %></label>
+      <%= text_field_tag name, q[name], id: "f_#{name}", class: "input input-sm w-full #{width}", autocomplete: "off", maxlength: 50, required: required,
+            "aria-describedby": (ScreenStateComponent::DOM_ID if invalid), "aria-invalid": (invalid ? "true" : nil) %>
+    </div>
+  <% end %>
+  <% if mode == "slice" %>
+    <div class="flex w-full items-center gap-2 sm:w-auto">
+      <label for="f_zone" class="w-16 shrink-0 whitespace-nowrap text-[13px] font-medium sm:w-auto">구역</label>
+      <%= select_tag "zone", options_for_select([["전체", ""]] + Wms::DashboardQuery::ZONES.map(&:reverse), q["zone"]), id: "f_zone", class: "select select-sm w-full sm:w-28" %>
+    </div>
+    <label for="f_show_empty" class="flex cursor-pointer items-center gap-2 text-[13px]"><%= check_box_tag "show_empty", "1", q["show_empty"] == "1", id: "f_show_empty", class: "checkbox checkbox-sm" %>수량 0 구획도 보기</label>
+  <% else %>
+    <%= hidden_field_tag :mode, mode, id: nil %>
+  <% end %>
+  <% %w[product_id limit].each do |name| %><%= hidden_field_tag name, q[name], id: nil if q[name] && !invalid %><% end %>
+  <div class="ml-auto flex gap-2">
+    <%= link_to "초기화", ui_stock_path({ mode: (mode unless mode == "slice") }.compact), class: "btn btn-sm" %>
+    <button type="submit" class="btn btn-sm btn-neutral"><%= render IconComponent.new("search", css: "size-4") %>조회</button>
+  </div>
+<% end %>

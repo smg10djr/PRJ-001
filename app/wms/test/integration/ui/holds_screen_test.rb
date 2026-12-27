@@ -409,3 +409,119 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     end
   end
 end
+
+# UI-DESIGN-07: the list, the detail panel and the hold form of the stock screen, on the stock of EX-007 STEP 15
+# (storage 40 with 30 allocated, staging 20 allocated, available 10). Expected values are written by hand.
+class Ui::StockBoardTest < Ui::HoldsScreenTest
+  def self.runnable_methods = public_instance_methods(false).map(&:to_s).grep(/\Atest_/)
+
+  def stock(query = {}) = get("/ui/stock?#{{ warehouse_id: 1, owner_id: 1 }.merge(query).to_query}", headers: MODERN)
+  def lines = css_select("[data-controller=board-grid] tbody a[data-line]").map { |a| a["data-line"] }
+  def staging_id = Wms::Sql.value("SELECT slice_id FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE l.location_type='STAGING'").to_s
+  def steps = css_select("[data-role=availability-steps] dd").map(&:text)
+
+  # Presses the form of the panel with the given values changed.
+  def post_from_panel(changes)
+    form = css_select("#stock_hold form").first
+    fields = form.css("input[name]").to_h { |i| [i["name"], i["value"]] }.except("authenticity_token")
+    post form["action"], params: fields.merge(changes.stringify_keys), headers: MODERN
+  end
+
+  def prepare(user = "demo-operator")
+    login_as "demo-operator"
+    stock_to_step_15!
+    login_as user unless user == "demo-operator"
+  end
+
+  test "STOCK-01 the conditions, the zones and the view by product" do
+    prepare
+    stock
+    assert_equal [staging_id, slice_id].sort, lines.sort
+    assert_equal ["전체 구역2", "입고장0", "보관1", "위치 21", "출고 준비1", "위치 31"], css_select("#stock_tree a").map { |a| a.text.squish.delete_prefix(" ") }
+    { { zone: "STORAGE" } => [slice_id], { location_id: 3 } => [staging_id], { product: "nb0" } => [staging_id, slice_id], { product: "%" } => [], { zone: "RECEIVING" } => [] }.each do |query, expected|
+      stock(query)
+      assert_response :ok
+      assert_equal expected.sort, lines.sort, query.inspect
+    end
+    assert_equal "empty", css_select("#screen-state").first["data-screen-state"]
+
+    stock(mode: "product")
+    assert_equal ["1"], lines
+    assert_select "#stock_tree", 0
+    assert_equal ["노트북", "NB01", "60", "50", "-", "-", "-", "10", ""], css_select("[data-controller=board-grid] tbody tr th, [data-controller=board-grid] tbody tr td").map { |c| c.text.strip }
+    stock(mode: "product", product: "none")
+    assert_equal [], lines
+  end
+
+  test "STOCK-02 the panel explains the availability; reservations, holds and slices under count are taken off" do
+    prepare
+    stock(line: slice_id)
+    assert_select "#stock_panel h2", "노트북"
+    assert_equal %w[60 -50 0 0 0 10], steps
+    assert_equal ["보관 2", "출고 준비 3"], css_select("#stock_panel tbody th").map { |c| c.text.squish }
+    hdo!("hold", "4")
+    do!("order", "3", "SO2")
+    do!("reserve", "3", "RS-002")
+    stock(line: 1, mode: "product")
+    assert_equal %w[60 -50 -4 -3 0 3], steps
+    assert_equal BigDecimal(3), available
+    assert_select "#stock_hold", 0
+  end
+
+  test "STOCK-03 the hold of the panel: refused with the reason, input and key kept, then done and back on the slice" do
+    prepare
+    stock(line: slice_id, zone: "STORAGE")
+    ledger = count("stock_ledger")
+    key = css_select("#stock_hold_request_key").first["value"]
+    before = table_snapshot
+    post_from_panel(source_id: "HD-1", hold_qty: "11")
+    assert_response :unprocessable_entity
+    assert_equal "FREE_QTY", css_select("#stock_hold_error .badge").first.text
+    assert_equal ["11", "HD-1", key], %w[hold_qty source_id request_key].map { |f| css_select("#stock_hold_#{f}").first["value"] }
+    assert_equal before, table_snapshot
+    post_from_panel(hold_qty: "10", business_day: "2030-01-01", authorize: "1")
+    assert_response :see_other
+    follow_redirect!(headers: MODERN.dup)
+    assert_select "#stock_notice", /재고 보류 완료 · 보류 번호 \d+/
+    assert_equal [40, 30, 10, 0, ledger], slice_quantities
+    assert_equal [slice_id], lines
+    assert_select "#stock_panel dd.text-error", "0"
+    assert_select "#stock_hold", 0, "nothing free is left to hold"
+    assert_equal "2026-12-15", Wms::Sql.value("SELECT effective_date FROM work_event WHERE event_type='HOLD'").to_s
+    assert_invariants_clean
+  end
+
+  test "STOCK-04 the hold form is offered on a free storage slice only and to a holder only; a posted hold of a viewer is refused" do
+    prepare
+    stock(line: staging_id)
+    assert_select "#stock_panel"
+    assert_select "#stock_hold", 0
+    login_as "demo-viewer"
+    stock(line: slice_id)
+    assert_select "#stock_panel"
+    assert_select "#stock_hold", 0
+    before = table_snapshot.except("auth_audit")
+    post "/ui/stock/hold?warehouse_id=1&owner_id=1", params: hold_fields("1", slice: slice_id).merge(request_key: SecureRandom.uuid), headers: MODERN
+    assert_response :forbidden
+    assert_equal "DENIED", css_select("#stock_hold_error .badge").first.text
+    assert_equal before, table_snapshot.except("auth_audit")
+    reset!
+    post "/ui/stock/hold", params: { request_key: "k" }, headers: MODERN
+    assert_redirected_to "/ui/login"
+  end
+
+  test "STOCK-05 a slice of another owner opens no panel" do
+    prepare
+    id = slice_id
+    db = SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database)
+    db.execute("PRAGMA foreign_keys=OFF")
+    db.execute("UPDATE stock_slice SET owner_id=2")
+    db.close
+    [id, "999999", "x"].each do |line|
+      stock(line: line)
+      assert_response :ok
+      assert_select "#stock_panel", 0
+      assert_equal [], lines
+    end
+  end
+end

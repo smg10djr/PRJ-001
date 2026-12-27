@@ -46,16 +46,25 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   def new_audit = audit_rows.drop(@audit_start)
   def state = css_select("#screen-state").first&.[]("data-screen-state")
   def table_rows = css_select("tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
+  # Stock screen (UI-DESIGN-07): [slice id, location, zone, product code, lot, on hand, allocated, held, free, state] of every row.
+  def stock_rows = css_select("[data-controller=board-grid] tbody tr").map { |tr| [tr.at_css("a[data-line]")["data-line"], *tr.css("th,td").map { |c| c.text.strip }.values_at(0, 1, 2, 4, 5, 6, 7, 8, 10)] }
 
   # --- S1 stock ----------------------------------------------------------------------------------------------------
 
-  test "U01 S1 initial: the form and a prompt, no list" do
+  test "U01 S1 initial: a user of the pair sees its list at once, another user the form and a prompt without an audit row" do
     login_as "dvera"
+    screen("/ui/stock")
+    assert_response :ok
+    assert_nil state
+    assert_equal %w[3 2], stock_rows.map(&:first)
+    assert_equal %w[1 1], css_select("#f_warehouse_id, #f_owner_id").map { |i| i["value"] }
+    login_as "deve"
     screen("/ui/stock")
     assert_response :ok
     assert_equal "initial", state
     assert_select "table", 0
     assert_select "input[name=warehouse_id][required]"
+    assert_equal [], new_audit
   end
 
   test "U01 S1 list: the slices of the pair with the availability of the product" do
@@ -63,22 +72,24 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     screen("/ui/stock", PAIR.merge(product_id: 1, show_empty: 1))
     assert_response :ok
     assert_nil state, "a list needs no state message"
-    assert_equal [%w[3 1 3 1 AVAILABLE 70.000 70.000 0.000], %w[2 1 2 1 AVAILABLE 20.000 0.000 10.000], %w[1 1 1 1 AVAILABLE 0.000 0.000 0.000]],
-                 table_rows
+    assert_equal [["3", "3", "출고 준비", "NB01", "LOT001", "70", "70", "-", "-", "-"], ["2", "2", "보관", "NB01", "LOT001", "20", "-", "10", "10", "실사 중"],
+                  ["1", "1", "입고장", "NB01", "LOT001", "-", "-", "-", "-", "-"]], stock_rows
     assert_select "[data-role=available-qty]", "0.000"
-    assert_select "[data-role=last-page]"
-    assert_select "[data-controller=ag-grid]"
+    assert_select "[data-role=page-count]", "3건"
+    assert_select "a[rel=next]", 0
+    assert_select "[data-controller=board-grid]"
   end
 
   test "U01 S1 the grid carries the same rows as the table" do
     login_as "dvera"
     screen("/ui/stock", PAIR)
-    grid = css_select("[data-controller=ag-grid]").first
-    rows = JSON.parse(grid["data-ag-grid-rows-value"])
-    columns = JSON.parse(grid["data-ag-grid-columns-value"])
-    assert_equal %w[slice_id product_id location_id lot_id stock_status on_hand_qty allocated_qty hold_qty], columns.map { |c| c["field"] }
-    assert_equal table_rows, rows.map { |row| columns.map { |c| row[c["field"]] } }
-    assert_equal [true, true, true, true, false, true, true, true], columns.map { |c| c["numeric"] }
+    grid = css_select("[data-board-grid-target=grid]").first
+    rows = JSON.parse(grid["data-rows"])
+    columns = JSON.parse(grid["data-columns"])
+    assert_equal %w[location zone code name lot on allocated held free mix status], columns.map { |c| c["field"] }
+    assert_equal [%w[3 70 70 0 0], %w[2 20 0 10 10]], rows.map { |row| row.values_at("id", "on", "allocated", "held", "free").map(&:to_s) }
+    assert_equal stock_rows.map { |row| row.first(5) }, rows.map { |row| row.values_at("id", "location", "zone", "code", "lot").map(&:to_s) }
+    assert_equal [%w[0.0 70.0 0.0], %w[10.0 0.0 10.0]], rows.map { |row| row["mix"] }
   end
 
   test "U01 S1 next page: the link keeps the conditions and moves the cursor" do
@@ -88,17 +99,18 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     link = css_select("a[rel=next]").first
     assert_equal "/ui/stock?before_id=2&limit=2&owner_id=1&product_id=1&show_empty=1&warehouse_id=1", link["href"].split("?").then { |p, q| "#{p}?#{q.split('&').sort.join('&')}" }
     get link["href"], headers: MODERN
-    assert_equal [%w[1 1 1 1 AVAILABLE 0.000 0.000 0.000]], table_rows
+    assert_equal [["1", "1", "입고장", "NB01", "LOT001", "-", "-", "-", "-", "-"]], stock_rows
     assert_select "a[rel=next]", 0
+    assert_select "[data-role=last-page]"
   end
 
   test "U01 S1 a slice with nothing on hand, allocated or held is listed only on request" do
     login_as "dvera"
     screen("/ui/stock", PAIR)
-    assert_equal %w[3 2], table_rows.map(&:first)
+    assert_equal %w[3 2], stock_rows.map(&:first)
     assert_select "#f_show_empty[type=checkbox]:not([checked])"
     screen("/ui/stock", PAIR.merge(show_empty: 1))
-    assert_equal %w[3 2 1], table_rows.map(&:first)
+    assert_equal %w[3 2 1], stock_rows.map(&:first)
     assert_select "#f_show_empty[checked]"
   end
 
@@ -235,9 +247,9 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   test "U06 the screen and the JSON API show the same rows for the same conditions" do
     login_as "dvera"
     screen("/ui/stock", PAIR.merge(limit: 2))
-    html = table_rows
+    html = JSON.parse(css_select("[data-board-grid-target=grid]").first["data-rows"]).map { |row| [row["id"], row["location"].to_i, *row.values_at("on", "allocated", "held").map(&:to_d)] }
     read_get(SLICES, PAIR.merge(limit: 2), as: "vera")
-    json = response.parsed_body["slices"].map { |s| s.values_at(*%w[slice_id product_id location_id lot_id stock_status on_hand_qty allocated_qty hold_qty]).map(&:to_s) }
+    json = response.parsed_body["slices"].map { |s| [s["slice_id"], s["location_id"], *s.values_at("on_hand_qty", "allocated_qty", "hold_qty").map(&:to_d)] }
     assert_equal json, html
 
     login_as "dalice"
@@ -303,12 +315,13 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
       assert_select "label[for=#{input['id']}]", 1, "label of #{input['name']}"
     end
     assert_select "table caption", "구획별 재고"
-    assert_select "thead th[scope=col]", 8
+    assert_select "thead th[scope=col]", 11
     assert_select "tbody th[scope=row]", 3
-    assert_select "nav[aria-label]", 2 # screen navigation and paging
+    assert_select "nav[aria-label]", 1 # screen navigation; paging is shown when there is another page
+    assert_select "aside[aria-label='구역과 위치']", 1
     assert_select "html[lang=ko]"
     assert_select "h1", 1
-    assert_select "[data-ag-grid-target=grid][role=region][aria-label]"
+    assert_select "[data-board-grid-target=grid][role=region][aria-label]"
   end
 
   test "screens and refusals change no stock table, no evidence, and a successful read writes no audit row" do

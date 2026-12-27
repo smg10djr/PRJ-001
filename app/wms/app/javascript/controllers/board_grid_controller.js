@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// UI-DESIGN-02: list of a list-and-panel screen (inbound, putaway, outbound). Replaces the server-rendered table with an AG Grid; a row opens the detail
+// UI-DESIGN-02: list of a list-and-panel screen (inbound, putaway, outbound, holds, stock). Replaces the server-rendered table with an AG Grid; a row opens the detail
 // panel by visiting its path. Without the library the table and its links stay. The search conditions are a GET form; the server filters the rows.
 export default class extends Controller {
   static targets = ["grid", "table"]
@@ -68,8 +68,17 @@ export default class extends Controller {
       if (pinned) Object.assign(column, { pinned: "left", cellClass: "font-medium" })
       if (type === "flex") Object.assign(column, { minWidth: 90, flex: 1 })
       if (type === "text") column.valueFormatter = ({ value }) => value || "-"
-      if (type === "status") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value, data }) => this.badge(value, data.tone) })
+      if (type === "status") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value, data }) => (value ? this.badge(value, data.tone) : "") })
       if (type === "rate") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value }) => this.progress(value) })
+      if (type === "mix") Object.assign(column, { sortable: false, cellRenderer: ({ value }) => this.mix(value) })
+      if (type === "avail") {
+        Object.assign(column, {
+          type: "rightAligned",
+          comparator: (a, b) => Number(a) - Number(b),
+          valueFormatter: ({ value }) => Number(value).toLocaleString("en-US", { maximumFractionDigits: 3 }),
+          cellClass: ({ value }) => `ag-right-aligned-cell font-semibold ${Number(value) > 0 ? "" : "text-error"}`
+        })
+      }
       if (type === "qty") {
         Object.assign(column, {
           type: "rightAligned",
@@ -87,6 +96,21 @@ export default class extends Controller {
     badge.className = `badge badge-soft badge-sm border-0 ${{ ok: "badge-success", info: "badge-info", warn: "badge-warning", bad: "badge-error" }[tone] || "badge-neutral"}`
     badge.textContent = text
     return badge
+  }
+
+  // Share of free, allocated and held, in that order. The numbers are in the columns next to it.
+  mix(parts) {
+    const box = document.createElement("div")
+    box.className = "flex h-full items-center gap-0.5"
+    const total = parts.reduce((sum, part) => sum + Number(part), 0)
+    parts.forEach((part, i) => {
+      if (Number(part) <= 0) return
+      const bar = document.createElement("i")
+      bar.className = `h-2 rounded-[2px] ${["bg-chart-free", "bg-chart-alloc", "bg-chart-hold"][i]}`
+      bar.style.width = `${(Number(part) * 100) / total}%`
+      box.append(bar)
+    })
+    return box
   }
 
   progress(value) {
