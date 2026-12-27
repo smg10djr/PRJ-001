@@ -34,6 +34,26 @@ module WmsTestDatabase
     hold ? "/ui/holds?line=#{hold}&act=release" : "/ui/holds"
   end
 
+  # UI-DESIGN-08: the exception screen has shortage cases (c), failed checks (f) and open order lines (o). pick names what the
+  # command is about, by any of its numbers, and gives the line that shows its form.
+  def exceptions_form_path(step, pick)
+    name, id = pick.first
+    return "/ui/exceptions" unless name
+
+    line = case name.to_sym
+           when :hold_id then "c#{Wms::ExceptionBoardQuery.case_of_hold(id)}"
+           when :evidence_id
+             hold, check = Wms::Sql.one("SELECT hold_id, check_id FROM count_evidence WHERE evidence_id=?", id).values
+             check ? "f#{check}" : "c#{Wms::ExceptionBoardQuery.case_of_hold(hold)}"
+           when :check_id then "f#{id}"
+           when :case_id then "c#{id}"
+           when :outbound_line_id then "o#{id}"
+           when :commitment_id then "o#{Wms::Sql.value("SELECT outbound_line_id FROM stock_commitment WHERE commitment_id=?", id)}"
+           when :task_line_id then "o#{Wms::Sql.value("SELECT c.outbound_line_id FROM warehouse_task_line t JOIN stock_commitment c ON c.commitment_id=t.commitment_id WHERE t.task_line_id=?", id)}"
+           end
+    "/ui/exceptions?line=#{line}&act=#{step}&pick=#{id}"
+  end
+
   # The value of a field on the current page, or nil when the form is not there. A select gives its chosen option.
   def form_value(form, field)
     element = css_select("##{form}_#{field}").first

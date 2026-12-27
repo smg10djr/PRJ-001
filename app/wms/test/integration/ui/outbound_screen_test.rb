@@ -633,7 +633,8 @@ class Ui::OutboundBoardTest < Ui::OutboundScreenTest
     open_form("ship")
     assert_equal "70", value_of("ship", "ship_qty")
     assert_select "#outbound_panel", /불합격 10 · 예외 처리 화면에서 처분합니다/
-    assert_select "#outbound_panel a[href='/ui/exceptions']"
+    assert_select "#outbound_panel a[href='/ui/exceptions?tab=fail']"
+    assert_select "#outbound_panel a[href='/ui/exceptions?line=o#{line}&tab=undo']", text: "되돌리기·취소"
     do!("ship", "70")
     get "/ui/outbound", headers: MODERN
     assert_select "#outbound_status_title ~ * tbody tr td", text: "불합격 처분 대기"

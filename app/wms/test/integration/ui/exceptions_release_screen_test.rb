@@ -9,9 +9,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
   def check_id = Wms::Sql.value("SELECT max(check_id) FROM outbound_check").to_i
   def case_id = Wms::Sql.value("SELECT max(case_id) FROM shortage_entry").to_i
   def allocated_id = Wms::Sql.value("SELECT max(commitment_id) FROM stock_commitment WHERE commitment_stage='ALLOCATED'").to_i
-  def reserved_id = Wms::Sql.value("SELECT max(commitment_id) FROM stock_commitment WHERE commitment_stage='UNALLOCATED'").to_i
   def failed_left = sum_of("SELECT coalesce(sum(fail_qty),0) FROM v_check_remaining WHERE status='ACTIVE'")
-  def cells(section) = css_select("#exceptions_#{section}_section ~ * tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
 
   # 50 of 80 picked, 45 passed, 5 failed. The operator is signed in.
   def failed!
@@ -21,8 +19,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
 
   # Sends the same request twice, then the same key with other content.
   def once!(step, pick, change, **fields)
-    xpage(**pick)
-    form = css_select("#exceptions_#{step} input[type=text]").to_h { |input| [input["name"], input["value"]] }.merge(fields.stringify_keys)
+    form = xfilled(step, pick).merge(fields.stringify_keys)
     key = "R-#{step}"
     send_it = ->(extra = {}) { post "/ui/exceptions/#{XPATHS.fetch(step)}", params: form.merge(extra.stringify_keys).merge("request_key" => key), headers: MODERN }
     send_it.call
@@ -39,20 +36,20 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
 
   test "R-01 cancel the pick task, release the allocation, release the reservation: the stock is free, the order stays" do
     picking!("50")
-    xpage(commitment_id: allocated_id)
-    assert_equal [allocated_id.to_s, order_line.to_s, nil], %w[commitment_id outbound_line_id release_qty].map { |f| xvalue("deallocate", f) }, "all 30 are still in a pick task"
+    xpage("deallocate", commitment_id: allocated_id)
+    refute_includes xoffered, "deallocate", "all 30 are still in a pick task"
     refused!("deallocate", 422, "TASK_ASSIGNED", { commitment_id: allocated_id }, source_id: "D0", release_qty: "1")
     refused!("task_cancel", 422, "CLAIM_LIMIT", { task_line_id: pick_line }, source_id: "T0", cancel_qty: "30.001")
     xdo!("task_cancel", { task_line_id: pick_line }, source_id: "T1", cancel_qty: "10")
     assert_match(/수량 10\.000\).*할당은 남아 있습니다/, notice)
     refused!("task_cancel", 422, "CANCEL_LIMIT", { task_line_id: pick_line }, source_id: "T0", cancel_qty: "20.001")
-    assert_equal [[allocated_id, order_line, 1, slice_id, "30.000", "20.000", "10.000"].map(&:to_s)], cells("allocated")
+    assert_equal [%w[SO1 - 10 20 50 30]], xlist("undo").map { |row| row.values_at(0, 5, 6, 7, 8, 9) }, "reserved, allocated without a task, in a task, picked, can be cancelled"
     refused!("deallocate", 422, "TASK_ASSIGNED", { commitment_id: allocated_id }, source_id: "D0", release_qty: "10.001")
     xdo!("deallocate", { commitment_id: allocated_id }, source_id: "D1")
     assert_equal [90, 70, 10, 40, 50, 0], quantities, "reserved again, not yet available"
-    assert_equal [[reserved_id, order_line, 1, "10.000"].map(&:to_s)], cells("reserved")
-    refused!("unreserve", 422, "POOL", { commitment_id: reserved_id }, source_id: "U0", release_qty: "10.001")
-    xdo!("unreserve", { commitment_id: reserved_id }, source_id: "U1")
+    assert_equal [%w[SO1 10 - 20 50 30]], xlist("undo").map { |row| row.values_at(0, 5, 6, 7, 8, 9) }
+    refused!("unreserve", 422, "POOL", { outbound_line_id: order_line }, source_id: "U0", release_qty: "10.001")
+    xdo!("unreserve", { outbound_line_id: order_line }, source_id: "U1")
     assert_equal [90, 70, 20, 40, 50, 0], quantities
     assert_equal [80, 0, "REQUESTED"], Wms::Sql.one("SELECT l.request_qty, l.cancelled_qty, o.status FROM outbound_line l JOIN outbound_order o ON o.outbound_id=l.outbound_id").values.then { |a, b, c| [a.to_i, b.to_i, c] }
     xdo!("task_cancel", { task_line_id: pick_line }, source_id: "T2")
@@ -66,12 +63,12 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     assert_equal 5, failed_left
     post_step("ship", "46")
     assert_equal "PASS_SHORTAGE", error_code("ship")
-    xpage(commitment_id: picked_id)
-    assert_equal "45.000", xvalue("pick_return", "return_qty"), "the failed 5 are not offered for the return"
+    xpage("pick_return", commitment_id: picked_id)
+    assert_equal "45", xvalue("pick_return", "return_qty"), "the failed 5 are not offered for the return"
     refused!("pick_return", 422, "FAIL_QUARANTINE", { commitment_id: picked_id }, source_id: "PR0", return_qty: "46")
     login_as "demo-manager"
-    xpage(check_id: check_id)
-    assert_equal [check_id.to_s, order_line.to_s, "5.000"], %w[check_id outbound_line_id dispose_qty].map { |f| xvalue("dispose", f) }
+    xpage(nil, check_id: check_id)
+    assert_equal [check_id.to_s, order_line.to_s, "5"], %w[check_id outbound_line_id dispose_qty].map { |f| xvalue("dispose", f) }
     refused!("dispose", 400, "DISPOSITION", { check_id: check_id }, source_id: "Q0")
     refused!("dispose", 400, "DISPOSITION", { check_id: check_id }, source_id: "Q0", disposition: "MISSING")
     refused!("dispose", 422, "FAIL_LIMIT", { check_id: check_id }, source_id: "Q0", disposition: "PASS", dispose_qty: "5.001")
@@ -105,12 +102,12 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     assert_match(/저장 구획 #{slice_id}로 되돌렸습니다/, notice)
     assert_equal [90, 75, 13], quantities.first(3)
     assert_equal 0, failed_left
-    assert_empty cells("failed")
-    assert_equal [%w[오피킹 3.000 3.000], %w[파손 2.000 2.000]], cells("cases").map { |row| row.values_at(1, 4, 5) }
+    assert_empty xlist("fail")
+    assert_equal [%w[오피킹 미해결 3], %w[파손 미해결 2]], xlist("short").map { |row| row.values_at(0, 5, 7) }
     login_as "demo-operator"
     do!("reserve", "5", "RS-9")
-    xpage
-    assert_empty cells("cases"), "the new reservation covers both"
+    assert_empty xlist("short"), "the new reservation covers both"
+    assert_equal [%w[오피킹 완료], %w[파손 완료], ["검수 불합격", "완료"]], xlist("done").map { |row| row.values_at(0, 5) }
     assert_invariants_clean
   end
 
@@ -120,14 +117,14 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     assert_includes xerror("loss_register"), "모두 찾았으면 분실이 아닙니다"
     refused!("loss_register", 404, "NOT_FOUND", {}, source_ref: "L0", check_id: "999999", counted_qty: "1")
     xdo!("loss_register", { check_id: check_id }, source_ref: "L1", counted_qty: "2")
-    assert_equal ["승인 대기", "분실 처분 (검수 #{check_id})"], cells("counts").first.values_at(1, 10)
+    assert_equal ["검수 불합격", "검수 #{check_id}", "분실 승인 대기", "5", "2", "3"], xlist("fail").first.values_at(0, 1, 5, 7, 8, 9)
     refused!("loss_confirm", :conflict, "EVIDENCE_STATE", { evidence_id: evidence_id }, source_id: "M0")
     login_as "demo-manager"
-    xpage(evidence_id: evidence_id)
-    assert_equal "불합격 5.000, 센 수량 2.000. 승인하면 재고를 3.000까지 줄일 수 있습니다.", css_select("#exceptions_count_approve_evidence_id_hint").text.squish
+    xpage("count_approve", evidence_id: evidence_id)
+    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "불합격 5, 센 수량 2. 승인하면 재고를 3까지 줄일 수 있습니다."
     xdo!("count_approve", { evidence_id: evidence_id })
     login_as "demo-operator"
-    xpage(evidence_id: evidence_id)
+    xpage(nil, evidence_id: evidence_id)
     assert_equal [nil, evidence_id.to_s], [xvalue("count_confirm", "evidence_id"), xvalue("loss_confirm", "evidence_id")], "each kind of count fills its own form"
     refused!("count_confirm", 404, "NOT_FOUND", {}, source_id: "M0", effective_date: "2026-12-15", evidence_id: evidence_id)
     xdo!("loss_confirm", { evidence_id: evidence_id }, source_id: "M1", dispose_qty: "5", check_id: "1")
@@ -149,7 +146,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     Wms::UserAdmin.grant!(admin, user_id: @users["demo-manager"], warehouse_id: 1, owner_id: 1, role: "LOSS_EXECUTOR")
     refused!("loss_confirm", 422, "MANAGER_REQUIRED", { evidence_id: evidence_id }, source_id: "M0")
     xdo!("dispose", { check_id: check_id }, source_id: "Q1", disposition: "PASS", dispose_qty: "1") # no ledger row, but 4 are left
-    assert_equal "다시 세기 필요", cells("counts").first[1]
+    assert_equal "다시 세기 필요", xlist("fail").first[5]
     login_as "demo-operator"
     refused!("loss_confirm", 422, "EVIDENCE_QTY", { evidence_id: evidence_id }, source_id: "M1")
     refused!("loss_register", 422, "EVIDENCE_STALE", { check_id: check_id }, source_ref: "L1", counted_qty: "2")
@@ -158,23 +155,25 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
   test "R-06 the manager names who looks into a shortage; a number that is no user of the pair is refused" do
     shortage!
     login_as "demo-manager"
-    xpage(case_id: case_id)
+    xpage("assign", case_id: case_id)
     assert_equal [case_id.to_s, order_line.to_s], %w[case_id outbound_line_id].map { |f| xvalue("assign", f) }
-    assert_includes css_select("#exceptions_assign_assignee_id_hint").text, "#{@users['demo-operator']} demo-operator"
+    assert_includes css_select("#exceptions_assign_assignee_id option").map(&:text), "demo-operator (#{@users['demo-operator']})"
     refused!("assign", 422, "ASSIGNEE", { case_id: case_id }, source_id: "A0", assignee_id: "999999")
     refused!("assign", 400, "ID", { case_id: case_id }, source_id: "A0", assignee_id: "kim")
     refused!("assign", 422, "CASE_CLOSED", { case_id: case_id }, source_id: "A0", assignee_id: @users["demo-operator"], case_id: "999999")
     xdo!("assign", { case_id: case_id }, source_id: "A1", assignee_id: @users["demo-operator"])
-    assert_equal ["피킹 부족", "10.000", "10.000", "대기", @users["demo-operator"].to_s, "demo-operator"], cells("cases").first.values_at(1, 4, 5, 6, 7, 8)
+    assignee = -> { css_select("#exceptions_panel li").map { |li| li.text.squish }.find { |text| text.start_with?("담당자") } }
+    assert_includes assignee.call, "demo-operator (#{@users['demo-operator']})"
+    assert_equal ["부족 실사", "등록 대기", "10"], xlist("count").first.values_at(0, 5, 7)
     xdo!("assign", { case_id: case_id }, source_id: "A2", assignee_id: @users["demo-viewer"])
-    assert_equal ["demo-viewer"], cells("cases").map(&:last)
+    assert_includes assignee.call, "demo-viewer (#{@users['demo-viewer']})"
   end
 
   test "R-07 the same request again changes nothing; the same key with other content is refused" do
     failed!
     once!("task_cancel", { task_line_id: pick_line }, { cancel_qty: "9" }, source_id: "T1", cancel_qty: "10")
     once!("deallocate", { commitment_id: allocated_id }, { release_qty: "1" }, source_id: "D1")
-    once!("unreserve", { commitment_id: reserved_id }, { release_qty: "1" }, source_id: "U1")
+    once!("unreserve", { outbound_line_id: order_line }, { release_qty: "1" }, source_id: "U1")
     once!("loss_register", { check_id: check_id }, { counted_qty: "1" }, source_ref: "L1", counted_qty: "3")
     login_as "demo-manager"
     xdo!("count_approve", { evidence_id: evidence_id })

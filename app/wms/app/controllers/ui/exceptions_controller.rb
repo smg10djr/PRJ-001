@@ -6,8 +6,12 @@ module Ui
   #
   # E1: 아래 fields 만 폼에서 읽는다. 실사자·승인자·업무일은 서버가 정하고, 실사 확정과 분실 처분의 대상과 수량은 저장된 실사에서 읽는다.
   # E2: 여기서 트랜잭션을 열지 않는다. E3: request_key 는 폼과 함께 발급하고 거절되면 유지한다. E4: 오류는 ErrorMapper 로 바꾼다.
-  # 되돌릴 수 없는 일이 섞여 있어, 다른 화면과 달리 번호를 미리 채우지 않는다. 표에서 번호를 누른 줄만 채운다.
+  #
+  # UI-DESIGN-08: 목록(부족 건, 검수 불합격, 끝나지 않은 출고 줄)과 상세 패널은 Ui::Board 를 쓴다. 번호는 고른 줄에서 채운다.
+  # 되돌리기와 취소는 되돌릴 수 없어 폼을 미리 열지 않는다. 버튼을 눌러야 열린다.
   class ExceptionsController < BaseController
+    include Board
+
     DATE = { name: "effective_date", label: "적용일" }.freeze
     # action: 이 권한이 있는 사용자에게만 폼을 보여 준다. 실행 권한은 서비스와 엔진이 다시 판정한다.
     STEPS = {
@@ -23,7 +27,7 @@ module Ui
       },
       "count_approve" => {
         title: "실사 승인", action: "EVIDENCE_APPROVE", submit: "승인",
-        fields: [{ name: "evidence_id", label: "실사 번호", hint: "승인하면 표의 감모 수량까지 재고를 줄일 수 있습니다. 감모와 신고 초과를 먼저 확인하세요." }]
+        fields: [{ name: "evidence_id", label: "실사 번호", hint: "승인하면 감모 수량까지 재고를 줄일 수 있습니다. 감모와 신고 초과를 먼저 확인하세요." }]
       },
       "count_cancel" => {
         title: "실사 취소", action: "EVIDENCE_CANCEL", submit: "실사 취소",
@@ -37,7 +41,7 @@ module Ui
       "pick_return" => {
         title: "피킹 되돌림", action: "PICK_RETURN", submit: "되돌리기",
         fields: [{ name: "source_id", label: "되돌림 전표 번호" }, DATE, { name: "commitment_id", label: "피킹 완료 번호" },
-                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "slice_id", label: "되돌릴 저장 구획" }, { name: "return_qty", label: "되돌릴 수량" }]
+                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "slice_id", label: "되돌릴 저장 구획", slice: true }, { name: "return_qty", label: "되돌릴 수량" }]
       },
       "order_cancel" => {
         title: "주문 취소", action: "OUTBOUND_CANCEL", submit: "주문 취소",
@@ -78,27 +82,25 @@ module Ui
       "assign" => {
         title: "부족 담당자 지정", action: "SHORTAGE_ASSIGN", submit: "담당자 지정",
         fields: [{ name: "source_id", label: "지정 전표 번호" }, DATE, { name: "case_id", label: "부족 건 번호" },
-                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "assignee_id", label: "담당자 번호" }]
+                 { name: "outbound_line_id", label: "출고 줄 번호" }, { name: "assignee_id", label: "담당자 번호", slice: true }]
       }
     }.freeze
     INTEGER_FIELDS = %w[outbound_line_id task_line_id hold_id evidence_id commitment_id slice_id check_id case_id assignee_id].freeze
-    # 표의 번호를 누르면 그 줄의 값으로 채우는 칸: 폼 => [표, 줄을 고르는 열, { 칸 => 열 }, 실사 용도(실사 표만)].
-    PICK = {
-      "shortage" => [:pick_rows, :task_line_id, { "task_line_id" => :task_line_id, "outbound_line_id" => :outbound_line_id, "short_qty" => :open_qty }],
-      "count_register" => [:hold_rows, :hold_id, { "hold_id" => :hold_id }],
-      "count_approve" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }],
-      "count_cancel" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }],
-      "count_confirm" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }, "SHORTAGE_COUNT"],
-      "loss_confirm" => [:count_rows, :evidence_id, { "evidence_id" => :evidence_id }, "MISSING"],
-      "task_cancel" => [:pick_rows, :task_line_id, { "task_line_id" => :task_line_id, "outbound_line_id" => :outbound_line_id, "cancel_qty" => :open_qty }],
-      "deallocate" => [:allocated_rows, :commitment_id, { "commitment_id" => :commitment_id, "outbound_line_id" => :outbound_line_id, "release_qty" => :free_qty }],
-      "unreserve" => [:reserved_rows, :commitment_id, { "outbound_line_id" => :outbound_line_id, "release_qty" => :open_qty }],
-      "dispose" => [:failed_rows, :check_id, { "check_id" => :check_id, "outbound_line_id" => :outbound_line_id, "dispose_qty" => :failed_qty }],
-      "loss_register" => [:failed_rows, :check_id, { "check_id" => :check_id }],
-      "assign" => [:case_rows, :case_id, { "case_id" => :case_id, "outbound_line_id" => :outbound_line_id }],
-      "pick_return" => [:picked_rows, :commitment_id, { "commitment_id" => :commitment_id, "outbound_line_id" => :outbound_line_id, "slice_id" => :return_slice_id, "return_qty" => :returnable_qty }],
-      "order_cancel" => [:order_rows, :outbound_line_id, { "outbound_line_id" => :outbound_line_id, "cancel_qty" => :cancellable_qty }]
-    }.freeze
+    # 줄의 종류는 ExceptionBoardQuery 를 따른다. "처리 대기"에는 끝난 것과 되돌리기·취소를 넣지 않는다.
+    TABS = { "all" => "처리 대기", "count" => "부족 실사", "fail" => "검수 불합격", "short" => "미해결 부족", "undo" => "되돌리기·취소", "done" => "최근 완료" }.freeze
+    # 패널의 버튼 이름. 순서는 처음 열 폼을 고르는 순서다.
+    VERBS = { "dispose" => "처분", "count_approve" => "승인", "count_confirm" => "실사 확정", "loss_confirm" => "분실 확정", "count_register" => "실사 등록", "loss_register" => "분실 실사",
+              "count_cancel" => "실사 취소", "assign" => "담당자 지정", "unreserve" => "예약 해제", "deallocate" => "할당 해제", "shortage" => "부족 신고", "task_cancel" => "지시 취소",
+              "pick_return" => "되돌리기", "order_cancel" => "주문 취소" }.freeze
+    ON_REQUEST = %w[count_cancel assign unreserve deallocate shortage task_cancel pick_return order_cancel].freeze # 누르기 전에는 폼을 열지 않는다
+    DANGER = %w[count_cancel unreserve deallocate shortage task_cancel pick_return order_cancel].freeze
+    NEW_STEPS = [].freeze
+    FILTERS = [{ name: "doc", label: "주문번호" }, { name: "location", label: "위치" }, { name: "product", label: "상품" }].freeze
+    # 고른 줄에서 정해지는 번호. 값을 채우지 못한 때에만 칸을 보인다.
+    HIDDEN_FIELDS = %w[outbound_line_id task_line_id hold_id evidence_id commitment_id check_id case_id].freeze
+    # 대상이 여러 개일 때 폼의 어느 번호가 대상을 가리키는가.
+    CANDIDATE_FIELDS = { "count_approve" => "evidence_id", "count_cancel" => "evidence_id", "count_confirm" => "evidence_id", "loss_confirm" => "evidence_id",
+                         "shortage" => "task_line_id", "task_cancel" => "task_line_id", "deallocate" => "commitment_id", "pick_return" => "commitment_id" }.freeze
     ISSUER = "WMS-UI".freeze # 이 화면에서 등록한 실사 전표의 발행처. 전표 번호는 창고·화주와 무관하게 한 번만 쓴다 (ADR-DEV-016)
     SOURCE_REF = Api::V1::CountEvidencesController::SOURCE_REF
     COUNT_STATUS = { "PENDING" => "승인 대기", "APPROVED" => "승인됨", "CANCELLED" => "취소됨", "CONSUMED" => "확정됨" }.freeze
@@ -113,7 +115,7 @@ module Ui
       "EVIDENCE_REF" => "실사 전표 번호는 영문·숫자·_.:- 로 100자까지 입력합니다.",
       "EVIDENCE_SOURCE_CONFLICT" => "이 실사 전표 번호는 다른 내용으로 이미 쓰였습니다. 새 번호로 등록하세요.",
       "EVIDENCE_NO_BASIS" => "재고 기록이 없는 구획입니다.", "EVIDENCE_QTY" => "실사 수량이 장부와 맞지 않습니다. 새 전표 번호로 다시 등록하세요.",
-      "EVIDENCE_STATE" => "이 단계에서 처리할 수 없는 실사입니다. 표의 상태를 확인하세요.", "EVIDENCE_USED" => "이미 확정에 쓰인 실사입니다.",
+      "EVIDENCE_STATE" => "이 단계에서 처리할 수 없는 실사입니다. 이력에서 상태를 확인하세요.", "EVIDENCE_USED" => "이미 확정에 쓰인 실사입니다.",
       "EVIDENCE_STALE" => "실사 등록 뒤 이 구획의 재고가 움직였습니다. 다시 세어 새 전표 번호로 등록하세요.",
       "EVIDENCE_SCOPE" => "실사 대상과 재고가 맞지 않습니다.", "SELF_APPROVAL" => "본인이 등록한 실사는 승인할 수 없습니다.",
       "MANAGER_REQUIRED" => "승인이 유효하지 않습니다. 승인한 사람은 확정할 수 없고, 승인자의 권한이 회수됐으면 다시 승인받아야 합니다.",
@@ -134,13 +136,17 @@ module Ui
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
+    helper_method :plain_steps, :work_items, :work_note, :work_forms
+
     def show
       @errors = {}
-      load_page
+      @keys = {}
+      load_board
     end
 
     def shortage
       result = Wms::EngineGateway.pick_shortage(engine_input, principal: principal)
+      @next_line = case_key(result["hold_id"]) # 다음 일은 그 구획의 실사다
       text = "부족 신고를 마쳤습니다(수량 #{qty(result['short_qty'])}, 보류 번호 #{result['hold_id']}). 이 구획은 실사가 끝날 때까지 쓸 수 없습니다. "
       text += if result["state"] == "REALLOCATED"
                 "구획 #{result['slice_id']}에서 대신 할당했습니다(할당 번호 #{result['commitment_id']}). 출고 화면에서 새 피킹지시를 만드세요."
@@ -249,14 +255,11 @@ module Ui
 
     private
 
-    # MVP 범위 (ADR-DEV-024): 창고 1, 화주 1. 표는 STOCK_READ 가 있을 때만 읽는다.
-    STATUS_SCOPE = [1, 1].freeze
-
     def qty(value) = Wms::Qty.text(value)
 
     def done(message)
       flash[:exceptions_notice] = message
-      redirect_to ui_exceptions_path, status: :see_other
+      redirect_to ui_exceptions_path(board_filters.merge("line" => @next_line || posted_line).compact), status: :see_other
     end
 
     # 폼의 칸만 읽는다. 빈 칸은 보내지 않은 것으로 본다. 형식은 엔진과 서비스가 판정한다.
@@ -371,8 +374,10 @@ module Ui
       message = "찾은 수량은 남은 불합격 수량보다 적어야 합니다. 모두 찾았으면 분실이 아닙니다." if action_name == "loss_register" && failure.code == "EVIDENCE_QTY"
       range = @range || confirm_range if failure.code == "COUNT_VARIANCE"
       message += " 허용 범위는 #{range}입니다." if range
-      @errors = { action_name => { code: failure.code, message: message } }
-      load_page
+      @step = action_name
+      @errors = { @step => { code: failure.code, message: message } }
+      @keys = { @step => params[:request_key].to_s } # E3
+      load_board
       render :show, status: failure.status
     end
 
@@ -382,76 +387,249 @@ module Ui
       stored && Wms::ExceptionStatusQuery.shortage_hold(stored[:hold_id], warehouse_id: stored[:warehouse_id], owner_id: stored[:owner_id])&.fetch(:range)
     end
 
-    def load_page
-      @steps = STEPS.keys.select { |step| @errors.key?(step) || Wms::Grants.any_open?(principal.user_id, STEPS[step][:action]) }
-      wh, owner = STATUS_SCOPE
-      return unless Wms::Grants.open_for(principal.user_id, wh, owner, "STOCK_READ").any?
+    # --- 목록과 상세 패널 (Ui::Board) ---
+    def board_query = Wms::ExceptionBoardQuery
+    def board_route(args) = ui_exceptions_path(args)
+    def can_post?(definition) = (@granted ||= {}).fetch(definition[:action]) { |action| @granted[action] = Wms::Grants.any_open?(principal.user_id, action) }
+    def plain_steps = STEPS.select { |step, definition| @errors.key?(step) || can_post?(definition) } # 재고 조회 권한이 없을 때
 
-      scope = { warehouse_id: wh, owner_id: owner }
-      @pick_rows = linked(Wms::ExceptionStatusQuery.pick_lines(**scope), :pick_rows, "shortage")
-      @hold_rows = linked(Wms::ExceptionStatusQuery.shortage_holds(**scope), :hold_rows, "holds")
-      @picked_rows = linked(Wms::ExceptionStatusQuery.picked(**scope), :picked_rows, "return")
-      @order_rows = linked(Wms::ExceptionStatusQuery.orders(**scope), :order_rows, "orders")
-      @allocated_rows = linked(Wms::ExceptionStatusQuery.allocated(**scope), :allocated_rows, "allocated")
-      @reserved_rows = linked(Wms::ExceptionStatusQuery.reserved(**scope), :reserved_rows, "reserved")
-      @failed_rows = linked(Wms::ExceptionStatusQuery.failed_checks(**scope), :failed_rows, "failed")
-      @case_rows = linked(Wms::ExceptionStatusQuery.cases(**scope), :case_rows, "cases")
-      @assignees = Wms::ExceptionStatusQuery.assignees(**scope) if @steps.include?("assign")
-      return unless COUNT_READ.any? { |action| Wms::Grants.open_for(principal.user_id, wh, owner, action).any? }
+    def in_tab?(row, tab)
+      return row[:done] if tab == "done"
+      return false if row[:done]
 
-      rows = Wms::EvidenceListQuery.call(**scope, limit: Wms::ExceptionStatusQuery::DEFAULT_LIMIT)[:evidences]
-      facts = Wms::ExceptionStatusQuery.count_facts(rows.map { |row| row[:evidence_id] })
-      live, ended = rows.map { |row| row.merge(excess_qty: qty(facts.dig(row[:evidence_id], :excess) || 0), loss_qty: qty(BigDecimal(row[:book_qty]) - BigDecimal(row[:counted_qty])), status_name: COUNT_STATUS.fetch(row[:status]),
-                                         purpose_name: row[:purpose_code] == "MISSING" ? "분실 처분 (검수 #{facts.dig(row[:evidence_id], :check_id)})" : "부족 보류") }
-                        .partition { |row| %w[PENDING APPROVED].include?(row[:status]) }
-      live = live.map { |row| facts.dig(row[:evidence_id], :moved) ? row.merge(status_name: "다시 세기 필요") : row }
-      @count_rows = (linked(live, :count_rows, "counts") + ended).sort_by { |row| -row[:evidence_id] }
+      tab == "all" ? row[:kind] != :undo : row[:kind] == tab.to_sym
     end
 
-    # 표의 번호를 누르면 같은 화면이 그 번호를 고른 채로 열린다. 읽기만 하며, 그 번호를 쓰는 폼이 없는 사용자에게는 링크를 주지 않는다.
-    def linked(rows, table, section)
-      key = PICK.find { |step, pick| pick[0] == table && @steps.include?(step) }&.last&.at(1)
-      return rows unless key
+    def truncated?(rows) = rows.reject { |row| row[:done] }.group_by { |row| row[:line_id][0] }.any? { |_kind, list| list.size >= board_query::LIMIT }
+    def line_param = params[:line].to_s[board_query::KEY]
+    def step_open?(step) = @detail[:open].include?(step)
+    def default_step = (available_steps - ON_REQUEST).first
+    def work_view = @view == "work" ? "ui/exceptions/work" : super
 
-      rows.map { |row| row.merge(pick_path: ui_exceptions_path(key => row[key], anchor: "exceptions_#{section}_section")) }
+    # 실사의 수량과 등록자·승인자는 실사 증빙 화면과 같은 권한이 있을 때만 보인다.
+    def counts_readable?
+      return @counts_readable if defined?(@counts_readable)
+
+      @counts_readable = COUNT_READ.any? { |action| Wms::Grants.open_for(principal.user_id, *status_scope, action).any? }
     end
 
-    def picked_row(step)
-      table, key, _fields, purpose = PICK.fetch(step)
-      return unless request.get? && params[key].present?
+    def load_detail
+      super
+      return unless @detail && @view == "log" && counts_readable?
 
-      instance_variable_get("@#{table}")&.find { |r| r[:pick_path] && r[key].to_s == params[key].to_s && (purpose.nil? || r[:purpose_code] == purpose) }
+      @history = @detail[:counts].map do |c|
+        people = ["등록 #{c[:counted_by]}번", ("승인 #{c[:approved_by]}번" if c[:approved_by])]
+        { verb: "실사 #{c[:evidence_id]} #{COUNT_STATUS.fetch(c[:status])}", qty: c[:counted], note: ["장부 #{Wms::Qty.short(c[:book])}", "감모 #{Wms::Qty.short(c[:loss])}", *people].compact.join(", ") }
+      end + @history
     end
 
-    # 승인하기 전에 무엇을 승인하는지 칸 옆에 보여 준다 (ADR-DEV-028).
-    def approval_hint(row)
-      hint = "#{row[:purpose_code] == 'MISSING' ? '불합격' : '장부'} #{row[:book_qty]}, 센 수량 #{row[:counted_qty]}. 승인하면 재고를 #{row[:loss_qty]}까지 줄일 수 있습니다."
-      row[:excess_qty] == "0.000" ? hint : "#{hint} 신고한 부족보다 #{row[:excess_qty]} 더 모자랍니다."
+    def panel_title
+      { count: "#{@detail[:ref]} 부족 실사", short: "#{@detail[:order_no]} #{@detail[:kind_name]}", fail: "#{@detail[:order_no]} 검수 불합격", undo: @detail[:order_no] }.fetch(@detail[:kind])
     end
 
-    def picked_values(step)
-      row = picked_row(step)
-      fields = PICK.fetch(step)[2]
-      row ? fields.transform_values { |column| row[column].to_s unless row[column].to_s == "0.000" } : {} # 0은 처리할 수량이 없다는 뜻이다
+    def panel_subtitle
+      own = { "c" => ["부족 건 #{@detail[:case_id]}", ("위치 #{@detail[:location_id]}" if @detail[:location_id]), ("구획 #{@detail[:slice_id]}" if @detail[:slice_id])],
+              "f" => ["검수 #{@detail[:check_id]}"], "o" => [@detail[:party]] }.fetch(@detail[:line_id][0])
+      [*own, ("주문 #{@detail[:order_no]}" if @detail[:kind] == :count), "출고 줄 #{@detail[:outbound_line_id]}"].compact.join(" · ")
     end
 
-    helper_method :form_for_step
+    def panel_facts
+      case @detail[:line_id][0]
+      when "c" then [["장부", shown(@detail[:book], @detail[:count])], ["신고한 부족", @detail[:short]], ["센 수량", counted]]
+      when "f" then [["피킹", @detail[:picked]], ["합격", @detail[:passed]], ["남은 불합격", @detail[:failed]]]
+      else [["지시", @detail[:goal]], ["출고", @detail[:issued]], ["피킹 완료", @detail[:picked_left]]]
+      end
+    end
 
+    def shown(value, count) = count.nil? || counts_readable? ? value : nil
+    def counted(row = @detail) = shown(row.dig(:count, :counted), row[:count])
+
+    def board_columns
+      goods = [{ field: :code, header: "상품 코드", type: "text", width: 92, fold: true }, { field: :name, header: "상품", type: "flex" }]
+      if @tab == "undo"
+        return [{ field: :order, header: "출고 지시", type: "text", width: 110, pinned: true }, { field: :party, header: "납품처", type: "text", width: 96, narrow: true }, *goods,
+                { field: :status, header: "상태", type: "status", width: 124 },
+                *[[:unreserve, "예약", 66], [:deallocate, "지시 전 할당", 100], [:task_cancel, "남은 피킹지시", 108], [:pick_return, "피킹 완료", 84], [:order_cancel, "취소 가능", 84]].map do |field, header, width|
+                  { field: field, header: header, type: "qty", width: width, fold: field != :order_cancel }
+                end]
+      end
+
+      [{ field: :kind, header: "구분", type: "text", width: 104, pinned: true }, { field: :ref, header: "대상", type: "text", width: 88 }, { field: :order, header: "출고 지시", type: "text", width: 96, fold: true }, *goods,
+       { field: :status, header: "상태", type: "status", width: 124 }, { field: :book, header: "장부", type: "count", width: 70, fold: true }, { field: :short, header: "부족·불합격", type: "qty", width: 100 },
+       { field: :counted, header: "센 수량", type: "count", width: 82, fold: true }, { field: :loss, header: "감모", type: "count", width: 70, fold: true }, { field: :by, header: "등록자", type: "text", width: 76, fold: true }]
+    end
+
+    def board_row(row)
+      goods = { order: row[:order_no], code: row[:product_code], name: row[:product_name], status: row[:status][:text] }
+      return goods.merge(party: row[:party], **row[:undo].symbolize_keys) if row[:kind] == :undo
+
+      count = row[:count] if counts_readable?
+      goods.merge(kind: row[:kind_name], ref: row[:ref], book: shown(row[:book], row[:count]), short: row[:short], counted: counted(row), loss: count && count[:loss], by: (count && "#{count[:counted_by]}번"))
+    end
+
+    # 패널의 작업 단계. { name:, text:, state: :done|:now|nil, steps: 그 자리의 폼, note:, wait: 할 수 있는 사람이 아닐 때의 안내 }
+    def work_items
+      case @detail[:line_id][0]
+      when "c" then case_items
+      when "f" then check_items
+      else undo_items
+      end
+    end
+
+    def item(name, text, state, steps: [], note: nil, wait: nil, link: nil) = { name: name, text: text, state: state, steps: steps, note: note, wait: wait, link: link }
+    def number(value) = value && Wms::Qty.short(value)
+
+    def case_items
+      d = @detail
+      items = [item(d[:reason], number(d[:short]), :done)]
+      items += count_items("실사", "count_register", "count_confirm") if d[:hold_id]
+      rest = d[:unresolved].positive?
+      items << item("부족 해소", rest ? "미해결 #{number(d[:unresolved])}" : "해소됨", rest ? :now : :done, link: (["출고", ui_outbound_path(line: d[:outbound_line_id])] if rest),
+                    note: ("출고 화면에서 다시 예약하거나 주문을 취소합니다." if rest))
+      items << item("담당자", d[:assignee_id] ? [d[:assignee_name], "(#{d[:assignee_id]})"].compact.join(" ") : "없음", d[:assignee_id] ? :done : nil, steps: ["assign"])
+    end
+
+    def check_items
+      d = @detail
+      items = [item("불합격", number(d[:fail_total]), :done), item("처분", d[:failed].positive? ? "남은 #{number(d[:failed])}" : "처분됨", d[:failed].positive? ? :now : :done, steps: %w[dispose loss_register],
+                    wait: "관리자가 처분합니다. 실물이 없으면 작업자가 분실 실사를 등록합니다.")]
+      d[:count] ? items + count_items("분실", nil, "loss_confirm") : items
+    end
+
+    # 등록, 승인, 확정. 등록한 실사가 여러 건이면 폼 위에서 고른다.
+    def count_items(name, register, confirm)
+      count = @detail[:count]
+      finished = count && !count[:live]
+      ended = finished || (register && @detail[:kind] != :count)
+      fresh = count && count[:live] && !count[:moved]
+      approved = fresh && count[:status] == "APPROVED"
+      done = ->(flag, now) { ended || flag ? :done : (:now if now) }
+      list = []
+      if register
+        list << item("#{name} 등록", number(counted), done.(fresh, true), steps: [register], wait: ("작업자가 구획을 세고 등록합니다." unless fresh),
+                     note: ("등록 뒤 이 구획의 재고가 움직였습니다. 다시 세어 새 전표 번호로 등록하세요." if count && count[:moved]))
+      end
+      moved_loss = !register && count && count[:moved]
+      list << item("#{name} 승인", nil, done.(approved, fresh || moved_loss), steps: %w[count_approve count_cancel], wait: ("등록한 사람과 다른 관리자가 승인합니다." if fresh && !approved),
+                   note: moved_loss ? "등록 뒤 재고나 남은 불합격이 바뀌었습니다. 다시 세어 새 전표 번호로 등록하세요." : (approval_note(chosen_candidate("count_approve")[:count] || count) if fresh && counts_readable?))
+      list << item("#{name} 확정", (number(count[:loss]).then { |loss| "감모 #{loss}" } if finished && counts_readable?), done.(false, approved), steps: [confirm], wait: ("작업자가 확정합니다." if approved))
+    end
+
+    # 승인하기 전에 무엇을 승인하는지 보여 준다 (ADR-DEV-028).
+    def approval_note(count)
+      text = "#{count[:check_id] ? '불합격' : '장부'} #{number(count[:book])}, 센 수량 #{number(count[:counted])}. 승인하면 재고를 #{number(count[:loss])}까지 줄일 수 있습니다."
+      count[:excess].positive? ? "#{text} 신고한 부족보다 #{number(count[:excess])} 더 모자랍니다." : text
+    end
+
+    def undo_items
+      undo, failed = @detail.values_at(:undo, :failed)
+      [["예약", "unreserve", %w[unreserve]], ["할당(지시 전)", "deallocate", %w[deallocate]], ["남은 피킹지시", "shortage", %w[shortage task_cancel]], ["피킹 완료", "pick_return", %w[pick_return]],
+       ["주문 취소 가능", "order_cancel", %w[order_cancel]]].map do |name, key, steps|
+        qty = undo[key]
+        blocked = key == "pick_return" && failed.positive?
+        note = if blocked then "불합격 #{number(failed)}은 처분한 뒤에 되돌릴 수 있습니다."
+               elsif key == "pick_return" && qty.positive? && @detail[:returns].empty? then "되돌릴 수 있는 저장 구획이 없습니다. 실사 중인 구획은 실사를 확정한 뒤에 쓸 수 있습니다."
+               end
+        item(name, number(qty), (:now if qty.positive?), steps: steps, note: note, link: (["불합격", ui_exceptions_path(tab: "fail")] if blocked))
+      end
+    end
+
+    def work_forms(item) = item[:steps] & available_steps
+    def work_note = ("이 줄에서 할 일이 없습니다." if @detail[:open].empty?)
+
+    def candidates(step)
+      case step
+      when "count_approve", "count_confirm", "loss_confirm"
+        wanted = step == "count_approve" ? "PENDING" : "APPROVED"
+        count_candidates { |c| !c[:moved] && c[:status] == wanted }
+      when "count_cancel" then count_candidates { true }
+      when "shortage", "task_cancel" then @detail[:tasks].map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
+      when "deallocate"
+        claims("ALLOCATED").map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{c[:location_id]} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }.select { |c| c[:open_qty].positive? }
+      when "pick_return" then claims("PICKED").map { |c| c.merge(pick: c[:commitment_id], label: "피킹 #{c[:commitment_id]}", open_qty: c[:open_qty] - c[:failed]) }.select { |c| c[:open_qty].positive? }
+      else []
+      end
+    end
+
+    def claims(stage) = Array(@detail[:claims]).select { |c| c[:stage] == stage }
+
+    def count_candidates
+      @detail[:counts].select { |c| c[:live] && yield(c) }.map { |c| { pick: c[:evidence_id], evidence_id: c[:evidence_id], label: "실사 #{c[:evidence_id]}", count: c } }
+    end
+
+    # 거절된 뒤에는 보낸 번호가 가리키는 대상을 그대로 고른다.
+    def chosen_candidate(step)
+      posted = params[CANDIDATE_FIELDS[step]] if CANDIDATE_FIELDS[step] && @step == step
+      wanted = (posted || params[:pick]).to_s
+      list = candidates(step)
+      list.find { |c| c[:pick].to_s == wanted } || (posted ? {} : list.first) || {}
+    end
+
+    def panel_values(step, chosen)
+      d = @detail
+      common = { "effective_date" => Wms::BusinessDay.current, "outbound_line_id" => d[:outbound_line_id] }
+      case step
+      when "shortage" then common.merge("task_line_id" => chosen[:task_line_id], "short_qty" => plain(chosen[:open_qty]))
+      when "task_cancel" then common.merge("task_line_id" => chosen[:task_line_id], "cancel_qty" => plain(chosen[:open_qty]))
+      when "deallocate" then common.merge("commitment_id" => chosen[:commitment_id], "release_qty" => plain(chosen[:open_qty]))
+      when "unreserve" then common.merge("release_qty" => plain(d.dig(:undo, "unreserve")))
+      when "pick_return" then common.merge("commitment_id" => chosen[:commitment_id], "slice_id" => return_slices(chosen).first&.fetch(:slice_id), "return_qty" => plain(chosen[:open_qty]))
+      when "order_cancel" then common.merge("cancel_qty" => plain(d.dig(:undo, "order_cancel")))
+      when "count_register" then { "hold_id" => d[:hold_id] }
+      when "loss_register" then { "check_id" => d[:check_id] }
+      when "dispose" then common.merge("check_id" => d[:check_id], "dispose_qty" => plain(d[:failed]))
+      when "assign" then common.merge("case_id" => d[:case_id])
+      else common.merge("evidence_id" => chosen[:evidence_id], "reason" => "RECOUNT")
+      end
+    end
+
+    def return_slices(chosen) = @detail[:returns].to_h.fetch(chosen[:commitment_id], [])
+
+    def field_options(field, value)
+      options = if field[:name] == "assignee_id" then can_post?(STEPS["assign"]) ? assignees.map { |user| ["#{user[:subject]} (#{user[:user_id]})", user[:user_id].to_s] } : []
+                else return_slices(chosen_candidate("pick_return")).map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]}", s[:slice_id].to_s] }
+                end
+      value.present? && options.none? { |_label, id| id == value.to_s } ? options + [[value.to_s, value.to_s]] : options
+    end
+
+    def assignees = @assignees ||= Wms::ExceptionStatusQuery.assignees(**pair)
+    def hidden_field?(field, value) = super && value.present?
+    def step_fields(definition) = definition[:fields]
+    def hint_for(field) = field[:name] == "counted_qty" && @detail&.dig(:range) ? "#{field[:hint]}. #{number(@detail[:range][:min])}부터 #{number(@detail[:range][:max])}까지" : field[:hint]
+
+    def panel_form(step)
+      form = super
+      form[:fields].each { |field| field[:options] = STEPS[step][:fields].find { |f| f[:name] == "disposition" }[:options] if field[:name] == "disposition" }
+      loss = chosen_candidate(step).dig(:count, :loss) if step == "count_approve" && counts_readable?
+      form.merge(title: STEPS[step][:title], submit: loss&.positive? ? "감모 #{number(loss)} 승인" : STEPS[step][:submit], danger: DANGER.include?(step))
+    end
+
+    # 명령에 쓴 번호가 가리키는 줄. 이 창고·화주의 것인지는 상세를 읽을 때 확인한다.
+    def posted_line
+      id = ->(name) { params[name].to_s.strip[/\A\d{1,12}\z/]&.to_i }
+      case action_name
+      when "count_register" then id.("hold_id") && case_key(id.("hold_id"))
+      when "dispose", "loss_register" then id.("check_id") && "f#{id.("check_id")}"
+      when "assign" then id.("case_id") && "c#{id.("case_id")}"
+      when "count_approve", "count_cancel", "count_confirm", "loss_confirm"
+        stored = id.("evidence_id") && BusinessEngine::CountEvidenceStore.fetch(id.("evidence_id"))
+        stored && (stored[:check_id] ? "f#{stored[:check_id]}" : case_key(stored[:hold_id]))
+      else id.("outbound_line_id") && "o#{id.("outbound_line_id")}"
+      end
+    end
+
+    def case_key(hold_id) = Wms::ExceptionBoardQuery.case_of_hold(hold_id)&.then { |id| "c#{id}" }
+
+    # 재고 조회 권한이 없거나 줄을 찾지 못한 거절에서 번호를 직접 입력하는 폼.
     def form_for_step(step)
       definition = STEPS.fetch(step)
       failed = @errors.key?(step)
-      values = failed ? {} : picked_values(step)
-      approving = step == "count_approve" && !failed && picked_row(step)
       fields = definition[:fields].map do |f|
         default = f[:name] == "effective_date" ? Wms::BusinessDay.current : f[:default]
-        hint = if approving then approval_hint(approving)
-               elsif f[:name] == "assignee_id" && @assignees&.any? then "있는 번호: #{@assignees.map { |user| user.values_at(:user_id, :subject).join(' ') }.join(' · ')}"
-               else f[:hint]
-               end
-        { name: f[:name], label: f[:label], options: f[:options], hint: hint, value: failed ? params[f[:name]] : values[f[:name]] || default }
+        { name: f[:name], label: f[:label], options: f[:options], hint: f[:hint], value: failed ? params[f[:name]] : default }
       end
       { id: "exceptions_#{step}", title: definition[:title], action: public_send("ui_exceptions_#{step}_path"), submit: definition[:submit],
-        request_key: failed ? params[:request_key].to_s : SecureRandom.uuid, fields: fields, error: @errors[step] }
+        request_key: @keys[step] || SecureRandom.uuid, fields: fields, error: @errors[step] }
     end
   end
 end

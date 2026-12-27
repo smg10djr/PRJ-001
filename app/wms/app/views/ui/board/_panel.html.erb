@@ -13,7 +13,7 @@
   <div class="flex items-center gap-2 px-5 pb-3 text-sm"><span class="font-medium"><%= line[:product_name] %></span><span class="text-muted"><%= line[:product_code] %></span></div>
   <dl class="grid grid-cols-3 divide-x divide-base-200 border-y border-base-200">
     <% panel_facts.each do |label, value| %>
-      <div class="px-5 py-2.5"><dt class="text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-base font-semibold <%= "text-error" if value <= 0 && label.include?("가용") %>"><%= Wms::Qty.short(value) %></dd></div>
+      <div class="px-5 py-2.5"><dt class="text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-base font-semibold <%= "text-error" if label.include?("가용") && value <= 0 %>"><%= value ? Wms::Qty.short(value) : "-" %></dd></div>
     <% end %>
   </dl>
   <nav class="tabs tabs-border tabs-sm border-b border-base-200 px-3" aria-label="상세 보기">
@@ -22,6 +22,6 @@
     <% end %>
   </nav>
   <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-    <%= render "ui/board/view_#{@view}" %>
+    <%= render work_view %>
   </div>
 </aside>

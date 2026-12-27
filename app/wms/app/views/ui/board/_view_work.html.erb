@@ -39,3 +39,6 @@
 <% if board_verbs.keys.none? { |key| can_post?(step_definition(key)) } %>
   <p class="mt-2 text-[13px] text-muted">조회 권한이라 처리할 수 없습니다.</p>
 <% end %>
+<% if work_link %>
+  <div class="mt-2 border-t border-base-300 pt-3"><%= link_to work_link[0], work_link[1], class: "btn btn-sm btn-ghost border-base-300" %></div>
+<% end %>

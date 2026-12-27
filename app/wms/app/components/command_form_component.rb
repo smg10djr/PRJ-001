@@ -4,7 +4,7 @@
 class CommandFormComponent < ApplicationComponent
   Field = Data.define(:name, :label, :value, :required, :hint, :options, :hidden) # options: [[label, value], ...] makes a select
 
-  def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil, locked: false, compact: false, note: nil)
+  def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil, locked: false, compact: false, note: nil, danger: false)
     super()
     @id = id
     @title = title
@@ -16,9 +16,10 @@ class CommandFormComponent < ApplicationComponent
     @locked = locked # true: the user has no grant for this command
     @compact = compact # true: the narrow form of a detail panel or dialog
     @note = note
+    @danger = danger # true: the command takes something back or cancels it
   end
 
-  attr_reader :id, :title, :action, :request_key, :fields, :submit, :error, :locked, :compact, :note
+  attr_reader :id, :title, :action, :request_key, :fields, :submit, :error, :locked, :compact, :note, :danger
 
   def input_id(field) = "#{id}_#{field.name}"
   def hint_id(field) = "#{id}_#{field.name}_hint"

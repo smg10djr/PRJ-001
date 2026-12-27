@@ -31,7 +31,7 @@
       <% end %>
     </div>
     <div class="flex items-center gap-3">
-      <button type="submit" class="btn btn-primary<%= " btn-sm" if compact %>"<%= " disabled" if locked %>><%= submit %></button>
+      <button type="submit" class="btn <%= danger ? "btn-error" : "btn-primary" %><%= " btn-sm" if compact %>"<%= " disabled" if locked %>><%= submit %></button>
       <% if locked %><span class="text-xs opacity-70">이 작업의 권한이 없습니다.</span><% end %>
     </div>
   <% end %>
