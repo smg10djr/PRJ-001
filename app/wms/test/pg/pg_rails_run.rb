@@ -148,22 +148,28 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     make_user("boss", "SUPERVISOR", "ORDER_CANCELLER")
     scope = { warehouse_id: 1, owner_id: 1 }
     query = Wms::ExceptionStatusQuery
-    assert_equal [[hold, "0.000 ~ 20.000"]], query.shortage_holds(**scope).map { |r| r.values_at(:hold_id, :range) }
-    assert_equal hold, query.shortage_hold(hold, **scope)[:hold_id]
-    assert_empty query.pick_lines(**scope)
-    assert_equal [["70.000", nil]], query.picked(**scope).map { |r| r.values_at(:open_qty, :return_slice_id) }
-    assert_equal [["80.000", "70.000", "10.000"]], query.orders(**scope).map { |r| r.values_at(:request_qty, :picked_qty, :cancellable_qty) }
+    board = Wms::ExceptionBoardQuery
+    undo = -> { board.detail(**scope, line_id: "o#{order_id}") }
+    assert_equal [hold, "0.000 ~ 20.000"], query.shortage_hold(hold, **scope).values_at(:hold_id, :range)
+    line = "c#{board.case_of_hold(hold)}"
+    assert_equal [[line, :count, "등록 대기", 20, 10], ["o#{order_id}", :undo, "예약 대기", nil, nil]], board.rows(**scope).map { |r| [r[:line_id], r[:kind], r[:status][:text], r[:book]&.to_i, r[:short]&.to_i] }
+    [{ "doc" => "x" }, { "location" => "9" }, { "product" => "zzz" }].each { |none| assert_empty board.rows(**scope, filters: none) }
+    assert_equal [line], board.rows(**scope, filters: { "location" => "2" }).pluck(:line_id)
+    assert_equal [%w[pick_return order_cancel], [70, 10], {}], [undo.call[:open], undo.call[:undo].values_at("pick_return", "order_cancel").map(&:to_i), undo.call[:returns]]
     id = register_count("op", hold, qty: 9) # one less than the reported shortage explains (ADR-DEV-028)
     assert_equal({ id => { moved: false, excess: 1 } }, query.count_facts([id]))
+    assert_equal ["승인 대기", 9, 1], board.detail(**scope, line_id: line).then { |d| [d[:status][:text], d[:count][:counted].to_i, d[:count][:excess].to_i] }
     Wms::EvidenceService.approve(principal_for("boss"), id)
     assert_equal "11.0", run_as("op", "SHORTAGE_COUNT", count_input(hold, id, qty: 9))["loss_qty"]
-    picked = query.picked(**scope).first
-    assert_equal 2, picked[:return_slice_id]
+    assert_equal ["미해결", %w[assign]], board.detail(**scope, line_id: line).then { |d| [d[:status][:text], d[:open]] }
+    picked = undo.call[:returns].values.first.first
+    assert_equal 2, picked[:slice_id]
     common = { effective_date: WmsTestDatabase::BUSINESS_DAY, outbound_line_id: order_id }
     run_as("op", "PICK_RETURN", common.merge(request_key: "PR", source_id: "PR", commitment_id: picked[:commitment_id], slice_id: 2, return_qty: 70))
     run_as("boss", "OUTBOUND_CANCEL", common.merge(request_key: "OC", source_id: "OC", cancel_qty: 80))
     assert query.count_facts([id])[id][:moved]
-    assert_empty query.orders(**scope)
+    assert_equal [[line, true]], board.rows(**scope).map { |r| r.values_at(:line_id, :done) }
+    assert_equal ["주문 취소로 줄임", "피킹 부족"], board.history(line_id: line).pluck(:verb)
     assert_equal 79, Wms::Sql.value("SELECT on_hand_qty FROM stock_slice WHERE slice_id=2").to_i
     assert_invariants_clean
   end
@@ -183,19 +189,23 @@ class PgRailsTest < ActionDispatch::IntegrationTest
 
     lab.run(13) # 50 of 80 picked
     line = day.merge(outbound_line_id: order_id)
-    claim = query.allocated(**scope).first
-    assert_equal %w[30.000 30.000 0.000], claim.values_at(:open_qty, :tasked_qty, :free_qty)
+    board = Wms::ExceptionBoardQuery
+    order = -> { board.detail(**scope, line_id: "o#{order_id}") }
+    undo = -> { order.call[:undo].values_at("unreserve", "deallocate", "task_cancel", "pick_return", "order_cancel").map(&:to_i) }
+    claim = order.call[:claims].find { |c| c[:stage] == "ALLOCATED" }
+    assert_equal [0, 0, 30, 50, 30], undo.call
     run_as("op", "PICK_TASK_CANCEL", line.merge(request_key: "TC", source_id: "TC", task_line_id: task_id, cancel_qty: 10))
-    assert_equal "10.000", query.allocated(**scope).first[:free_qty]
+    assert_equal [0, 10, 20, 50, 30], undo.call
     run_as("op", "STOCK_DEALLOCATE", line.merge(request_key: "DA", source_id: "DA", commitment_id: claim[:commitment_id], release_qty: 10))
-    assert_equal ["10.000"], query.reserved(**scope).pluck(:open_qty)
+    assert_equal [10, 0, 20, 50, 30], undo.call
     run_as("op", "STOCK_UNRESERVE", line.merge(request_key: "UR", source_id: "UR", release_qty: 10))
-    assert_empty query.reserved(**scope)
+    assert_equal [0, 0, 20, 50, 30], undo.call
 
-    picked = query.picked(**scope).first[:commitment_id]
+    picked = order.call[:returns].keys.first
     check = run_as("op", "OUTBOUND_CHECK", scope.merge(request_key: "QC", lines: [{ commitment_id: picked, pass_qty: 40, fail_qty: 10 }]))["line_ids"].first
-    assert_equal [[check, "10.000"]], query.failed_checks(**scope).map { |r| r.values_at(:check_id, :failed_qty) }
-    assert_equal %w[50.000 10.000 40.000], query.picked(**scope).first.values_at(:open_qty, :failed_qty, :returnable_qty)
+    failed = -> { board.detail(**scope, line_id: "f#{check}") }
+    assert_equal ["처분 대기", 10, %w[dispose loss_register]], [failed.call[:status][:text], failed.call[:failed].to_i, failed.call[:open]]
+    assert_equal [0, 0, 20, 40, 30], undo.call
     dispose = ->(name, kind, qty, evidence) { run_as(name, "CHECK_DISPOSE", line.merge(request_key: "Q#{kind}", source_id: "Q#{kind}", check_id: check, evidence_id: evidence, disposition: kind, dispose_qty: qty)) }
     assert_equal "DENIED", assert_raises(BusinessEngine::Error) { dispose.call("op", "PASS", 1, check) }.message
     dispose.call("boss", "PASS", 1, check)
@@ -204,14 +214,16 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal [@users["boss"]], Wms::Sql.all("SELECT DISTINCT manager_id FROM check_action").pluck(:manager_id)
     count = Wms::EvidenceService.register(principal_for("op"), purpose: "MISSING", issuer: "T", source_ref: "L1", counted_qty: "1", check_id: check)
     assert_equal({ count => { moved: false, excess: 0, check_id: check } }, query.count_facts([count]))
+    assert_equal "분실 승인 대기", failed.call[:status][:text]
     Wms::EvidenceService.approve(principal_for("boss"), count)
     dispose.call("op", "MISSING", 3, count)
-    assert_equal ["1.000"], query.failed_checks(**scope).pluck(:failed_qty)
+    assert_equal 1, failed.call[:failed].to_i
+    assert_equal ["분실 처분", "오피킹 처분", "파손 처분", "정상 처분"], board.history(line_id: "f#{check}").pluck(:verb)
 
-    assert_equal %w[분실 오피킹 파손], query.cases(**scope).pluck(:reason_name)
+    assert_equal %w[분실 오피킹 파손], board.rows(**scope).select { |r| r[:kind] == :short }.pluck(:kind_name)
     run_as("boss", "SHORTAGE_ASSIGN", line.merge(request_key: "AS", source_id: "AS", case_id: wrong["case_id"], assignee_id: @users["op"]))
     assert_includes query.assignees(**scope).pluck(:user_id), @users["op"]
-    assert_equal @users["op"], query.cases(**scope).find { |r| r[:case_id] == wrong["case_id"] }[:assignee_id]
+    assert_equal @users["op"], board.detail(**scope, line_id: "c#{wrong["case_id"]}")[:assignee_id]
     assert_invariants_clean
   end
 

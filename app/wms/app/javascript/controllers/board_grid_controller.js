@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// UI-DESIGN-02: list of a list-and-panel screen (inbound, putaway, outbound, holds, stock). Replaces the server-rendered table with an AG Grid; a row opens the detail
+// UI-DESIGN-02: list of a list-and-panel screen (inbound, putaway, outbound, holds, exceptions, stock). Replaces the server-rendered table with an AG Grid; a row opens the detail
 // panel by visiting its path. Without the library the table and its links stay. The search conditions are a GET form; the server filters the rows.
 export default class extends Controller {
   static targets = ["grid", "table"]
@@ -77,6 +77,15 @@ export default class extends Controller {
           comparator: (a, b) => Number(a) - Number(b),
           valueFormatter: ({ value }) => Number(value).toLocaleString("en-US", { maximumFractionDigits: 3 }),
           cellClass: ({ value }) => `ag-right-aligned-cell font-semibold ${Number(value) > 0 ? "" : "text-error"}`
+        })
+      }
+      // A quantity that may be unknown: 0 is a value, only a missing one is "-".
+      if (type === "count") {
+        Object.assign(column, {
+          type: "rightAligned",
+          comparator: (a, b) => Number(a ?? -1) - Number(b ?? -1),
+          valueFormatter: ({ value }) => (value == null ? "-" : Number(value).toLocaleString("en-US", { maximumFractionDigits: 3 })),
+          cellClass: ({ value }) => `ag-right-aligned-cell ${value == null ? "text-muted" : ""}`
         })
       }
       if (type === "qty") {

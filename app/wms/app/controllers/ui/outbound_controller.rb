@@ -237,7 +237,7 @@ module Ui
     def work_steps
       d = @detail
       failed = d[:failed].positive?
-      exceptions = ["예외 처리", ui_exceptions_path]
+      exceptions = ["예외 처리", ui_exceptions_path(tab: "fail")]
       [{ key: "order", name: "지시", done: d[:goal], goal: d[:goal], full: true }, { key: "reserve", name: "예약", done: d[:reserved_total], goal: d[:goal] },
        { key: "allocate", name: "할당", done: d[:allocated_total], goal: d[:reserved_total] },
        { key: "pick_task", name: "피킹지시", done: d[:tasked_total], goal: d[:allocated_total] },
@@ -246,6 +246,9 @@ module Ui
          note: ("불합격 #{Wms::Qty.short(d[:failed])} · 예외 처리 화면에서 처분합니다" if failed), elsewhere: exceptions },
        { key: "ship", name: "출고 확정", done: d[:issued], goal: d[:checked_total] }]
     end
+
+    # Taking a step back, the shortage report and the cancellation are on the exception screen (UI-DESIGN-08).
+    def work_link = (["되돌리기·취소", ui_exceptions_path(tab: "undo", line: "o#{@detail[:line_id]}")] unless @detail[:done])
 
     def work_open?(key) = @detail[:open].include?(key) || (key == "check" && @detail[:failed].positive? && !available_steps.include?(key))
 

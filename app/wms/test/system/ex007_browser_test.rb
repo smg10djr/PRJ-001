@@ -101,6 +101,37 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "UI-DESIGN-08 exceptions: the shortage goes from the order line to its count, one border and no sideways scroll" do
+    @lab.run(13) # 50 of 80 picked
+    login_as "demo-operator"
+    visit "/ui/outbound"
+    find(".outbound-grid .ag-row", text: "SO1").click
+    click_link "되돌리기·취소"
+    assert_selector ".exceptions-grid .ag-row", text: "SO1"
+    within("#exceptions_panel") { click_link "부족 신고" }
+    fill_in "exceptions_shortage_source_id", with: "PS-1"
+    within("#exceptions_shortage") { click_button "부족 신고" }
+    assert_selector "#exceptions_notice", text: "부족 신고를 마쳤습니다"
+    assert_selector "#exceptions_panel h2", text: "위치 2 부족 실사"
+    assert_selector ".exceptions-grid .ag-row", count: 1, text: "등록 대기"
+    fill_in "exceptions_count_register_source_ref", with: "CNT-1"
+    fill_in "exceptions_count_register_counted_qty", with: "12"
+    within("#exceptions_count_register") { click_button "실사 등록" }
+    assert_selector ".exceptions-grid .ag-row", text: "승인 대기"
+    line = page.current_url[/line=\w+/]
+    ["", line, "tab=undo&line=o#{Wms::Sql.value("SELECT max(outbound_line_id) FROM outbound_line")}"].each do |query|
+      visit "/ui/exceptions?#{query}"
+      assert_selector "#exceptions_panel" unless query.empty?
+      [1400, 390].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "exceptions #{query} at #{width}px"
+        assert page.evaluate_script("[...document.querySelectorAll('.board > section, .board-search')].every(e => getComputedStyle(e).borderTopWidth === '1px' && getComputedStyle(e).borderTopStyle === 'solid')")
+      end
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   def login_as(name)
     visit "/ui/login"
     if page.current_path == "/ui"

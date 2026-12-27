@@ -6,7 +6,7 @@ date: 2026-12-27
 ---
 # SHORT-01 구현 결과 · 해제한 예약의 부족 건 다시 열기
 
-근거: [ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md)(Q1~Q5 추천안과 DDL 승인) · [설계](../20-spec/PRJ-001-Shortage-Reopen.md) · [작업서](../40-tasks/PRJ-001-SHORT-01.md) · [시험표](../40-tasks/PRJ-001-SHORT-01-tests.md). 브랜치 `shortage-reopen-impl`(설계 PR #127의 머리 `f2030ac`에서 분기).
+근거: [ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md)(Q1~Q5 추천안과 DDL 승인) · [설계](../20-spec/PRJ-001-Shortage-Reopen.md) · [작업서](../40-tasks/PRJ-001-SHORT-01.md) · [시험표](../40-tasks/PRJ-001-SHORT-01-tests.md). 브랜치 `shortage-reopen-impl`(설계 PR #127의 머리 `f2030ac`에서 분기). 작업 중 main에 들어온 UI-DESIGN-08(PR #128, 예외 처리 화면 개편)을 합치고 다시 검증했다.
 
 ## 바꾼 것
 
@@ -31,11 +31,11 @@ date: 2026-12-27
 | 실행 | 결과 |
 |---|---|
 | 구현 전 `shortage_reopen_test.rb` | R01~R09, R11, R12, R14, R15 실패 또는 오류(예: R01 기대 `[건]`, 실제 없음). R17은 `REOPEN`이 CHECK에 없어 오류. R10, R10b, R13은 바뀌면 안 되는 동작이라 통과 |
-| `ruby bin/check.rb` (환경 지정 없음) | **FAIL: `a7` 오류 1건뿐** (213건, 실패 0). `BusinessDaysTest`의 `TZInfo::DataSourceNotFound`로 기존 문제다. `ex007`(28표 78행 일치), `invariants`, `rails` 690건, `mvp_system` 4건, `auth` 13건과 나머지 SQLite 단계 PASS |
+| `ruby bin/check.rb` (환경 지정 없음) | **FAIL: `a7` 오류 1건뿐** (213건, 실패 0). `BusinessDaysTest`의 `TZInfo::DataSourceNotFound`로 기존 문제다. `ex007`(28표 78행 일치), `invariants`, `rails` 692건, `mvp_system` 5건, `auth` 13건과 나머지 SQLite 단계 PASS |
 | `RUBYLIB`에 tzinfo-data 지정, `--only a7` | PASS. 213건 2740단언 |
 | PostgreSQL 16 | 로컬 **미실행**(`pg_engine`, `pg_rails`, `sv03_pg`, `sv05_pg`, `sv06_pg` SKIP). PR CI 결과로 확인 |
 
-R16은 구현 뒤 시나리오를 한 번 고쳤다. 부족 신고 직후 구획은 실사 대기라 다시 예약할 수 없어, 실사를 확정한 뒤 예약한다. 첫 화면 주소도 `/ui`로 고쳤다. R17은 기본 키가 겹치지 않는 사건을 쓰도록 고쳤다. 모두 이번에 쓴 새 시험이다.
+R16은 구현 뒤 시나리오를 한 번 고쳤다. 부족 신고 직후 구획은 실사 대기라 다시 예약할 수 없어, 실사를 확정한 뒤 예약한다. 첫 화면 주소도 `/ui`로 고쳤다. R17은 기본 키가 겹치지 않는 사건을 쓰도록 고쳤다. main을 합친 뒤에는 새 화면 구조(목록·상세 패널)에 맞춰 R16을 다시 썼다. 목록의 "부족·불합격" 열은 처음 부족 수량(10)을 보여 주고 남은 미해결 수량(4)은 상세 패널에 나온다(UI-DESIGN-08의 기존 동작, 이번에 바꾸지 않음). 모두 이번에 쓴 새 시험이다.
 
 ## 업무 호출당 조회(SQL-01~12)
 

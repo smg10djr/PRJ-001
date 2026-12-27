@@ -3,7 +3,7 @@
 <% else %>
   <ol class="divide-y divide-base-300">
     <% @history.each do |entry| %>
-      <li class="py-2 text-[13px]"><span class="font-medium"><%= entry[:verb] %></span> <%= Wms::Qty.short(entry[:qty]) %>
+      <li class="py-2 text-[13px]"><span class="font-medium"><%= entry[:verb] %></span> <%= Wms::Qty.short(entry[:qty]) if entry[:qty] %>
         <% if entry[:note].present? %><br><span class="text-xs text-muted"><%= entry[:note] %></span><% end %></li>
     <% end %>
   </ol>

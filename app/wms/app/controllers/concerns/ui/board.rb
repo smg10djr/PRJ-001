@@ -1,5 +1,5 @@
 module Ui
-  # UI-DESIGN-02: list and detail panel of a command screen (inbound, putaway, outbound, holds). The screen reads warehouse 1, owner 1
+  # UI-DESIGN-02: list and detail panel of a command screen (inbound, putaway, outbound, holds, exceptions). The screen reads warehouse 1, owner 1
   # (ADR-DEV-024) and only with STOCK_READ on it; without it nothing is read and the plain command forms are shown.
   # Commands are not run here: each controller keeps its fixed POST paths.
   #
@@ -13,7 +13,7 @@ module Ui
 
     included do
       helper_method :board_filters, :filter_fields, :board_route, :status_scope, :board_path, :candidates, :available_steps, :panel_form, :form_for_step, :board_tabs, :board_views, :board_verbs,
-                    :new_steps, :step_definition, :board_columns, :board_row, :work_steps, :work_open?, :panel_facts, :panel_subtitle, :panel_title
+                    :new_steps, :step_definition, :board_columns, :board_row, :work_steps, :work_open?, :panel_facts, :panel_subtitle, :panel_title, :work_view, :work_link, :plain_steps
     end
 
     private
@@ -49,7 +49,7 @@ module Ui
       @tab = board_tabs.key?(params[:tab]) ? params[:tab] : "all"
       @tab_counts = board_tabs.keys.to_h { |tab| [tab, all.count { |row| in_tab?(row, tab) }] }
       @limit = board_query::LIMIT
-      @truncated = all.size == @limit
+      @truncated = truncated?(all)
       @rows = all.select { |row| in_tab?(row, @tab) }
       load_detail
     end
@@ -57,13 +57,13 @@ module Ui
     def in_tab?(row, tab) = tab == "all" || (tab == "done" ? row[:done] : row[:open].include?(tab))
 
     def load_detail
-      id = @step ? (new_steps.include?(@step) ? nil : posted_line) : params[:line].to_s[/\A\d{1,12}\z/]
-      @detail = id && board_query.detail(**pair, line_id: id.to_i)
+      id = @step ? (new_steps.include?(@step) ? nil : line_key(posted_line)) : line_param
+      @detail = id && board_query.detail(**pair, line_id: id)
       return unless @detail
 
       @view = @step || !VIEWS.key?(params[:view]) ? "work" : params[:view]
       @act = @step || available_steps.find { |step| step == params[:act] } || available_steps.find { |step| step == @tab } || default_step
-      @history = board_query.history(line_id: id.to_i) if @view == "log"
+      @history = board_query.history(line_id: id) if @view == "log"
       @stock = board_query.stock(**pair, product_id: @detail[:product_id]) if @view == "stock"
     end
 
@@ -99,7 +99,7 @@ module Ui
       values = values.merge(scope_values)
       fields = step_fields(definition).map do |f|
         value = failed ? params[f[:name]] : values[f[:name]]&.to_s
-        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hidden: self.class::HIDDEN_FIELDS.include?(f[:name]),
+        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hidden: hidden_field?(f, value),
           hint: f[:pick] ? nil : hint_for(f), value: value, options: (field_options(f, value) if f[:slice]) }
       end
       note = chosen[:open_qty] && "처리 가능 #{Wms::Qty.short(chosen[:open_qty])}"
@@ -110,6 +110,14 @@ module Ui
 
     # --- hooks with a default ---
     def step_fields(definition) = (definition[:scope] ? self.class::SCOPE_FIELDS : []) + definition[:header] + definition[:line]
+    def truncated?(rows) = rows.size == @limit
+    # The number of the line. The exception screen has lines of several kinds and keeps their kind in it.
+    def line_param = line_key(params[:line].to_s[/\A\d{1,12}\z/])
+    def line_key(value) = value.to_s.match?(/\A\d+\z/) ? value.to_i : value
+    def hidden_field?(field, _value) = self.class::HIDDEN_FIELDS.include?(field[:name])
+    def work_view = "ui/board/view_#{@view}"
+    def work_link = nil # [label, path] of another screen for the same line, below the steps
+    def plain_steps = self.class::STEPS # the forms of a user without STOCK_READ
     def new_values(_step) = {}
     def field_options(_field, _value) = nil
     # A step that is open for the line but has no form on this screen may still be shown as waiting.
