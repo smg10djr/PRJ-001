@@ -416,7 +416,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     refused!("count_confirm", :conflict, "EVIDENCE_STATE", { evidence_id: evidence_id }, source_id: "CC0")
     login_as "demo-manager"
     xpage("count_approve", evidence_id: evidence_id)
-    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 9. 승인하면 재고를 11까지 줄일 수 있습니다. 신고한 부족보다 1 더 모자랍니다.", "the approver sees it before the approval"
+    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 9. 승인하면 재고를 최대 11만큼 줄일 수 있습니다. 신고한 부족보다 1 더 모자랍니다.", "the approver sees it before the approval"
     assert_equal "감모 11 승인", css_select("#exceptions_count_approve button[type=submit]").text
     xdo!("count_approve", { evidence_id: evidence_id })
     assert_includes notice, "신고한 부족보다 1.000 더 모자랍니다."
@@ -480,7 +480,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     login_as "demo-manager"
     xpage("count_approve", evidence_id: first)
     assert_equal [first.to_s, "감모 8 승인"], [xvalue("count_approve", "evidence_id"), css_select("#exceptions_count_approve button[type=submit]").text]
-    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 12. 승인하면 재고를 8까지 줄일 수 있습니다.", "the text is about the chosen count"
+    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 12. 승인하면 재고를 최대 8만큼 줄일 수 있습니다.", "the text is about the chosen count"
     assert_equal ["실사 #{second}", "실사 #{first}"], css_select("#exceptions_panel ul[aria-label='처리할 대상'] a").map(&:text)
     refused!("count_cancel", 400, "REASON", { evidence_id: first }, reason: "다시")
     assert_equal [first.to_s, "다시"], [xvalue("count_cancel", "evidence_id"), xvalue("count_cancel", "reason")]

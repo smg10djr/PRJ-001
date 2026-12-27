@@ -40,7 +40,7 @@ Carbon 화면의 상품 사진은 넣지 않았다. 시스템에 상품 사진�
 |---|---|
 | Rails 시험 파일 전체(2개로 나눠 병렬) | 757 runs. 1건 실패(조회 버튼이 두 개)로 화면을 고치고 `read_screens`·`holds_screen`·`ui_stack` 39건 재실행 통과 |
 | 브라우저 `mvp_system` 전체 | 12 runs. 2건 오류(위치 칸이 필터 안으로 이동)로 시험 순서를 고치고 `screen_tabs` 3건, 재고 화면 2건 재실행 통과 |
-| 고친 뒤 재실행 | 화면·컴포넌트 시험 312건, 브라우저 `mvp_system` 12건(405 assertions) 실패 0 |
+| 고친 뒤 재실행 | 화면·컴포넌트 시험 258건, 브라우저 `mvp_system` 12건(405 assertions) 실패 0. main(UAT-01 수정) 병합 뒤 화면·컴포넌트 255건, 브라우저 13건(415 assertions) 실패 0 |
 | `check.rb`의 나머지 SQLite 단계 | 21단계 PASS |
 | Chrome 1400px 밝게·어둡게, 390px 밝게 | 화면 사진으로 확인 |
 
