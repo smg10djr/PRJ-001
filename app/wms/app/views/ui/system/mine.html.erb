@@ -16,7 +16,7 @@
     <% if @page == "groups" %>
       <%= system_grid "내 소속 그룹", @memberships.map { |m| m.slice(:name) }.uniq, { name: "그룹명" } %>
     <% else %>
-      <%= system_grid "내 그룹 배정", @memberships, { name: "그룹명", warehouse_id: "창고", owner_id: "화주" } %>
+      <%= system_grid "내 그룹 배정", @memberships, { name: "그룹명", warehouse: "창고", owner: "화주" } %>
     <% end %>
   <% elsif @page == "programs" %>
     <%= system_grid "사용 가능한 프로그램", @menus, { label: "프로그램", description: "설명", path: "경로" } %>
@@ -27,7 +27,7 @@
     <% unless @page == "menus" %>
       <% grants = @page == "permissions" ? @grants.select { |g| g[:managed] } : @grants %>
       <% rows = grants.map { |g| g.merge(role: role_name(g[:role_code]), source: g[:managed] ? "그룹" : "직접") } %>
-      <%= system_grid @page == "permissions" ? "그룹에서 받은 역할" : "내 업무 권한", rows, { warehouse_id: "창고", owner_id: "화주", role: "역할", source: "출처" } %>
+      <%= system_grid @page == "permissions" ? "그룹에서 받은 역할" : "내 업무 권한", rows, { warehouse: "창고", owner: "화주", role: "역할", source: "출처" } %>
     <% end %>
   <% elsif @page == "codes" %>
     <%= system_grid "사용 중인 공통코드", @codes, { category: "분류", code: "코드", label: "코드명" } %>
@@ -43,6 +43,6 @@
     <%= render "activity", personal: true %>
   <% elsif @page == "history" %>
     <% rows = @history.map { |row| row.merge(time: local_time(row[:occurred_at]), event: event_name(row[:kind])) } %>
-    <%= system_grid "내 계정·권한 변경 이력 (최근 50건)", rows, { time: "일시 (한국)", event: "변경 내용", warehouse_id: "창고", owner_id: "화주" } %>
+    <%= system_grid "내 계정·권한 변경 이력 (최근 50건)", rows, { time: "일시 (한국)", event: "변경 내용", warehouse: "창고", owner: "화주" } %>
   <% end %>
 </div>
