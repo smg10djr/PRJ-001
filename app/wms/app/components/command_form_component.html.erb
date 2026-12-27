@@ -21,8 +21,10 @@
             <%= select_tag field.name, options_for_select(field.options, field.value), id: input_id(field), class: compact ? "select select-sm w-full" : "select select-bordered w-full",
                   prompt: (field.required ? "고르세요" : "없음"), required: field.required,
                   "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
+          <% elsif field.lookup %>
+            <%= render LookupFieldComponent.new(id: input_id(field), name: field.name, label: field.label, value: field.value, required: field.required, describedby: describedby(field), invalid: error.present?, **field.lookup) %>
           <% else %>
-          <%= text_field_tag field.name, field.value, id: input_id(field), class: compact ? "input input-sm w-full" : "input input-bordered w-full",
+          <%= text_field_tag field.name, field.value, type: field.type, max: ("9999-12-31" if field.type == "date"), id: input_id(field), class: compact ? "input input-sm w-full" : "input input-bordered w-full",
                 autocomplete: "off", required: field.required,
                 "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
           <% end %>

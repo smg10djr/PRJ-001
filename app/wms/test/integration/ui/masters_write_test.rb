@@ -279,7 +279,8 @@ class Ui::MastersWriteTest < ActionDispatch::IntegrationTest
     %w[MASTER_MANAGER VIEWER].each { |role| Wms::UserAdmin.grant!(@admin, user_id: @manager, warehouse_id: 2, owner_id: 1, role: role) }
     pair = "warehouse_id=2&owner_id=1"
     get "/ui/masters/products?#{pair}&new=1", headers: MODERN
-    assert_equal ["신라면 (P001)"], css_select("#masters_use_product_id option").map(&:text).drop(1)
+    get css_select("[data-lookup]:has(#masters_use_product_id)").first["data-url"], headers: MODERN
+    assert_equal ["신라면 (P001)"], css_select("tbody tr").map { |tr| tr["data-text"] }
     2.times { save("products/use", { product_id: product }, pair: pair) }
     assert_equal product, created_id
     assert_equal 1, Wms::Sql.value("SELECT count(*) FROM product WHERE product_code='P001'")

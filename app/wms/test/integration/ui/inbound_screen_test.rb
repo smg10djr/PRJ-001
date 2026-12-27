@@ -259,6 +259,17 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
 
   def options_of(id) = css_select("select##{id} option").to_h { |option| [option.text, option["value"].to_s] }
 
+  # The name in the box of a lookup field and the number it sends.
+  def chosen(id) = ["##{id}", "##{id}_value"].map { |field| css_select(field).first["value"] }
+
+  # The rows [code, name] the lookup window of the field shows.
+  def lookup(id, q = nil)
+    url = css_select("[data-lookup]:has(##{id})").first["data-url"]
+    get "#{url}&#{{ q: q }.to_query}", headers: MODERN
+    assert_response :ok
+    css_select("tbody tr").map { |tr| tr.css("th,td").map { |cell| cell.text.strip } }
+  end
+
   test "S1-10 U-02 masters are chosen by name: only this pair's, only active ones; another owner's names do not appear" do
     sql = ActiveRecord::Base.connection
     sql.execute("INSERT INTO party(party_id,party_code,name) VALUES(8,'O2','B사(화주)')")
@@ -267,8 +278,13 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     sql.execute("INSERT INTO stock_avail_ctrl VALUES(1,8,9,0)")
     login_as "demo-operator"
     page("/ui/inbound?new=1")
-    assert_equal({ "고르세요" => "", "노트북 (NB01)" => "1" }, options_of("inbound_plan_product_id"))
-    assert_equal({ "없음" => "", "고객 B (B1)" => "2", "공급업체 (V1)" => "3" }, options_of("inbound_plan_source_party_id"))
+    assert_equal ["노트북 (NB01)", "1"], chosen("inbound_plan_product_id"), "the only product is chosen from the start"
+    assert_equal [nil, nil], chosen("inbound_plan_source_party_id")
+    assert_equal [["NB01", "노트북"]], lookup("inbound_plan_product_id")
+    page("/ui/inbound?new=1")
+    assert_equal [["B1", "고객 B"], ["V1", "공급업체"]], lookup("inbound_plan_source_party_id")
+    refute_match(/다른 화주|B사/, response.body)
+    page("/ui/inbound?new=1")
     refute_match(/다른 화주|B사/, response.body)
     assert_select "input[type=hidden]#inbound_plan_owner_id[value='1']"
     assert_select "input[type=hidden]#inbound_plan_warehouse_id[value='1']"
@@ -278,20 +294,20 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal({ "없음" => "", "LOT001" => "1" }, options_of("inbound_arrival_lot_id"))
   end
 
-  test "U-02 too many masters to list: the number is typed; a stopped choice of a refused form keeps its name" do
+  test "U-02 too many places to list: the number is typed; a stopped choice of a refused form keeps its name" do
     login_as "demo-operator"
-    stub_const(Wms::MasterChoices, :LIMIT, 1) do
-      page("/ui/inbound?new=1")
-      assert_select "select#inbound_plan_product_id", 1
-      assert_select "input[type=text]#inbound_plan_source_party_id", 1 # two parties
-      assert_select "label[for=inbound_plan_source_party_id]", /공급처 번호/
+    plan!
+    stub_const(Wms::MasterChoices, :LIMIT, 0) do
+      page("/ui/inbound?line=#{Wms::Sql.value("SELECT max(inbound_line_id) FROM inbound_line")}")
+      assert_select "input[type=text]#inbound_arrival_dock_location_id", 1
+      assert_select "label[for=inbound_arrival_dock_location_id]", /도크 위치 번호/
     end
     page("/ui/inbound?new=1")
     key = key_of("inbound_plan")
     ActiveRecord::Base.connection.execute("UPDATE party SET active=0 WHERE party_id=3")
-    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-1", source_party_id: "3", product_id: "1", plan_base_qty: "1" }, key: key)
+    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-9", source_party_id: "3", product_id: "1", plan_base_qty: "1" }, key: key)
     assert_equal ["PARTY_STOPPED", key], [error_code("inbound_plan"), key_of("inbound_plan")]
-    assert_select "#inbound_plan_source_party_id option[selected]", "공급업체 (V1) · 고를 수 없음"
+    assert_equal ["공급업체 (V1) · 사용중지", "3"], chosen("inbound_plan_source_party_id")
   end
 
   test "U-02 without STOCK_READ the forms ask for numbers and show no master names" do

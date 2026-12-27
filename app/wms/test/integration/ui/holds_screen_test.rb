@@ -390,7 +390,7 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
 
     assert_equal ["E10"], rows.("")
     assert_select "a[data-tab]", 0
-    assert_equal ["E10"], rows.("?doc=e1&location=#{location}&product=NB&reason=RECALL_REVIEW")
+    assert_equal ["E10"], rows.("?doc=e1&location=#{location}&product=1&reason=RECALL_REVIEW")
     %w[doc location product].each { |name| assert_equal [], rows.("?#{name}=999"), name }
     assert_equal [], rows.("?reason=QUALITY_CHECK") # U-06: the reason is chosen from the list
     get "/ui/holds?line=#{hold_id}&view=log", headers: MODERN
@@ -439,7 +439,7 @@ class Ui::StockBoardTest < Ui::HoldsScreenTest
     stock
     assert_equal [staging_id, slice_id].sort, lines.sort
     assert_equal ["전체 구역2", "입고장0", "보관1", "위치 21", "출고 준비1", "위치 31"], css_select("#stock_tree a").map { |a| a.text.squish.delete_prefix(" ") }
-    { { zone: "STORAGE" } => [slice_id], { location_id: 3 } => [staging_id], { product: "nb0" } => [staging_id, slice_id], { product: "%" } => [], { zone: "RECEIVING" } => [] }.each do |query, expected|
+    { { zone: "STORAGE" } => [slice_id], { location_id: 3 } => [staging_id], { product_id: 1 } => [staging_id, slice_id], { product_id: 2 } => [], { zone: "RECEIVING" } => [] }.each do |query, expected|
       stock(query)
       assert_response :ok
       assert_equal expected.sort, lines.sort, query.inspect
@@ -450,7 +450,7 @@ class Ui::StockBoardTest < Ui::HoldsScreenTest
     assert_equal ["1"], lines
     assert_select "#stock_tree", 0
     assert_equal ["노트북", "NB01", "60", "50", "-", "-", "-", "10", ""], css_select("[data-controller=board-grid] tbody tr th, [data-controller=board-grid] tbody tr td").map { |c| c.text.strip }
-    stock(mode: "product", product: "none")
+    stock(mode: "product", product_id: 2)
     assert_equal [], lines
   end
 

@@ -36,8 +36,8 @@
       <h2 class="card-title text-base" id="day_open_title">업무일 열기</h2>
       <p id="day_open_hint">미래 날짜로 반입예정이나 출고지시를 등록하려면 그날이 열려 있어야 합니다. 마지막 날 다음부터 입력한 날까지 모두 엽니다.</p>
       <%= hidden_field_tag :request_key, key_for("open_days"), id: nil %>
-      <label for="open_until">언제까지 (YYYY-MM-DD)</label>
-      <%= text_field_tag :open_until, params[:open_until], class: "input input-bordered", autocomplete: "off", required: true, "aria-describedby": "day_open_hint" %>
+      <label for="open_until">언제까지</label>
+      <%= date_field_tag :open_until, params[:open_until], max: "9999-12-31", class: "input input-bordered", required: true, "aria-describedby": "day_open_hint" %>
       <div><button type="submit" class="btn">열기</button></div>
     <% end %>
   </section>

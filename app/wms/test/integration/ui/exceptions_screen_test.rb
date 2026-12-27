@@ -456,10 +456,10 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     everything = { "all" => 2, "count" => 1, "fail" => 1, "undo" => 1 }
     assert_equal everything, tabs.call
     assert_equal everything, tabs.call(doc: "so1")
-    assert_equal everything, tabs.call(product: "노트북")
+    assert_equal everything, tabs.call(product: "1")
     assert_equal({ "all" => 1, "count" => 1 }, tabs.call(location: "2"), "the slice to count")
     assert_equal({ "all" => 1, "fail" => 1, "undo" => 1 }, tabs.call(location: "3"), "the staged stock")
-    [{ doc: "SO2" }, { location: "x" }, { location: "9" }, { product: "%" }].each { |none| assert_empty tabs.call(**none), none.to_s }
+    [{ doc: "SO2" }, { location: "x" }, { location: "9" }, { product: "2" }].each { |none| assert_empty tabs.call(**none), none.to_s }
     get "/ui", headers: MODERN
     assert_equal ["/ui/exceptions?line=c#{case_id}", "/ui/exceptions?line=f#{check}"], css_select("[data-role=alerts] a[data-alert=count], [data-role=alerts] a[data-alert=failed]").map { |a| a["href"] }
     get "/ui/exceptions?line=c#{case_id}&doc=SO1&tab=count", headers: MODERN

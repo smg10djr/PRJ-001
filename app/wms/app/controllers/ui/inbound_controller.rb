@@ -93,7 +93,7 @@ module Ui
     VERBS = { "arrival" => "도착 등록", "inspection" => "검수 등록", "receipt" => "반입 확정", "custody_return" => "반송 처리", "revise" => "예정 수정" }.freeze
     NEW_STEPS = %w[plan transfer_plan].freeze
     SEARCH = "예정 문서, 공급처, 상품".freeze # what the search box looks in
-    FILTERS = [{ name: "doc", label: "예정 문서" }, { name: "party", label: "공급처" }, { name: "product", label: "상품" },
+    FILTERS = [{ name: "doc", label: "예정 문서" }, { name: "party", label: "공급처", lookup: :parties }, { name: "product", label: "상품", lookup: :products },
                { name: "kind", label: "유형", options: Wms::InboundBoardQuery::TYPE_NAMES }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[warehouse_id owner_id inbound_line_id arrival_line_id inspection_id revision_no portion_no].freeze

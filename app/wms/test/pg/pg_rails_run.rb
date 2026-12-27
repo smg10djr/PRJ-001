@@ -340,7 +340,7 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     db.execute("UPDATE location SET active=0 WHERE location_id=#{dock}")
     assert_equal "LOCATION_STOPPED", stopped.call("ARRIVAL_REGISTER", pair.merge(request_key: "OFF3", doc_no: "OFF3", dock_location_id: dock, lines: [{ inbound_line_id: 1, actual_product_id: 1, arrived_base_qty: 1 }]))
     choices = Wms::MasterChoices.new(**pair)
-    assert_equal [%w[1], []], [choices.list(:products).map(&:last), choices.list(:locations, "RECEIVING")]
+    assert_equal [%w[1], []], [Wms::MasterQuery.lookup(:products, **pair, q: "nb").first.map { |row| row[:id].to_s }, choices.list(:locations, "RECEIVING")]
   end
 
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do

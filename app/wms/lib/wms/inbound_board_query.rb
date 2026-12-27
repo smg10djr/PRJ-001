@@ -23,7 +23,7 @@ module Wms
     SQL
 
     LINE_COLUMNS = <<~SQL.freeze
-      l.inbound_line_id, l.line_no, l.revision_no, l.product_id, l.plan_base_qty, o.doc_no, o.inbound_type,
+      l.inbound_line_id, l.line_no, l.revision_no, l.product_id, l.plan_base_qty, o.doc_no, o.inbound_type, o.source_party_id,
       v.name AS vendor_name, p.product_code, p.name AS product_name
     SQL
 
@@ -61,7 +61,7 @@ module Wms
       LIMIT ?
     SQL
 
-    FILTER_COLUMNS = { "doc" => %w[doc_no], "party" => %w[vendor_name], "product" => %w[product_code product_name], "q" => %w[doc_no vendor_name product_code product_name], "kind" => "inbound_type" }.freeze
+    FILTER_COLUMNS = { "doc" => %w[doc_no], "party" => "source_party_id", "product" => "product_id", "q" => %w[doc_no vendor_name product_code product_name], "kind" => "inbound_type" }.freeze
 
     OPEN_KEYS = { "arrival" => :arrival_open, "inspection" => :inspection_open, "receipt" => :receipt_open,
                   "custody_return" => :return_open, "task" => :task_open, "execute" => :execute_open }.freeze

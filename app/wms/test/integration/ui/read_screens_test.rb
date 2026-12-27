@@ -352,7 +352,7 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
   test "U10 accessibility basics: labelled inputs, captions, scoped headers, named navigation" do
     login_as "dvera"
     screen("/ui/stock", PAIR.merge(show_empty: 1))
-    css_select("form[method=get] input[type=text]").each do |input|
+    css_select("form[method=get] input[type=text]:not([hidden])").each do |input|
       assert_select "label[for=#{input['id']}]", 1, "label of #{input['name']}"
     end
     assert_select "table caption", "구획별 재고"

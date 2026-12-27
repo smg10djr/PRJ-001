@@ -10,6 +10,7 @@ module Ui
 
     VIEWS = { "work" => "작업", "stock" => "재고", "log" => "이력" }.freeze
     STATUS_SCOPE = [1, 1].freeze
+    LOOKUPS = %i[products parties].freeze # choose: kinds that open the lookup window; the others are a list
 
     included do
       helper_method :board_filters, :filter_fields, :search_chips, :board_route, :status_scope, :board_path, :candidates, :available_steps, :panel_form, :form_for_step, :board_tabs, :board_views, :board_verbs,
@@ -26,12 +27,13 @@ module Ui
     def step_definition(step) = self.class::STEPS.fetch(step)
     def filter_fields = self.class::FILTERS
 
-    # UI-DESIGN-05, 11: the search conditions of this request. "q" is the search box, the others are behind the filter button. A condition with a list of options takes those values only.
+    # UI-DESIGN-05, 11: the search conditions of this request. "q" is the search box, the others are behind the filter button. A condition with a list of options takes those values only,
+    # one with a lookup window (UI-LOOKUP-01) the number chosen there.
     def board_filters
       @board_filters ||= [{ name: "q" }, *filter_fields].filter_map do |field|
         value = params[field[:name]].to_s.strip.first(50)
         value = value.upcase if field[:name] == "location" # codes are kept in upper case
-        next if value.empty? || (field[:options] && !field[:options].key?(value))
+        next if value.empty? || (field[:options] && !field[:options].key?(value)) || (field[:lookup] && !value.match?(/\A\d{1,12}\z/))
 
         [field[:name], value]
       end.to_h
@@ -41,7 +43,7 @@ module Ui
     def search_chips
       filter_fields.select { |f| board_filters.key?(f[:name]) }.map do |field|
         value = board_filters[field[:name]]
-        [[field[:label], field[:options] ? field[:options][value] : value].join(" "), board_path(field[:name].to_sym => nil, line: nil)]
+        [[field[:label], field[:options] ? field[:options][value] : field[:lookup] ? lookup_text(field[:lookup], value) : value].join(" "), board_path(field[:name].to_sym => nil, line: nil)]
       end
     end
 
@@ -129,9 +131,10 @@ module Ui
       values = values.merge(scope_values)
       fields = step_fields(definition).map do |f|
         value = failed ? params[f[:name]] : values[f[:name]]&.to_s
-        choices = f[:choose] ? master_options(f[:choose], value) : (field_options(f, value) if f[:slice] || f[:listed])
-        value ||= choices.first.last if !failed && f[:choose] && f.fetch(:required, true) && choices&.one?
-        { name: f[:name], label: f[:choose] && choices.nil? ? "#{f[:label]} 번호" : f[:label], required: f.fetch(:required, true), hidden: hidden_field?(f, value),
+        lookup = LOOKUPS.include?(f[:choose])
+        choices = f[:choose] ? (master_options(f[:choose], value) unless lookup) : (field_options(f, value) if f[:slice] || f[:listed])
+        value ||= only_choice(lookup ? f[:choose] : nil, choices) if !failed && f[:choose] && f.fetch(:required, true)
+        { name: f[:name], lookup: (lookup_for(f[:choose], value) if lookup), label: f[:choose] && !lookup && choices.nil? ? "#{f[:label]} 번호" : f[:label], required: f.fetch(:required, true), hidden: hidden_field?(f, value),
           hint: hint_for(f), value: value, options: choices }
       end
       note = chosen[:open_qty] && "처리 가능 #{Wms::Qty.short(chosen[:open_qty])}"
@@ -147,6 +150,14 @@ module Ui
       detail = @detail&.fetch(:product_id) if kind == :lots
       list = master_choices.list(kind, detail) or return
       value.present? && list.none? { |_name, id| id == value.to_s } ? list + [[master_choices.name_of(kind, value), value.to_s]] : list
+    end
+
+    # The number that is chosen from the start because there is no other.
+    def only_choice(lookup, choices)
+      rows, more = Wms::MasterQuery.lookup(lookup, **pair, limit: 1) if lookup
+      return rows.first&.fetch(:id)&.to_s unless rows.nil? || more
+
+      choices.first.last if choices&.one?
     end
 
     def master_choices = @master_choices ||= Wms::MasterChoices.new(**pair)

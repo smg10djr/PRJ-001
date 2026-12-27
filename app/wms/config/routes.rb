@@ -82,6 +82,7 @@ Rails.application.routes.draw do
     post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # the command the server stored
     post "proposals/:id/cancel", to: "proposals#cancel", as: :proposal_cancel
     get "search", to: "search#show" # UI-DESIGN-01: rows of the search window. Read only.
+    get "lookup", to: "lookup#show" # UI-LOOKUP-01: rows of the lookup window. Read only.
     root to: "home#show"
   end
 

@@ -118,9 +118,9 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     assert_no_selector "#f_zone"
     find('a[aria-label="구역 보관 조건 빼기"]').click
     assert_selector ".stock-grid .ag-row", count: 2
-    fill_in "f_product", with: "없는 상품"
-    find("#f_product").send_keys(:enter)
-    assert_selector "[data-role=page-count]", text: "0건"
+    choose_master "f_product_id", "NB01"
+    assert_selector 'a[aria-label="상품 노트북 (NB01) 조건 빼기"]'
+    assert_selector ".stock-grid .ag-row", count: 2
     visit "/ui/stock?warehouse_id=abc&owner_id=1"
     assert_selector "#f_warehouse_id[aria-invalid=true]" # a refused condition is not hidden
     assert_operator menu_width, :<, 80, "the folded menu stays folded"
@@ -240,7 +240,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
   # A master is chosen from a select (U-02), other values are typed. The reference data gives the work to user 1, the disabled
   # system account, which the screen rightly does not offer; that option is added here, as the request key is swapped above.
   def put_in(field, value)
-    return field.set(value) unless field.tag_name == "select"
+    return set_number(field, value) unless field.tag_name == "select"
 
     page.execute_script("arguments[0].add(new Option('1', '1'))", field) if field[:name] == "assigned_user_id"
     field.find("option[value='#{value}']").select_option

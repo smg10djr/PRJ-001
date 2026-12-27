@@ -19,6 +19,8 @@
           <label for="<%= id %>" class="mb-1 block text-[13px] font-medium"><%= field[:label] %></label>
           <% if field[:options] %>
             <%= select_tag field[:name], options_for_select([["전체", ""]] + field[:options].map(&:reverse), board_filters[field[:name]]), id: id, class: "select select-sm w-full" %>
+          <% elsif field[:lookup] %>
+            <%= render LookupFieldComponent.new(id: id, name: field[:name], label: field[:label], value: board_filters[field[:name]], **lookup_for(field[:lookup], board_filters[field[:name]], stopped: true)) %>
           <% else %>
             <%= text_field_tag field[:name], board_filters[field[:name]], id: id, class: "input input-sm w-full", autocomplete: "off", maxlength: 50 %>
           <% end %>

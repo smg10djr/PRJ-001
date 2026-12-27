@@ -96,7 +96,7 @@ module Ui
     DANGER = %w[count_cancel unreserve deallocate shortage task_cancel pick_return order_cancel].freeze
     NEW_STEPS = [].freeze
     SEARCH = "주문번호, 상품".freeze # what the search box looks in
-    FILTERS = [{ name: "doc", label: "주문번호" }, { name: "location", label: "위치" }, { name: "product", label: "상품" }].freeze
+    FILTERS = [{ name: "doc", label: "주문번호" }, { name: "location", label: "위치" }, { name: "product", label: "상품", lookup: :products }].freeze
     # 고른 줄에서 정해지는 번호. 값을 채우지 못한 때에만 칸을 보인다.
     HIDDEN_FIELDS = %w[outbound_line_id task_line_id hold_id evidence_id commitment_id check_id case_id].freeze
     # 대상이 여러 개일 때 폼의 어느 번호가 대상을 가리키는가.

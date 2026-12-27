@@ -20,9 +20,9 @@ class ScreenWordsBrowserTest < ApplicationSystemTestCase
     login_as "demo-operator"
     visit "/ui/inbound?new=1"
     fill_in "inbound_plan_doc_no", with: "PO-9"
-    select "공급업체 (V1)", from: "inbound_plan_source_party_id"
+    choose_master "inbound_plan_source_party_id", "V1"
     fill_in "inbound_plan_plan_base_qty", with: "12.5"
-    assert_selector "#inbound_plan_product_id option[selected]", text: "노트북 (NB01)", visible: :all # the only product
+    assert_field "inbound_plan_product_id", with: "노트북 (NB01)" # the only product
     assert_sheet_fits "u02-plan"
     within("#inbound_plan") { click_button "등록" }
     assert_selector "#inbound_notice", text: "1. 반입예정 등록 완료 · PO-9 · 예정 수량 12.5"

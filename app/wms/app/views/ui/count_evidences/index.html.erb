@@ -1,13 +1,16 @@
 <% content_for :title, "실사 증빙 · WMS" %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <h1 class="screen-title mb-3">실사 증빙 목록</h1>
-<% q = screen_query %>
+<% q = screen_query
+   pair = { warehouse_id: pair_default(q, "warehouse_id").to_i, owner_id: pair_default(q, "owner_id").to_i }
+   # Without STOCK_READ on the pair the names may not be shown: the number is typed.
+   by_name = Wms::Grants.open_for(principal.user_id, *pair.values, "STOCK_READ").any? %>
 <%= render QueryFormComponent.new(action: ui_count_evidences_path, invalid: screen_state == :invalid, fields: [
   { name: "warehouse_id", label: "창고", value: pair_default(q, "warehouse_id"), required: true },
   { name: "owner_id", label: "화주", value: pair_default(q, "owner_id"), required: true },
   { name: "status", label: "상태", value: q["status"], options: Wms::CodeNames.choices(Wms::CodeNames::EVIDENCE_STATUS, Wms::EvidenceListQuery::STATUSES) },
   { name: "purpose_code", label: "목적", value: q["purpose_code"], options: Wms::CodeNames.choices(Wms::CodeNames::EVIDENCE_PURPOSE, Wms::EvidenceListQuery::PURPOSES) },
-  { name: "product_id", label: "상품 번호", value: q["product_id"] },
+  { name: "product_id", label: by_name ? "상품" : "상품 번호", value: q["product_id"], lookup: (lookup_for(:products, q["product_id"], pair: pair, stopped: true) if by_name) },
   { name: "limit", label: "건수", value: q["limit"], hint: "기본 50, 최대 200" }
 ]) %>
 <%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>

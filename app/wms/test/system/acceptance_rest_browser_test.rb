@@ -39,7 +39,7 @@ class AcceptanceRestBrowserTest < ApplicationSystemTestCase
     yield if block_given?
     fields.each do |name, value|
       field = find("##{form}_#{name}")
-      field.tag_name == "select" ? field.find("option[value='#{value}']").select_option : field.set(value)
+      field.tag_name == "select" ? field.find("option[value='#{value}']").select_option : set_number(field, value)
     end
   end
 

@@ -671,11 +671,11 @@ class Ui::OutboundBoardTest < Ui::OutboundScreenTest
 
     assert_equal 1, count.("")
     order = Wms::Sql.value("SELECT ext_order_no FROM outbound_order")
-    party = Wms::Sql.value("SELECT d.name FROM outbound_order o JOIN party d ON d.party_id=o.ship_to_party_id")
-    assert_equal 1, count.("?#{{ doc: order.downcase, party: party, product: "NB" }.to_query}")
+    party = Wms::Sql.value("SELECT ship_to_party_id FROM outbound_order")
+    assert_equal 1, count.("?#{{ doc: order.downcase, party: party, product: 1 }.to_query}")
     assert_equal 0, count.("?doc=no-such-order")
-    assert_equal 0, count.("?party=no-such-party")
-    assert_equal 0, count.("?product=no-such-product")
+    assert_equal 0, count.("?party=3")
+    assert_equal 0, count.("?product=2")
     assert_select "#outbound_status_title ~ *", /조건에 맞는 자료가 없습니다/
     assert_select "#outbound_search a[href='/ui/outbound']", "초기화"
   end

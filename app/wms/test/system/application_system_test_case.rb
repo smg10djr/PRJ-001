@@ -36,6 +36,20 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     assert_current_path "/ui"
   end
 
+  # UI-LOOKUP-01: opens the lookup window of the field and chooses the row with this code.
+  def choose_master(id, code)
+    find("[data-lookup]:has(##{id}) button").click
+    within("dialog[open][aria-labelledby=lookup_title]") { find("tbody button", exact_text: code).click }
+    assert_no_selector "dialog[open][aria-labelledby=lookup_title]"
+  end
+
+  # Puts a master number in a form field: a lookup field takes the row of that number, any other field the number itself.
+  def set_number(field, number)
+    return field.set(number) unless field.has_ancestor?("[data-lookup]", wait: 0)
+
+    choose_master(field[:id], Wms::Sql.value(field[:id].end_with?("party_id") ? "SELECT party_code FROM party WHERE party_id=?" : "SELECT product_code FROM product WHERE product_id=?", number.to_i))
+  end
+
   # No sideways scroll at both widths. With WMS_SHOTS set, a picture of each width and theme is kept there for a human look.
   def assert_sheet_fits(name)
     [1400, 390].each do |width|

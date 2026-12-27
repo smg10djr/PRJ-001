@@ -2,7 +2,10 @@
 # With an error the message sits inside the form and every input points at it (aria-describedby, aria-invalid).
 # The component only renders what it is given; the command runs in the controller through Wms::EngineGateway.
 class CommandFormComponent < ApplicationComponent
-  Field = Data.define(:name, :label, :value, :required, :hint, :options, :hidden) # options: [[label, value], ...] makes a select
+  Field = Data.define(:name, :label, :value, :required, :hint, :options, :hidden, :lookup) do
+    # options: [[label, value], ...] makes a select. lookup: { url:, text: } makes a LookupFieldComponent. The commands name every date "..._date".
+    def type = name.end_with?("_date") ? "date" : "text"
+  end
 
   def initialize(id:, title:, action:, request_key:, fields:, submit: "등록", error: nil, locked: false, compact: false, note: nil, danger: false)
     super()
@@ -10,7 +13,7 @@ class CommandFormComponent < ApplicationComponent
     @title = title
     @action = action
     @request_key = request_key
-    @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, true), hint: f[:hint], options: f[:options], hidden: f.fetch(:hidden, false)) }
+    @fields = fields.map { |f| Field.new(name: f[:name], label: f[:label], value: f[:value], required: f.fetch(:required, true), hint: f[:hint], options: f[:options], hidden: f.fetch(:hidden, false), lookup: f[:lookup]) }
     @submit = submit
     @error = error # nil or { code:, message: }
     @locked = locked # true: the user has no grant for this command

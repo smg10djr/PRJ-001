@@ -17,7 +17,7 @@
   <% end %>
   <%= render "search" %>
   <% if @rows %>
-    <% if @query[:product_id] %><div class="mx-4 lg:mx-6"><%= render AvailabilityComponent.new(availability: @availability, product_id: @query[:product_id]) %></div><% end %>
+    <% if @query[:product_id] %><div class="mx-4 lg:mx-6"><%= render AvailabilityComponent.new(availability: @availability, product_id: @query[:product_id], name: lookup_text(:products, @query[:product_id], @pair)) %></div><% end %>
     <div class="board flex border-t border-base-200">
       <%= render "list" %>
       <% if @detail %><%= render "panel" %><% end %>

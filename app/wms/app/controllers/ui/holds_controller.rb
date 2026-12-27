@@ -51,7 +51,7 @@ module Ui
     VERBS = { "release" => "보류 해제" }.freeze
     NEW_STEPS = %w[hold].freeze
     SEARCH = "보류 전표, 위치, 상품".freeze # what the search box looks in
-    FILTERS = [{ name: "doc", label: "보류 전표" }, { name: "location", label: "위치" }, { name: "product", label: "상품" }].freeze
+    FILTERS = [{ name: "doc", label: "보류 전표" }, { name: "location", label: "위치" }, { name: "product", label: "상품", lookup: :products }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[hold_id].freeze
     SLICE_LIMIT = 200
