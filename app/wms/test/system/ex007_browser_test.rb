@@ -94,11 +94,49 @@ class Ex007BrowserTest < ApplicationSystemTestCase
       [1400, 390].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "stock #{query} at #{width}px"
-        assert page.evaluate_script("[...document.querySelectorAll('.board > div, .board-search')].every(e => getComputedStyle(e).borderTopWidth === '1px' && getComputedStyle(e).borderTopStyle === 'solid')")
+        # UI-DESIGN-09: the screen is one bordered sheet (on a phone the whole window); the boxes inside it have no border of their own.
+        assert_equal((width == 1400 ? "1px solid" : "0px solid"), page.evaluate_script("(s => s.borderTopWidth + ' ' + s.borderTopStyle)(getComputedStyle(document.querySelector('.wms-main')))"))
+        assert page.evaluate_script("document.documentElement.scrollHeight <= innerHeight"), "no page scroll at 1400px" if width == 1400
       end
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "UI-DESIGN-09 stock: named menu that folds to icons, conditions behind the filter button, and only this screen has the look" do
+    @lab.run(15)
+    login_as "demo-operator"
+    assert_no_selector "body.look-calm"
+    within("#wms-menu") { click_link "재고·가용량" }
+    assert_selector "body.look-calm"
+    assert_selector ".stock-grid .ag-row", count: 2
+    assert_operator menu_width, :>, 200 # the names are in sight until the user folds the menu
+    assert_selector "#wms-menu a", text: "예외 처리"
+    assert page.evaluate_script("(([tabs, search]) => Math.abs(tabs.top + tabs.bottom - search.top - search.bottom) < 4 && tabs.right <= search.left)(['.wms-tabs', '[aria-label=\"전체 검색\"]'].map(s => document.querySelector(s).getBoundingClientRect()))"), "the tabs share the row of the search"
+    assert_selector ".stock-grid .badge-staging", text: "출고 준비"
+    assert_selector ".stock-grid .product-tile", count: 2
+    find('button[aria-label="메뉴 열기 및 접기"]').click
+    assert_operator menu_width, :<, 80
+    assert_no_selector "#f_zone"
+    click_button "필터"
+    select "보관", from: "f_zone"
+    within("#stock_filter") { click_button "조회" }
+    assert_selector ".stock-grid .ag-row", count: 1, text: "보관"
+    assert_no_selector "#f_zone"
+    find('a[aria-label="구역 보관 조건 빼기"]').click
+    assert_selector ".stock-grid .ag-row", count: 2
+    fill_in "f_product", with: "없는 상품"
+    find("#f_product").send_keys(:enter)
+    assert_selector "[data-role=page-count]", text: "0건"
+    visit "/ui/stock?warehouse_id=abc&owner_id=1"
+    assert_selector "#f_warehouse_id[aria-invalid=true]" # a refused condition is not hidden
+    assert_operator menu_width, :<, 80, "the folded menu stays folded"
+    find("#wms-menu a[title=출고]").click # the rail
+    assert_selector ".outbound-grid, #outbound_status_title", visible: :all
+    assert_no_selector "body.look-calm"
+    assert_operator menu_width, :>, 200
+  ensure
+    page.execute_script("localStorage.removeItem('wms-menu')")
   end
 
   test "UI-DESIGN-08 exceptions: the shortage goes from the order line to its count, one border and no sideways scroll" do
@@ -131,6 +169,8 @@ class Ex007BrowserTest < ApplicationSystemTestCase
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
+
+  def menu_width = page.evaluate_script("document.getElementById('wms-menu').offsetWidth")
 
   def login_as(name)
     visit "/ui/login"
