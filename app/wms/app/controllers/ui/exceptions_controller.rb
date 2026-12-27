@@ -520,7 +520,7 @@ module Ui
 
     # 승인하기 전에 무엇을 승인하는지 보여 준다 (ADR-DEV-028).
     def approval_note(count)
-      text = "#{count[:check_id] ? '불합격' : '장부'} #{number(count[:book])}, 센 수량 #{number(count[:counted])}. 승인하면 재고를 #{number(count[:loss])}까지 줄일 수 있습니다."
+      text = "#{count[:check_id] ? '불합격' : '장부'} #{number(count[:book])}, 센 수량 #{number(count[:counted])}. 승인하면 재고를 최대 #{number(count[:loss])}만큼 줄일 수 있습니다."
       count[:excess].positive? ? "#{text} 신고한 부족보다 #{number(count[:excess])} 더 모자랍니다." : text
     end
 
