@@ -594,7 +594,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal ["/ui/inbound", "반입"], rows.("").first
     assert_equal [["/ui/outbound", "SO1 노트북"]], rows.("so1")
     assert_equal [["/ui/inbound", "PO-001 노트북"]], rows.("PO-0")
-    assert_includes rows.("노트북"), ["/ui/stock?location_id=2&owner_id=1&product_id=1&warehouse_id=1", "위치 2 노트북, 보유 90"]
+    assert_includes rows.("노트북"), ["/ui/stock?line=#{Wms::Sql.value("SELECT slice_id FROM stock_slice WHERE location_id=2")}&owner_id=1&warehouse_id=1", "위치 2 노트북, 보유 90"]
     assert_empty rows.("%")
     assert_empty rows.("<script>")
     Rails.configuration.x.wms.account_admins = [[Wms::DevLogin::ISSUER, Wms::Demo::ADMIN]]

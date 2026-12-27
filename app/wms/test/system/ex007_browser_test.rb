@@ -75,6 +75,32 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "UI-DESIGN-07 stock: the list opens the panel, a hold from the panel stays there, one border and no sideways scroll" do
+    @lab.run(15) # storage 40 with 30 allocated, staging 20
+    login_as "demo-operator"
+    within("#wms-menu") { click_link "재고·가용량" }
+    assert_selector ".stock-grid .ag-row", text: "출고 준비"
+    assert_selector "#stock_tree a", text: "위치 2"
+    find(".stock-grid .ag-row", text: "보관").click
+    assert_selector "#stock_panel h3", text: "가용량 계산"
+    fill_in "stock_hold_source_id", with: "HD-1"
+    fill_in "stock_hold_hold_qty", with: "4"
+    within("#stock_hold") { click_button "보류" }
+    assert_selector "#stock_notice", text: "재고 보류 완료"
+    assert_selector "#stock_panel dt + dd", text: "-4"
+    assert_equal BigDecimal(6), Wms::Sql.value("SELECT raw_available FROM v_availability WHERE product_id=1").to_d
+    [nil, "line=1&mode=product"].each do |query|
+      visit "/ui/stock?#{query}"
+      [1400, 390].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "stock #{query} at #{width}px"
+        assert page.evaluate_script("[...document.querySelectorAll('.board > div, .board-search')].every(e => getComputedStyle(e).borderTopWidth === '1px' && getComputedStyle(e).borderTopStyle === 'solid')")
+      end
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   def login_as(name)
     visit "/ui/login"
     if page.current_path == "/ui"
