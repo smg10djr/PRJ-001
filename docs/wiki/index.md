@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#399](https://github.com/smg10djr/PRJ-001/actions/runs/52151935432) · [cb51315](https://github.com/smg10djr/PRJ-001/commit/cb51315e5581816c20a64cf0c98b13dd69b980a8) · 총 1,200건 (실패 0, 오류 0, 개별 시험 생략 1)
+**main CI 성공** [#402](https://github.com/smg10djr/PRJ-001/actions/runs/52153692745) · [218728f](https://github.com/smg10djr/PRJ-001/commit/218728f361123dbc354d9a95dc0e746b28ae44f4) · 총 1,201건 (실패 0, 오류 0, 개별 시험 생략 1)
 
-SQLite 성공 1,115건 · PostgreSQL 16 성공 85건
+SQLite 성공 1,116건 · PostgreSQL 16 성공 85건
 
 - [열린 PR 7건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [cb51315](https://github.com/smg10djr/PRJ-001/commit/cb51315e5581816c20a64cf0c98b13dd69b980a8) Merge pull request  141 from smg10djr feature ui-13-system · [b528193](https://github.com/smg10djr/PRJ-001/commit/b528193718ca7555670f897340facb7e250a8a1f) test(UI-DESIGN-13)  일반 계정의 시스템관리 개인 조회 링크를 메뉴 시험에 반영
+- main 변경 · [218728f](https://github.com/smg10djr/PRJ-001/commit/218728f361123dbc354d9a95dc0e746b28ae44f4) Merge pull request  143 from smg10djr feature ui-14-system · [d7370e8](https://github.com/smg10djr/PRJ-001/commit/d7370e89a319b994e4692bbdc07d34eb88ac5f49) UI-DESIGN-14 시스템관리 조회 조건을 상태 탭과 돋보기 검색으로 변경
 
 <!-- PM-02 END -->
 
