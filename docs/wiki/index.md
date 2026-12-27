@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#364](https://github.com/smg10djr/PRJ-001/actions/runs/52076400459) · [873bd1c](https://github.com/smg10djr/PRJ-001/commit/873bd1cf8e1dda821339bbdf4f4b438cc2a07d13) · 총 1,117건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#368](https://github.com/smg10djr/PRJ-001/actions/runs/52085544455) · [94f91bd](https://github.com/smg10djr/PRJ-001/commit/94f91bd859843f392e83de145e850e05b1a59b7e) · 총 1,131건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 1,036건 · PostgreSQL 16 성공 81건
+SQLite 성공 1,050건 · PostgreSQL 16 성공 81건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 7건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [873bd1c](https://github.com/smg10djr/PRJ-001/commit/873bd1cf8e1dda821339bbdf4f4b438cc2a07d13) Merge pull request  128 from smg10djr claude project-threa · [d10f4ac](https://github.com/smg10djr/PRJ-001/commit/d10f4ac187b6c2b3055979a92db66c034b15bc7d) feat(UI-DESIGN-08)  예외 처리 화면을 목록·상세 패널로 변경
+- main 변경 · [94f91bd](https://github.com/smg10djr/PRJ-001/commit/94f91bd859843f392e83de145e850e05b1a59b7e) Merge pull request  130 from smg10djr sys-01-integrated · [6cddb09](https://github.com/smg10djr/PRJ-001/commit/6cddb0926245ff95fe4eefb19482b92dfeac832a) docs(SYS-02)  개발현황에 PR 130 기록
 
 <!-- PM-02 END -->
 
