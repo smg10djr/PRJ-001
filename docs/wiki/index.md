@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#408](https://github.com/smg10djr/PRJ-001/actions/runs/52158301260) · [7ee5693](https://github.com/smg10djr/PRJ-001/commit/7ee5693ceb1bad34dee89875df124f15e182440d) · 총 1,208건 (실패 0, 오류 0, 개별 시험 생략 1)
+**main CI 성공** [#412](https://github.com/smg10djr/PRJ-001/actions/runs/52160456263) · [337823d](https://github.com/smg10djr/PRJ-001/commit/337823d38d3b75542d0788420873f842c8e78472) · 총 1,226건 (실패 0, 오류 0, 개별 시험 생략 1)
 
-SQLite 성공 1,123건 · PostgreSQL 16 성공 85건
+SQLite 성공 1,141건 · PostgreSQL 16 성공 85건
 
 - [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [7ee5693](https://github.com/smg10djr/PRJ-001/commit/7ee5693ceb1bad34dee89875df124f15e182440d) Merge pull request  144 from smg10djr claude project-threa · [f9c9ebc](https://github.com/smg10djr/PRJ-001/commit/f9c9ebc4568ba49cbe2034a2b157ac06fcbbcdae) Merge remote-tracking branch  origin main  into claude pro
+- main 변경 · [337823d](https://github.com/smg10djr/PRJ-001/commit/337823d38d3b75542d0788420873f842c8e78472) Merge pull request  146 from smg10djr feature ont-02-ontol · [129e228](https://github.com/smg10djr/PRJ-001/commit/129e228179547a769c47a7859f5a4bca1f1042c8) Merge origin main into feature ont-02-ontology-query
 
 <!-- PM-02 END -->
 
