@@ -31,7 +31,7 @@ module Ui
       },
       "count_cancel" => {
         title: "실사 취소", action: "EVIDENCE_CANCEL", submit: "실사 취소",
-        fields: [{ name: "evidence_id", label: "실사 번호" }, { name: "reason", label: "취소 사유", default: "RECOUNT", hint: "영문 대문자·숫자·_" }]
+        fields: [{ name: "evidence_id", label: "실사 번호" }, { name: "reason", label: "취소 사유", default: "RECOUNT", options: [["다시 세기", "RECOUNT"], ["대상을 잘못 고름", "WRONG_TARGET"], ["수량을 잘못 적음", "WRONG_QTY"], ["기타", "OTHER"]] }]
       },
       "count_confirm" => {
         title: "실사 확정", action: "SHORTAGE_COUNT", submit: "실사 확정",
@@ -103,7 +103,7 @@ module Ui
                          "shortage" => "task_line_id", "task_cancel" => "task_line_id", "deallocate" => "commitment_id", "pick_return" => "commitment_id" }.freeze
     ISSUER = "WMS-UI".freeze # 이 화면에서 등록한 실사 전표의 발행처. 전표 번호는 창고·화주와 무관하게 한 번만 쓴다 (ADR-DEV-016)
     SOURCE_REF = Api::V1::CountEvidencesController::SOURCE_REF
-    COUNT_STATUS = { "PENDING" => "승인 대기", "APPROVED" => "승인됨", "CANCELLED" => "취소됨", "CONSUMED" => "확정됨" }.freeze
+    COUNT_STATUS = Wms::CodeNames::EVIDENCE_STATUS
     COUNT_READ = %w[EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL AUDIT_READ].freeze # 실사 증빙 화면과 같은 조회 권한
 
     MESSAGES = Ui::InboundController::MESSAGES.merge(
@@ -147,9 +147,9 @@ module Ui
     def shortage
       result = Wms::EngineGateway.pick_shortage(engine_input, principal: principal)
       @next_line = case_key(result["hold_id"]) # 다음 일은 그 구획의 실사다
-      text = "부족 신고를 마쳤습니다(수량 #{qty(result['short_qty'])}, 보류 번호 #{result['hold_id']}). 이 구획은 실사가 끝날 때까지 쓸 수 없습니다. "
+      text = "부족 신고를 마쳤습니다(수량 #{qty(result['short_qty'])}). 이 구획은 실사가 끝날 때까지 쓸 수 없습니다. "
       text += if result["state"] == "REALLOCATED"
-                "구획 #{result['slice_id']}에서 대신 할당했습니다(할당 번호 #{result['commitment_id']}). 출고 화면에서 새 피킹지시를 만드세요."
+                "구획 #{result['slice_id']}에서 대신 할당했습니다. 출고 화면에서 새 피킹지시를 만드세요."
               else
                 "대신 할당할 수 있는 구획이 없습니다. 출고 화면에서 다시 예약하거나 주문을 취소하세요."
               end
@@ -161,7 +161,7 @@ module Ui
       input = form_input
       id = register_count("SHORTAGE_COUNT", input, "hold_id") { |pair| check_range!(pair, input["hold_id"], input["counted_qty"]) }
       excess = live_count!(id)
-      done "실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 확정할 수 있습니다.#{excess_note(excess)}"
+      done "실사를 등록했습니다. 관리자가 승인하면 확정할 수 있습니다.#{excess_note(excess)}"
     end
 
     def count_approve
@@ -169,7 +169,7 @@ module Ui
       replay = -> { Wms::EvidenceReplay.approved_by?(id, principal.user_id) }
       evidence_call("EVIDENCE_APPROVE", Wms::EvidenceScope.evidence_pair(id), replay: replay) { Wms::EvidenceService.approve(principal, id) }
       excess = Wms::ExceptionStatusQuery.count_facts([id]).dig(id, :excess)
-      done "실사 번호 #{id} 승인을 마쳤습니다. 작업자가 확정하면 재고에 반영됩니다.#{excess_note(excess)}"
+      done "실사를 승인했습니다. 작업자가 확정하면 재고에 반영됩니다.#{excess_note(excess)}"
     end
 
     def count_cancel
@@ -177,7 +177,7 @@ module Ui
       reason = form_input["reason"]
       replay = -> { Wms::EvidenceReplay.cancelled_by?(id, principal.user_id, reason) }
       evidence_call("EVIDENCE_CANCEL", Wms::EvidenceScope.evidence_pair(id), replay: replay) { Wms::EvidenceService.cancel(principal, id, reason: reason) }
-      done "실사 번호 #{id} 취소를 마쳤습니다. 부족 보류나 검수 불합격은 그대로 남습니다."
+      done "실사를 취소했습니다. 부족 보류나 검수 불합격은 그대로 남습니다."
     end
 
     # 수량과 보류는 승인받은 실사에서 읽는다. 사용자가 다시 입력하면 승인 내용과 어긋날 수 있을 뿐이다.
@@ -192,7 +192,7 @@ module Ui
 
     def pick_return
       result = Wms::EngineGateway.pick_return(engine_input, principal: principal)
-      text = "저장 구획으로 되돌렸습니다(할당 번호 #{result['commitment_id']}). 다시 출고하려면 새 피킹지시를, 그만두려면 주문 취소를 하세요."
+      text = "저장 구획으로 되돌렸습니다. 다시 출고하려면 새 피킹지시를, 그만두려면 주문 취소를 하세요."
       text += " 검수 합격은 되돌린 만큼 무효가 됐습니다." if result["cancelled_checks"].any?
       done text
     end
@@ -204,12 +204,12 @@ module Ui
 
     def task_cancel
       result = Wms::EngineGateway.pick_task_cancel(engine_input, principal: principal)
-      done "피킹지시를 취소했습니다(지시 줄 #{result['task_line_id']}, 수량 #{qty(result['cancelled_qty'])}). 할당은 남아 있습니다. 새 피킹지시를 만들거나 할당을 해제하세요."
+      done "피킹지시를 취소했습니다(수량 #{qty(result['cancelled_qty'])}). 할당은 남아 있습니다. 새 피킹지시를 만들거나 할당을 해제하세요."
     end
 
     def deallocate
-      result = Wms::EngineGateway.stock_deallocate(engine_input, principal: principal)
-      done "할당을 해제했습니다(예약 번호 #{result['commitment_id']}). 다른 구획에 다시 할당하거나 예약을 해제하세요."
+      Wms::EngineGateway.stock_deallocate(engine_input, principal: principal)
+      done "할당을 해제했습니다. 다른 구획에 다시 할당하거나 예약을 해제하세요."
     end
 
     def unreserve
@@ -236,7 +236,7 @@ module Ui
     def loss_register
       id = register_count("MISSING", form_input, "check_id")
       live_count!(id)
-      done "분실 실사를 등록했습니다(실사 번호 #{id}). 관리자가 승인하면 분실 처분을 확정할 수 있습니다."
+      done "분실 실사를 등록했습니다. 관리자가 승인하면 분실 처분을 확정할 수 있습니다."
     end
 
     def loss_confirm
@@ -252,13 +252,13 @@ module Ui
     def assign
       input = engine_input
       check_assignee!(input)
-      result = Wms::EngineGateway.shortage_assign(input, principal: principal)
-      done "부족 건 #{result['case_id']}의 담당자를 #{input['assignee_id']}번으로 정했습니다."
+      Wms::EngineGateway.shortage_assign(input, principal: principal)
+      done "부족 담당자를 정했습니다."
     end
 
     private
 
-    def qty(value) = Wms::Qty.text(value)
+    def qty(value) = Wms::Qty.short(value)
 
     def done(message)
       flash[:exceptions_notice] = message
@@ -427,11 +427,11 @@ module Ui
     end
 
     def panel_title
-      { count: "#{@detail[:ref]} 부족 실사", short: "#{@detail[:order_no]} #{@detail[:kind_name]}", fail: "#{@detail[:order_no]} 검수 불합격", undo: @detail[:order_no] }.fetch(@detail[:kind])
+      { count: "위치 #{place(@detail[:location_id])} 부족 실사", short: "#{@detail[:order_no]} #{@detail[:kind_name]}", fail: "#{@detail[:order_no]} 검수 불합격", undo: @detail[:order_no] }.fetch(@detail[:kind])
     end
 
     def panel_subtitle
-      own = { "c" => ["부족 건 #{@detail[:case_id]}", ("위치 #{@detail[:location_id]}" if @detail[:location_id]), ("구획 #{@detail[:slice_id]}" if @detail[:slice_id])],
+      own = { "c" => ["부족 건 #{@detail[:case_id]}", ("위치 #{place(@detail[:location_id])}" if @detail[:location_id]), ("구획 #{@detail[:slice_id]}" if @detail[:slice_id])],
               "f" => ["검수 #{@detail[:check_id]}"], "o" => [@detail[:party]] }.fetch(@detail[:line_id][0])
       [*own, ("주문 #{@detail[:order_no]}" if @detail[:kind] == :count), "출고 줄 #{@detail[:outbound_line_id]}"].compact.join(" · ")
     end
@@ -467,7 +467,7 @@ module Ui
       return goods.merge(party: row[:party], **row[:undo].symbolize_keys) if row[:kind] == :undo
 
       count = row[:count] if counts_readable?
-      goods.merge(kind: row[:kind_name], ref: row[:ref], book: shown(row[:book], row[:count]), short: row[:short], counted: counted(row), loss: count && count[:loss], by: (count && "#{count[:counted_by]}번"))
+      goods.merge(kind: row[:kind_name], ref: row[:kind] == :count ? "위치 #{place(row[:location_id])}" : row[:ref], book: shown(row[:book], row[:count]), short: row[:short], counted: counted(row), loss: count && count[:loss], by: (count && "#{count[:counted_by]}번"))
     end
 
     # 패널의 작업 단계. { name:, text:, state: :done|:now|nil, steps: 그 자리의 폼, note:, wait: 할 수 있는 사람이 아닐 때의 안내 }
@@ -548,7 +548,7 @@ module Ui
       when "count_cancel" then count_candidates { true }
       when "shortage", "task_cancel" then @detail[:tasks].map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
       when "deallocate"
-        claims("ALLOCATED").map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{c[:location_id]} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }.select { |c| c[:open_qty].positive? }
+        claims("ALLOCATED").map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{place(c[:location_id])} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }.select { |c| c[:open_qty].positive? }
       when "pick_return" then claims("PICKED").map { |c| c.merge(pick: c[:commitment_id], label: "피킹 #{c[:commitment_id]}", open_qty: c[:open_qty] - c[:failed]) }.select { |c| c[:open_qty].positive? }
       else []
       end
@@ -590,7 +590,7 @@ module Ui
 
     def field_options(field, value)
       options = if field[:name] == "assignee_id" then can_post?(STEPS["assign"]) ? assignees.map { |user| ["#{user[:subject]} (#{user[:user_id]})", user[:user_id].to_s] } : []
-                else return_slices(chosen_candidate("pick_return")).map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]}", s[:slice_id].to_s] }
+                else return_slices(chosen_candidate("pick_return")).map { |s| ["위치 #{place(s[:location_id])} · 구획 #{s[:slice_id]}", s[:slice_id].to_s] }
                 end
       value.present? && options.none? { |_label, id| id == value.to_s } ? options + [[value.to_s, value.to_s]] : options
     end
@@ -602,7 +602,10 @@ module Ui
 
     def panel_form(step)
       form = super
-      form[:fields].each { |field| field[:options] = STEPS[step][:fields].find { |f| f[:name] == "disposition" }[:options] if field[:name] == "disposition" }
+      form[:fields].each do |field| # 고정 목록. 거절된 폼의 다른 값도 남긴다
+        list = STEPS[step][:fields].find { |f| f[:name] == field[:name] }[:options] or next
+        field[:options] = field[:value].present? && list.none? { |_label, code| code == field[:value] } ? list + [[field[:value]] * 2] : list
+      end
       loss = chosen_candidate(step).dig(:count, :loss) if step == "count_approve" && counts_readable?
       form.merge(title: STEPS[step][:title], submit: loss&.positive? ? "감모 #{number(loss)} 승인" : STEPS[step][:submit], danger: DANGER.include?(step))
     end

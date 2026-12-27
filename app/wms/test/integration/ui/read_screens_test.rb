@@ -180,17 +180,21 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     screen("/ui/count-evidences", PAIR)
     assert_response :ok
     assert_equal 3, table_rows.size
-    assert_equal %w[CANCELLED APPROVED PENDING], table_rows.map { |r| r[2] }
+    assert_equal %w[취소됨 승인됨] + ["승인 대기"], table_rows.map { |r| r[2] } # U-04: names, not the codes of the API
+    assert_equal ["노트북 (NB01)"], table_rows.map { |r| r[3] }.uniq
+    assert_match(/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\z/, table_rows.first[11])
     expected = Wms::Sql.all("SELECT evidence_id FROM count_evidence WHERE warehouse_id=1 AND owner_id=1 ORDER BY evidence_id DESC").map { |r| r[:evidence_id] }
     assert_equal expected, table_rows.map { |r| r[0].to_i }
     screen("/ui/count-evidences", PAIR.merge(status: "PENDING"))
-    assert_equal [[@e1.to_s, "SHORTAGE_COUNT", "PENDING"]], table_rows.map { |r| r.first(3) }
+    assert_equal [[@e1.to_s, "부족 실사", "승인 대기"]], table_rows.map { |r| r.first(3) }
   end
 
   test "U01 S2 states: initial, empty, invalid, denied for a VIEWER-only user, next page" do
     login_as "dalice"
     screen("/ui/count-evidences")
     assert_equal "initial", state
+    assert_equal %w[1 1], %w[warehouse_id owner_id].map { |name| css_select("#f_#{name}").first["value"] }
+    assert_equal ["전체", "승인 대기", "승인됨", "취소됨", "확정됨"], css_select("#f_status option").map(&:text)
     screen("/ui/count-evidences", PAIR.merge(purpose_code: "MISSING"))
     assert_equal "empty", state
     screen("/ui/count-evidences", PAIR.merge(status: "pending"))
@@ -215,11 +219,11 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     assert_equal expected, table_rows.map { |r| r[0].to_i }
     screen("/ui/audit-events", PAIR.merge(kind: "APPROVAL_COMMITTED"))
     assert_equal [@e2], audit_rows("APPROVAL_COMMITTED").map { |r| r[:evidence_id] }
-    assert_equal ["APPROVAL_COMMITTED"], table_rows.map { |r| r[2] }.uniq
+    assert_equal ["실사 승인"], table_rows.map { |r| r[2] }.uniq
     screen("/ui/audit-events", PAIR.merge(kind: "NOPE"))
     assert_response :bad_request
     assert_select ".badge", text: "KIND"
-    screen("/ui/audit-events", PAIR.merge(from: "2026-12-18"))
+    screen("/ui/audit-events", PAIR.merge(from: "2026-13-18"))
     assert_select ".badge", text: "DATE"
     screen("/ui/audit-events", PAIR.merge(limit: 1))
     assert_select "a[rel=next]"
@@ -227,6 +231,22 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     screen("/ui/audit-events", PAIR)
     assert_response :forbidden
     assert_equal ["AUDIT_READ", "UI"], new_audit.last.values_at(:action_code, :channel)
+  end
+
+  test "U-04 a day on the audit screen is a Korean day, both ends included; the JSON API keeps UTC instants" do
+    login_as "ddina"
+    db = ActiveRecord::Base.connection
+    id = audit_rows.select { |r| r[:warehouse_id] == 1 && r[:owner_id] == 1 }.last[:audit_id]
+    { "2026-12-17T15:00:00Z" => true, "2026-12-18T14:59:59Z" => true, "2026-12-17T14:59:59Z" => false, "2026-12-18T15:00:00Z" => false }.each do |instant, shown|
+      db.execute("UPDATE auth_audit SET occurred_at=#{Time.iso8601(instant).to_i * 1000} WHERE audit_id=#{id}")
+      screen("/ui/audit-events", PAIR.merge(from: "2026-12-18", to: "2026-12-18"))
+      assert_response :ok
+      assert_equal shown, table_rows.any? { |r| r[0].to_i == id }, instant
+    end
+    screen("/ui/audit-events", PAIR.merge(from: "2026-12-01", to: "2026-12-31"))
+    assert_response :ok, "31 days"
+    screen("/ui/audit-events", PAIR.merge(from: "2026-12-01", to: "2027-01-01"))
+    assert_select ".badge", text: "RANGE"
   end
 
   # --- all screens ------------------------------------------------------------------------------------------------
@@ -256,14 +276,16 @@ class Ui::ReadScreensTest < ActionDispatch::IntegrationTest
     screen("/ui/count-evidences", PAIR.merge(status: "APPROVED"))
     html = table_rows.map { |r| r.first(3) }
     read_get(EVIDENCES, PAIR.merge(status: "APPROVED"), as: "alice")
-    json = response.parsed_body["evidences"].map { |e| e.values_at("evidence_id", "purpose_code", "status").map(&:to_s) }
+    names = { "SHORTAGE_COUNT" => "부족 실사", "APPROVED" => "승인됨" }
+    json = response.parsed_body["evidences"].map { |e| [e["evidence_id"].to_s, names.fetch(e["purpose_code"]), names.fetch(e["status"])] }
     assert_equal json, html
 
     login_as "ddina"
     screen("/ui/audit-events", PAIR.merge(limit: 5))
     html = table_rows.map { |r| r.first(3) }
     read_get(AUDIT, PAIR.merge(limit: 5), as: "dina")
-    json = response.parsed_body["events"].map { |e| [e["audit_id"], e["occurred_at"], e["kind"]].map(&:to_s) }
+    names = { "REGISTERED" => "실사 등록", "APPROVAL_COMMITTED" => "실사 승인", "CANCELLED" => "실사 취소", "GRANTED" => "역할 부여", "DENIED" => "거절", "REVOKED" => "역할 회수" }
+    json = response.parsed_body["events"].map { |e| [e["audit_id"].to_s, (Time.iso8601(e["occurred_at"]) + 9 * 3600).strftime("%Y-%m-%d %H:%M:%S"), names.fetch(e["kind"])] }
     assert_equal json, html
   end
 

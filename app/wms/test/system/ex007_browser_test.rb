@@ -193,13 +193,22 @@ class Ex007BrowserTest < ApplicationSystemTestCase
   # submits and waits for the result. A refusal shows the alert; the test then stops with its text.
   def submit(path, form, key, fields, notice:)
     visit path
-    fields.each { |name, value| fill_in "#{form}_#{name}", with: value }
+    fields.each { |name, value| put_in(find("##{form}_#{name}"), value) }
     page.execute_script("document.getElementById(arguments[0]).value = arguments[1]", "#{form}_request_key", key)
     page.execute_script("document.getElementById(arguments[0]).setAttribute('data-s5-old', '1')", form)
     within("##{form}") { find("button[type=submit]").click }
     wait_for_result(form, key)
     assert_selector "##{notice[:id]}", text: notice[:text]
     assert_no_selector "[role=alert]"
+  end
+
+  # A master is chosen from a select (U-02), other values are typed. The reference data gives the work to user 1, the disabled
+  # system account, which the screen rightly does not offer; that option is added here, as the request key is swapped above.
+  def put_in(field, value)
+    return field.set(value) unless field.tag_name == "select"
+
+    page.execute_script("arguments[0].add(new Option('1', '1'))", field) if field[:name] == "assigned_user_id"
+    field.find("option[value='#{value}']").select_option
   end
 
   # Turbo swaps the page for the response, success (new form, new key) or refusal (same form with an alert). The old

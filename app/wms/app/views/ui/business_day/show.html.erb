@@ -14,7 +14,7 @@
 <% if @manager %>
   <% if @today %>
   <section class="card bg-base-100 shadow mb-4" aria-labelledby="day_close_title">
-    <%= form_with url: ui_business_day_close_path, method: :post, id: "day_close", class: "card-body gap-3" do %>
+    <%= form_with url: ui_business_day_close_path, method: :post, id: "day_close", class: "card-body gap-3", data: { turbo_confirm: "#{@today} 업무일을 마감할까요? 마감한 날은 다시 열 수 없습니다." } do %>
       <h2 class="card-title text-base" id="day_close_title"><%= @today %> 마감</h2>
       <p>마감하면 다음 날로 넘어갑니다. 마감한 날은 다시 열 수 없습니다.</p>
       <%= hidden_field_tag :request_key, key_for("close_day"), id: nil %>

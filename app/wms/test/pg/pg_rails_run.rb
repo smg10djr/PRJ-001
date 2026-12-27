@@ -150,7 +150,7 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     query = Wms::ExceptionStatusQuery
     board = Wms::ExceptionBoardQuery
     undo = -> { board.detail(**scope, line_id: "o#{order_id}") }
-    assert_equal [hold, "0.000 ~ 20.000"], query.shortage_hold(hold, **scope).values_at(:hold_id, :range)
+    assert_equal [hold, "0 ~ 20"], query.shortage_hold(hold, **scope).values_at(:hold_id, :range)
     line = "c#{board.case_of_hold(hold)}"
     assert_equal [[line, :count, "등록 대기", 20, 10], ["o#{order_id}", :undo, "예약 대기", nil, nil]], board.rows(**scope).map { |r| [r[:line_id], r[:kind], r[:status][:text], r[:book]&.to_i, r[:short]&.to_i] }
     [{ "doc" => "x" }, { "location" => "9" }, { "product" => "zzz" }].each { |none| assert_empty board.rows(**scope, filters: none) }
@@ -245,6 +245,34 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal slices.size, board.tree(**pair).sum { |zone| zone[:count] }
     storage = board.tree(**pair).find { |zone| zone[:type] == "STORAGE" }[:count]
     assert_equal storage, Wms::StockQuery.slices(**pair, include_empty: false, location_type: "STORAGE")[:slices].size
+  end
+
+  test "MST-01 the master columns and unique keys exist on PostgreSQL, screens show the location code, and a stopped product is refused" do
+    shortage_fixture!
+    setup_auth!
+    make_user("op", "INBOUND")
+    db = ActiveRecord::Base.connection
+    pair = { warehouse_id: 1, owner_id: 1 }
+    assert_predicate Wms::MasterInstall, :installed?
+    assert_equal Wms::MasterInstall::INDEXES, db.select_values("SELECT indexname FROM pg_indexes WHERE schemaname=current_schema() AND indexname IN ('uk_location_code','uk_lot_no','uk_party_code','uk_product_code') ORDER BY 1")
+    slice = Wms::StockBoardQuery.describe(Wms::StockQuery.slices(**pair, include_empty: false)[:slices]).first
+    assert_equal slice[:location_id].to_s, slice[:location]
+    db.execute("UPDATE location SET location_code='A-01-01' WHERE location_id=#{slice[:location_id]}")
+    assert_equal "A-01-01", Wms::StockBoardQuery.find_slice(**pair, slice_id: slice[:slice_id])[:location]
+    db.execute("UPDATE product SET active=0 WHERE product_id=1")
+    plan = pair.merge(request_key: "OFF", doc_no: "OFF", lines: [{ product_id: 1, plan_base_qty: 1 }])
+    stopped = ->(code, input) { assert_raises(BusinessEngine::Error) { run_as("op", code, input) }.message }
+    assert_equal "PRODUCT_STOPPED", stopped.call("TRANSFER_PLAN_REGISTER", plan)
+    db.execute("UPDATE product SET active=1 WHERE product_id=1")
+    assert_equal 1, run_as("op", "TRANSFER_PLAN_REGISTER", plan)["line_ids"].size
+    party = db.select_value("SELECT party_id FROM party WHERE owner_id=1 ORDER BY 1 LIMIT 1")
+    db.execute("UPDATE party SET active=0 WHERE party_id=#{party}")
+    assert_equal "PARTY_STOPPED", stopped.call("INBOUND_REGISTER", plan.merge(request_key: "OFF2", doc_no: "OFF2", source_party_id: party))
+    dock = db.select_value("SELECT location_id FROM location WHERE location_type='RECEIVING'")
+    db.execute("UPDATE location SET active=0 WHERE location_id=#{dock}")
+    assert_equal "LOCATION_STOPPED", stopped.call("ARRIVAL_REGISTER", pair.merge(request_key: "OFF3", doc_no: "OFF3", dock_location_id: dock, lines: [{ inbound_line_id: 1, actual_product_id: 1, arrived_base_qty: 1 }]))
+    choices = Wms::MasterChoices.new(**pair)
+    assert_equal [%w[1], []], [choices.list(:products).map(&:last), choices.list(:locations, "RECEIVING")]
   end
 
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do

@@ -10,6 +10,18 @@ namespace :wms do
     end
   end
 
+  # MST-01 (ADR-DEV-034).
+  namespace :masters do
+    desc "Add the master data columns to an existing demo database (backup first; does nothing when they are there)."
+    task install: :environment do
+      backup = Wms::MasterInstall.call
+      puts backup == :already ? "master data columns are already there: nothing to do" : "master data columns added. backup: #{backup}"
+      puts "demo-manager now has the MASTER_MANAGER role" if Rails.env.development? && Wms::Demo.grant_master_manager!
+    rescue Wms::MasterInstall::Refused => e
+      abort "install refused: #{e.message}"
+    end
+  end
+
   # LLM-01 (ADR-DEV-025).
   namespace :llm do
     desc "Add the llm_proposal table to an existing demo database (backup first; does nothing when it is there)."

@@ -103,10 +103,10 @@ module Wms
     SQL
 
     STOCK_SQL = <<~SQL.freeze
-      SELECT l.location_type, s.location_id, ROUND(SUM(s.on_hand_qty),3) AS on_hand, ROUND(SUM(s.allocated_qty),3) AS allocated,
+      SELECT l.location_type, s.location_id, l.location_code, ROUND(SUM(s.on_hand_qty),3) AS on_hand, ROUND(SUM(s.allocated_qty),3) AS allocated,
              ROUND(SUM(COALESCE((SELECT SUM(h.hold_qty) FROM stock_hold h WHERE h.slice_id=s.slice_id AND h.released_at IS NULL),0)),3) AS held
       FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE s.warehouse_id=? AND s.owner_id=? AND s.product_id=?
-      GROUP BY s.location_id, l.location_type HAVING ROUND(SUM(s.on_hand_qty),3)>0 ORDER BY s.location_id LIMIT ?
+      GROUP BY s.location_id, l.location_type, l.location_code HAVING ROUND(SUM(s.on_hand_qty),3)>0 ORDER BY s.location_id LIMIT ?
     SQL
 
     module_function
@@ -156,7 +156,7 @@ module Wms
     def stock(warehouse_id:, owner_id:, product_id:, limit: HISTORY_LIMIT)
       Sql.all(STOCK_SQL, warehouse_id, owner_id, product_id, limit).map do |r|
         on, allocated, held = %i[on_hand allocated held].map { |key| decimal(r[key]) }
-        { place: "#{DashboardQuery::ZONES.fetch(r[:location_type], r[:location_type])} #{r[:location_id]}", on_hand: on, allocated: allocated, held: held, free: on - allocated - held }
+        { place: "#{DashboardQuery::ZONES.fetch(r[:location_type], r[:location_type])} #{r[:location_code] || r[:location_id]}", on_hand: on, allocated: allocated, held: held, free: on - allocated - held }
       end
     end
 

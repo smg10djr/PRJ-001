@@ -10,7 +10,7 @@
         <% item.call("전체 구역", @tree.sum { |z| z[:count] }, stock_page(**page, zone: nil, location_id: nil), zone.nil? && location.nil?) %>
         <% @tree.each do |z| %>
           <% item.call(z[:name], z[:count], stock_page(**page, zone: z[:type], location_id: nil), zone == z[:type] && location.nil?) %>
-          <% z[:locations].each { |l| item.call("위치 #{l[:id]}", l[:count], stock_page(**page, zone: nil, location_id: l[:id]), location == l[:id].to_s, true) } %>
+          <% z[:locations].each { |l| item.call("위치 #{l[:code]}", l[:count], stock_page(**page, zone: nil, location_id: l[:id]), location == l[:id].to_s, true) } %>
         <% end %>
       </ul>
     </aside>

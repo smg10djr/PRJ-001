@@ -76,6 +76,7 @@ module Wms
           policy.trace_id = trace if policy.respond_to?(:trace_id=)
           begin
             plan_required!(code, input, policy)
+            masters_active!(code, input, policy)
             BusinessEngine::Executor.call(code, input, authorize: policy, business_day: business_day,
                                           **approval_for(policy), **evidence_for(code))
           rescue BusinessEngine::Error => e
@@ -127,6 +128,40 @@ module Wms
       return unless policy.call(code, { warehouse_id: data["warehouse_id"], owner_id: data["owner_id"] }) == true
 
       raise BusinessEngine::Error, "PLAN_REQUIRED"
+    end
+
+    # MST-01 (ADR-DEV-034): 새 문서와 작업지시에서 고르는 기준정보. 사용중지한 것은 고를 수 없고, 이미 시작한 업무는 막지 않는다.
+    # 도착의 상품은 예정에서 이미 정해졌으므로 보지 않는다. 명령 => { 입력 항목 => 기준정보 }. 항목은 머리나 줄에 있다.
+    CHOSEN_MASTERS = {
+      "INBOUND_REGISTER" => { "source_party_id" => :party, "product_id" => :product }, "TRANSFER_PLAN_REGISTER" => { "product_id" => :product },
+      "ARRIVAL_REGISTER" => { "dock_location_id" => :location }, "OUTBOUND_REGISTER" => { "ship_to_party_id" => :party, "product_id" => :product },
+      "PUTAWAY_TASK_CREATE" => { "to_location_id" => :location }, "PICK_TASK_CREATE" => { "to_location_id" => :location }
+    }.freeze
+    # 이 창고·화주의 것만 본다. 다른 화주의 것이 중지됐는지는 알려 주지 않는다. 바인딩은 번호, 창고, 화주 순이다.
+    STOPPED = {
+      product: ["PRODUCT_STOPPED", "SELECT 1 FROM product p JOIN stock_avail_ctrl c ON c.product_id=p.product_id WHERE p.active=0 AND p.product_id=? AND c.warehouse_id=? AND c.owner_id=?"],
+      party: ["PARTY_STOPPED", "SELECT 1 FROM party WHERE active=0 AND party_id=? AND ? IS NOT NULL AND owner_id=?"],
+      location: ["LOCATION_STOPPED", "SELECT 1 FROM location WHERE active=0 AND location_id=? AND warehouse_id=? AND ? IS NOT NULL"]
+    }.freeze
+
+    # plan_required! 과 같은 순서를 지킨다: 권한이 없는 호출자는 엔진의 DENIED 를, 이미 처리한 요청 키는 처음 결과를 받는다.
+    # 형식이 잘못된 입력은 엔진의 검증에 맡긴다. 이 확인과 엔진 실행 사이에 중지된 항목은 시작한 업무로 본다.
+    def self.masters_active!(code, input, policy)
+      fields = CHOSEN_MASTERS[code]
+      return unless fields && input.is_a?(Hash)
+
+      data = input.stringify_keys
+      pair = data.values_at("warehouse_id", "owner_id")
+      return unless pair.all?(Integer) && data["lines"].is_a?(Array) && data["lines"].size <= 100 && MasterInstall.installed?
+      return if data["request_key"].is_a?(String) && BusinessEngine::BeDocRequest.exists?(source_system: "WMS", request_key: data["request_key"])
+
+      parts = [data, *data["lines"].grep(Hash).map(&:stringify_keys)]
+      stopped = fields.find do |field, kind|
+        parts.filter_map { |part| part[field] }.grep(Integer).uniq.any? { |id| Sql.value(STOPPED.fetch(kind).last, id, *pair) }
+      end
+      return unless stopped && policy.call(code, { warehouse_id: pair[0], owner_id: pair[1] }) == true
+
+      raise BusinessEngine::Error, STOPPED.fetch(stopped.last).first
     end
 
     # 한 시도의 단일 기록 경계. 엔진 트랜잭션이 끝난 뒤에 호출된다.

@@ -10,7 +10,7 @@ module Wms
     BUNDLES = {
       "demo-operator" => %w[INBOUND RECEIVER RETURNER PUTAWAY OUTBOUND PICKER SHIPPER HOLDER VIEWER COUNTER COUNT_EXECUTOR LOSS_EXECUTOR],
       "demo-manager" => %w[INBOUND RECEIVER RETURNER PUTAWAY OUTBOUND PICKER SHIPPER HOLDER VIEWER AUDITOR DAY_MANAGER
-                          SUPERVISOR CANCELLER ORDER_CANCELLER EXCEPTION_MANAGER], # ADR-DEV-027: approves counts, so holds neither COUNTER nor COUNT_EXECUTOR nor LOSS_EXECUTOR
+                          SUPERVISOR CANCELLER ORDER_CANCELLER EXCEPTION_MANAGER MASTER_MANAGER], # ADR-DEV-027: approves counts, so holds neither COUNTER nor COUNT_EXECUTOR nor LOSS_EXECUTOR
       "demo-viewer" => %w[VIEWER]
     }.freeze
 
@@ -36,6 +36,16 @@ module Wms
             [subject, id]
           end
         end
+      end
+
+      # ADR-DEV-034: gives the role to the manager of a demo database made before it. true when it was given now.
+      def grant_master_manager!
+        id = ->(subject) { Sql.value("SELECT user_id FROM wms_user WHERE issuer=? AND subject=? AND status='ACTIVE'", DevLogin::ISSUER, subject) }
+        admin, manager = id.(ADMIN), id.("demo-manager")
+        return false unless admin && manager && Grants.open_for(manager, *SCOPE, "MASTER_WRITE").none?
+
+        with_account_admin(ADMIN) { UserAdmin.grant!(admin, user_id: manager, warehouse_id: SCOPE[0], owner_id: SCOPE[1], role: "MASTER_MANAGER") }
+        true
       end
 
       private

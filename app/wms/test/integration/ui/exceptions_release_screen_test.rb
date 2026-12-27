@@ -41,7 +41,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     refused!("deallocate", 422, "TASK_ASSIGNED", { commitment_id: allocated_id }, source_id: "D0", release_qty: "1")
     refused!("task_cancel", 422, "CLAIM_LIMIT", { task_line_id: pick_line }, source_id: "T0", cancel_qty: "30.001")
     xdo!("task_cancel", { task_line_id: pick_line }, source_id: "T1", cancel_qty: "10")
-    assert_match(/수량 10\.000\).*할당은 남아 있습니다/, notice)
+    assert_match(/수량 10\).*할당은 남아 있습니다/, notice)
     refused!("task_cancel", 422, "CANCEL_LIMIT", { task_line_id: pick_line }, source_id: "T0", cancel_qty: "20.001")
     assert_equal [%w[SO1 - 10 20 50 30]], xlist("undo").map { |row| row.values_at(0, 5, 6, 7, 8, 9) }, "reserved, allocated without a task, in a task, picked, can be cancelled"
     refused!("deallocate", 422, "TASK_ASSIGNED", { commitment_id: allocated_id }, source_id: "D0", release_qty: "10.001")
@@ -128,7 +128,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     assert_equal [nil, evidence_id.to_s], [xvalue("count_confirm", "evidence_id"), xvalue("loss_confirm", "evidence_id")], "each kind of count fills its own form"
     refused!("count_confirm", 404, "NOT_FOUND", {}, source_id: "M0", effective_date: "2026-12-15", evidence_id: evidence_id)
     xdo!("loss_confirm", { evidence_id: evidence_id }, source_id: "M1", dispose_qty: "5", check_id: "1")
-    assert_match(/보유 재고가 3\.000 줄었습니다.*부족 건 #{case_id}/, notice)
+    assert_match(/보유 재고가 3 줄었습니다.*부족 건 #{case_id}/, notice)
     assert_equal [87, 77, 10, 40, 47, 0], quantities
     assert_equal [2, "CONSUMED"], [failed_left, Wms::Sql.value("SELECT status FROM count_evidence")]
     assert_equal @users["demo-manager"], Wms::Sql.value("SELECT manager_id FROM check_action")
@@ -207,7 +207,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     step_01_to_05!
     [["TP1", "2", "60"], ["TP2", "4", "30"]].each do |no, location, amount|
       get putaway_form_path("task"), headers: MODERN
-      from, line, user = %w[from_slice_id receipt_line_id assigned_user_id].map { |f| css_select("#putaway_task_#{f}").first["value"] }
+      from, line, user = %w[from_slice_id receipt_line_id assigned_user_id].map { |f| form_value("putaway_task", f) }
       putaway("task", { warehouse_id: "1", owner_id: "1", task_no: no, assigned_user_id: user, receipt_line_id: line, from_slice_id: from, to_location_id: location, request_qty: amount })
       putaway("execute", { source_id: "PA-#{no}", effective_date: "2026-12-15", task_line_id: Wms::Sql.value("SELECT max(task_line_id) FROM warehouse_task_line"), move_qty: amount })
     end

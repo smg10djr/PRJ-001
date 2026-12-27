@@ -59,7 +59,7 @@ module Wms
     # 엔진과 같은 범위: 이 구획의 다른 할당과 보류(claimed) 이상, 장부 이하.
     def with_range(row)
       book, held, claimed = row.values_at(:on_hand_qty, :hold_qty, :claimed_qty).map { |v| BigDecimal(v.to_s) }
-      row.merge(on_hand_qty: Qty.text(book), hold_qty: Qty.text(held), claimed_qty: Qty.text(claimed), min: claimed, max: book, range: "#{Qty.text(claimed)} ~ #{Qty.text(book)}")
+      row.merge(on_hand_qty: Qty.text(book), hold_qty: Qty.text(held), claimed_qty: Qty.text(claimed), min: claimed, max: book, range: "#{Qty.short(claimed)} ~ #{Qty.short(book)}")
     end
   end
 end

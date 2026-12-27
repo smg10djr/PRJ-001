@@ -5,6 +5,7 @@ module Ui
     # prepend: the 404 for a closed dev login must come before allow_browser (a 406 would show the path exists, R-03).
     prepend_before_action :require_dev_login!
     before_action :require_login!
+    before_action :require_master_columns!
     after_action :record_screen
     # Screens show stock, evidence and audit rows: keep them out of the browser cache (R-04). The layout adds the
     # matching turbo-cache-control meta for Turbo's own snapshot cache.
@@ -84,6 +85,13 @@ module Ui
       return if Wms::DevLogin.enabled? && Wms::DevLogin.loopback?(request.remote_addr)
 
       render plain: "Not Found", status: :not_found
+    end
+
+    # MST-01: a demo database made before ADR-DEV-034 has to be extended once; the screens read the new columns.
+    def require_master_columns!
+      return if Wms::MasterInstall.installed?
+
+      render plain: "기준정보 DB 설치가 필요합니다. 서버를 끄고 app/wms 에서 ruby bin/rails wms:masters:install 을 실행한 뒤 다시 켜세요.", status: :service_unavailable
     end
 
     def system_catalog = @system_catalog ||= Wms::SystemCatalog.new(principal.user_id)

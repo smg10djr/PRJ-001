@@ -40,6 +40,14 @@ module Wms
         consumed_at: iso(row[:consumed_at]) }
     end
 
+    # { 상품 번호 => "이름 (코드)" }. 화면의 한 쪽(최대 MAX_LIMIT 건)에 나온 상품만 읽는다.
+    def product_names(ids)
+      return {} if ids.empty?
+
+      Sql.all("SELECT product_id, product_code, name FROM product WHERE product_id IN (#{(['?'] * ids.size).join(',')})", *ids)
+         .to_h { |p| [p[:product_id], p[:name] ? [p[:name], ("(#{p[:product_code]})" if p[:product_code])].compact.join(" ") : (p[:product_code] || p[:product_id].to_s)] }
+    end
+
     def iso(ms) = ms.nil? ? nil : AuditQuery.iso(ms)
   end
 end

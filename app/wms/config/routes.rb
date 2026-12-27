@@ -13,10 +13,16 @@ Rails.application.routes.draw do
     post "stock/hold", to: "stock#hold", as: :stock_hold # STOCK_HOLD, from the panel of a slice (UI-DESIGN-07)
     get "count-evidences", to: "count_evidences#index"
     get "audit-events", to: "audit_events#index"
-    # MD-01: master data the user may read (STOCK_READ). Read only.
+    # MD-01: master data the user may read (STOCK_READ). MST-01 (ADR-DEV-034): MASTER_WRITE registers and changes it, one fixed path per operation.
     get "masters", to: "masters#index"
-    get "masters/products", to: "masters#products"
-    get "masters/locations", to: "masters#locations"
+    %w[products parties locations].each do |kind|
+      get "masters/#{kind}", to: "masters#list", kind: kind
+      post "masters/#{kind}", to: "masters#create", kind: kind, as: :"masters_#{kind}_create"
+      post "masters/#{kind}/edit", to: "masters#edit", kind: kind, as: :"masters_#{kind}_edit"
+      post "masters/#{kind}/state", to: "masters#state", kind: kind, as: :"masters_#{kind}_state"
+    end
+    post "masters/products/lot", to: "masters#lot", kind: "products", as: :masters_lot
+    post "masters/products/use", to: "masters#use_here", kind: "products", as: :masters_use
     # MVP S1 (ADR-DEV-024 M2): inbound command screen. One fixed path per engine command.
     get "inbound", to: "inbound#show"
     post "inbound/plan", to: "inbound#plan", as: :inbound_plan                       # INBOUND_REGISTER

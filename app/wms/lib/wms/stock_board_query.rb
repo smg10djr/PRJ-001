@@ -17,7 +17,7 @@ module Wms
     def describe(slices)
       return [] if slices.empty?
 
-      names = Sql.all("SELECT s.slice_id, l.location_type, t.lot_no, #{NAMES}, " \
+      names = Sql.all("SELECT s.slice_id, l.location_type, l.location_code, t.lot_no, #{NAMES}, " \
                       "CASE WHEN EXISTS (SELECT 1 FROM v_count_block b WHERE b.slice_id=s.slice_id) THEN 1 ELSE 0 END AS counting " \
                       "FROM stock_slice s JOIN product p ON p.product_id=s.product_id JOIN location l ON l.location_id=s.location_id " \
                       "LEFT JOIN lot t ON t.lot_id=s.lot_id WHERE s.slice_id IN (#{marks(slices)})", *slices.map { |s| s[:slice_id] }).index_by { |r| r[:slice_id] }
@@ -30,9 +30,10 @@ module Wms
       zone = DashboardQuery::ZONES.fetch(r[:location_type], r[:location_type])
       state = counting ? "실사 중" : STATES[s[:stock_status]]
       free = on - allocated - held
+      location = r[:location_code] || s[:location_id].to_s
       { line_id: s[:slice_id], slice_id: s[:slice_id], product_id: s[:product_id], product_code: r[:product_code], product_name: r[:product_name],
-        location_id: s[:location_id], zone: zone, lot: r[:lot_no] || s[:lot_id]&.to_s, on_hand: on, allocated: allocated, held: held, free: free,
-        place: [zone, s[:location_id], (state && "(#{state})")].compact.join(" "), status: { text: state, tone: "warn" },
+        location_id: s[:location_id], location: location, zone: zone, lot: r[:lot_no] || s[:lot_id]&.to_s, on_hand: on, allocated: allocated, held: held, free: free,
+        place: [zone, location, (state && "(#{state})")].compact.join(" "), status: { text: state, tone: "warn" },
         holdable: r[:location_type] == "STORAGE" && s[:stock_status] == "AVAILABLE" && !counting && free.positive? }
     end
 
@@ -84,9 +85,9 @@ module Wms
     # 구역별 구획 수와 위치별 구획 수(위치는 번호순 TREE_LOCATIONS 개까지). 빈 구획은 세지 않는다.
     def tree(warehouse_id:, owner_id:)
       zones = Sql.all("SELECT l.location_type, COUNT(*) AS n #{TREE_FROM} GROUP BY l.location_type", warehouse_id, owner_id).to_h { |r| [r[:location_type], r[:n].to_i] }
-      places = Sql.all("SELECT l.location_type, l.location_id, COUNT(*) AS n #{TREE_FROM} GROUP BY l.location_type, l.location_id ORDER BY l.location_id LIMIT ?",
+      places = Sql.all("SELECT l.location_type, l.location_id, l.location_code, COUNT(*) AS n #{TREE_FROM} GROUP BY l.location_type, l.location_id, l.location_code ORDER BY l.location_id LIMIT ?",
                        warehouse_id, owner_id, TREE_LOCATIONS).group_by { |r| r[:location_type] }
-      DashboardQuery::ZONES.map { |type, name| { type: type, name: name, count: zones.fetch(type, 0), locations: places.fetch(type, []).map { |r| { id: r[:location_id], count: r[:n].to_i } } } }
+      DashboardQuery::ZONES.map { |type, name| { type: type, name: name, count: zones.fetch(type, 0), locations: places.fetch(type, []).map { |r| { id: r[:location_id], code: r[:location_code] || r[:location_id].to_s, count: r[:n].to_i } } } }
     end
 
     def marks(list) = (["?"] * list.size).join(",")

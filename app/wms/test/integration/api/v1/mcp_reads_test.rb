@@ -74,9 +74,13 @@ class Api::V1::McpReadsTest < ActionDispatch::IntegrationTest
 
   test "T09 pages of 20 lines, and at most 20 LOTs and docks" do
     ids = engine_issue("INBOUND_REGISTER", "PLAN3", Array.new(41) { { product_id: 1, plan_base_qty: 1 } }, doc_no: "ASN-3")
-    21.times { |i| exec("INSERT INTO lot(lot_id,product_id,lot_no) VALUES (#{100 + i},1,'SAME')") }
+    # ADR-DEV-034: a LOT number is unique in its product, so the 21 LOTs have their own numbers and are found by their stock.
+    21.times do |i|
+      exec("INSERT INTO lot(lot_id,product_id,lot_no) VALUES (#{100 + i},1,'L-#{i}')")
+      exec("INSERT INTO stock_slice(slice_id,warehouse_id,owner_id,product_id,location_id,lot_id,stock_status) VALUES (#{100 + i},1,1,1,1,#{100 + i},'AVAILABLE')")
+    end
     20.times { |i| exec("INSERT INTO location(location_id,warehouse_id,location_type) VALUES (#{100 + i},1,'RECEIVING')") }
-    first = candidates(doc_no: "ASN-3", lot_no: "SAME")
+    first = candidates(doc_no: "ASN-3")
     assert_equal [20, 20, 20, 20, true, true], [first["lines"].size, first["next_after_line_no"], first["lots"].size, first["docks"].size, first["more_lots"], first["more_docks"]]
     second = candidates(doc_no: "ASN-3", after_line_no: 20)
     third = candidates(doc_no: "ASN-3", after_line_no: 40)

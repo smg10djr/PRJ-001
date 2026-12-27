@@ -16,9 +16,9 @@ module Ui
     STEPS = {
       "task" => {
         title: "1. 적치지시 만들기", gateway: :putaway_task_create, scope: true,
-        header: [{ name: "task_no", label: "지시 문서 번호" }, { name: "assigned_user_id", label: "담당자 번호" }],
+        header: [{ name: "task_no", label: "지시 문서 번호" }, { name: "assigned_user_id", label: "담당자", choose: :users }],
         line: [{ name: "receipt_line_id", label: "반입 줄 번호" }, { name: "from_slice_id", label: "출발 구획 번호" },
-               { name: "to_location_id", label: "도착 위치", default: "2" }, { name: "request_qty", label: "지시 수량" }]
+               { name: "to_location_id", label: "도착 위치", choose: [:locations, "STORAGE"] }, { name: "request_qty", label: "지시 수량" }]
       },
       "execute" => {
         title: "2. 적치 실행", gateway: :putaway_execute, scope: false, flat: true,
@@ -40,7 +40,7 @@ module Ui
       "DESTINATION" => "도착 위치는 저장 위치여야 합니다.",
       "RANGE" => "번호가 범위를 벗어났습니다.", "LINES" => "줄 수가 올바르지 않습니다."
     ).freeze
-    LABELS = { "business_day" => "업무일", "task_id" => "지시 번호", "line_ids" => "지시 줄 번호", "event_id" => "사건" }.freeze
+    LABELS = { "business_day" => "업무일", "task_id" => "지시 번호", "line_ids" => "지시 줄 번호" }.freeze
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
@@ -69,7 +69,7 @@ module Ui
       definition = STEPS.fetch(step)
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
-      flash[:putaway_notice] = notice_for(definition[:title], result)
+      flash[:putaway_notice] = notice_for(step, result)
       redirect_to ui_putaway_path(board_filters.merge("line" => posted_line).compact), status: :see_other
     end
 
@@ -103,11 +103,6 @@ module Ui
       session[SESSION_KEY] = (session[SESSION_KEY] || {}).merge(field => ids.first.to_s)
     end
 
-    def notice_for(title, result)
-      parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map { |key, value| "#{LABELS.fetch(key.to_s, key.to_s)} #{Array(value).join(', ')}" }
-      "#{title} 완료 · #{parts.join(' · ')}"
-    end
-
     def command_failed(error)
       failure = Wms::ErrorMapper.call(error)
       Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
@@ -119,7 +114,6 @@ module Ui
     end
 
     # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
-    HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "to_location_id" => :location }.freeze
 
     def board_query = Wms::PutawayBoardQuery
     def board_route(args) = ui_putaway_path(args)
@@ -143,7 +137,7 @@ module Ui
 
     def board_row(row)
       row.slice(:confirmed, :tasked, :stored, :left, :rate)
-         .merge(doc: row[:doc_no], code: row[:product_code], name: row[:product_name], status: row[:status][:text], to: row[:to_location_id]&.to_s)
+         .merge(doc: row[:doc_no], code: row[:product_code], name: row[:product_name], status: row[:status][:text], to: place(row[:to_location_id]))
     end
 
     def step_open?(step) = @detail[:open].include?(step)
@@ -166,15 +160,9 @@ module Ui
     def panel_values(step, chosen)
       case step
       when "task" then { "assigned_user_id" => principal.user_id, "receipt_line_id" => chosen[:receipt_line_id], "from_slice_id" => chosen[:slice_id],
-                         "to_location_id" => "2", "request_qty" => plain(chosen[:open_qty]) }
+                         "request_qty" => plain(chosen[:open_qty]) }
       when "execute" then { "effective_date" => Wms::BusinessDay.current, "task_line_id" => chosen[:task_line_id], "move_qty" => plain(chosen[:open_qty]) }
       end
-    end
-
-    def hint_for(field)
-      kind = HINT_KIND[field[:name]]
-      text = kind && @hints[kind].presence
-      [field[:hint], text && "있는 번호: #{text}"].compact.join(" / ").presence
     end
 
     # The plain forms of a user without STOCK_READ: nothing of the stock is read, so only the fixed defaults and the
@@ -191,7 +179,7 @@ module Ui
       failed = @errors.key?(step)
       prefill = session[SESSION_KEY] || {}
       fields = ((definition[:scope] ? SCOPE_FIELDS.map { |f| f.merge(default: "1") } : []) + definition[:header] + definition[:line]).map do |f|
-        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: hint_for(f),
+        { name: f[:name], label: plain_label(f), required: f.fetch(:required, true), hint: hint_for(f),
           value: failed ? params[f[:name]] : default_for(step, f, prefill) }
       end
       { id: "putaway_#{step}", title: definition[:title], action: public_send("ui_putaway_#{step}_path"),
