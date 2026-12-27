@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#402](https://github.com/smg10djr/PRJ-001/actions/runs/52153692745) · [218728f](https://github.com/smg10djr/PRJ-001/commit/218728f361123dbc354d9a95dc0e746b28ae44f4) · 총 1,201건 (실패 0, 오류 0, 개별 시험 생략 1)
+**main CI 성공** [#406](https://github.com/smg10djr/PRJ-001/actions/runs/52155058071) · [74aa61a](https://github.com/smg10djr/PRJ-001/commit/74aa61a5a3b0a40c11529d844c3d34bffab458c0) · 총 1,202건 (실패 0, 오류 0, 개별 시험 생략 1)
 
-SQLite 성공 1,116건 · PostgreSQL 16 성공 85건
+SQLite 성공 1,117건 · PostgreSQL 16 성공 85건
 
-- [열린 PR 7건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [218728f](https://github.com/smg10djr/PRJ-001/commit/218728f361123dbc354d9a95dc0e746b28ae44f4) Merge pull request  143 from smg10djr feature ui-14-system · [d7370e8](https://github.com/smg10djr/PRJ-001/commit/d7370e89a319b994e4692bbdc07d34eb88ac5f49) UI-DESIGN-14 시스템관리 조회 조건을 상태 탭과 돋보기 검색으로 변경
+- main 변경 · [74aa61a](https://github.com/smg10djr/PRJ-001/commit/74aa61a5a3b0a40c11529d844c3d34bffab458c0) Merge pull request  142 from smg10djr feature ui-15-scope- · [6135d8e](https://github.com/smg10djr/PRJ-001/commit/6135d8e69f2711e10defadde3edc4069d3d40efc) Merge origin main into feature ui-15-scope-names
 
 <!-- PM-02 END -->
 
