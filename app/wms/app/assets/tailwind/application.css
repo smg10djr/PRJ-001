@@ -174,3 +174,69 @@ body:has(.wms-shell.expanded) { overflow: hidden; }
 .flow .step:last-child::before { content: none; }
 .flow .step-now::after { border: 2px solid var(--color-primary); background-color: var(--color-base-100); }
 .flow .step-primary::before { background-color: var(--color-primary); }
+
+/* UI-DESIGN-09: the calm look, for the screens that set content_for(:calm). Icon rail, one white sheet on a grey ground,
+   small round tabs, black main button. The other screens keep the look above. */
+.look-calm {
+  --color-page: #f0f0ef;
+  --color-base-200: #f1f1f0;
+  --color-base-300: #e2e2e0;
+  --color-base-content: #1b1b1a;
+  --color-muted: #676764;
+  --color-primary: #1f1f1e;
+  --color-primary-content: #ffffff;
+  --radius-box: 0.625rem;
+  --radius-field: 0.5rem;
+  --radius-selector: 0.375rem;
+}
+[data-theme="wms-dark"] .look-calm {
+  --color-page: #111110;
+  --color-base-100: #1a1a19;
+  --color-base-200: #262625;
+  --color-base-300: #353533;
+  --color-base-content: #f1f1ef;
+  --color-muted: #a3a39f;
+  --color-primary: #ededeb;
+  --color-primary-content: #1a1a19;
+}
+.look-calm .wms-main { padding: 0; min-height: 100dvh; background: var(--color-base-100); color: var(--color-base-content); }
+.look-calm .wms-shell { margin: 0; background: var(--color-base-100); }
+.look-calm .wms-shell > header { height: 3.5rem; border: 0; }
+.look-calm .wms-shell aside, .look-calm .wms-backdrop { top: 3.5rem; }
+.look-calm .wms-tabs { height: 2.25rem; padding: 0 .75rem; border-color: var(--color-base-200); background: none; }
+.look-calm .wms-tabs ul { gap: .125rem; }
+.look-calm .wms-tabs li { height: 1.75rem; border: 0; border-radius: var(--radius-field); }
+.look-calm .wms-tabs li:hover { background: var(--color-base-200); }
+.look-calm .wms-tabs li:has([aria-current]) { background: var(--color-base-200); color: var(--color-base-content); box-shadow: none; }
+.look-calm .wms-tabs a { padding-inline: .75rem .375rem; }
+.look-calm .wms-tabs a:last-child { padding-inline-end: .75rem; }
+.look-calm .wms-shell aside :is(a[aria-current], details[open] > summary) { background: var(--color-base-300); }
+.look-calm .board > :first-child { padding-top: .25rem; }
+.stock-filter-button { anchor-name: --stock-filter; }
+.stock-filter {
+  width: min(18rem, calc(100vw - 2rem)); padding: 1rem; border: 1px solid var(--color-base-300); border-radius: var(--radius-box);
+  background: var(--color-base-100); color: var(--color-base-content); box-shadow: 0 12px 32px #0000002e;
+}
+.stock-filter:popover-open { display: grid; gap: .75rem; }
+@supports (position-area: bottom span-right) {
+  .stock-filter { position-anchor: --stock-filter; position-area: bottom span-right; position-try-fallbacks: flip-inline; inset: auto; margin: .375rem 0; }
+}
+@media (min-width: 64rem) {
+  .look-calm { display: flow-root; } /* keeps the margin of the sheet inside the body */
+  .look-calm .wms-main { display: flex; flex-direction: column; height: calc(100dvh - 1rem); min-height: 0; margin: .5rem .5rem .5rem 3.5rem; overflow-y: auto; border: 1px solid var(--color-base-300); border-radius: .875rem; }
+  .look-calm .wms-main:has(.wms-shell.expanded) { margin-left: 14rem; }
+  .look-calm .wms-shell aside { display: flex; flex-direction: column; top: 0; width: 3.5rem; border: 0; background: none; }
+  .look-calm .wms-shell.expanded aside { width: 14rem; }
+  .look-calm .board-page { flex: 1 0 32rem; height: auto; }
+  .look-calm .board-panel { border: 0; border-left: 1px solid var(--color-base-200); border-radius: 0; box-shadow: none; }
+  /* The rail: icons only. The names stay for screen readers and as tooltips. */
+  .look-calm .wms-shell:not(.expanded) aside :is(a, summary, [data-role="site"] > div) { position: relative; justify-content: center; gap: 0; padding-inline: 0; }
+  .look-calm .wms-shell:not(.expanded) aside :is(a > span, summary > span, [data-role="site"] span + span) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .look-calm .wms-shell:not(.expanded) aside a > .badge { top: .25rem; right: .375rem; width: .4375rem; height: .4375rem; padding: 0; clip-path: none; border-radius: 50%; background: var(--color-info); color: transparent; }
+  .look-calm .wms-shell:not(.expanded) aside :is(details ul, summary > svg + span + svg) { display: none; }
+  .look-calm .wms-shell:not(.expanded) aside nav p { height: 1px; margin: .5rem .625rem; padding: 0; overflow: hidden; background: var(--color-base-300); color: transparent; }
+  .look-calm .wms-shell:not(.expanded) aside [data-role="site"] { border: 0; }
+  .look-calm .wms-shell:not(.expanded) aside [data-role="site"] > div { background: none; }
+}

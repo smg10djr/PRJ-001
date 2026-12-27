@@ -50,13 +50,14 @@ export default class extends Controller {
   }
 
   theme() {
+    const calm = document.body.classList.contains("look-calm") // UI-DESIGN-09
     return window.agGrid.themeQuartz.withParams({
       fontFamily: "inherit", fontSize: 13, headerFontSize: 13, headerFontWeight: 500, spacing: 6, browserColorScheme: "inherit",
       accentColor: "var(--color-primary)", foregroundColor: "var(--color-base-content)", backgroundColor: "var(--color-base-100)",
       headerBackgroundColor: "var(--color-base-100)", headerTextColor: "var(--color-muted)", borderColor: "var(--color-base-200)",
       headerColumnResizeHandleColor: "transparent", rowHoverColor: "color-mix(in srgb, var(--color-base-200) 45%, var(--color-base-100))",
       selectedRowBackgroundColor: "color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100))",
-      rowHeight: 44, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 14
+      rowHeight: calm ? 52 : 44, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: calm ? 16 : 14
     })
   }
 

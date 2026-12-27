@@ -5,7 +5,9 @@ export default class extends Controller {
 
   connect() {
     this.desktop = matchMedia("(min-width: 64rem)")
-    this.reset = () => this.expand(this.desktop.matches)
+    // UI-DESIGN-09: a calm screen starts with the icon rail instead of the full menu.
+    this.calm = document.body.classList.contains("look-calm")
+    this.reset = () => this.expand(this.desktop.matches && !this.calm)
     this.desktop.addEventListener("change", this.reset)
     this.reset()
     let dark = false
@@ -25,6 +27,8 @@ export default class extends Controller {
   }
 
   revealSystem() {
+    // The rail has no room for the lower menu: opening it opens the menu.
+    if (this.calm && this.desktop.matches && this.hasSystemTarget && this.systemTarget.open && !this.element.classList.contains("expanded")) { this.expand(true); return }
     if (!this.hasSystemTarget || !this.systemTarget.open || !this.systemTarget.clientHeight) return
     const branch = this.systemTarget
     const nav = branch.closest("nav")

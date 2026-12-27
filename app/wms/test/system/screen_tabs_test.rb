@@ -20,22 +20,27 @@ class ScreenTabsTest < ApplicationSystemTestCase
     menu "보류"
     menu "재고·가용량"
     assert_tabs "현황", "보류", "재고·가용량", active: "재고·가용량"
+    click_button "필터" # UI-DESIGN-09: the condition is behind this button
     fill_in "location_id", with: "2"
     find(".board-search button[type=submit]").click
     assert_current_path(/location_id=2/)
     address = page.current_url
 
+    click_button "필터"
     fill_in "location_id", with: "3" # typed, not searched
     tab "보류"
     assert_tabs "현황", "보류", "재고·가용량", active: "보류"
     menu "재고·가용량" # already open: no second tab, back to where it was
     assert_tabs "현황", "보류", "재고·가용량", active: "재고·가용량"
     assert_equal address, page.current_url
+    click_button "필터"
     assert_field "location_id", with: "3"
     tab "재고·가용량" # the tab on display keeps the text too
+    click_button "필터"
     assert_field "location_id", with: "3"
     menu "재고·가용량" # the menu item of the current screen opens it afresh
     assert_current_path "/ui/stock"
+    click_button "필터"
     assert_field "location_id", with: ""
 
     page.refresh
@@ -50,12 +55,14 @@ class ScreenTabsTest < ApplicationSystemTestCase
   test "TAB-02 sent text does not come back, and the next user starts without the tabs" do
     menu "보류"
     menu "재고·가용량"
+    click_button "필터"
     fill_in "location_id", with: "9"
     # A form whose answer was not seen when the user moved on.
     page.execute_script("document.querySelector('.board-search').dispatchEvent(new CustomEvent('turbo:submit-start', { bubbles: true }))")
     tab "보류"
     assert_tabs "현황", "보류", "재고·가용량", active: "보류"
     tab "재고·가용량"
+    click_button "필터"
     assert_field "location_id", with: ""
 
     find('summary[aria-label="사용자 메뉴"]').click

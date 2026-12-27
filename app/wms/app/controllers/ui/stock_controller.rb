@@ -12,7 +12,7 @@ module Ui
     SCREEN_NAMES = %w[show_empty product zone mode line].freeze
     HOLD = HoldsController::STEPS.fetch("hold")
 
-    helper_method :mode, :stock_page, :stock_columns, :stock_row, :hold_form
+    helper_method :mode, :search_chips, :stock_page, :stock_columns, :stock_row, :hold_form
 
     def show = load_stock
 
@@ -41,6 +41,14 @@ module Ui
 
     # This screen with some conditions changed; a nil value takes one out.
     def stock_page(**extra) = ui_stock_path(screen_query.symbolize_keys.merge(extra).compact)
+
+    # Conditions that narrow the list, as [text, path without it]. The pair and the product text have their own place.
+    def search_chips
+      [(["구역 #{Wms::DashboardQuery::ZONES[zone]}", { zone: nil }] if zone && mode == "slice"),
+       (["위치 #{screen_query["location_id"]}", { location_id: nil }] if screen_query["location_id"].present? && mode == "slice"),
+       (["수량 0 구획 포함", { show_empty: nil }] if screen_query["show_empty"] == "1" && mode == "slice")]
+        .compact.map { |name, without| [name, stock_page(**without, before_id: nil, line: nil)] }
+    end
 
     def load_stock
       page = read_screen(parser: ->(raw) { Wms::ReadParams.slices(raw.except(*SCREEN_NAMES)) }, actions: ["STOCK_READ"], refusal: "STOCK_READ") do |query|
@@ -94,7 +102,7 @@ module Ui
       else
         [{ field: :location, header: "위치", type: "text", width: 70, pinned: true }, { field: :zone, header: "구역", type: "text", width: 84, fold: true }, *goods,
          { field: :lot, header: "로트", type: "text", width: 88, fold: true }, *quantities, { field: :free, header: "빈 수량", type: "qty", width: 80 },
-         { field: :mix, header: "구성", type: "mix", width: 104, fold: true }, { field: :status, header: "상태", type: "status", width: 84 }]
+         { field: :mix, header: "구성", type: "mix", width: 170, fold: true }, { field: :status, header: "상태", type: "status", width: 84 }]
       end
     end
 
