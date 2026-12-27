@@ -17,11 +17,11 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 진행 중** [#371](https://github.com/smg10djr/PRJ-001/actions/runs/52088350246) · [892c6b6](https://github.com/smg10djr/PRJ-001/commit/892c6b645a542e0b2ea36de6ebec180720f341cc) · 전체 건수 미확인
+**main CI 성공** [#371](https://github.com/smg10djr/PRJ-001/actions/runs/52088350246) · [892c6b6](https://github.com/smg10djr/PRJ-001/commit/892c6b645a542e0b2ea36de6ebec180720f341cc) · 총 1,134건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 진행 중 · PostgreSQL 16 성공 81건
+SQLite 성공 1,053건 · PostgreSQL 16 성공 81건
 
-- [열린 PR 7건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 8건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
 - main 변경 · [892c6b6](https://github.com/smg10djr/PRJ-001/commit/892c6b645a542e0b2ea36de6ebec180720f341cc) Merge pull request  131 from smg10djr claude project-threa · [8e58a2e](https://github.com/smg10djr/PRJ-001/commit/8e58a2ee5c99fd197498df4b5a4e12ab53a8d349) feat(UI-TABS-01)  왼쪽 메뉴로 연 화면을 탭으로 표시
 
