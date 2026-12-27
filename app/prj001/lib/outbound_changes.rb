@@ -113,12 +113,15 @@ module BusinessEngine
       row
     end
 
-    # 예약 해제: 미할당 풀에서 @qty 만큼 줄인다(POOL).
+    # 예약 해제: 미할당 풀에서 @qty 만큼 줄인다(POOL). 그 수량으로 해소했던 부족 건은 다시 연다.
     def unreserve(args)
       guard(@pool && @pool.open_qty>=@qty,"POOL")
       adjust(@pool,nil,-@qty)
       @expected_open-=@qty
       @expected_available+=@qty
+      reopened=reopen_cases(@qty)
+      @response["reopened_case_ids"]=reopened unless reopened.empty?
+      check_case_gap
     end
 
     # 할당 해제: 구획 할당에서 @qty 를 줄이고 미할당 풀로 돌린다. 작업 지시가 남아 있으면 먼저 취소해야 한다(TASK_ASSIGNED).

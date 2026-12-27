@@ -37,6 +37,27 @@ module BusinessEngine
       end
       guard(!cases_for_line.where("unresolved_qty<0").exists?,"CASE_DRIFT")
     end
+
+    # 예약을 amount 만큼 푼 뒤, 해소됐던 건을 나중 번호부터 다시 연다(ADR-DEV-032). 해소 수량은 대체 할당 + SECURE - REOPEN 이며,
+    # 일반 예약이 섞여 있어도 해소 수량부터 풀린 것으로 본다. 다시 연 건 번호를 돌려준다.
+    def reopen_cases(amount)
+      cases_for_line.reverse_order.each_with_object([]) do |row,opened|
+        covered=(BigDecimal(row.reallocated_qty.to_s)+BigDecimal(row.secured_qty.to_s)-BigDecimal(row.reopened_qty.to_s)).round(3)
+        guard(covered>=0,"CASE_DRIFT")
+        take=[amount,covered].min
+        next unless take.positive?
+        ShortageEntry.create!(case_id:row.case_id,event_id:@event.id,outbound_line_id:@order.id,action:"REOPEN",qty:take)
+        amount-=take
+        opened << row.case_id
+      end
+    end
+
+    # 미해결 합계는 주문에서 예약되지 않고 남은 수량을 넘을 수 없다(CASE_DRIFT).
+    def check_case_gap
+      unresolved=cases_for_line.sum{|r| BigDecimal(r.unresolved_qty.to_s)}.round(3)
+      gap=@order.request_qty-@order.issued_qty-@order.cancelled_qty-@claims.sum(:open_qty)
+      guard(unresolved<=gap,"CASE_DRIFT")
+    end
   end
 
   # 부족 건 담당자 지정.
