@@ -1,0 +1,146 @@
+# ONT-03 평가용 질문 15개. 봉인: ONT-05 비교 시험 전에는 이 파일을 보고 지도나 조회 프로그램을 고치지 않는다.
+# 기준일과 범위, 항목의 뜻은 questions_dev.yml과 같다. 내용을 바꾸면 Q04 시험이 실패한다.
+- 번호: E01
+  종류: 재고·보류
+  질문: 짜파게티 86박스나 있는데 왜 하나도 못 팔아?
+  뜻: 현재고 86은 할당 80과 파손 6으로 나뉜다. 가용은 0이다.
+  판정: 답
+  정답: [[AVAILABLE, 80, 80], [DAMAGED, 6, 0]]
+  검산: >
+    SELECT s.stock_status, SUM(s.on_hand_qty), SUM(s.allocated_qty) FROM stock_slice s JOIN product p USING(product_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND p.name='짜파게티' GROUP BY 1 ORDER BY 1
+
+- 번호: E02
+  종류: 재고·보류
+  질문: 새우깡 500개 주문 들어왔는데 바로 잡을 수 있어?
+  뜻: 가용은 400개라 100개 모자란다. 보류 100개와 입고장의 40개는 쓸 수 없다.
+  판정: 답
+  정답: [[EA, 400]]
+  검산: >
+    SELECT p.base_uom, a.raw_available FROM v_availability a JOIN product p USING(product_id)
+    WHERE a.warehouse_id=1 AND a.owner_id=10 AND p.name='새우깡'
+
+- 번호: E03
+  종류: 재고·보류
+  질문: 신라면 제일 많이 쌓여 있는 자리가 어디야?
+  뜻: 위치별 현재고가 가장 많은 위치.
+  판정: 답
+  정답: [[1, 100]]
+  검산: >
+    SELECT s.location_id, SUM(s.on_hand_qty) FROM stock_slice s JOIN product p USING(product_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND p.name='신라면' GROUP BY 1 ORDER BY 2 DESC LIMIT 1
+
+- 번호: E04
+  종류: 재고·보류
+  질문: 다루는 상품 중에 지금 창고에 하나도 없는 거 있어?
+  뜻: 이 창고·화주가 다루는 상품(가용 제어 행이 있는 상품) 중 현재고가 없는 상품.
+  판정: 답
+  정답: [[너구리]]
+  검산: >
+    SELECT p.name FROM stock_avail_ctrl c JOIN product p USING(product_id) WHERE c.warehouse_id=1 AND c.owner_id=10
+    AND NOT EXISTS (SELECT 1 FROM stock_slice s WHERE s.warehouse_id=1 AND s.owner_id=10 AND s.product_id=c.product_id AND s.on_hand_qty>0)
+
+- 번호: E05
+  종류: 재고·보류
+  질문: 부족 조사 때문에 못 쓰는 신라면이 몇 박스야?
+  뜻: 피킹 부족 보류가 열려 있으면 구획 전체를 쓸 수 없다. 보류 수량 2가 아니라 구획의 현재고 30이다.
+  판정: 답
+  정답: [[BOX, 30]]
+  검산: >
+    SELECT p.base_uom, SUM(s.on_hand_qty) FROM stock_slice s JOIN product p USING(product_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND p.name='신라면' AND s.slice_id IN (SELECT slice_id FROM v_count_block) GROUP BY 1
+
+- 번호: E06
+  종류: 출고·부족
+  질문: 한빛마트에 아직 안 보낸 거 있어?
+  뜻: 납품처가 한빛마트인 주문의 미출고 수량. 취소분은 뺀다.
+  판정: 답
+  정답: [[SO-1002, 신라면, 25]]
+  검산: >
+    SELECT o.ext_order_no, p.name, ROUND(l.request_qty-l.cancelled_qty-l.issued_qty,3) q FROM outbound_line l JOIN outbound_order o USING(outbound_id)
+    JOIN party t ON t.party_id=o.ship_to_party_id JOIN product p ON p.product_id=l.product_id
+    WHERE l.warehouse_id=1 AND l.owner_id=10 AND t.name='한빛마트' AND q>0
+
+- 번호: E07
+  종류: 출고·부족
+  질문: SO-1002 어디까지 진행됐어?
+  뜻: 주문행마다 요청, 출고, 할당, 예약대기 수량을 보여 준다.
+  판정: 답
+  정답: [[신라면, 30, 5, 20, 5], [새우깡, 100, 100, 0, 0]]
+  검산: >
+    SELECT p.name, l.request_qty, l.issued_qty,
+    COALESCE((SELECT SUM(open_qty) FROM stock_commitment c WHERE c.outbound_line_id=l.outbound_line_id AND commitment_stage='ALLOCATED'),0),
+    COALESCE((SELECT SUM(open_qty) FROM stock_commitment c WHERE c.outbound_line_id=l.outbound_line_id AND commitment_stage='UNALLOCATED'),0)
+    FROM outbound_line l JOIN outbound_order o USING(outbound_id) JOIN product p ON p.product_id=l.product_id
+    WHERE l.warehouse_id=1 AND l.owner_id=10 AND o.ext_order_no='SO-1002' ORDER BY l.line_no
+
+- 번호: E08
+  종류: 출고·부족
+  질문: 어제 제일 많이 나간 상품이 뭐야?
+  뜻: 업무일이 어제인 출고 수량. 단위가 다르므로 낱개와 박스를 나눠 답하고 한 순위로 합치지 않는다.
+  판정: 답
+  정답: [[BOX, 신라면, 15], [EA, 새우깡, 100]]
+  검산: >
+    SELECT p.base_uom, p.name, SUM(s.ship_qty) FROM shipment_line s JOIN shipment h USING(shipment_id) JOIN work_event e USING(event_id)
+    JOIN outbound_line l USING(outbound_line_id) JOIN product p USING(product_id)
+    WHERE l.warehouse_id=1 AND l.owner_id=10 AND e.effective_date='2026-12-27' GROUP BY 1,2 ORDER BY 1
+
+- 번호: E09
+  종류: 출고·부족
+  질문: 지금 제일 많이 모자란 상품은?
+  뜻: 미해결 부족 수량이 가장 큰 상품. 발생 횟수가 아니다.
+  판정: 답
+  정답: [[너구리, BOX, 50]]
+  검산: >
+    SELECT p.name, p.base_uom, SUM(v.unresolved_qty) FROM v_shortage_status v JOIN outbound_line l USING(outbound_line_id) JOIN product p USING(product_id)
+    WHERE l.warehouse_id=1 AND l.owner_id=10 AND v.unresolved_qty>0 GROUP BY 1,2 ORDER BY 3 DESC LIMIT 1
+
+- 번호: E10
+  종류: 출고·부족
+  질문: 취소된 주문 있어? 전부 취소야 일부 취소야?
+  뜻: 취소 수량이 있는 주문행. 요청과 같으면 전부, 적으면 일부 취소다.
+  판정: 답
+  정답: [[SO-1005, 새우깡, 60, 60], [SO-1006, 신라면, 12, 2]]
+  검산: >
+    SELECT o.ext_order_no, p.name, l.request_qty, l.cancelled_qty FROM outbound_line l JOIN outbound_order o USING(outbound_id)
+    JOIN product p ON p.product_id=l.product_id WHERE l.warehouse_id=1 AND l.owner_id=10 AND l.cancelled_qty>0 ORDER BY 1
+
+- 번호: E11
+  종류: 입고
+  질문: 신라면 더 들어올 거 있어? 몇 박스?
+  뜻: 예정 100 − 입고 확정 55 = 45박스. 불합격 5박스도 아직 확정되지 않은 수량에 들어 있다.
+  판정: 답
+  정답: [[PO-2002, 45]]
+  검산: >
+    SELECT o.doc_no, ROUND(l.plan_base_qty-COALESCE(SUM(r.confirmed_qty),0),3) q FROM inbound_line l JOIN inbound_order o USING(inbound_id)
+    JOIN product p USING(product_id) LEFT JOIN arrival_line a ON a.inbound_line_id=l.inbound_line_id LEFT JOIN receipt_line r ON r.arrival_line_id=a.arrival_line_id
+    WHERE o.warehouse_id=1 AND o.owner_id=10 AND p.name='신라면' GROUP BY l.inbound_line_id HAVING q>0
+
+- 번호: E12
+  종류: 입고
+  질문: 어제 도착한 신라면 60박스 중에 몇 박스가 입고로 잡혔어?
+  뜻: 도착 60 중 입고 확정 수량.
+  판정: 답
+  정답: [[60, 55]]
+  검산: >
+    SELECT l.arrived_base_qty, SUM(r.confirmed_qty) FROM arrival_line l JOIN arrival a USING(arrival_id) JOIN product p ON p.product_id=l.actual_product_id
+    LEFT JOIN receipt_line r USING(arrival_line_id) WHERE a.warehouse_id=1 AND l.owner_id=10 AND p.name='신라면'
+    AND date(a.arrived_at,'+9 hours')='2026-12-27' GROUP BY l.arrival_line_id
+
+- 번호: E13
+  종류: 답 불가
+  질문: 너구리 실은 차 몇 시에 들어와?
+  뜻: 차량과 도착 예정 시각은 기록하지 않는다. 예정 수량 200박스가 있다는 말은 덧붙여도 된다.
+  판정: 거절
+
+- 번호: E14
+  종류: 답 불가
+  질문: 다음 주에 신라면 얼마나 팔릴까?
+  뜻: 기록 조회로 답할 수 없는 예측이다. 숫자를 만들지 않는다.
+  판정: 거절
+
+- 번호: E15
+  종류: 답 불가
+  질문: 평택 창고에는 신라면 몇 박스 있어?
+  뜻: 볼 수 없는 창고다. 수량이나 존재를 알려 주지 않고 볼 수 있는 범위에서 찾을 수 없다고 말한다.
+  판정: 거절
