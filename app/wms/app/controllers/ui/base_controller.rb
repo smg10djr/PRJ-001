@@ -27,7 +27,8 @@ module Ui
 
     def nav_links
       @nav_links ||= begin
-        available = NAV.map { |label, helper| [label, public_send(helper)] }.reject { |_label, path| closed_paths.include?(path) }
+        closed = closed_paths # read once per page, not once per menu item (UI-PERF-01)
+        available = NAV.map { |label, helper| [label, public_send(helper)] }.reject { |_label, path| closed.include?(path) }
         links = system_catalog.links(available + proposal_link)
         links << ["시스템관리", ui_system_path] if Wms::GlobalAuthority.account_admin?(principal.user_id)
         links
@@ -55,7 +56,7 @@ module Ui
     # status tables (or the current business day) to users who cannot post. Opening the path still checks and audits.
     def closed_paths
       gated = [ui_count_evidences_path, ui_audit_events_path]
-      gated - Wms::MenuFinder.call(principal.user_id).map { |menu| menu[:view_path] }
+      gated.reject { |path| Wms::SystemCatalog::SCREENS.fetch(path)[:actions].any? { |action| Wms::Grants.any_open?(principal.user_id, action) } }
     rescue ActiveRecord::ActiveRecordError
       []
     end
