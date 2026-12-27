@@ -60,6 +60,17 @@ export default class extends Controller {
       }
       return item
     }))
+    // The room for the tabs and the width of the names change after this: the menu folds, the font arrives.
+    this.observer?.disconnect()
+    this.observer = new ResizeObserver(() => this.reveal())
+    for (const element of [this.listTarget, ...this.listTarget.children]) this.observer.observe(element)
+  }
+
+  disconnect() {
+    this.observer?.disconnect()
+  }
+
+  reveal() {
     const current = this.listTarget.querySelector("[aria-current]")?.parentElement
     if (!current) return
     const list = this.listTarget

@@ -1,6 +1,6 @@
 <div class="wms-shell" data-controller="shell screen-tabs" data-screen-tabs-subject-value="<%= subject %>" data-action="turbo:before-visit@document->screen-tabs#leave turbo:submit-start@document->screen-tabs#sent keydown.esc@window->shell#close keydown@window->shell#shortcut click@document->shell#closeMenus">
   <button type="button" class="wms-backdrop" aria-label="메뉴 닫기" data-action="shell#close"></button>
-  <aside id="wms-menu" class="border-r border-base-200 bg-base-100">
+  <aside id="wms-menu" class="max-lg:bg-base-100">
     <a href="/ui" class="flex h-16 shrink-0 items-center gap-2 px-5 text-xl font-semibold text-info"><%= render IconComponent.new("warehouse", css: "size-6") %><span>WMS</span></a>
     <nav aria-label="화면 이동" data-screen-tabs-target="nav" data-action="click->screen-tabs#menu" class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
       <% groups.each do |name, items| %>
@@ -19,7 +19,7 @@
                     <% Wms::SystemAdmin::PAGES.each do |key, title| %>
                       <% active = current?(path) && (helpers.request.path_parameters[:page] || "users") == key %>
                       <li><%= link_to title, helpers.ui_system_path(key),
-                            class: "flex min-h-8 items-center rounded-box px-2.5 py-1 text-sm #{active ? 'bg-primary/10 text-info font-semibold' : 'hover:bg-base-200'}",
+                            class: "flex min-h-8 items-center rounded-box px-2.5 py-1 text-sm #{active ? 'bg-primary text-primary-content font-medium' : 'hover:bg-base-200'}",
                             aria: { current: active ? "page" : nil } %></li>
                     <% end %>
                   </ul>
@@ -27,7 +27,7 @@
               </li>
               <% next %>
             <% end %>
-            <li><a href="<%= path %>" title="<%= label %>" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 <%= "bg-base-200 font-medium" if current?(path) %>"<% if current?(path) %> aria-current="page"<% end %>><%= render IconComponent.new(menu_icon(path)) %><span class="flex-1"><%= label %></span><% if counts[path] %><span class="badge badge-soft badge-info badge-sm border-0"><%= counts[path] %></span><% end %></a></li>
+            <li><a href="<%= path %>" title="<%= label %>" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm <%= current?(path) ? "bg-primary font-medium text-primary-content" : "hover:bg-base-200" %>"<% if current?(path) %> aria-current="page"<% end %>><%= render IconComponent.new(menu_icon(path)) %><span class="flex-1"><%= label %></span><% if counts[path] %><span class="badge badge-soft badge-info badge-sm border-0"><%= counts[path] %></span><% end %></a></li>
           <% end %>
         </ul>
       <% end %>
@@ -36,7 +36,7 @@
       <div class="border-t border-dashed border-base-300 p-2" data-role="site"><div class="flex items-center gap-3 rounded-box bg-base-200 px-3 py-2.5"><span class="grid size-8 place-items-center rounded-box bg-base-100"><%= render IconComponent.new("warehouse") %></span><span class="text-[13px] leading-tight"><span class="font-medium">창고 <%= status[:site][:warehouse] %>, 화주 <%= status[:site][:owner] %></span><span class="mt-0.5 block text-xs text-muted">업무일 <%= status[:business_day] || "열린 날 없음" %></span></span></div></div>
     <% end %>
   </aside>
-  <header class="flex h-16 items-center gap-2 border-b border-base-200 bg-base-100 px-3 sm:gap-3">
+  <header class="flex h-14 items-center gap-2 px-3 sm:gap-3">
     <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="메뉴 열기 및 접기" aria-controls="wms-menu" data-shell-target="toggle" data-action="shell#toggle"><%= render IconComponent.new("menu", css: "size-5") %></button>
     <button type="button" class="btn btn-sm btn-square btn-ghost border-base-300 font-normal text-muted sm:w-52 sm:justify-start sm:px-3" aria-label="전체 검색" data-action="shell#search"><%= render IconComponent.new("search") %><span class="hidden sm:inline">검색</span><kbd class="kbd kbd-sm ml-auto hidden sm:inline-flex">Ctrl K</kbd></button>
     <div class="flex-1"></div>
@@ -56,11 +56,11 @@
       </div>
     </details>
   </header>
-  <div class="wms-tabs border-b border-base-300 bg-base-200" role="navigation" aria-label="열린 화면">
-    <ul class="flex h-full overflow-x-auto" data-screen-tabs-target="list"></ul>
+  <div class="wms-tabs" role="navigation" aria-label="열린 화면">
+    <ul class="flex h-full gap-0.5 overflow-x-auto" data-screen-tabs-target="list"></ul>
     <template data-screen-tabs-target="item">
-      <li class="flex shrink-0 items-center border-r border-base-300 text-[13px] text-muted hover:text-base-content has-[[aria-current]]:bg-page has-[[aria-current]]:font-semibold has-[[aria-current]]:text-info has-[[aria-current]]:shadow-[inset_0_2px_var(--color-primary)]">
-        <a class="flex h-full items-center px-3.5 whitespace-nowrap not-last:pr-1.5 focus-visible:-outline-offset-2" data-action="click->screen-tabs#stay"></a>
+      <li class="flex h-7 shrink-0 items-center rounded-field text-[13px] text-muted hover:bg-base-200 hover:text-base-content has-[[aria-current]]:bg-primary/12 has-[[aria-current]]:font-semibold has-[[aria-current]]:text-info">
+        <a class="flex h-full items-center px-3 whitespace-nowrap not-last:pr-1.5 focus-visible:-outline-offset-2" data-action="click->screen-tabs#stay"></a>
         <button type="button" class="btn btn-ghost btn-xs btn-square mr-1.5" data-action="screen-tabs#close"><%= render IconComponent.new("x", css: "size-3.5") %></button>
       </li>
     </template>

@@ -88,6 +88,15 @@ class ScreenTabsTest < ApplicationSystemTestCase
                  return tab.left >= document.querySelector(".wms-tabs").getBoundingClientRect().left && tab.right <= innerWidth })()
       JS
     end
+    # The last tab just fits or just does not, depending on the width of the window: it is never cut off.
+    [1500, 1400, 1300].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+      visit "/ui/scenarios"
+      assert_selector ".wms-tabs [aria-current=page]", text: "시나리오"
+      page.document.synchronize(5, errors: [Minitest::Assertion]) do
+        assert page.evaluate_script("document.querySelector('.wms-tabs [aria-current]').parentElement.getBoundingClientRect().right <= document.querySelector('.wms-tabs').getBoundingClientRect().right + 1"), "the last tab at #{width}px"
+      end
+    end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end

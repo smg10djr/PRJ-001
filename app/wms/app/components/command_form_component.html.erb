@@ -5,7 +5,7 @@
       <% if note %><span class="text-xs text-muted"><%= note %></span><% end %>
     </div>
     <% if error %>
-      <div class="alert alert-error" role="alert" id="<%= error_id %>">
+      <div class="alert alert-soft alert-error" role="alert" id="<%= error_id %>">
         <span class="badge badge-outline"><%= error[:code] %></span><span><%= error[:message] %></span>
       </div>
     <% end %>

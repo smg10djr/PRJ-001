@@ -20,7 +20,7 @@ class NoticeComponent < ApplicationComponent
   end
 
   def css_class
-    { empty: "alert", info: "alert alert-info", warning: "alert alert-warning", error: "alert alert-error" }.fetch(state)
+    { empty: "alert", info: "alert alert-soft alert-info", warning: "alert alert-soft alert-warning", error: "alert alert-soft alert-error" }.fetch(state)
   end
 
   def role

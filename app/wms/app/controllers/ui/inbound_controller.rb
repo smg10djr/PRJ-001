@@ -197,7 +197,7 @@ module Ui
        *[[:plan, "예정"], [:arrived, "도착", true], [:passed, "합격", true], [:failed, "불합격", true], [:confirmed, "확정"], [:stored, "적치"]].map do |field, header, fold|
          { field: field, header: header, type: "qty", width: 66, fold: fold == true }
        end,
-       { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+       { field: :rate, header: "진행", type: "rate", width: 116, fold: true, grow: true }]
     end
 
     def board_row(row)

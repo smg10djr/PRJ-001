@@ -52,29 +52,29 @@ export default class extends Controller {
   }
 
   theme() {
-    const calm = document.body.classList.contains("look-calm") // UI-DESIGN-09
     return window.agGrid.themeQuartz.withParams({
       fontFamily: "inherit", fontSize: 13, headerFontSize: 13, headerFontWeight: 500, spacing: 6, browserColorScheme: "inherit",
       accentColor: "var(--color-primary)", foregroundColor: "var(--color-base-content)", backgroundColor: "var(--color-base-100)",
       headerBackgroundColor: "var(--color-base-100)", headerTextColor: "var(--color-muted)", borderColor: "var(--color-base-200)",
       headerColumnResizeHandleColor: "transparent", rowHoverColor: "color-mix(in srgb, var(--color-base-200) 45%, var(--color-base-100))",
       selectedRowBackgroundColor: "color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100))",
-      rowHeight: calm ? 52 : 44, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: calm ? 16 : 14
+      rowHeight: 52, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 16
     })
   }
 
   // The server names the columns. With the panel open (or on a narrow screen) the columns it marks "fold" are hidden:
   // the panel already shows them.
   columns(list, fold, wide) {
-    const calm = document.body.classList.contains("look-calm")
-    return list.map(({ field, header, type, width, fold: folds, narrow, pinned, tones }) => {
-      const column = { field, headerName: header, width, hide: Boolean((folds && fold) || (narrow && !wide)) }
+    const hidden = ({ fold: folds, narrow }) => Boolean((folds && fold) || (narrow && !wide))
+    // UI-DESIGN-09: a column marked "grow" (bars, reasons) takes the free width, not the product names, so the numbers stay next to the names.
+    const grows = list.some((c) => c.grow && !hidden(c))
+    return list.map((entry) => {
+      const { field, header, type, width, grow, pinned, tones } = entry
+      const column = { field, headerName: header, width, hide: hidden(entry) }
       if (pinned) Object.assign(column, { pinned: "left", cellClass: "font-medium" })
-      if (type === "flex") Object.assign(column, { minWidth: 90, flex: 1 })
-      // UI-DESIGN-09: the bars take the free width, not the product names, so the numbers stay next to the names.
-      if (calm && wide && type === "flex") column.cellRenderer = ({ value, data }) => this.product(value, data.code)
-      if (calm && !fold && type === "flex" && list.some((c) => c.type === "mix")) Object.assign(column, { flex: undefined, width: 180 })
-      if (calm && type === "mix") Object.assign(column, { flex: 1, minWidth: 72 })
+      if (type === "flex") Object.assign(column, grows ? { width: 180 } : { minWidth: 90, flex: 1 })
+      if (type === "flex" && wide) column.cellRenderer = ({ value, data }) => this.product(value, data.code)
+      if (grow) Object.assign(column, { flex: 1, minWidth: type === "mix" ? 72 : width })
       if (type === "zone") column.cellRenderer = ({ value }) => this.badge(value, tones[value])
       if (type === "text") column.valueFormatter = ({ value }) => value || "-"
       if (type === "status") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value, data }) => (value ? this.badge(value, data.tone) : "") })
@@ -151,7 +151,7 @@ export default class extends Controller {
     const box = document.createElement("div")
     box.className = "flex h-full items-center gap-2"
     const bar = document.createElement("progress")
-    bar.className = "progress progress-primary h-1.5 w-16"
+    bar.className = "progress progress-primary h-2 min-w-0 flex-1"
     bar.max = 100
     bar.value = value
     bar.setAttribute("aria-label", `진행 ${value}%`)

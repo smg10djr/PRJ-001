@@ -2,7 +2,7 @@
      <% if grid %>data-controller="ag-grid" data-ag-grid-columns-value="<%= column_defs_json %>" data-ag-grid-rows-value="<%= rows_json %>"<% end %>>
   <% if grid %><div data-ag-grid-target="grid" hidden role="region" aria-label="<%= caption %>"></div><% end %>
   <div class="overflow-x-auto" <% if grid %>data-ag-grid-target="table"<% end %>>
-    <table class="table table-zebra table-sm">
+    <table class="table table-sm">
       <caption class="text-left font-semibold p-2"><%= caption %></caption>
       <thead>
         <tr>

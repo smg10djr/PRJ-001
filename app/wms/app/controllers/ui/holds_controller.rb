@@ -129,7 +129,7 @@ module Ui
       [{ field: :doc, header: "보류 전표", type: "text", width: 130, pinned: true }, { field: :location, header: "위치", type: "text", width: 80, fold: true },
        { field: :code, header: "상품 코드", type: "text", width: 96, fold: true }, { field: :name, header: "상품", type: "flex" },
        { field: :status, header: "상태", type: "status", width: 100 }, { field: :qty, header: "보류 수량", type: "qty", width: 96 },
-       { field: :reason, header: "사유", type: "text", width: 170, narrow: true }, { field: :date, header: "적용일", type: "text", width: 108, fold: true }]
+       { field: :reason, header: "사유", type: "text", width: 170, narrow: true, grow: true }, { field: :date, header: "적용일", type: "text", width: 108, fold: true }]
     end
 
     def board_row(row)
