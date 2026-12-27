@@ -140,9 +140,11 @@ module Ui
       return unless @slice
       return unless @hold_error || (@slice[:holdable] && Wms::Grants.open_for(principal.user_id, *@pair.values, "STOCK_HOLD").any?)
 
-      values = { "effective_date" => Wms::BusinessDay.current, "slice_id" => @slice[:slice_id], "hold_reason" => "RECALL_REVIEW" }
+      values = { "effective_date" => Wms::BusinessDay.current, "slice_id" => @slice[:slice_id], "hold_reason" => Wms::HoldReasons.all.keys.first }
       fields = HOLD[:fields].map do |f|
-        { name: f[:name], label: f[:label], hidden: f[:slice], value: @hold_error ? params[f[:name]] : values[f[:name]]&.to_s }
+        value = @hold_error ? params[f[:name]] : values[f[:name]]&.to_s
+        reason = f[:name] == "hold_reason"
+        { name: f[:name], label: f[:label], hidden: f[:slice], value: value, options: (Wms::HoldReasons.options(value) if reason) }
       end
       { id: "stock_hold", title: "위치 #{@slice[:location_id]} 보류", action: ui_stock_hold_path(screen_query), request_key: @hold_error ? params[:request_key].to_s : SecureRandom.uuid,
         fields: fields, error: @hold_error, submit: "보류", compact: true, note: "빈 수량 #{Wms::Qty.short(@slice[:free])}" }

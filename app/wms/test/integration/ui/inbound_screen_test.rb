@@ -25,7 +25,7 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
 
   def page(path = "/ui/inbound") = get(path, headers: MODERN)
   def key_of(step) = css_select("##{step}_request_key").first["value"]
-  def value_of(step, field) = css_select("##{step}_#{field}").first["value"]
+  def value_of(step, field) = form_value(step, field)
   def error_code(step) = css_select("##{step}_error .badge").first&.text
   def on_hand = Wms::Sql.value("SELECT coalesce(sum(on_hand_qty),0) FROM stock_slice WHERE warehouse_id=1 AND owner_id=1").to_d
   def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
@@ -257,16 +257,51 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     css_select("#inbound_status_title ~ * tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
   end
 
-  test "S1-10 form hints list the master numbers that exist" do
+  def options_of(id) = css_select("select##{id} option").to_h { |option| [option.text, option["value"].to_s] }
+
+  test "S1-10 U-02 masters are chosen by name: only this pair's, only active ones; another owner's names do not appear" do
+    sql = ActiveRecord::Base.connection
+    sql.execute("INSERT INTO party(party_id,party_code,name) VALUES(8,'O2','B사(화주)')")
+    sql.execute("INSERT INTO party(party_id,party_code,name,owner_id,active) VALUES(9,'X9','다른 화주 거래처',8,1),(10,'OLD','중지한 거래처',1,0)")
+    sql.execute("INSERT INTO product(product_id,product_code,base_uom,name) VALUES(9,'X9','EA','다른 화주 상품')")
+    sql.execute("INSERT INTO stock_avail_ctrl VALUES(1,8,9,0)")
     login_as "demo-operator"
     page("/ui/inbound?new=1")
-    assert_select "#inbound_plan_product_id_hint", /있는 번호: 1 노트북 \(NB01\)/
-    assert_select "#inbound_plan_source_party_id_hint", /1 A사\(화주\)/
+    assert_equal({ "고르세요" => "", "노트북 (NB01)" => "1" }, options_of("inbound_plan_product_id"))
+    assert_equal({ "없음" => "", "고객 B (B1)" => "2", "공급업체 (V1)" => "3" }, options_of("inbound_plan_source_party_id"))
+    refute_match(/다른 화주|B사/, response.body)
     assert_select "input[type=hidden]#inbound_plan_owner_id[value='1']"
     assert_select "input[type=hidden]#inbound_plan_warehouse_id[value='1']"
     plan!
-    assert_select "#inbound_arrival_dock_location_id_hint", /1 입고장 · 2 보관 · 3 출고 준비/
-    assert_select "#inbound_arrival_lot_id_hint", /없으면 비워 둡니다 \/ 있는 번호: 1 LOT001, 상품 1/
+    assert_equal({ "고르세요" => "", "위치 1" => "1" }, options_of("inbound_arrival_dock_location_id"))
+    assert_select "#inbound_arrival_dock_location_id option[selected]", "위치 1"
+    assert_equal({ "없음" => "", "LOT001" => "1" }, options_of("inbound_arrival_lot_id"))
+  end
+
+  test "U-02 too many masters to list: the number is typed; a stopped choice of a refused form keeps its name" do
+    login_as "demo-operator"
+    stub_const(Wms::MasterChoices, :LIMIT, 1) do
+      page("/ui/inbound?new=1")
+      assert_select "select#inbound_plan_product_id", 1
+      assert_select "input[type=text]#inbound_plan_source_party_id", 1 # two parties
+      assert_select "label[for=inbound_plan_source_party_id]", /공급처 번호/
+    end
+    page("/ui/inbound?new=1")
+    key = key_of("inbound_plan")
+    ActiveRecord::Base.connection.execute("UPDATE party SET active=0 WHERE party_id=3")
+    submit("plan", "plan", { warehouse_id: "1", owner_id: "1", doc_no: "PO-1", source_party_id: "3", product_id: "1", plan_base_qty: "1" }, key: key)
+    assert_equal ["PARTY_STOPPED", key], [error_code("inbound_plan"), key_of("inbound_plan")]
+    assert_select "#inbound_plan_source_party_id option[selected]", "공급업체 (V1) · 고를 수 없음"
+  end
+
+  test "U-02 without STOCK_READ the forms ask for numbers and show no master names" do
+    login_as "demo-admin"
+    %w[inbound putaway outbound].each do |screen|
+      page("/ui/#{screen}")
+      assert_select "select", 0
+      refute_match(/노트북|고객 B|공급업체|LOT001/, response.body)
+    end
+    assert_select "label[for=outbound_order_product_id]", /상품 번호/
   end
 
   test "S1-11 status table: plan, arrived, confirmed, returned and pending per plan line" do

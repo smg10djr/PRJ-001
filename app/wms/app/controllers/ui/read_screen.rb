@@ -8,7 +8,7 @@ module Ui
 
     included do
       rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :screen_fault
-      helper_method :screen_state, :screen_error_code, :screen_query
+      helper_method :screen_state, :screen_error_code, :screen_query, :pair_default
     end
 
     private
@@ -19,6 +19,9 @@ module Ui
     def screen_query
       request.query_parameters.reject { |_name, value| value.is_a?(String) && value.strip.empty? }
     end
+
+    # U-04: before the first query the form names the pair the other screens work on (ADR-DEV-024).
+    def pair_default(query, name) = no_query? ? BaseController::STATUS_PAIR.fetch(name.to_sym) : query[name]
 
     def no_query? = request.query_parameters.empty?
 

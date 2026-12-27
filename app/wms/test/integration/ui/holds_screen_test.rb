@@ -57,7 +57,7 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
   # The forms are in the panel of the plan line: open the step's page, then read the value the screen filled in.
   def inbound_value(step, field)
     get inbound_form_path(step), headers: MODERN
-    css_select("#inbound_#{step}_#{field}").first["value"]
+    form_value("inbound_#{step}", field)
   end
 
   def step_01_to_05!
@@ -80,7 +80,7 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
 
   def step_06_to_08!
     get putaway_form_path("task"), headers: MODERN
-    v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
+    v = ->(field) { form_value("putaway_task", field) }
     putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP1", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"),
                       from_slice_id: v.("from_slice_id"), to_location_id: "2", request_qty: "90" })
     [["PA-001", "60"], ["PA-002", "30"]].each do |source, qty|
@@ -213,7 +213,7 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
     assert_equal 1, count("stock_hold WHERE released_at IS NULL")
     assert_equal "RECALL_REVIEW", Wms::Sql.value("SELECT hold_reason FROM stock_hold")
     assert_equal Wms::Sql.value("SELECT hold_id FROM stock_hold").to_s, hvalue("release", "hold_id")
-    assert_select "#holds_status_title ~ * tbody tr td", text: "RECALL_REVIEW"
+    assert_select "#holds_status_title ~ * tbody tr td", text: "회수 검토"
     assert_select "#holds_status_title ~ * tbody tr th", text: "E10"
     assert_select "#holds_panel dd", text: "5"
     assert_invariants_clean
@@ -390,8 +390,9 @@ class Ui::HoldsScreenTest < ActionDispatch::IntegrationTest
 
     assert_equal ["E10"], rows.("")
     assert_select "a[data-tab]", 0
-    assert_equal ["E10"], rows.("?doc=e1&location=#{location}&product=NB&reason=recall")
-    %w[doc location product reason].each { |name| assert_equal [], rows.("?#{name}=999"), name }
+    assert_equal ["E10"], rows.("?doc=e1&location=#{location}&product=NB&reason=RECALL_REVIEW")
+    %w[doc location product].each { |name| assert_equal [], rows.("?#{name}=999"), name }
+    assert_equal [], rows.("?reason=QUALITY_CHECK") # U-06: the reason is chosen from the list
     get "/ui/holds?line=#{hold_id}&view=log", headers: MODERN
     assert_select "#holds_panel ol li", /보류 5/
     get "/ui/holds?line=#{hold_id}&view=stock", headers: MODERN
@@ -423,7 +424,7 @@ class Ui::StockBoardTest < Ui::HoldsScreenTest
   # Presses the form of the panel with the given values changed.
   def post_from_panel(changes)
     form = css_select("#stock_hold form").first
-    fields = form.css("input[name]").to_h { |i| [i["name"], i["value"]] }.except("authenticity_token")
+    fields = form.css("input[name]").to_h { |i| [i["name"], i["value"]] }.except("authenticity_token").merge("hold_reason" => form_value("stock_hold", "hold_reason"))
     post form["action"], params: fields.merge(changes.stringify_keys), headers: MODERN
   end
 
@@ -453,6 +454,22 @@ class Ui::StockBoardTest < Ui::HoldsScreenTest
     assert_equal [], lines
   end
 
+  test "U-06 the reasons come from the common codes when they are set; the form, the list and the filter show the names" do
+    login_as "demo-operator"
+    stock_to_step_15!
+    db = ActiveRecord::Base.connection
+    db.execute("INSERT INTO sys_code VALUES('HOLD_REASON','','보류 사유',0,1),('HOLD_REASON','CUSTOMS','통관 대기',2,1),('HOLD_REASON','WET','젖음',1,1),('HOLD_REASON','OFF','안 씀',3,0),('HOLD_REASON','bad code','모양이 틀림',4,1)")
+    hold_page
+    assert_equal ["고르세요", "젖음", "통관 대기"], css_select("#holds_hold_hold_reason option").map(&:text)
+    post_hold("hold", "5", hold_reason: "CUSTOMS")
+    assert_response :see_other, alert_text
+    follow_redirect!(headers: MODERN.dup)
+    assert_select "#holds_status_title ~ * tbody tr td", text: "통관 대기"
+    assert_select "#holds_panel", /사유 통관 대기/
+    assert_equal "CUSTOMS", Wms::Sql.value("SELECT hold_reason FROM stock_hold")
+    assert_includes css_select("#holds_search_reason option").map(&:text), "통관 대기"
+  end
+
   test "STOCK-02 the panel explains the availability; reservations, holds and slices under count are taken off" do
     prepare
     stock(line: slice_id)
@@ -477,7 +494,7 @@ class Ui::StockBoardTest < Ui::HoldsScreenTest
     post_from_panel(source_id: "HD-1", hold_qty: "11")
     assert_response :unprocessable_entity
     assert_equal "FREE_QTY", css_select("#stock_hold_error .badge").first.text
-    assert_equal ["11", "HD-1", key], %w[hold_qty source_id request_key].map { |f| css_select("#stock_hold_#{f}").first["value"] }
+    assert_equal ["11", "HD-1", key], %w[hold_qty source_id request_key].map { |f| form_value("stock_hold", f) }
     assert_equal before, table_snapshot
     post_from_panel(hold_qty: "10", business_day: "2030-01-01", authorize: "1")
     assert_response :see_other

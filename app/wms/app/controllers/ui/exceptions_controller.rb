@@ -31,7 +31,7 @@ module Ui
       },
       "count_cancel" => {
         title: "실사 취소", action: "EVIDENCE_CANCEL", submit: "실사 취소",
-        fields: [{ name: "evidence_id", label: "실사 번호" }, { name: "reason", label: "취소 사유", default: "RECOUNT", hint: "영문 대문자·숫자·_" }]
+        fields: [{ name: "evidence_id", label: "실사 번호" }, { name: "reason", label: "취소 사유", default: "RECOUNT", options: [["다시 세기", "RECOUNT"], ["대상을 잘못 고름", "WRONG_TARGET"], ["수량을 잘못 적음", "WRONG_QTY"], ["기타", "OTHER"]] }]
       },
       "count_confirm" => {
         title: "실사 확정", action: "SHORTAGE_COUNT", submit: "실사 확정",
@@ -103,7 +103,7 @@ module Ui
                          "shortage" => "task_line_id", "task_cancel" => "task_line_id", "deallocate" => "commitment_id", "pick_return" => "commitment_id" }.freeze
     ISSUER = "WMS-UI".freeze # 이 화면에서 등록한 실사 전표의 발행처. 전표 번호는 창고·화주와 무관하게 한 번만 쓴다 (ADR-DEV-016)
     SOURCE_REF = Api::V1::CountEvidencesController::SOURCE_REF
-    COUNT_STATUS = { "PENDING" => "승인 대기", "APPROVED" => "승인됨", "CANCELLED" => "취소됨", "CONSUMED" => "확정됨" }.freeze
+    COUNT_STATUS = Wms::CodeNames::EVIDENCE_STATUS
     COUNT_READ = %w[EVIDENCE_REGISTER EVIDENCE_APPROVE EVIDENCE_CANCEL AUDIT_READ].freeze # 실사 증빙 화면과 같은 조회 권한
 
     MESSAGES = Ui::InboundController::MESSAGES.merge(
@@ -258,7 +258,7 @@ module Ui
 
     private
 
-    def qty(value) = Wms::Qty.text(value)
+    def qty(value) = Wms::Qty.short(value)
 
     def done(message)
       flash[:exceptions_notice] = message
@@ -602,7 +602,10 @@ module Ui
 
     def panel_form(step)
       form = super
-      form[:fields].each { |field| field[:options] = STEPS[step][:fields].find { |f| f[:name] == "disposition" }[:options] if field[:name] == "disposition" }
+      form[:fields].each do |field| # 고정 목록. 거절된 폼의 다른 값도 남긴다
+        list = STEPS[step][:fields].find { |f| f[:name] == field[:name] }[:options] or next
+        field[:options] = field[:value].present? && list.none? { |_label, code| code == field[:value] } ? list + [[field[:value]] * 2] : list
+      end
       loss = chosen_candidate(step).dig(:count, :loss) if step == "count_approve" && counts_readable?
       form.merge(title: STEPS[step][:title], submit: loss&.positive? ? "감모 #{number(loss)} 승인" : STEPS[step][:submit], danger: DANGER.include?(step))
     end

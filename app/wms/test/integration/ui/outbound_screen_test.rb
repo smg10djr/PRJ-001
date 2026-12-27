@@ -57,7 +57,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   # The forms are in the panel of the plan line: open the step's page, then read the value the screen filled in.
   def inbound_value(step, field)
     get inbound_form_path(step), headers: MODERN
-    css_select("#inbound_#{step}_#{field}").first["value"]
+    form_value("inbound_#{step}", field)
   end
 
   def step_01_to_05!
@@ -80,7 +80,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
 
   def step_06_to_08!
     get putaway_form_path("task"), headers: MODERN
-    v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
+    v = ->(field) { form_value("putaway_task", field) }
     putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP1", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"),
                       from_slice_id: v.("from_slice_id"), to_location_id: "2", request_qty: "90" })
     [["PA-001", "60"], ["PA-002", "30"]].each do |source, qty|

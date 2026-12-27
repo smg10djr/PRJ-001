@@ -8,7 +8,7 @@ module Ui
   # E2: no transaction here; the gateway runs the engine outside any.
   # E3: request_key is issued with the form, kept on a failed submit and renewed after a success.
   # E4: failures are turned into a code and a message through Wms::ErrorMapper.
-  # The hold reason is typed by the user (default RECALL_REVIEW). The screen keeps no list of reasons: the engine refuses
+  # The hold reason is chosen by name (U-06, Wms::HoldReasons); the engine keeps the code. The engine refuses
   # PICK_SHORTAGE (RESERVED_REASON) and a malformed reason (HOLD_REASON).
   class HoldsController < BaseController
     include Board
@@ -18,7 +18,7 @@ module Ui
         title: "1. 재고 보류", gateway: :stock_hold,
         fields: [{ name: "source_id", label: "보류 전표 번호" }, { name: "effective_date", label: "적용일", day: true },
                  { name: "slice_id", label: "보류할 구획 번호", slice: true }, { name: "hold_qty", label: "보류 수량" },
-                 { name: "hold_reason", label: "보류 사유", default: "RECALL_REVIEW" }],
+                 { name: "hold_reason", label: "보류 사유", listed: true }],
         labels: { "hold_id" => "보류 번호" }
       },
       "release" => {
@@ -41,7 +41,7 @@ module Ui
       "ALREADY_RELEASED" => "이미 해제된 보류입니다.", "RELEASE_DATE" => "해제 적용일이 보류 적용일보다 빠릅니다.",
       "HOLD_LOCATION" => "저장 위치의 사용 가능 구획만 보류할 수 있습니다.", "RANGE" => "번호가 범위를 벗어났습니다."
     ).freeze
-    LABELS = { "business_day" => "업무일", "event_id" => "사건" }.freeze
+    LABELS = { "business_day" => "업무일" }.freeze
 
     rescue_from BusinessEngine::Error, ActiveRecord::ActiveRecordError, Wms::ServiceError, with: :command_failed
 
@@ -50,7 +50,7 @@ module Ui
     TABS = { "all" => "전체" }.freeze
     VERBS = { "release" => "보류 해제" }.freeze
     NEW_STEPS = %w[hold].freeze
-    FILTERS = [{ name: "doc", label: "보류 전표" }, { name: "location", label: "위치" }, { name: "product", label: "상품" }, { name: "reason", label: "사유" }].freeze
+    FILTERS = [{ name: "doc", label: "보류 전표" }, { name: "location", label: "위치" }, { name: "product", label: "상품" }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[hold_id].freeze
     SLICE_LIMIT = 200
@@ -72,7 +72,7 @@ module Ui
       definition = STEPS.fetch(step)
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
-      flash[:holds_notice] = notice_for(definition, result)
+      flash[:holds_notice] = notice_for(step, result)
       redirect_to ui_holds_path(board_filters.merge("line" => line_after(result)).compact), status: :see_other
     end
 
@@ -97,12 +97,6 @@ module Ui
       session[SESSION_KEY] = (session[SESSION_KEY] || {}).merge(found) unless found.empty?
     end
 
-    def notice_for(definition, result)
-      labels = LABELS.merge(definition.fetch(:labels, {}))
-      parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map { |key, value| "#{labels.fetch(key.to_s, key.to_s)} #{Array(value).join(', ')}" }
-      "#{definition[:title]} 완료 · #{parts.join(' · ')}"
-    end
-
     def command_failed(error)
       failure = Wms::ErrorMapper.call(error)
       Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
@@ -119,10 +113,13 @@ module Ui
     def posted_line = params[:hold_id].to_s.strip[/\A\d{1,12}\z/]
 
     # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
+    def filter_fields = @filter_fields ||= FILTERS + [{ name: "reason", label: "사유", options: reasons.merge(Wms::HoldReasons::SYSTEM) }]
+    def reasons = @reasons ||= Wms::HoldReasons.all
+    def reason_name(code) = Wms::HoldReasons.name(code, reasons)
     def board_query = Wms::HoldBoardQuery
     def board_route(args) = ui_holds_path(args)
     def panel_title = @detail[:doc]
-    def panel_subtitle = ["위치 #{@detail[:location_id]}", "구획 #{@detail[:slice_id]}", "사유 #{@detail[:reason]}"].join(" · ")
+    def panel_subtitle = ["위치 #{@detail[:location_id]}", "구획 #{@detail[:slice_id]}", "사유 #{reason_name(@detail[:reason])}"].join(" · ")
     def panel_facts = [["위치", BigDecimal(@detail[:location_id].to_s)], ["보류", @detail[:qty]], ["구획 보유", @detail[:on_hand]]]
 
     def board_columns
@@ -134,7 +131,7 @@ module Ui
 
     def board_row(row)
       { doc: row[:doc], location: row[:location_id].to_s, code: row[:product_code], name: row[:product_name], status: row[:status][:text],
-        qty: row[:qty], reason: row[:reason], date: row[:date]&.to_s }
+        qty: row[:qty], reason: reason_name(row[:reason]), date: row[:date]&.to_s }
     end
 
     def step_fields(definition) = definition[:fields]
@@ -150,18 +147,18 @@ module Ui
     def panel_values(_step, _chosen) = { "effective_date" => Wms::BusinessDay.current, "hold_id" => @detail[:line_id] }
 
     def new_values(_step)
-      { "effective_date" => Wms::BusinessDay.current, "slice_id" => params[:slice_id].presence || slices.first&.fetch(:slice_id), "hold_reason" => "RECALL_REVIEW" }
+      { "effective_date" => Wms::BusinessDay.current, "slice_id" => params[:slice_id].presence || slices.first&.fetch(:slice_id), "hold_reason" => reasons.keys.first }
     end
 
     # The slices a hold can be made on; read only when the register dialog is shown (STOCK_READ is checked by load_board).
     def slices = @slices ||= Wms::HoldStatusQuery.slices(warehouse_id: status_scope[0], owner_id: status_scope[1], limit: SLICE_LIMIT)
 
-    def field_options(_field, value)
+    def field_options(field, value)
+      return Wms::HoldReasons.options(value) if field[:name] == "hold_reason"
+
       options = slices.map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(BigDecimal(s[:free_qty]))}", s[:slice_id].to_s] }
       value.present? && options.none? { |_label, id| id == value.to_s } ? options + [["구획 #{value}", value.to_s]] : options
     end
-
-    def hint_for(_field) = nil
 
     # The plain forms of a user without STOCK_READ: nothing of the stock is read, so only the fixed defaults and the
     # hold number of the last hold made in this session are filled.
@@ -170,8 +167,9 @@ module Ui
       failed = @errors.key?(step)
       prefill = session[SESSION_KEY] || {}
       fields = definition[:fields].map do |f|
-        default = f[:day] ? Wms::BusinessDay.current : (f[:fill] && prefill[f[:fill]]) || f[:default]
-        { name: f[:name], label: f[:label], required: true, value: failed ? params[f[:name]] : default }
+        default = f[:day] ? Wms::BusinessDay.current : f[:listed] ? reasons.keys.first : f[:fill] && prefill[f[:fill]]
+        value = failed ? params[f[:name]] : default
+        { name: f[:name], label: f[:label], required: true, value: value, options: (Wms::HoldReasons.options(value) if f[:name] == "hold_reason") }
       end
       { id: "holds_#{step}", title: definition[:title], action: public_send("ui_holds_#{step}_path"),
         request_key: @keys[step] || SecureRandom.uuid, fields: fields, error: @errors[step] }

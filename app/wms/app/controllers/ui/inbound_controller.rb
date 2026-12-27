@@ -16,14 +16,14 @@ module Ui
       "plan" => {
         title: "1. 반입예정 등록", gateway: :inbound_register, scope: true,
         header: [{ name: "doc_no", label: "예정 문서 번호" },
-                 { name: "source_party_id", label: "공급처", required: false, hint: "모르면 비워 둡니다" }],
-        line: [{ name: "product_id", label: "상품" }, { name: "plan_base_qty", label: "예정 수량" }]
+                 { name: "source_party_id", label: "공급처", required: false, hint: "모르면 비워 둡니다", choose: :parties }],
+        line: [{ name: "product_id", label: "상품", choose: :products }, { name: "plan_base_qty", label: "예정 수량" }]
       },
       "arrival" => {
         title: "2. 상품도착 등록", gateway: :arrival_register, scope: true,
-        header: [{ name: "doc_no", label: "도착 문서 번호" }, { name: "dock_location_id", label: "도크 위치", default: "1" }],
-        line: [{ name: "inbound_line_id", label: "예정 줄 번호" }, { name: "actual_product_id", label: "도착 상품" },
-               { name: "lot_id", label: "로트", required: false, hint: "없으면 비워 둡니다" },
+        header: [{ name: "doc_no", label: "도착 문서 번호" }, { name: "dock_location_id", label: "도크 위치", choose: [:locations, "RECEIVING"] }],
+        line: [{ name: "inbound_line_id", label: "예정 줄 번호" }, { name: "actual_product_id", label: "도착 상품", choose: :products },
+               { name: "lot_id", label: "로트", required: false, hint: "없으면 비워 둡니다. 새 LOT는 기준정보의 상품에서 등록합니다", choose: :lots },
                { name: "arrived_base_qty", label: "도착 수량" }]
       },
       "inspection" => {
@@ -45,12 +45,12 @@ module Ui
       "transfer_plan" => {
         title: "이동 반입예정 등록", gateway: :transfer_plan_register, scope: true,
         header: [{ name: "doc_no", label: "예정 문서 번호", hint: "다른 창고에서 옮겨 올 때 씁니다. 도착부터는 위의 2번과 같습니다" }],
-        line: [{ name: "product_id", label: "상품" }, { name: "plan_base_qty", label: "예정 수량" }]
+        line: [{ name: "product_id", label: "상품", choose: :products }, { name: "plan_base_qty", label: "예정 수량" }]
       },
       "revise" => {
         title: "반입예정 수정", gateway: :inbound_revise, scope: true, header: [],
-        line: [{ name: "inbound_line_id", label: "예정 줄 번호", pick: :inbound_line_id },
-               { name: "revision_no", label: "개정 번호", pick: :revision_no }, { name: "plan_base_qty", label: "새 예정 수량", pick: :plan_qty }]
+        line: [{ name: "inbound_line_id", label: "예정 줄 번호" },
+               { name: "revision_no", label: "개정 번호" }, { name: "plan_base_qty", label: "새 예정 수량" }]
       }
     }.freeze
     # Fields typed as integers when they are plain digits. Anything else is passed as text so the engine answers ID.
@@ -114,7 +114,7 @@ module Ui
       definition = STEPS.fetch(step)
       result = Wms::EngineGateway.public_send(definition[:gateway], command_input(definition), principal: principal)
       remember_prefill(step, result)
-      flash[:inbound_notice] = notice_for(definition[:title], result)
+      flash[:inbound_notice] = notice_for(step, result)
       redirect_to ui_inbound_path(board_filters.merge("line" => line_after(step, result)).compact), status: :see_other
     end
 
@@ -162,18 +162,7 @@ module Ui
     end
 
     LABELS = { "business_day" => "업무일", "inbound_id" => "예정 번호", "arrival_id" => "도착 번호", "receipt_id" => "반입 번호",
-               "line_ids" => "줄 번호", "receipt_line_id" => "반입 줄", "event_id" => "사건" }.freeze
-
-    # One line with the ids of the result, so the user can carry them to the next step.
-    def notice_for(title, result)
-      label = ->(key) { LABELS.fetch(key.to_s, key.to_s) }
-      parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map { |key, value| "#{label.(key)} #{Array(value).join(', ')}" }
-      Array(result.to_h.stringify_keys["lines"]).each do |line|
-        # line_no is left out: the screen sends one line, so it is always 1.
-        parts.concat(line.to_h.stringify_keys.except("line_no").map { |k, v| "#{label.(k)} #{v}" }) if line.respond_to?(:to_h)
-      end
-      "#{title} 완료 · #{parts.join(' · ')}"
-    end
+               "line_ids" => "줄 번호", "receipt_line_id" => "반입 줄" }.freeze
 
     def command_failed(error)
       failure = Wms::ErrorMapper.call(error)
@@ -186,10 +175,6 @@ module Ui
     end
 
     # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
-    # Form field => master hint kind.
-    HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "source_party_id" => :party, "product_id" => :product, "actual_product_id" => :product,
-                  "dock_location_id" => :location, "lot_id" => :lot }.freeze
-
     def board_query = Wms::InboundBoardQuery
     def board_route(args) = ui_inbound_path(args)
 
@@ -231,18 +216,12 @@ module Ui
     def panel_values(step, chosen)
       line = @detail[:inbound_line_id]
       case step
-      when "arrival" then { "inbound_line_id" => line, "actual_product_id" => @detail[:product_id], "dock_location_id" => "1", "arrived_base_qty" => plain([@detail[:waits]["arrival"], 0].max) }
+      when "arrival" then { "inbound_line_id" => line, "actual_product_id" => @detail[:product_id], "arrived_base_qty" => plain([@detail[:waits]["arrival"], 0].max) }
       when "inspection" then { "arrival_line_id" => chosen[:arrival_line_id], "portion_no" => chosen[:next_portion], "pass_qty" => plain(chosen[:open_qty]), "fail_qty" => "0" }
       when "receipt" then { "arrival_line_id" => chosen[:arrival_line_id], "inspection_id" => chosen[:inspection_id], "confirmed_qty" => plain(chosen[:open_qty]), "effective_date" => Wms::BusinessDay.current }
       when "custody_return" then { "arrival_line_id" => chosen[:arrival_line_id], "return_qty" => plain(chosen[:open_qty]) }
       when "revise" then { "inbound_line_id" => line, "revision_no" => @detail[:revision_no], "plan_base_qty" => plain(@detail[:plan]) }
       end
-    end
-
-    def hint_for(field)
-      kind = HINT_KIND[field[:name]]
-      text = kind && @hints[kind].presence
-      [field[:hint], text && "있는 번호: #{text}"].compact.join(" / ").presence
     end
 
     # Builds the component arguments of one step: posted values after a failure, otherwise defaults and prefill.
@@ -254,7 +233,7 @@ module Ui
         default = if f[:day] then Wms::BusinessDay.current
                   else prefill[f[:name]] || f[:default]
                   end
-        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: hint_for(f),
+        { name: f[:name], label: plain_label(f), required: f.fetch(:required, true), hint: hint_for(f),
           value: failed ? params[f[:name]] : default }
       end
       { id: "inbound_#{step}", title: definition[:title], action: public_send("ui_inbound_#{step}_path"),

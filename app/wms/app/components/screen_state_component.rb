@@ -8,7 +8,7 @@ class ScreenStateComponent < ApplicationComponent
     "STATUS" => "상태 값이 올바르지 않습니다.",
     "PURPOSE" => "목적 값이 올바르지 않습니다.",
     "KIND" => "종류 값이 올바르지 않습니다.",
-    "DATE" => "일시는 2026-12-18T00:00:00Z 형식으로 입력하세요.",
+    "DATE" => "날짜는 2026-12-18 형식으로 입력하세요.",
     "RANGE" => "기간은 시작이 끝보다 앞서야 하고 31일을 넘을 수 없습니다.",
     "UNKNOWN_PARAM" => "알 수 없는 조건이 있습니다."
   }.freeze

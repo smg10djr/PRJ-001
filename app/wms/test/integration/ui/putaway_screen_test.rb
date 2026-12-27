@@ -26,7 +26,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
 
   def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
   def key_of(step) = css_select("##{step}_request_key").first["value"]
-  def value_of(step, field) = css_select("##{step}_#{field}").first["value"]
+  def value_of(step, field) = form_value(step, field)
   def error_code(step) = css_select("##{step}_error .badge").first&.text
   # The forms are in the panel of the plan line: open the step's page.
   def putaway_page(step = "task") = get(putaway_form_path(step), headers: MODERN)
@@ -51,7 +51,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
   # The forms are in the panel of the plan line: open the step's page, then read the value the screen filled in.
   def inbound_value(step, field)
     get inbound_form_path(step), headers: MODERN
-    css_select("#inbound_#{step}_#{field}").first["value"]
+    form_value("inbound_#{step}", field)
   end
 
   def step_01_to_05!
@@ -127,7 +127,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     step_01_to_05!
     create_task!
     execute!("60", "PA-001")
-    assert_select "#putaway_notice", /2\. 적치 실행 완료 · 사건 \d+/
+    assert_select "#putaway_notice", /2\. 적치 실행 완료 · \S+ · 적치 수량 \d+/
     assert_equal [30, 60, 60, 60], quantities
     assert_equal "IN_PROGRESS", Wms::Sql.value("SELECT status FROM warehouse_task_line")
     assert_invariants_clean
