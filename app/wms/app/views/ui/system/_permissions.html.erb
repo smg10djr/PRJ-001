@@ -1,0 +1,28 @@
+<% if @group %>
+  <% paths = @group.paths
+     roles = @group.roles
+     menus = Wms::SystemCatalog::SCREENS.keys.map do |path|
+       m = @catalog.menu(path)
+       { path: path, section: m[:section], label: m[:label], state: @catalog.program(path)[:enabled] == 1 ? state_label(m) : "중지" }
+     end
+     right, left = menus.partition { |m| paths.include?(m[:path]) }
+  %>
+  <p class="text-sm"><strong><%= @team[:name] %> · 사용자 배정 <%= @team[:members] %>건</strong>　메뉴는 화면 접근만 허용합니다. 업무 실행은 아래 역할에서 지정하세요.</p>
+  <%= render "transfer", noun: "메뉴", left: left, right: right, add: "add_paths", remove: "remove_paths", pick: :path,
+             columns: { section: "분류", label: "메뉴명", state: "상태" } %>
+  <%= form_with url: ui_system_path("permissions"), class: "bg-base-100 rounded-box shadow p-4 min-w-0", data: { turbo_confirm: "그룹 전체에 선택한 업무 역할을 적용할까요?" } do |f| %>
+    <%= f.hidden_field :operation, value: "roles" %><%= f.hidden_field :team_id, value: @team[:id] %>
+    <div class="flex flex-wrap justify-between gap-2 mb-4 items-center">
+      <h2 class="font-semibold">업무 역할 · 허용 기능</h2>
+      <%= f.submit "역할 저장", class: "btn btn-sm btn-primary" %>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
+      <% Wms::Roles::MAP.each do |role, actions| %>
+        <label class="flex items-start gap-3 text-sm py-3 border-t border-base-200 cursor-pointer">
+          <%= check_box_tag "roles[]", role, roles.include?(role), id: nil, class: "checkbox checkbox-sm checkbox-primary" %>
+          <span><%= role_name(role) %><span class="block text-xs text-muted break-all mt-1"><%= actions.join(" · ") %></span></span>
+        </label>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -108,6 +108,7 @@ module Wms
           raise ServiceError, "USER_STATE" unless changed == 1
 
           revoke_open!(user_id, actor)
+          Sql.run("DELETE FROM sys_member WHERE user_id=?", user_id) if SystemCatalog.installed?
           Audit.write!(kind: "USER_DISABLED", action_code: "USER_ADMIN", actor_id: actor, checked_user_id: user_id)
         end
         active = GlobalAuthority.active_admin_ids.size

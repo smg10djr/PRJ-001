@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["toggle", "theme", "menu", "dialog", "query", "results"]
+  static targets = ["toggle", "theme", "menu", "dialog", "query", "results", "system"]
 
   connect() {
     this.desktop = matchMedia("(min-width: 64rem)")
@@ -21,6 +21,18 @@ export default class extends Controller {
   expand(open) {
     this.element.classList.toggle("expanded", open)
     this.toggleTarget.setAttribute("aria-expanded", open)
+    if (open) this.revealSystem()
+  }
+
+  revealSystem() {
+    if (!this.hasSystemTarget || !this.systemTarget.open || !this.systemTarget.clientHeight) return
+    const branch = this.systemTarget
+    const nav = branch.closest("nav")
+    const item = branch.offsetHeight <= nav.clientHeight ? branch : branch.querySelector('[aria-current="page"]') || branch.querySelector("summary")
+    const bounds = nav.getBoundingClientRect()
+    const row = item.getBoundingClientRect()
+    if (row.bottom > bounds.bottom) nav.scrollTop += row.bottom - bounds.bottom + 12
+    else if (row.top < bounds.top) nav.scrollTop += row.top - bounds.top
   }
 
   toggle() {

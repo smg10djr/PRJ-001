@@ -4,8 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // library is not loaded, and comes back when the grid is destroyed. connect() never creates a second grid for the
 // same element (Turbo cache restore, reconnect), and disconnect() destroys the grid it made.
 export default class extends Controller {
-  static targets = ["grid", "table"]
-  static values = { columns: Array, rows: Array }
+  static targets = ["grid", "table", "query", "state", "count", "selection"]
+  static values = { columns: Array, rows: Array, admin: Boolean, pick: Boolean }
 
   connect() {
     if (this.api || !window.agGrid) return
@@ -22,10 +22,82 @@ export default class extends Controller {
       rowData: this.rowsValue,
       defaultColDef: { sortable: true, filter: true, resizable: true, flex: 1, minWidth: 90 },
       domLayout: "autoHeight",
-      suppressCellFocus: false
+      suppressCellFocus: false,
+      ...(this.adminValue ? this.adminOptions() : {})
     })
     this.gridTarget.hidden = false
     this.tableTarget.hidden = true
+  }
+
+  // Keep forms, CSRF tokens and links server-rendered. The fallback checkboxes are the
+  // only controls submitted by the two independent transfer forms.
+  adminOptions() {
+    const table = this.tableTarget.querySelector("table")
+    const headers = Array.from(table.querySelectorAll("th[data-field]"))
+    const offset = this.pickValue ? 1 : 0
+    const rowData = Array.from(table.tBodies[0].rows, (tr) => {
+      const record = { tr }
+      headers.forEach(({ dataset }, i) => { record[dataset.field] = tr.cells[i + offset].textContent.trim() })
+      return record
+    })
+    const columnDefs = headers.map((th) => ({
+      field: th.dataset.field, headerName: th.textContent, tooltipField: th.dataset.field,
+      minWidth: ["time", "path", "subject", "role"].includes(th.dataset.field) ? 170 : ["position", "state"].includes(th.dataset.field) ? 90 : 105
+    }))
+    const actions = table.querySelector("th[data-actions]")
+    if (actions) {
+      columnDefs.push({
+        headerName: actions.textContent, sortable: false, filter: false, flex: 0, width: Number(actions.dataset.actions),
+        cellRenderer: ({ data }) => data.tr.cells[data.tr.cells.length - 1].firstElementChild.cloneNode(true)
+      })
+    }
+    const options = {
+      rowData, columnDefs,
+      getRowClass: ({ data }) => data.tr.dataset.current === "true" ? "sys-current" : undefined,
+      isExternalFilterPresent: () => this.hasStateTarget && Boolean(this.stateTarget.value),
+      doesExternalFilterPass: ({ data }) => data.state === this.stateTarget.value,
+      onFilterChanged: ({ api }) => {
+        this.countTarget.textContent = api.getDisplayedRowCount() + "건"
+        if (this.pickValue) api.deselectAll()
+      },
+      localeText: { noRowsToShow: "표시할 항목이 없습니다.", noMatchingRows: "검색 결과가 없습니다." },
+      pagination: rowData.length > 20, paginationPageSize: 20, paginationPageSizeSelector: false
+    }
+    if (this.pickValue) {
+      options.rowSelection = { mode: "multiRow", selectAll: "filtered", enableClickSelection: true, enableSelectionWithoutKeys: true }
+      options.onSelectionChanged = ({ api }) => {
+        const selected = new Set(api.getSelectedRows())
+        rowData.forEach((row) => { row.tr.querySelector("input").checked = selected.has(row) })
+        this.selectionTarget.textContent = "선택 " + selected.size + "건"
+      }
+    }
+    return options
+  }
+
+  filter() {
+    const query = this.queryTarget.value.trim()
+    if (this.api) {
+      this.api.setGridOption("quickFilterText", query)
+      this.api.onFilterChanged()
+      return
+    }
+    const table = this.tableTarget.querySelector("table")
+    const state = table.querySelector("[data-field=state]")?.cellIndex
+    let count = 0
+    for (const row of table.tBodies[0].rows) {
+      row.hidden = !row.textContent.toLowerCase().includes(query.toLowerCase()) ||
+        (this.hasStateTarget && this.stateTarget.value && row.cells[state].textContent !== this.stateTarget.value)
+      if (!row.hidden) count++
+      else if (this.pickValue) row.querySelector("input").checked = false
+    }
+    this.countTarget.textContent = count + "건"
+  }
+
+  reset() {
+    this.queryTarget.value = ""
+    if (this.hasStateTarget) this.stateTarget.value = ""
+    this.api?.setFilterModel(null)
+    this.filter()
   }
 
   disconnect() {

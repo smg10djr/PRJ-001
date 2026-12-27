@@ -1,0 +1,15 @@
+<% if @user %>
+  <% if @user[:user_id] != principal.user_id && @user[:status] == "ACTIVE" %>
+    <%= form_with url: ui_system_path("scopes"), class: "bg-base-100 rounded-box shadow p-4 flex items-center gap-3 flex-wrap" do |f| %>
+      <%= f.hidden_field :operation, value: "grant" %><%= f.hidden_field :user_id, value: @user[:user_id] %>
+      <strong><%= @names[@user[:user_id]] %></strong>
+      <%= f.label :pair, "창고번호 : 화주번호" %><%= f.select :pair, @pairs, {}, class: "select w-auto" %>
+      <%= f.label :role, "역할" %><%= f.select :role, Wms::Roles::MAP.keys.map { |role| [role_name(role), role] }, {}, class: "select w-auto max-w-full" %>
+      <%= f.submit "직접 부여", class: "btn btn-primary" %>
+    <% end %>
+    <% if @memberships.empty? && @user[:restricted] == 1 %>
+      <%= button_to "그룹 메뉴 제한 해제", ui_system_path("scopes"), params: { operation: "unrestricted", user_id: @user[:user_id] }, class: "btn", form: { data: { turbo_confirm: "기본 업무 메뉴를 복원할까요? 업무 역할은 변경되지 않습니다." } } %>
+    <% end %>
+  <% end %>
+  <%= render "grants" %>
+<% end %>

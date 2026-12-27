@@ -1,0 +1,19 @@
+<% rows = Wms::SystemCatalog::SCREENS.map do |path, screen|
+     menu = @catalog.menu(path)
+     menu.merge(path: path, program: screen[:name], state: state_label(menu))
+   end.sort_by { |row| [Wms::SystemCatalog::SECTIONS.index(row[:section]), row[:position]] } %>
+<%= system_grid "메뉴 목록", rows, { section: "상위 메뉴", label: "메뉴명", program: "프로그램", path: "경로", icon: "아이콘", position: "순서", state: "상태" },
+                state: %w[사용 중지], width: 105, hint: "메뉴명, 분류, 경로 검색" do |row| %>
+  <%= editor_button("menu-form", "메뉴 수정", row.slice(:path, :label, :section, :icon, :position, :enabled)) %>
+<% end %>
+<%= render layout: "ui/system/editor", locals: { id: "menu-form", operation: "menu" } do |f| %>
+  <label>프로그램 경로<%= f.text_field :path, readonly: true, class: "input" %></label>
+  <label>메뉴명<%= f.text_field :label, required: true, maxlength: 100, class: "input" %></label>
+  <div class="grid grid-cols-2 gap-3">
+    <label>상위 메뉴<%= f.select :section, Wms::SystemCatalog::SECTIONS, {}, class: "select" %></label>
+    <label>순서<%= f.number_field :position, required: true, min: 0, class: "input" %></label>
+    <label>아이콘<%= f.select :icon, UserBarComponent::ICONS.values.uniq, {}, class: "select" %></label>
+    <%= enabled_input(f) %>
+  </div>
+  <p class="text-sm text-muted">중지하면 이 화면의 직접 접속도 차단됩니다. API 권한은 유지됩니다.</p>
+<% end %>

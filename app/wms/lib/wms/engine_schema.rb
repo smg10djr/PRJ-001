@@ -18,6 +18,7 @@ module Wms
         # 한 파일에 여러 SQL 문이 들어 있으므로 execute_batch 로 한 번에 실행한다.
         connection.raw_connection.execute_batch(File.read(DIR.join("#{name}.sql"), encoding: "UTF-8"))
       end
+      connection.raw_connection.execute_batch(SystemInstall.ddl)
       # 테이블이 새로 생겼으므로 엔진 모델이 캐시한 컬럼 정보를 초기화한다.
       reset_models!
     end
