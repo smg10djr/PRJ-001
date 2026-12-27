@@ -26,7 +26,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
 
   def count(table) = Wms::Sql.value("SELECT count(*) FROM #{table}").to_i
   def key_of(step) = css_select("##{step}_request_key").first["value"]
-  def value_of(step, field) = css_select("##{step}_#{field}").first["value"]
+  def value_of(step, field) = form_value(step, field)
   def error_code(step) = css_select("##{step}_error .badge").first&.text
   # The forms are in the panel of the plan line: open the step's page.
   def putaway_page(step = "task") = get(putaway_form_path(step), headers: MODERN)
@@ -51,7 +51,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
   # The forms are in the panel of the plan line: open the step's page, then read the value the screen filled in.
   def inbound_value(step, field)
     get inbound_form_path(step), headers: MODERN
-    css_select("#inbound_#{step}_#{field}").first["value"]
+    form_value("inbound_#{step}", field)
   end
 
   def step_01_to_05!
@@ -127,7 +127,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     step_01_to_05!
     create_task!
     execute!("60", "PA-001")
-    assert_select "#putaway_notice", /2\. 적치 실행 완료 · 사건 \d+/
+    assert_select "#putaway_notice", /2\. 적치 실행 완료 · \S+ · 적치 수량 \d+/
     assert_equal [30, 60, 60, 60], quantities
     assert_equal "IN_PROGRESS", Wms::Sql.value("SELECT status FROM warehouse_task_line")
     assert_invariants_clean
@@ -384,16 +384,33 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_empty docs.("/ui/inbound?doc=%25"), "% is a plain character"
     assert_empty docs.("/ui/inbound?doc=P_-001")
     assert_select "#inbound_status_title ~ *", /조건에 맞는 자료가 없습니다/
-    assert_empty docs.("/ui/inbound?party=no-such-party")
+    assert_empty docs.("/ui/inbound?party=2")
     assert_empty docs.("/ui/inbound?kind=TRANSFER")
     assert_equal 2, docs.("/ui/inbound?kind=nonsense").size, "a value outside the list is ignored"
-    assert_equal 2, docs.("/ui/inbound?product=NB").size
-    assert_select "#inbound_search_product[value=NB]"
+    assert_equal 2, docs.("/ui/inbound?product=1").size
+    assert_select "#inbound_search_product[value='노트북 (NB01)']"
+    assert_select "#inbound_search_product_value[name=product][value='1']"
+    assert_select "a[aria-label='상품 노트북 (NB01) 조건 빼기'][href='/ui/inbound']"
+    assert_equal 2, docs.("/ui/inbound?product=NB").size, "only a chosen number is a condition"
     assert_select "a[data-tab=all] span", "2"
 
+    # UI-DESIGN-11: the search box looks in the document, the party and the product; the other conditions still apply.
+    assert_equal ["PO-001"], docs.("/ui/inbound?q=po-0")
+    assert_equal 2, docs.("/ui/inbound?q=nb01").size
+    assert_equal 2, docs.("/ui/inbound?q=#{CGI.escape('노트')}").size
+    assert_empty docs.("/ui/inbound?q=%25")
+    assert_equal ["PO-001"], docs.("/ui/inbound?q=nb01&doc=PO")
+    assert_select "#inbound_search_q[value=nb01]"
+    assert_select "a[aria-label='예정 문서 PO 조건 빼기'][href='/ui/inbound?q=nb01']"
+    assert_equal ["PO-001"], docs.("/ui/putaway?q=po")
+    %w[outbound holds exceptions].each do |name|
+      get "/ui/#{name}?q=nb01", headers: MODERN
+      assert_response :ok
+      assert_select "##{name}_search_q[value=nb01]"
+    end
     assert_equal ["PO-001"], docs.("/ui/putaway?doc=PO")
     assert_select "tbody th a[href*='doc=PO']"
-    assert_empty docs.("/ui/putaway?product=no-such-product")
+    assert_empty docs.("/ui/putaway?product=2")
 
     line = Wms::Sql.value("SELECT min(inbound_line_id) FROM inbound_line")
     get "/ui/putaway?doc=PO&line=#{line}&act=task", headers: MODERN

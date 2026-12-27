@@ -1,10 +1,7 @@
 <% content_for :title, "현황 - WMS" %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <% card = "flex min-w-0 flex-col rounded-box bg-base-100 shadow" %>
-<div class="-mt-1 flex items-center justify-between gap-3 pb-4">
-  <h1 class="text-lg font-medium">현황</h1>
-  <div class="breadcrumbs hidden p-0 text-sm sm:block"><ul><li>WMS</li><li class="text-muted">현황</li></ul></div>
-</div>
+<h1 class="screen-title pb-4">현황</h1>
 
 <% if @announcements.present? %>
   <section class="bg-base-100 rounded-box shadow p-4 mb-4">
@@ -21,22 +18,35 @@
 <% elsif @state == :fault %>
   <%= render NoticeComponent.new(state: :error, message: ScreenStateComponent::FAULT) %>
 <% else %>
+  <section class="mb-4 rounded-box bg-base-100 p-4 shadow" id="work-brief">
+    <h2 class="font-semibold">업무 비서 · 창고 1 / 화주 1</h2>
+    <p class="text-sm mb-2">진행 중인 작업의 마지막 단계와 재고 예외를 먼저 안내합니다.</p>
+    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <% Wms::WorkBrief.call(**@status).each do |item| %>
+        <% next unless system_catalog.accessible?(item[:view_path]) %>
+        <%= link_to item[:view_path], class: "rounded-box bg-base-200 p-3 break-all hover:underline" do %>
+          <strong class="block text-info"><%= item[:name] %> →</strong>
+          <span class="text-sm"><%= item[:advice] %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
   <%
     inbound, outbound, alerts = @status.values_at(:inbound, :outbound, :alerts)
     busy = ->(side) { side[:stages].values.select { |s| s[:lines].positive? }.sort_by { |s| -s[:lines] }.first(2).map { |s| "#{s[:name]} #{s[:lines]}줄" }.join(", ").presence || "기다리는 줄 없음" }
     shipped = outbound[:stages][:ship][:done]
     short = alerts.count { |a| a[:kind] == :short }
     kpis = [
-      [:inbound, "처리할 반입", inbound[:open_lines], "전체 #{inbound[:line_count]}줄", "badge-secondary", busy.(inbound), "package-open"],
-      [:outbound, "처리할 출고", outbound[:open_lines], "전체 #{outbound[:line_count]}줄", "badge-secondary", busy.(outbound), "truck"],
-      [:shipped, "출고 확정", Wms::Qty.short(shipped), "#{outbound[:goal].zero? ? 0 : (shipped * 100 / outbound[:goal]).round}%", "badge-success", "지시 #{Wms::Qty.short(outbound[:goal])}개 중", "check"],
-      [:alerts, "확인 필요", alerts.size, ("조치 필요" if alerts.any?), "badge-error", alerts.any? ? "가용 부족 #{short}, 예외 #{alerts.size - short}" : "모두 처리했습니다", "triangle-alert"]
+      [:inbound, "처리할 반입", inbound[:open_lines], "전체 #{inbound[:line_count]}줄", "badge-secondary", busy.(inbound), "package-open", "in"],
+      [:outbound, "처리할 출고", outbound[:open_lines], "전체 #{outbound[:line_count]}줄", "badge-secondary", busy.(outbound), "truck", "out"],
+      [:shipped, "출고 확정", Wms::Qty.short(shipped), "#{outbound[:goal].zero? ? 0 : (shipped * 100 / outbound[:goal]).round}%", "badge-success", "지시 #{Wms::Qty.short(outbound[:goal])}개 중", "check", "out"],
+      [:alerts, "확인 필요", alerts.size, ("조치 필요" if alerts.any?), "badge-error", alerts.any? ? "가용 부족 #{short}, 예외 #{alerts.size - short}" : "모두 처리했습니다", "triangle-alert", "hold"]
     ]
   %>
   <div class="grid grid-cols-1 gap-5 overflow-x-clip pb-1 xl:grid-cols-12">
     <dl class="grid grid-cols-2 gap-3 sm:gap-5 xl:col-span-12 xl:grid-cols-4">
-      <% kpis.each do |key, name, value, note, tone, text, icon| %>
-        <div class="flex items-start justify-between gap-2 rounded-box bg-base-100 p-4 shadow sm:p-5" data-kpi="<%= key %>"><div class="min-w-0"><dt class="text-sm text-muted"><%= name %></dt><dd><span class="mt-1.5 flex flex-wrap items-center gap-x-2.5"><span class="text-2xl font-semibold" data-role="value"><%= value %></span><% if note %><span class="badge badge-soft badge-sm border-0 font-medium <%= tone %>"><%= note %></span><% end %></span><span class="mt-1 block text-[13px] text-muted"><%= text %></span></dd></div><span class="hidden size-9 shrink-0 place-items-center rounded-box bg-base-200 sm:grid"><%= render IconComponent.new(icon, css: "size-5") %></span></div>
+      <% kpis.each do |key, name, value, note, tone, text, icon, color| %>
+        <div class="flex items-start justify-between gap-2 rounded-box bg-base-100 p-4 shadow sm:p-5" data-kpi="<%= key %>"><div class="min-w-0"><dt class="text-sm text-muted"><%= name %></dt><dd><span class="mt-1.5 flex flex-wrap items-center gap-x-2.5"><span class="text-2xl font-semibold" data-role="value"><%= value %></span><% if note %><span class="badge badge-soft badge-sm border-0 font-medium <%= tone %>"><%= note %></span><% end %></span><span class="mt-1 block text-[13px] text-muted"><%= text %></span></dd></div><span class="fact-icon hidden size-9 shrink-0 place-items-center rounded-box sm:grid" style="--fact: var(--color-chart-<%= color %>)"><%= render IconComponent.new(icon, css: "size-5") %></span></div>
       <% end %>
     </dl>
     <section class="<%= card %> xl:col-span-7" data-controller="chart-tabs"><%= render "stage_chart", inbound: inbound, outbound: outbound %></section>

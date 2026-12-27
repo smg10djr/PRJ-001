@@ -20,7 +20,8 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     get "/ui/exceptions", params: { tab: tab }, headers: MODERN
     css_select(".board table tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
   end
-  def xerror(step) = css_select("#exceptions_#{step}_error").text.squish
+  # The code and then the message. On the screen the message comes first and the code is a small label after it (U-06).
+  def xerror(step) = css_select("#exceptions_#{step}_error").map { |box| [box.at(".badge")&.text, box.at("span:not(.badge)")&.text].compact.join(" ") }.join.squish
   def notice = css_select("#exceptions_notice").text.squish
   def xforms = XPATHS.keys.select { |step| css_select("#exceptions_#{step}").any? }
   # What the panel of the current page offers: the open form and the buttons of the others.
@@ -99,7 +100,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     xpage("shortage", task_line_id: pick_line)
     assert_equal [pick_line.to_s, order_line.to_s, "10"], %w[task_line_id outbound_line_id short_qty].map { |f| xvalue("shortage", f) }
     xdo!("shortage", { task_line_id: pick_line }, source_id: "PS1")
-    assert_match(/부족 신고를 마쳤습니다\(수량 10\.000, 보류 번호 #{hold_id}\).*대신 할당할 수 있는 구획이 없습니다/, notice)
+    assert_match(/부족 신고를 마쳤습니다\(수량 10\).*대신 할당할 수 있는 구획이 없습니다/, notice)
     assert_equal [20, 0, 10, 0], slice_quantities.first(4), "the whole slice is out of the available quantity"
     assert_equal hold_id.to_s, xvalue("count_register", "hold_id"), "the screen goes on to the count"
     assert_includes css_select("#exceptions_count_register_counted_qty_hint").text, "0부터 20까지"
@@ -114,7 +115,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     login_as "demo-operator"
     ledger = count("stock_ledger")
     xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC1", hold_id: "999999", counted_qty: "20", approver_id: "1") # E1: only the listed fields count
-    assert_match(/구획 수량 12\.000, 감모 8\.000/, notice)
+    assert_match(/구획 수량 12, 감모 8/, notice)
     assert_equal [12, 0, 0, 12, ledger + 1], slice_quantities
     assert_equal "CONSUMED", Wms::Sql.value("SELECT status FROM count_evidence")
     assert_equal %w[UI], Wms::Sql.all("SELECT DISTINCT channel FROM auth_audit WHERE kind IN ('REGISTERED','APPROVAL_COMMITTED','APPROVER_RECHECK','COMMAND_COMMITTED')").map { |r| r[:channel] }
@@ -129,7 +130,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     shortage!
     { "20.001" => 422 }.each do |qty, status|
       refused!("count_register", status, "COUNT_VARIANCE", { hold_id: hold_id }, source_ref: "R#{qty}", counted_qty: qty)
-      assert_includes xerror("count_register"), "0.000 ~ 20.000"
+      assert_includes xerror("count_register"), "0 ~ 20"
       assert_equal qty, xvalue("count_register", "counted_qty")
     end
     refused!("count_register", 400, "PRECISION", { hold_id: hold_id }, source_ref: "R1", counted_qty: "-1")
@@ -139,7 +140,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     ledger = count("stock_ledger")
     approved_count!("20")
     xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC1")
-    assert_match(/감모 0\.000/, notice)
+    assert_match(/감모 0\./, notice)
     assert_equal [20, 0, 0, 20, ledger], slice_quantities
     refused!("count_register", 422, "NOT_OPEN_SHORTAGE", {}, hold_id: hold_id, source_ref: "R2", counted_qty: "20")
     assert_invariants_clean
@@ -165,7 +166,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     s1("inspection", { warehouse_id: "1", owner_id: "1", arrival_line_id: inbound_value("inspection", "arrival_line_id"), portion_no: "1", pass_qty: "15", fail_qty: "0" })
     s1("receipt", { source_id: "RCPT-2", effective_date: inbound_value("receipt", "effective_date"), arrival_line_id: inbound_value("receipt", "arrival_line_id"), inspection_id: inbound_value("receipt", "inspection_id"), confirmed_qty: "15" })
     get putaway_form_path("task"), headers: MODERN
-    v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
+    v = ->(field) { form_value("putaway_task", field) }
     putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP2", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"), from_slice_id: v.("from_slice_id"), to_location_id: "4", request_qty: "15" })
     putaway("execute", { source_id: "PA-3", effective_date: css_select("#putaway_execute_effective_date").first["value"], task_line_id: css_select("#putaway_execute_task_line_id").first["value"], move_qty: "15" })
     pick = Wms::Sql.value("SELECT task_line_id FROM warehouse_task_line t JOIN warehouse_task w ON w.task_id=t.task_id WHERE w.task_type='PICK'").to_i
@@ -197,7 +198,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     assert_equal [90, 80, 10, 90, 0, 0], quantities
     login_as "demo-manager"
     xdo!("order_cancel", { outbound_line_id: order_line }, source_id: "OC1")
-    assert_match(/수량 80\.000/, notice)
+    assert_match(/수량 80\)/, notice)
     assert_equal [90, 0, 90, 90, 0, 0], quantities
     assert_equal "CANCELLED", Wms::Sql.value("SELECT status FROM outbound_order")
     assert_equal 0, count("warehouse_task_line t JOIN warehouse_task w ON w.task_id=t.task_id WHERE w.task_type='PICK' AND t.status IN ('READY','IN_PROGRESS')")
@@ -411,18 +412,18 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
   test "X-16 more is missing than was reported: the screen says so, the manager approves, the real quantity becomes the stock" do
     shortage!
     xdo!("count_register", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "9")
-    assert_includes notice, "신고한 부족보다 1.000 더 모자랍니다."
+    assert_includes notice, "신고한 부족보다 1 더 모자랍니다."
     assert_equal %w[9 11], xlist("count").first.values_at(8, 9)
     refused!("count_confirm", :conflict, "EVIDENCE_STATE", { evidence_id: evidence_id }, source_id: "CC0")
     login_as "demo-manager"
     xpage("count_approve", evidence_id: evidence_id)
-    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 9. 승인하면 재고를 11까지 줄일 수 있습니다. 신고한 부족보다 1 더 모자랍니다.", "the approver sees it before the approval"
+    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 9. 승인하면 재고를 최대 11만큼 줄일 수 있습니다. 신고한 부족보다 1 더 모자랍니다.", "the approver sees it before the approval"
     assert_equal "감모 11 승인", css_select("#exceptions_count_approve button[type=submit]").text
     xdo!("count_approve", { evidence_id: evidence_id })
-    assert_includes notice, "신고한 부족보다 1.000 더 모자랍니다."
+    assert_includes notice, "신고한 부족보다 1 더 모자랍니다."
     login_as "demo-operator"
     xdo!("count_confirm", { evidence_id: evidence_id }, source_id: "CC1")
-    assert_match(/구획 수량 9\.000, 감모 11\.000/, notice)
+    assert_match(/구획 수량 9, 감모 11/, notice)
     assert_equal [9, 0, 0, 9], slice_quantities.first(4)
     assert_invariants_clean
   end
@@ -434,7 +435,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     do!("allocate", "5", "AL-2")
     xdo!("shortage", { task_line_id: pick_line }, source_id: "PS1")
     refused!("count_register", 422, "COUNT_VARIANCE", { hold_id: hold_id }, source_ref: "CNT1", counted_qty: "4.999")
-    assert_includes xerror("count_register"), "5.000 ~ 20.000"
+    assert_includes xerror("count_register"), "5 ~ 20"
     login_as "demo-manager"
     xdo!("order_cancel", { outbound_line_id: order_line }, source_id: "OC1")
     approved_count!("0")
@@ -455,10 +456,10 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     everything = { "all" => 2, "count" => 1, "fail" => 1, "undo" => 1 }
     assert_equal everything, tabs.call
     assert_equal everything, tabs.call(doc: "so1")
-    assert_equal everything, tabs.call(product: "노트북")
+    assert_equal everything, tabs.call(product: "1")
     assert_equal({ "all" => 1, "count" => 1 }, tabs.call(location: "2"), "the slice to count")
     assert_equal({ "all" => 1, "fail" => 1, "undo" => 1 }, tabs.call(location: "3"), "the staged stock")
-    [{ doc: "SO2" }, { location: "x" }, { location: "9" }, { product: "%" }].each { |none| assert_empty tabs.call(**none), none.to_s }
+    [{ doc: "SO2" }, { location: "x" }, { location: "9" }, { product: "2" }].each { |none| assert_empty tabs.call(**none), none.to_s }
     get "/ui", headers: MODERN
     assert_equal ["/ui/exceptions?line=c#{case_id}", "/ui/exceptions?line=f#{check}"], css_select("[data-role=alerts] a[data-alert=count], [data-role=alerts] a[data-alert=failed]").map { |a| a["href"] }
     get "/ui/exceptions?line=c#{case_id}&doc=SO1&tab=count", headers: MODERN
@@ -480,7 +481,7 @@ class Ui::ExceptionsScreenTest < Ui::HoldsScreenTest
     login_as "demo-manager"
     xpage("count_approve", evidence_id: first)
     assert_equal [first.to_s, "감모 8 승인"], [xvalue("count_approve", "evidence_id"), css_select("#exceptions_count_approve button[type=submit]").text]
-    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 12. 승인하면 재고를 8까지 줄일 수 있습니다.", "the text is about the chosen count"
+    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "장부 20, 센 수량 12. 승인하면 재고를 최대 8만큼 줄일 수 있습니다.", "the text is about the chosen count"
     assert_equal ["실사 #{second}", "실사 #{first}"], css_select("#exceptions_panel ul[aria-label='처리할 대상'] a").map(&:text)
     refused!("count_cancel", 400, "REASON", { evidence_id: first }, reason: "다시")
     assert_equal [first.to_s, "다시"], [xvalue("count_cancel", "evidence_id"), xvalue("count_cancel", "reason")]

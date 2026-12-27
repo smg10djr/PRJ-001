@@ -4,7 +4,8 @@ module Wms
   # Wms::Audit.write!. The read objects never write. A successful read is never recorded (AU-07).
   module ReadRefusal
     # The *_CANDIDATES names (LLM-03, LLM-04) are the refused reads; the permission is the command they prepare (R18).
-    ACTIONS = %w[STOCK_READ EVIDENCE_LIST ARRIVAL_CANDIDATES INBOUND_CANDIDATES INSPECTION_CANDIDATES RECEIPT_CANDIDATES].freeze
+    # MASTER_WRITE (ADR-DEV-034) is the one refused write recorded here: it has no engine command that would record it.
+    ACTIONS = %w[STOCK_READ EVIDENCE_LIST ARRIVAL_CANDIDATES INBOUND_CANDIDATES INSPECTION_CANDIDATES RECEIPT_CANDIDATES MASTER_WRITE].freeze
 
     module_function
 

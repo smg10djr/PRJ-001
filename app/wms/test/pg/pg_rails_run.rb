@@ -11,6 +11,74 @@ class PgRailsTest < ActionDispatch::IntegrationTest
   include InboundApi
   include AuthSupport
 
+  test "OPS-05 PostgreSQL master screen creates and edits with history" do
+    Wms::Demo.seed_users!
+    secret = SecureRandom.hex(20)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: secret)
+    headers = { "User-Agent" => "Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36" }
+    post "/ui/login", params: { subject: "demo-manager", dev_secret: secret }, headers: headers
+    assert_redirected_to "/ui"
+    path = "/ui/masters/products?warehouse_id=1&owner_id=1"
+    post path, params: { code: "PG-01", name: "원본", base_uom: "BOX" }, headers: headers
+    assert_response :see_other
+    id = Wms::Sql.value("SELECT product_id FROM product WHERE product_code='PG-01'")
+    get "#{path}&id=#{id}", headers: headers
+    assert_response :success
+    version = css_select("#masters_state input[name=version]").first["value"]
+    post "/ui/masters/products/edit?warehouse_id=1&owner_id=1", params: { id: id, name: "수정", version: version }, headers: headers
+    assert_response :see_other
+    assert_equal "수정", Wms::Sql.value("SELECT name FROM product WHERE product_id=?", id)
+    assert_equal 2, Wms::Sql.value("SELECT count(*) FROM sys_event")
+  end
+
+  test "OPS-04 PG19 closes daily quantities and carries idle slices into the month" do
+    db = ActiveRecord::Base.connection
+    skip "PG19 only" unless db.database_version.to_i / 10_000 == 19
+
+    travel_to Date.new(2027, 1, 2)
+    BusinessEngine::QuantityClose.install!(db)
+    close = lambda do |date|
+      BusinessEngine::Executor.call("DAY_CLOSE", { request_key: "close-#{date}", expected_day: date.iso8601,
+        confirm_open_work: 100 }, authorize: ->(*) { true })
+    end
+    first = Date.new(2026, 12, 1)
+    last = first.end_of_month
+    (first...first+14).each { |date| close.call(date) }
+    plan = ok(:plan, plan_body("P", "PO-1", [100]))
+    arrival = ok(:arrival, arrival_body("A", "AR-1", [arr_line(plan["line_ids"][0], 100)]))
+    insp = ok(:inspection, inspection_body("I", [insp_line(arrival["line_ids"][0], 90, 10)]))
+    ok(:receipt, receipt_body("RC", [{ arrival_line_id: arrival["line_ids"][0], inspection_id: insp["line_ids"][0], confirmed_qty: 90 }]))
+    service = BusinessEngine::QuantityClose.new(db)
+    assert_raises(BusinessEngine::Error) { db.transaction { service.month!(last) } }
+    (first+14..last).each { |date| close.call(date) }
+    assert_equal 90, db.select_value("SELECT sum(receipt_qty) FROM stock_daily")
+    Wms::Demo.seed_users!
+    secret = SecureRandom.hex(20)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: secret)
+    headers = { "User-Agent" => "Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36" }
+    Ui::SessionsController::ATTEMPT_STORE.clear
+    %w[demo-viewer demo-manager].each do |subject|
+      post "/ui/login", params: { subject: subject, dev_secret: secret }, headers: headers
+      assert_redirected_to "/ui"
+      2.times do
+        post "/ui/business-day/month", params: { month: "2026-12" }, headers: headers
+        assert_response(subject == "demo-manager" ? :see_other : :forbidden)
+      end
+    end
+    assert_equal 1, db.select_value("SELECT count(*) FROM sys_event WHERE operation='month_close'")
+    get "/ui/business-day?month=2026-12", headers: headers
+    assert_response :success
+    assert_select "caption", text: "월 확정 수량"
+    assert_equal 90, db.select_value("SELECT sum(closing_qty) FROM stock_monthly")
+    assert_equal db.select_value("SELECT count(*) FROM stock_slice"), db.select_value("SELECT count(*) FROM stock_monthly")
+    assert_equal 31, db.select_value("SELECT count(day_digest) FROM be_period")
+    close.call(last+1)
+    db.execute("DELETE FROM stock_daily")
+    get "/ui/business-day?month=2026-12", headers: headers
+    assert_select "caption", text: "월 확정 수량", count: 0
+    assert_raises(BusinessEngine::Error) { db.transaction { service.month!(last) } }
+  end
+
   test "PG-15 Rails runs on PostgreSQL 16 with the configured session settings" do
     db = ActiveRecord::Base.connection
     assert_equal "PostgreSQL", db.adapter_name
@@ -150,10 +218,11 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     query = Wms::ExceptionStatusQuery
     board = Wms::ExceptionBoardQuery
     undo = -> { board.detail(**scope, line_id: "o#{order_id}") }
-    assert_equal [hold, "0.000 ~ 20.000"], query.shortage_hold(hold, **scope).values_at(:hold_id, :range)
+    assert_equal [hold, "0 ~ 20"], query.shortage_hold(hold, **scope).values_at(:hold_id, :range)
     line = "c#{board.case_of_hold(hold)}"
     assert_equal [[line, :count, "등록 대기", 20, 10], ["o#{order_id}", :undo, "예약 대기", nil, nil]], board.rows(**scope).map { |r| [r[:line_id], r[:kind], r[:status][:text], r[:book]&.to_i, r[:short]&.to_i] }
-    [{ "doc" => "x" }, { "location" => "9" }, { "product" => "zzz" }].each { |none| assert_empty board.rows(**scope, filters: none) }
+    [{ "doc" => "x" }, { "location" => "9" }, { "product" => "999" }].each { |none| assert_empty board.rows(**scope, filters: none) }
+    assert_equal board.rows(**scope).pluck(:line_id), board.rows(**scope, filters: { "product" => "1" }).pluck(:line_id)
     assert_equal [line], board.rows(**scope, filters: { "location" => "2" }).pluck(:line_id)
     assert_equal [%w[pick_return order_cancel], [70, 10], {}], [undo.call[:open], undo.call[:undo].values_at("pick_return", "order_cancel").map(&:to_i), undo.call[:returns]]
     id = register_count("op", hold, qty: 9) # one less than the reported shortage explains (ADR-DEV-028)
@@ -233,11 +302,15 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     shortage_fixture!
     pair = { warehouse_id: 1, owner_id: 1 }
     board = Wms::StockBoardQuery
-    product = board.products(**pair, product_text: "nb0")[:rows].sole
+    product = board.products(**pair, product_id: 1)[:rows].sole
     assert_equal Wms::Sql.value("SELECT raw_available FROM v_availability WHERE warehouse_id=1 AND owner_id=1 AND product_id=1").to_d, product[:available]
     assert_equal product, board.products(**pair, product_id: 1, limit: 1, before_id: 2)[:rows].sole
-    slices = board.describe(Wms::StockQuery.slices(**pair, include_empty: false, product_text: "nb0")[:slices])
+    slices = board.describe(Wms::StockQuery.slices(**pair, include_empty: false, product_id: 1)[:slices])
     assert_equal product[:on_hand], slices.sum { |s| s[:on_hand] }
+    [Wms::InboundBoardQuery, Wms::OutboundBoardQuery, Wms::HoldBoardQuery].each do |list| # UI-LOOKUP-01: the chosen number
+      assert_equal [list.rows(**pair).size, 0], %w[1 999].map { |id| list.rows(**pair, filters: { "product" => id }).size }
+    end
+    [Wms::InboundBoardQuery, Wms::OutboundBoardQuery].each { |list| assert_empty list.rows(**pair, filters: { "party" => "999" }) }
     counting = slices.select { |s| s[:status][:text] == "실사 중" }.sole
     refute counting[:holdable]
     assert_equal counting, board.find_slice(**pair, slice_id: counting[:slice_id])
@@ -245,6 +318,34 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal slices.size, board.tree(**pair).sum { |zone| zone[:count] }
     storage = board.tree(**pair).find { |zone| zone[:type] == "STORAGE" }[:count]
     assert_equal storage, Wms::StockQuery.slices(**pair, include_empty: false, location_type: "STORAGE")[:slices].size
+  end
+
+  test "MST-01 the master columns and unique keys exist on PostgreSQL, screens show the location code, and a stopped product is refused" do
+    shortage_fixture!
+    setup_auth!
+    make_user("op", "INBOUND")
+    db = ActiveRecord::Base.connection
+    pair = { warehouse_id: 1, owner_id: 1 }
+    assert_predicate Wms::MasterInstall, :installed?
+    assert_equal Wms::MasterInstall::INDEXES, db.select_values("SELECT indexname FROM pg_indexes WHERE schemaname=current_schema() AND indexname IN ('uk_location_code','uk_lot_no','uk_party_code','uk_product_code') ORDER BY 1")
+    slice = Wms::StockBoardQuery.describe(Wms::StockQuery.slices(**pair, include_empty: false)[:slices]).first
+    assert_equal slice[:location_id].to_s, slice[:location]
+    db.execute("UPDATE location SET location_code='A-01-01' WHERE location_id=#{slice[:location_id]}")
+    assert_equal "A-01-01", Wms::StockBoardQuery.find_slice(**pair, slice_id: slice[:slice_id])[:location]
+    db.execute("UPDATE product SET active=0 WHERE product_id=1")
+    plan = pair.merge(request_key: "OFF", doc_no: "OFF", lines: [{ product_id: 1, plan_base_qty: 1 }])
+    stopped = ->(code, input) { assert_raises(BusinessEngine::Error) { run_as("op", code, input) }.message }
+    assert_equal "PRODUCT_STOPPED", stopped.call("TRANSFER_PLAN_REGISTER", plan)
+    db.execute("UPDATE product SET active=1 WHERE product_id=1")
+    assert_equal 1, run_as("op", "TRANSFER_PLAN_REGISTER", plan)["line_ids"].size
+    party = db.select_value("SELECT party_id FROM party WHERE owner_id=1 ORDER BY 1 LIMIT 1")
+    db.execute("UPDATE party SET active=0 WHERE party_id=#{party}")
+    assert_equal "PARTY_STOPPED", stopped.call("INBOUND_REGISTER", plan.merge(request_key: "OFF2", doc_no: "OFF2", source_party_id: party))
+    dock = db.select_value("SELECT location_id FROM location WHERE location_type='RECEIVING'")
+    db.execute("UPDATE location SET active=0 WHERE location_id=#{dock}")
+    assert_equal "LOCATION_STOPPED", stopped.call("ARRIVAL_REGISTER", pair.merge(request_key: "OFF3", doc_no: "OFF3", dock_location_id: dock, lines: [{ inbound_line_id: 1, actual_product_id: 1, arrived_base_qty: 1 }]))
+    choices = Wms::MasterChoices.new(**pair)
+    assert_equal [%w[1], []], [Wms::MasterQuery.lookup(:products, **pair, q: "nb").first.map { |row| row[:id].to_s }, choices.list(:locations, "RECEIVING")]
   end
 
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do

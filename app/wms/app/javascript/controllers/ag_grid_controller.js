@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // library is not loaded, and comes back when the grid is destroyed. connect() never creates a second grid for the
 // same element (Turbo cache restore, reconnect), and disconnect() destroys the grid it made.
 export default class extends Controller {
-  static targets = ["grid", "table", "query", "state", "count", "selection"]
+  static targets = ["grid", "table", "query", "state", "reset", "count", "selection"]
   static values = { columns: Array, rows: Array, admin: Boolean, pick: Boolean }
 
   connect() {
@@ -15,8 +15,9 @@ export default class extends Controller {
       theme: window.agGrid.themeQuartz.withParams({
         fontFamily: "inherit", fontSize: 13, spacing: 6, browserColorScheme: "inherit",
         accentColor: "var(--color-primary)", foregroundColor: "var(--color-base-content)",
-        backgroundColor: "var(--color-base-100)", headerBackgroundColor: "var(--color-base-200)",
-        borderColor: "var(--color-base-300)", headerHeight: 42, rowHeight: 44
+        backgroundColor: "var(--color-base-100)", headerBackgroundColor: "var(--color-base-100)",
+        headerTextColor: "var(--color-muted)", headerFontWeight: 500, headerColumnResizeHandleColor: "transparent",
+        borderColor: "var(--color-base-200)", wrapperBorder: false, wrapperBorderRadius: 0, headerHeight: 42, rowHeight: 48
       }),
       columnDefs: this.columnsValue.map((column) => this.columnDef(column)),
       rowData: this.rowsValue,
@@ -27,6 +28,8 @@ export default class extends Controller {
     })
     this.gridTarget.hidden = false
     this.tableTarget.hidden = true
+    // A restored page keeps the search text and the pressed tab, so the new grid must apply them again.
+    if (this.adminValue && (this.queryTarget.value || this.chosenState)) this.filter()
   }
 
   // Keep forms, CSRF tokens and links server-rendered. The fallback checkboxes are the
@@ -54,8 +57,8 @@ export default class extends Controller {
     const options = {
       rowData, columnDefs,
       getRowClass: ({ data }) => data.tr.dataset.current === "true" ? "sys-current" : undefined,
-      isExternalFilterPresent: () => this.hasStateTarget && Boolean(this.stateTarget.value),
-      doesExternalFilterPass: ({ data }) => data.state === this.stateTarget.value,
+      isExternalFilterPresent: () => Boolean(this.chosenState),
+      doesExternalFilterPass: ({ data }) => data.state === this.chosenState,
       onFilterChanged: ({ api }) => {
         this.countTarget.textContent = api.getDisplayedRowCount() + "건"
         if (this.pickValue) api.deselectAll()
@@ -74,8 +77,23 @@ export default class extends Controller {
     return options
   }
 
+  get chosenState() {
+    return this.stateTargets.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.state || ""
+  }
+
+  choose({ currentTarget }) {
+    this.press(currentTarget.dataset.state)
+    this.filter()
+  }
+
+  press(state) {
+    this.stateTargets.forEach((tab) => tab.setAttribute("aria-pressed", tab.dataset.state === state))
+  }
+
   filter() {
     const query = this.queryTarget.value.trim()
+    const chosen = this.chosenState
+    if (this.hasResetTarget) this.resetTarget.hidden = !query && !chosen
     if (this.api) {
       this.api.setGridOption("quickFilterText", query)
       this.api.onFilterChanged()
@@ -86,7 +104,7 @@ export default class extends Controller {
     let count = 0
     for (const row of table.tBodies[0].rows) {
       row.hidden = !row.textContent.toLowerCase().includes(query.toLowerCase()) ||
-        (this.hasStateTarget && this.stateTarget.value && row.cells[state].textContent !== this.stateTarget.value)
+        Boolean(chosen && row.cells[state].textContent !== chosen)
       if (!row.hidden) count++
       else if (this.pickValue) row.querySelector("input").checked = false
     }
@@ -95,7 +113,7 @@ export default class extends Controller {
 
   reset() {
     this.queryTarget.value = ""
-    if (this.hasStateTarget) this.stateTarget.value = ""
+    this.press("")
     this.api?.setFilterModel(null)
     this.filter()
   }

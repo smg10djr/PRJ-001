@@ -1,6 +1,6 @@
 <% allowed = steps.transform_values { |definition| can_post?(definition) } %>
 <% if allowed.values.none? %>
-  <%= render NoticeComponent.new(state: :info, message: "이 화면에서 등록할 권한이 없습니다. 현황만 볼 수 있습니다.") %>
+  <div class="mb-3"><%= render NoticeComponent.new(state: :info, message: "이 화면에서 등록할 권한이 없습니다. 현황만 볼 수 있습니다.") %></div>
 <% end %>
 <% allowed.each do |step, open_step| %>
   <%= render CommandFormComponent.new(**form_for_step(step), locked: !open_step) %>

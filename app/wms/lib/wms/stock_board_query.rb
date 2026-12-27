@@ -17,23 +17,27 @@ module Wms
     def describe(slices)
       return [] if slices.empty?
 
-      names = Sql.all("SELECT s.slice_id, l.location_type, t.lot_no, #{NAMES}, " \
+      names = Sql.all("SELECT s.slice_id, l.location_type, l.location_code, t.lot_no, #{NAMES}, " \
                       "CASE WHEN EXISTS (SELECT 1 FROM v_count_block b WHERE b.slice_id=s.slice_id) THEN 1 ELSE 0 END AS counting " \
                       "FROM stock_slice s JOIN product p ON p.product_id=s.product_id JOIN location l ON l.location_id=s.location_id " \
                       "LEFT JOIN lot t ON t.lot_id=s.lot_id WHERE s.slice_id IN (#{marks(slices)})", *slices.map { |s| s[:slice_id] }).index_by { |r| r[:slice_id] }
       slices.map { |s| slice(s, names.fetch(s[:slice_id])) }
     end
 
+    # free 는 바로 할당할 수 있는 수량, wait 는 가용에 들어가지 않는 구획의 남은 수량이다 (v_availability 와 같은 조건).
     def slice(s, r)
       on, allocated, held = %i[on_hand_qty allocated_qty hold_qty].map { |key| decimal(s[key]) }
       counting = r[:counting].to_i == 1
       zone = DashboardQuery::ZONES.fetch(r[:location_type], r[:location_type])
       state = counting ? "실사 중" : STATES[s[:stock_status]]
-      free = on - allocated - held
+      usable = r[:location_type] == "STORAGE" && s[:stock_status] == "AVAILABLE" && !counting
+      left = on - allocated - held
+      free, wait = usable ? [left, BigDecimal(0)] : [BigDecimal(0), left]
+      location = r[:location_code] || s[:location_id].to_s
       { line_id: s[:slice_id], slice_id: s[:slice_id], product_id: s[:product_id], product_code: r[:product_code], product_name: r[:product_name],
-        location_id: s[:location_id], zone: zone, lot: r[:lot_no] || s[:lot_id]&.to_s, on_hand: on, allocated: allocated, held: held, free: free,
-        place: [zone, s[:location_id], (state && "(#{state})")].compact.join(" "), status: { text: state, tone: "warn" },
-        holdable: r[:location_type] == "STORAGE" && s[:stock_status] == "AVAILABLE" && !counting && free.positive? }
+        location_id: s[:location_id], location: location, zone: zone, lot: r[:lot_no] || s[:lot_id]&.to_s, on_hand: on, allocated: allocated, held: held, free: free, wait: wait,
+        place: [zone, location, (state && "(#{state})")].compact.join(" "), status: { text: state, tone: counting ? "warn" : "bad" },
+        holdable: usable && free.positive? }
     end
 
     # 한 구획. 이 창고·화주의 구획이 아니면 nil.
@@ -49,9 +53,9 @@ module Wms
     end
 
     # 상품별 재고와 가용. 쪽의 상품을 먼저 정하고 그 상품만 집계한다 (세 문장). { rows:, next_before_id: }
-    def products(warehouse_id:, owner_id:, product_id: nil, product_text: nil, limit: StockQuery::MAX_LIMIT, before_id: nil)
+    def products(warehouse_id:, owner_id:, product_id: nil, limit: StockQuery::MAX_LIMIT, before_id: nil)
       ReadRefusal.ensure_no_outer_transaction!
-      where, binds = BoardFilter.where({ "text" => product_text, "id" => product_id }.compact, { "text" => %w[p.product_code p.name], "id" => "c.product_id" })
+      where, binds = BoardFilter.where({ "id" => product_id }.compact, { "id" => "c.product_id" })
       where += " AND c.product_id<?" if before_id
       binds << before_id if before_id
       found = Sql.all("SELECT c.product_id, c.unalloc_reserved_qty AS pool, #{NAMES} FROM stock_avail_ctrl c JOIN product p ON p.product_id=c.product_id " \
@@ -76,17 +80,17 @@ module Wms
     def product(r, sum, available)
       on, allocated, held = %i[on_hand allocated held].map { |key| decimal(sum[key]) }
       pool = decimal(r[:pool])
-      free = on - allocated - held
+      wait = on - allocated - held - pool - decimal(available)
       { line_id: r[:product_id], product_id: r[:product_id], product_code: r[:product_code], product_name: r[:product_name], on_hand: on, allocated: allocated,
-        held: held, free: free, pool: pool, available: decimal(available), wait: free - pool - decimal(available), status: { text: nil, tone: "ok" } }
+        held: held, free: on - allocated - held - wait, pool: pool, available: decimal(available), wait: wait, status: { text: nil, tone: "ok" } }
     end
 
     # 구역별 구획 수와 위치별 구획 수(위치는 번호순 TREE_LOCATIONS 개까지). 빈 구획은 세지 않는다.
     def tree(warehouse_id:, owner_id:)
       zones = Sql.all("SELECT l.location_type, COUNT(*) AS n #{TREE_FROM} GROUP BY l.location_type", warehouse_id, owner_id).to_h { |r| [r[:location_type], r[:n].to_i] }
-      places = Sql.all("SELECT l.location_type, l.location_id, COUNT(*) AS n #{TREE_FROM} GROUP BY l.location_type, l.location_id ORDER BY l.location_id LIMIT ?",
+      places = Sql.all("SELECT l.location_type, l.location_id, l.location_code, COUNT(*) AS n #{TREE_FROM} GROUP BY l.location_type, l.location_id, l.location_code ORDER BY l.location_id LIMIT ?",
                        warehouse_id, owner_id, TREE_LOCATIONS).group_by { |r| r[:location_type] }
-      DashboardQuery::ZONES.map { |type, name| { type: type, name: name, count: zones.fetch(type, 0), locations: places.fetch(type, []).map { |r| { id: r[:location_id], count: r[:n].to_i } } } }
+      DashboardQuery::ZONES.map { |type, name| { type: type, name: name, count: zones.fetch(type, 0), locations: places.fetch(type, []).map { |r| { id: r[:location_id], code: r[:location_code] || r[:location_id].to_s, count: r[:n].to_i } } } }
     end
 
     def marks(list) = (["?"] * list.size).join(",")

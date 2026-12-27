@@ -282,7 +282,7 @@ module BusinessEngine
       return if action=="MISSING"
       if action=="DAMAGE"
         key=@scope.merge(location_id:stage.location_id,lot_id:stage.lot_id,stock_status:"DAMAGED")
-        dest=StockSlice.lock.find_by(key) || StockSlice.create!(**key,slice_id:uid)
+        dest=StockSlice.lock.find_by(key) || StockSlice.create!(**(StockSlice.column_names.include?("first_business_day") ? { first_business_day: @day } : {}), **key,slice_id:uid)
       else
         # 원래 저장 구획이 하나로 정해질 때만 안전하게 추정할 수 있다(AMBIGUOUS_ORIGIN).
         events=WorkEvent.where(event_type:"PICK",event_id:StockLedger.where(

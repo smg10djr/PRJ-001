@@ -33,6 +33,7 @@ module WmsMcp
 
     # name => [path, description, properties, required]. A path with %s takes the proposal id.
     TOOLS = {
+      "work_brief" => ["work-brief", "반입·적치·출고 대기 단계와 재고 예외를 조회합니다. 실행은 사용자에게 맡기세요.#{ONLY_ASKED}", PAIR, %w[warehouse_id owner_id]],
       "stock_slices" => ["stock-slices", "창고·화주의 재고 구획별 보유·할당·보류 수량을 최신 구획부터 조회합니다. 다음 쪽은 next_before_id를 before_id로 보냅니다.#{ONLY_ASKED}",
                          PAIR.merge(product_id: ID, location_id: ID, before_id: ID, limit: LIMIT), %w[warehouse_id owner_id]],
       "stock_availability" => ["stock-availability", "창고·화주·상품 한 개의 가용 수량을 조회합니다.#{ONLY_ASKED}",

@@ -1,25 +1,30 @@
-<%= form_with url: action, method: :get, class: "card bg-base-100 shadow mb-4", data: { turbo_action: "advance" } do %>
-  <div class="card-body gap-3">
-    <div class="grid gap-3 md:grid-cols-3">
+<%= form_with url: action, method: :get, class: "query-form mb-4", data: { turbo_action: "advance" } do %>
+    <div class="flex flex-wrap items-start gap-3">
       <% fields.each do |field| %>
         <% if field.checkbox %>
-          <label class="label cursor-pointer justify-start gap-2" for="<%= input_id(field) %>">
-            <%= check_box_tag field.name, "1", field.value == "1", id: input_id(field), class: "checkbox" %>
-            <span class="label-text"><%= field.label %></span>
+          <label class="flex h-9 cursor-pointer items-center gap-2 text-[13px] sm:mt-6" for="<%= input_id(field) %>">
+            <%= check_box_tag field.name, "1", field.value == "1", id: input_id(field), class: "checkbox checkbox-sm" %>
+            <span><%= field.label %></span>
           </label>
           <% next %>
         <% end %>
-        <div class="form-control">
-          <label class="label-text" for="<%= input_id(field) %>">
+        <div class="w-full sm:w-44">
+          <label class="mb-1 block h-5 text-[13px] font-medium" for="<%= input_id(field) %>">
             <%= field.label %><% if field.required %> <span aria-hidden="true">*</span><span class="sr-only">(필수)</span><% end %>
           </label>
-          <%= text_field_tag field.name, field.value, id: input_id(field), class: "input input-bordered w-full",
+          <% if field.options %>
+            <%= select_tag field.name, options_for_select([["전체", ""]] + field.options, field.value), id: input_id(field), class: "select select-sm h-9 w-full",
+                  "aria-describedby": describedby(field), "aria-invalid": (invalid ? "true" : nil) %>
+          <% elsif field.lookup %>
+            <%= render LookupFieldComponent.new(id: input_id(field), name: field.name, label: field.label, value: field.value, required: field.required, css: "h-9 w-full", describedby: describedby(field), invalid: invalid, **field.lookup) %>
+          <% else %>
+          <%= text_field_tag field.name, field.value, type: field.type, max: ("9999-12-31" if field.type == "date"), id: input_id(field), class: "input input-sm h-9 w-full",
                 autocomplete: "off", required: field.required,
                 "aria-describedby": describedby(field), "aria-invalid": (invalid ? "true" : nil) %>
-          <% if field.hint %><span id="<%= hint_id(field) %>" class="text-xs opacity-70"><%= field.hint %></span><% end %>
+          <% end %>
+          <% if field.hint %><span id="<%= hint_id(field) %>" class="mt-1 block text-xs text-muted"><%= field.hint %></span><% end %>
         </div>
       <% end %>
+      <button type="submit" class="btn btn-sm btn-primary h-9 sm:mt-6">조회</button>
     </div>
-    <div><button type="submit" class="btn btn-primary">조회</button></div>
-  </div>
 <% end %>

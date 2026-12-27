@@ -12,7 +12,7 @@ module Wms
                     "PICK_SHORTAGE" => "피킹 부족", "PICK_RETURN" => "피킹 되돌림", "SHIP" => "출고 확정" }.freeze
 
     LINE_SQL = <<~SQL.freeze
-      SELECT l.outbound_line_id, l.product_id, o.ext_order_no, o.split_no, d.name AS party_name, p.product_code, p.name AS product_name,
+      SELECT l.outbound_line_id, l.product_id, o.ext_order_no, o.split_no, o.ship_to_party_id, d.name AS party_name, p.product_code, p.name AS product_name,
              v.raw_available, #{DashboardQuery::OUTBOUND_COLUMNS}
       FROM outbound_line l JOIN outbound_order o ON o.outbound_id=l.outbound_id JOIN product p ON p.product_id=l.product_id
       LEFT JOIN party d ON d.party_id=o.ship_to_party_id
@@ -70,7 +70,8 @@ module Wms
 
     module_function
 
-    FILTER_COLUMNS = { "doc" => %w[ext_order_no], "party" => %w[party_name], "product" => %w[product_code product_name] }.freeze
+    FILTER_COLUMNS = { "doc" => %w[ext_order_no], "party" => "ship_to_party_id", "product" => "product_id",
+                       "q" => %w[ext_order_no party_name product_code product_name] }.freeze
 
     def rows(warehouse_id:, owner_id:, filters: {}, limit: LIMIT)
       where, binds = BoardFilter.where(filters, FILTER_COLUMNS)

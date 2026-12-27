@@ -5,7 +5,8 @@ export default class extends Controller {
 
   connect() {
     this.desktop = matchMedia("(min-width: 64rem)")
-    this.reset = () => this.expand(this.desktop.matches)
+    // UI-DESIGN-09: on a wide screen the menu button folds the menu to an icon rail, and the browser remembers that.
+    this.reset = () => this.expand(this.desktop.matches && !this.railed())
     this.desktop.addEventListener("change", this.reset)
     this.reset()
     let dark = false
@@ -25,6 +26,8 @@ export default class extends Controller {
   }
 
   revealSystem() {
+    // The rail has no room for the lower menu: opening it opens the menu.
+    if (this.desktop.matches && this.hasSystemTarget && this.systemTarget.open && !this.element.classList.contains("expanded")) { this.expand(true); return }
     if (!this.hasSystemTarget || !this.systemTarget.open || !this.systemTarget.clientHeight) return
     const branch = this.systemTarget
     const nav = branch.closest("nav")
@@ -35,8 +38,15 @@ export default class extends Controller {
     else if (row.top < bounds.top) nav.scrollTop += row.top - bounds.top
   }
 
+  railed() {
+    try { return localStorage.getItem("wms-menu") === "rail" } catch { return false }
+  }
+
   toggle() {
-    this.expand(!this.element.classList.contains("expanded"))
+    const open = !this.element.classList.contains("expanded")
+    this.expand(open)
+    if (!this.desktop.matches) return
+    try { localStorage.setItem("wms-menu", open ? "full" : "rail") } catch {}
   }
 
   // Closes the open alert and user menus on a click outside them.

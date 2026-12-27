@@ -1,10 +1,14 @@
 require "active_support/core_ext/integer/time"
+require_relative "../directory_file_checker"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true
+
+  # Same check for changed files as the Rails default, without its slow pattern on Windows (UI-PERF-01).
+  config.file_watcher = DirectoryFileChecker
 
   # Do not eager load code on boot.
   config.eager_load = false

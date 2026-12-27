@@ -49,7 +49,7 @@ module Wms
 
     LINES_AT_SQL = <<~SQL.freeze
       SELECT DISTINCT k.outbound_line_id FROM stock_commitment k JOIN stock_slice s ON s.slice_id=k.slice_id
-      WHERE k.warehouse_id=? AND k.owner_id=? AND s.location_id=? AND k.open_qty>0
+      WHERE k.warehouse_id=? AND k.owner_id=? AND #{PlaceNames.sql("s.location_id")}=? AND k.open_qty>0
     SQL
 
     CASE_LOG_SQL = <<~SQL.freeze
@@ -63,14 +63,13 @@ module Wms
     CASE_ACTIONS = REASONS.merge("ASSIGN" => "담당자 지정", "SECURE" => "다시 예약", "REDUCE" => "주문 취소로 줄임", "REOPEN" => "부족 다시 열림").freeze
     CHECK_ACTIONS = { "PASS" => "정상 처분", "DAMAGE" => "파손 처분", "MISSING" => "분실 처분", "WRONG_PICK" => "오피킹 처분", "VOID_PASS" => "합격 무효" }.freeze
 
-    CASE_FILTERS = { "doc" => %w[o.ext_order_no], "location" => "v.location_id", "product" => %w[p.product_code p.name] }.freeze
-    CHECK_FILTERS = CASE_FILTERS.merge("location" => "s.location_id").freeze
+    CASE_FILTERS = { "doc" => %w[o.ext_order_no], "location" => PlaceNames.sql("v.location_id"), "product" => "p.product_id",
+                     "q" => %w[o.ext_order_no p.product_code p.name] }.freeze
+    CHECK_FILTERS = CASE_FILTERS.merge("location" => PlaceNames.sql("s.location_id")).freeze
 
     module_function
 
     def rows(warehouse_id:, owner_id:, filters: {})
-      return [] if filters["location"] && !filters["location"].match?(/\A\d{1,12}\z/)
-
       pair = [warehouse_id, owner_id]
       where, binds = BoardFilter.where(filters, CASE_FILTERS)
       cases = [["", LIMIT], ["NOT ", DONE_LIMIT]].flat_map { |no, limit| Sql.all("#{CASE_SQL} AND #{no}#{CASE_OPEN}#{where} ORDER BY v.case_id DESC LIMIT ?", *pair, *binds, limit) }
@@ -191,7 +190,7 @@ module Wms
     def orders(pair, filters)
       lines = OutboundBoardQuery.rows(warehouse_id: pair[0], owner_id: pair[1], filters: filters, limit: LIMIT).reject { |line| line[:done] }
       if filters["location"]
-        here = Sql.all(LINES_AT_SQL, *pair, filters["location"].to_i).map { |r| r[:outbound_line_id] }
+        here = Sql.all(LINES_AT_SQL, *pair, filters["location"]).map { |r| r[:outbound_line_id] }
         lines = lines.select { |line| here.include?(line[:line_id]) }
       end
       lines.map { |line| order_line(line) }

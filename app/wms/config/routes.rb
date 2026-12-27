@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   # P09-04 stage 2: browser screens. Every /ui path answers 404 unless the dev login is on and the request is local.
   namespace :ui do
+    get "system/:page/mine", to: "system#mine", as: :my_system
     get "system(/:page)", to: "system#show", as: :system
     post "system/:page", to: "system#update"
     get "login", to: "sessions#new"
@@ -13,10 +14,16 @@ Rails.application.routes.draw do
     post "stock/hold", to: "stock#hold", as: :stock_hold # STOCK_HOLD, from the panel of a slice (UI-DESIGN-07)
     get "count-evidences", to: "count_evidences#index"
     get "audit-events", to: "audit_events#index"
-    # MD-01: master data the user may read (STOCK_READ). Read only.
+    # MD-01: master data the user may read (STOCK_READ). MST-01 (ADR-DEV-034): MASTER_WRITE registers and changes it, one fixed path per operation.
     get "masters", to: "masters#index"
-    get "masters/products", to: "masters#products"
-    get "masters/locations", to: "masters#locations"
+    %w[products parties locations].each do |kind|
+      get "masters/#{kind}", to: "masters#list", kind: kind
+      post "masters/#{kind}", to: "masters#create", kind: kind, as: :"masters_#{kind}_create"
+      post "masters/#{kind}/edit", to: "masters#edit", kind: kind, as: :"masters_#{kind}_edit"
+      post "masters/#{kind}/state", to: "masters#state", kind: kind, as: :"masters_#{kind}_state"
+    end
+    post "masters/products/lot", to: "masters#lot", kind: "products", as: :masters_lot
+    post "masters/products/use", to: "masters#use_here", kind: "products", as: :masters_use
     # MVP S1 (ADR-DEV-024 M2): inbound command screen. One fixed path per engine command.
     get "inbound", to: "inbound#show"
     post "inbound/plan", to: "inbound#plan", as: :inbound_plan                       # INBOUND_REGISTER
@@ -62,6 +69,7 @@ Rails.application.routes.draw do
     post "exceptions/assign", to: "exceptions#assign", as: :exceptions_assign                     # SHORTAGE_ASSIGN
     # ADR-DEV-026: business day. One fixed path per engine command.
     get "business-day", to: "business_day#show"
+    post "business-day/month", to: "business_day#close_month", as: :business_month_close
     post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN
     post "business-day/close", to: "business_day#close_day", as: :business_day_close # DAY_CLOSE
     # SCN-01: the approved scenario definitions of the engine. Read only.
@@ -74,6 +82,7 @@ Rails.application.routes.draw do
     post "proposals/:id/confirm", to: "proposals#confirm", as: :proposal_confirm # the command the server stored
     post "proposals/:id/cancel", to: "proposals#cancel", as: :proposal_cancel
     get "search", to: "search#show" # UI-DESIGN-01: rows of the search window. Read only.
+    get "lookup", to: "lookup#show" # UI-LOOKUP-01: rows of the lookup window. Read only.
     root to: "home#show"
   end
 
@@ -116,6 +125,7 @@ Rails.application.routes.draw do
         post "proposals/receipts", to: "proposals#create_receipt"        # proposes RECEIPT_CONFIRM
         get "proposals/:id", to: "proposals#show"
         # LLM-03: read paths of the MCP tools. Each path has one fixed permission.
+        get "work-brief", to: "reads#work_brief"
         get "stock-slices", to: "reads#stock_slices"             # STOCK_READ
         get "stock-availability", to: "reads#stock_availability" # STOCK_READ
         get "audit-events", to: "reads#audit_events"             # AUDIT_READ

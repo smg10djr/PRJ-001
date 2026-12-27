@@ -57,7 +57,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
   # The forms are in the panel of the plan line: open the step's page, then read the value the screen filled in.
   def inbound_value(step, field)
     get inbound_form_path(step), headers: MODERN
-    css_select("#inbound_#{step}_#{field}").first["value"]
+    form_value("inbound_#{step}", field)
   end
 
   def step_01_to_05!
@@ -80,7 +80,7 @@ class Ui::OutboundScreenTest < ActionDispatch::IntegrationTest
 
   def step_06_to_08!
     get putaway_form_path("task"), headers: MODERN
-    v = ->(field) { css_select("#putaway_task_#{field}").first["value"] }
+    v = ->(field) { form_value("putaway_task", field) }
     putaway("task", { warehouse_id: "1", owner_id: "1", task_no: "TP1", assigned_user_id: v.("assigned_user_id"), receipt_line_id: v.("receipt_line_id"),
                       from_slice_id: v.("from_slice_id"), to_location_id: "2", request_qty: "90" })
     [["PA-001", "60"], ["PA-002", "30"]].each do |source, qty|
@@ -671,11 +671,11 @@ class Ui::OutboundBoardTest < Ui::OutboundScreenTest
 
     assert_equal 1, count.("")
     order = Wms::Sql.value("SELECT ext_order_no FROM outbound_order")
-    party = Wms::Sql.value("SELECT d.name FROM outbound_order o JOIN party d ON d.party_id=o.ship_to_party_id")
-    assert_equal 1, count.("?#{{ doc: order.downcase, party: party, product: "NB" }.to_query}")
+    party = Wms::Sql.value("SELECT ship_to_party_id FROM outbound_order")
+    assert_equal 1, count.("?#{{ doc: order.downcase, party: party, product: 1 }.to_query}")
     assert_equal 0, count.("?doc=no-such-order")
-    assert_equal 0, count.("?party=no-such-party")
-    assert_equal 0, count.("?product=no-such-product")
+    assert_equal 0, count.("?party=3")
+    assert_equal 0, count.("?product=2")
     assert_select "#outbound_status_title ~ *", /조건에 맞는 자료가 없습니다/
     assert_select "#outbound_search a[href='/ui/outbound']", "초기화"
   end

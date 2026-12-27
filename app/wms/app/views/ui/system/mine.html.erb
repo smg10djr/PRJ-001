@@ -1,0 +1,48 @@
+<% content_for :title, "#{@pages.fetch(@page)} · 시스템관리" %>
+<% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
+<div class="grid min-w-0 grid-cols-1 gap-4" data-role="personal-system">
+  <header class="flex flex-wrap items-center gap-3">
+    <h1 class="screen-title"><%= @pages.fetch(@page) %></h1>
+    <span class="badge badge-soft badge-info">조회 전용</span>
+    <span class="text-sm text-muted"><%= principal.subject %> · 설정 변경은 시스템 관리자에게 요청하세요.</span>
+  </header>
+  <% if @page == "users" %>
+    <%= system_grid "내 계정", [@profile], { subject: "로그인 ID", label: "표시명", department: "부서" } %>
+    <%= link_to "내 권한 확인", ui_my_system_path("effective"), class: "link link-primary" %>
+  <% elsif @page == "departments" %>
+    <%= system_grid "내 소속 부서", [@profile.merge(department: @profile[:department].presence || "미배정")], { department: "부서", subject: "로그인 ID" } %>
+  <% elsif %w[groups members].include?(@page) %>
+    <% if @page == "groups" %>
+      <%= system_grid "내 소속 그룹", @memberships.map { |m| m.slice(:name) }.uniq, { name: "그룹명" } %>
+    <% else %>
+      <%= system_grid "내 그룹 배정", @memberships, { name: "그룹명", warehouse: "창고", owner: "화주" } %>
+    <% end %>
+  <% elsif @page == "programs" %>
+    <%= system_grid "사용 가능한 프로그램", @menus, { label: "프로그램", description: "설명", path: "경로" } %>
+  <% elsif %w[menus permissions scopes effective].include?(@page) %>
+    <% unless @page == "scopes" %>
+      <%= system_grid "접근 가능한 업무 메뉴", @menus, { label: "메뉴명", section: "분류", path: "경로" } %>
+    <% end %>
+    <% unless @page == "menus" %>
+      <% grants = @page == "permissions" ? @grants.select { |g| g[:managed] } : @grants %>
+      <% rows = grants.map { |g| g.merge(role: role_name(g[:role_code]), source: g[:managed] ? "그룹" : "직접") } %>
+      <%= system_grid @page == "permissions" ? "그룹에서 받은 역할" : "내 업무 권한", rows, { warehouse: "창고", owner: "화주", role: "역할", source: "출처" } %>
+    <% end %>
+  <% elsif @page == "codes" %>
+    <%= system_grid "사용 중인 공통코드", @codes, { category: "분류", code: "코드", label: "코드명" } %>
+  <% elsif @page == "notices" %>
+    <% if @notices.empty? %><%= render NoticeComponent.new(state: :empty, message: "게시된 공지사항이 없습니다.") %><% end %>
+    <% @notices.each do |notice| %>
+      <article class="rounded-box bg-base-100 p-4 shadow">
+        <h2 class="font-semibold break-all"><%= notice[:title] %></h2>
+        <p class="mt-2 whitespace-pre-wrap break-all"><%= notice[:body] %></p>
+      </article>
+    <% end %>
+  <% elsif %w[logins visits].include?(@page) %>
+    <%= render "activity", personal: true %>
+  <% elsif @page == "history" %>
+    <% rows = @history.map { |row| row.merge(time: local_time(row[:occurred_at]), event: event_name(row[:kind])) } %>
+    <%= system_grid "내 계정·권한 변경 이력 (최근 50건)", rows, { time: "일시 (한국)", event: "변경 내용", warehouse: "창고", owner: "화주" } %>
+  <% end %>
+</div>

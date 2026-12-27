@@ -1,31 +1,21 @@
 <% page = { line: nil, before_id: nil } %>
-<div class="flex min-w-0 flex-1 overflow-hidden rounded-box border border-base-content/20 bg-base-100 shadow-sm">
+<div class="flex min-w-0 flex-1 overflow-hidden">
   <% if @tree %>
-    <aside class="hidden w-44 shrink-0 overflow-y-auto border-r border-base-200 py-3 xl:block" aria-label="구역과 위치" id="stock_tree">
+    <aside class="hidden w-44 shrink-0 overflow-y-auto px-3 py-3 xl:block" aria-label="구역과 위치" id="stock_tree">
       <% item = lambda do |label, count, path, here, deep = false| %>
-        <li><%= link_to path, class: "flex items-center justify-between py-1.5 pr-4 text-[13px] #{deep ? "pl-9" : "pl-4 font-medium"} #{here ? "bg-primary/10 text-info" : "hover:bg-base-200"}", "aria-current": (here ? "true" : nil) do %><span><%= label %></span><span class="text-xs text-muted"><%= count %></span><% end %></li>
+        <li><%= link_to path, class: "flex items-center justify-between rounded-field py-1.5 pr-3 text-[13px] #{deep ? "pl-7 text-muted" : "pl-3"} #{here ? "bg-base-200 font-medium text-base-content" : "hover:bg-base-200/60"}", "aria-current": (here ? "true" : nil) do %><span><%= label %></span><span class="text-xs text-muted"><%= count %></span><% end %></li>
       <% end %>
       <% zone, location = screen_query.values_at("zone", "location_id") %>
       <ul>
         <% item.call("전체 구역", @tree.sum { |z| z[:count] }, stock_page(**page, zone: nil, location_id: nil), zone.nil? && location.nil?) %>
         <% @tree.each do |z| %>
           <% item.call(z[:name], z[:count], stock_page(**page, zone: z[:type], location_id: nil), zone == z[:type] && location.nil?) %>
-          <% z[:locations].each { |l| item.call("위치 #{l[:id]}", l[:count], stock_page(**page, zone: nil, location_id: l[:id]), location == l[:id].to_s, true) } %>
+          <% z[:locations].each { |l| item.call("위치 #{l[:code]}", l[:count], stock_page(**page, zone: nil, location_id: l[:id]), location == l[:id].to_s, true) } %>
         <% end %>
       </ul>
     </aside>
   <% end %>
-  <section class="flex min-w-0 flex-1 flex-col" aria-label="재고 목록" data-controller="board-grid">
-    <div class="flex flex-wrap items-center gap-3 border-b border-base-200 px-4 pt-4 pb-3">
-      <div class="flex gap-1 rounded-box bg-base-200 p-1" role="group" aria-label="보기">
-        <% controller.class::MODES.each do |key, name| %>
-          <%= link_to name, stock_page(**page, mode: (key unless key == "slice"), zone: nil, location_id: nil, show_empty: nil), class: "rounded-field px-3.5 py-1 text-xs #{mode == key ? "bg-base-100 font-medium shadow-sm" : "text-muted"}", "aria-current": (mode == key ? "true" : nil), data: { mode: key } %>
-        <% end %>
-      </div>
-      <span class="text-[13px] text-muted" data-role="page-count"><%= @rows.size %>건</span>
-      <div class="flex-1"></div>
-      <div class="hidden lg:block"><%= render "ui/home/legend", items: [["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]] %></div>
-    </div>
+  <section class="flex min-w-0 flex-1 flex-col <%= "lg:pl-2" unless @tree %>" aria-label="재고 목록" data-controller="board-grid">
     <% if @rows.empty? %>
       <div class="min-h-0 flex-1"><%= render ScreenStateComponent.new(state: :empty) %></div>
     <% else %>

@@ -8,7 +8,7 @@ class ScreenStateComponent < ApplicationComponent
     "STATUS" => "상태 값이 올바르지 않습니다.",
     "PURPOSE" => "목적 값이 올바르지 않습니다.",
     "KIND" => "종류 값이 올바르지 않습니다.",
-    "DATE" => "일시는 2026-12-18T00:00:00Z 형식으로 입력하세요.",
+    "DATE" => "날짜는 2026-12-18 형식으로 입력하세요.",
     "RANGE" => "기간은 시작이 끝보다 앞서야 하고 31일을 넘을 수 없습니다.",
     "UNKNOWN_PARAM" => "알 수 없는 조건이 있습니다."
   }.freeze
@@ -18,10 +18,11 @@ class ScreenStateComponent < ApplicationComponent
   EMPTY = "조건에 맞는 내용이 없습니다.".freeze
   DOM_ID = "screen-state".freeze
 
-  def initialize(state:, error_code: nil)
+  def initialize(state:, error_code: nil, initial: INITIAL)
     super()
     @state = state.to_sym
     @error_code = error_code
+    @initial = initial
   end
 
   attr_reader :state, :error_code
@@ -37,7 +38,7 @@ class ScreenStateComponent < ApplicationComponent
 
   def message
     case state
-    when :initial then INITIAL
+    when :initial then @initial
     when :empty then EMPTY
     when :denied then DENIED
     when :invalid then MESSAGES.fetch(error_code.to_s, "조건이 올바르지 않습니다.")

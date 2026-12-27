@@ -1,0 +1,8 @@
+<%# The pairs the user may read, by name. The choice opens the same kind of list for that pair. %>
+<ul class="flex flex-col gap-0.5" data-role="pairs">
+  <% pairs.each do |row| %>
+    <% here = row == current_pair %>
+    <li><%= link_to pair_name(row), public_send("ui_masters_#{kind}_path", row.slice(:warehouse_id, :owner_id)),
+          class: "flex min-h-9 items-center rounded-field px-3 text-[13px] #{here ? "bg-primary/12 font-semibold text-info" : "hover:bg-base-200"}", "aria-current": (here ? "true" : nil) %></li>
+  <% end %>
+</ul>

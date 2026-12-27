@@ -34,9 +34,53 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_empty Wms::Sql.all("SELECT * FROM sys_team")
     get "/ui", headers: MODERN
-    assert_select "#wms-menu a[href^='/ui/system']", count: 0
+    assert_select "#wms-menu a[href$='/mine']", count: 14
     get "/ui/search", params: { q: "사용자관리" }, headers: MODERN
-    assert_select "a[href^='/ui/system']", count: 0
+    assert_select "a[href='/ui/system/users/mine']", count: 1
+  end
+
+  test "UI-13 personal system pages ignore target parameters and protect admin routes" do
+    %w[demo-operator demo-viewer demo-manager].each do |name|
+      login_as name
+      get "/ui", headers: MODERN
+      assert_select "#wms-menu summary", text: "시스템관리"
+      links = css_select("#wms-menu details a").to_h { |a| [a.text, a["href"]] }
+      assert_equal Wms::SystemAdmin::PAGES.values, links.keys
+      Wms::SystemAdmin::PAGES.each do |key, title|
+        assert_equal "/ui/system/#{key}/mine", links.fetch(title)
+        get links.fetch(title), params: { user_id: @admin, team_id: 1 }, headers: MODERN
+        assert_response :success
+        assert_select "[data-role=personal-system] h1", text: title
+        assert_select "[data-role=personal-system] form", 0
+        assert_select "#wms-menu a[aria-current=page]", text: title
+        refute_includes response.body, "demo-admin"
+      end
+      get "/ui/system/users", headers: MODERN
+      assert_response :forbidden
+    end
+  end
+
+  test "UI-15 permission lists show warehouse and owner names, or the number when there is no name" do
+    member(team("조회"))
+    pages = %w[members scopes effective history].map { |key| "/ui/system/#{key}/mine" }
+    [["이천 1센터", "샘플전자", "이천 1센터", "샘플전자"], [nil, "", "1", "O1"], [nil, nil, "1", "1"]].each do |code, name, warehouse, owner|
+      Wms::Sql.run("UPDATE warehouse SET warehouse_code=? WHERE warehouse_id=1", code)
+      Wms::Sql.run("UPDATE party SET name=?,party_code=? WHERE party_id=1", name, name.nil? ? nil : "O1")
+      login_as "demo-viewer"
+      pages.each do |path|
+        get path, headers: MODERN
+        assert_response :success
+        cells = css_select("[data-role=personal-system] tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+        assert cells.any? { |row| (row & [warehouse, owner]).size == [warehouse, owner].uniq.size }, "#{path}: #{cells.inspect}"
+      end
+      login_as "demo-admin"
+      %w[scopes effective].each do |key|
+        get "/ui/system/#{key}", params: { user_id: @uid }, headers: MODERN
+        assert_response :success
+        assert_select "td", text: warehouse
+        assert_select "td", text: owner
+      end
+    end
   end
 
   test "SYS-02 all ten screens with populated data and scoped grant lifecycle" do

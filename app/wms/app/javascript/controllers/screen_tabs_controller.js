@@ -10,7 +10,7 @@ let draftOwner = null
 // on that screen (search conditions, selected line); going to it is an ordinary Turbo visit, so the server reads the
 // data and checks the permission again. The names, and which screens may be shown, come from the menu of the page just rendered.
 export default class extends Controller {
-  static targets = ["nav", "list", "item"]
+  static targets = ["nav", "bar", "list", "item", "more", "count", "rest"]
   static values = { subject: String }
 
   connect() {
@@ -44,7 +44,7 @@ export default class extends Controller {
   }
 
   render() {
-    this.listTarget.replaceChildren(...Object.entries(this.tabs).map(([path, url]) => {
+    this.items = Object.entries(this.tabs).map(([path, url]) => {
       const item = this.itemTarget.content.firstElementChild.cloneNode(true)
       const link = item.querySelector("a")
       const close = item.querySelector("button")
@@ -59,11 +59,46 @@ export default class extends Controller {
         close.setAttribute("aria-label", `${name} 탭 닫기`)
       }
       return item
-    }))
-    const current = this.listTarget.querySelector("[aria-current]")?.parentElement
-    if (!current) return
-    const list = this.listTarget
-    list.scrollLeft = current.offsetLeft - list.offsetLeft - (list.clientWidth - current.offsetWidth) / 2
+    })
+    // The room for the tabs and the width of the names change after this: the menu folds, the font arrives.
+    this.observer?.disconnect()
+    this.observer = new ResizeObserver(() => { if (!this.restTarget.matches(":popover-open")) this.arrange() })
+    for (const element of [this.barTarget, ...this.items]) this.observer.observe(element)
+    this.arrange()
+  }
+
+  disconnect() {
+    this.observer?.disconnect()
+  }
+
+  // UI-DESIGN-11: the tabs that do not fit go to "더 보기", in order. The tab on display always stays in the bar.
+  arrange() {
+    const [bar, list, rest, more] = [this.barTarget, this.listTarget, this.restTarget, this.moreTarget]
+    const focused = document.activeElement
+    more.hidden = false
+    this.countTarget.textContent = this.items.length
+    const gap = parseFloat(getComputedStyle(list).columnGap) || 0
+    const room = bar.clientWidth - more.offsetWidth - gap
+    more.hidden = true
+    list.replaceChildren(...this.items)
+    const widths = this.items.map((item) => item.offsetWidth + gap)
+    const isActive = (item) => item.querySelector("a").dataset.path === this.active
+    let hidden = []
+    if (widths.reduce((sum, width) => sum + width, -gap) > bar.clientWidth) {
+      let left = room - (widths[this.items.findIndex(isActive)] || 0)
+      let full = false
+      hidden = this.items.filter((item, i) => {
+        if (isActive(item)) return false
+        full ||= widths[i] > left
+        left -= widths[i]
+        return full
+      })
+    }
+    rest.replaceChildren(...hidden)
+    this.countTarget.textContent = hidden.length
+    more.hidden = !hidden.length
+    if (!hidden.length && rest.matches(":popover-open")) rest.hidePopover()
+    if (this.element.contains(focused) && document.activeElement !== focused) focused.focus()
   }
 
   // The tab of the screen on display does nothing, so typed text is not lost by a click on it.
@@ -95,8 +130,9 @@ export default class extends Controller {
       window.Turbo.visit(this.tabs[paths[at + 1] || paths[at - 1]])
       return
     }
+    const rest = this.restTarget.contains(currentTarget)
     this.render()
-    this.listTarget.querySelector("[aria-current], a")?.focus()
+    ;((rest && this.restTarget.querySelector("a")) || this.listTarget.querySelector("[aria-current], a"))?.focus()
   }
 
   // A form that was sent may have been carried out even if its answer was not seen: its text must not come back under

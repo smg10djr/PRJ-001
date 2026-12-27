@@ -6,7 +6,8 @@ export default class extends Controller {
   static targets = ["grid", "table"]
 
   connect() {
-    if (this.api) return
+    // A list with no rows renders no grid: there is nothing to replace.
+    if (this.api || !this.hasGridTarget) return
     // A Turbo visit from another screen can connect before the library in the new <head> has loaded.
     if (!window.agGrid) {
       document.querySelector("script[src*=ag-grid]")?.addEventListener("load", () => { if (this.element.isConnected) this.connect() }, { once: true })
@@ -40,6 +41,7 @@ export default class extends Controller {
   disconnect() {
     this.api?.destroy()
     this.api = null
+    if (!this.hasGridTarget) return
     this.gridTarget.replaceChildren()
     this.gridTarget.hidden = true
     this.tableTarget.hidden = false
@@ -56,17 +58,24 @@ export default class extends Controller {
       headerBackgroundColor: "var(--color-base-100)", headerTextColor: "var(--color-muted)", borderColor: "var(--color-base-200)",
       headerColumnResizeHandleColor: "transparent", rowHoverColor: "color-mix(in srgb, var(--color-base-200) 45%, var(--color-base-100))",
       selectedRowBackgroundColor: "color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100))",
-      rowHeight: 44, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 14
+      rowHeight: 52, headerHeight: 42, wrapperBorder: false, wrapperBorderRadius: 0, cellHorizontalPadding: 16
     })
   }
 
   // The server names the columns. With the panel open (or on a narrow screen) the columns it marks "fold" are hidden:
   // the panel already shows them.
   columns(list, fold, wide) {
-    return list.map(({ field, header, type, width, fold: folds, narrow, pinned }) => {
-      const column = { field, headerName: header, width, hide: Boolean((folds && fold) || (narrow && !wide)) }
+    const hidden = ({ fold: folds, narrow }) => Boolean((folds && fold) || (narrow && !wide))
+    // UI-DESIGN-09: a column marked "grow" (bars, reasons) takes the free width, not the product names, so the numbers stay next to the names.
+    const grows = list.some((c) => c.grow && !hidden(c))
+    return list.map((entry) => {
+      const { field, header, type, width, grow, pinned, tones } = entry
+      const column = { field, headerName: header, width, hide: hidden(entry) }
       if (pinned) Object.assign(column, { pinned: "left", cellClass: "font-medium" })
-      if (type === "flex") Object.assign(column, { minWidth: 90, flex: 1 })
+      if (type === "flex") Object.assign(column, grows ? { width: 180 } : { minWidth: 90, flex: 1 })
+      if (type === "flex" && wide) column.cellRenderer = ({ value, data }) => this.product(value, data.code)
+      if (grow) Object.assign(column, { flex: 1, minWidth: type === "mix" ? 72 : width })
+      if (type === "zone") column.cellRenderer = ({ value }) => this.badge(value, tones[value])
       if (type === "text") column.valueFormatter = ({ value }) => value || "-"
       if (type === "status") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value, data }) => (value ? this.badge(value, data.tone) : "") })
       if (type === "rate") Object.assign(column, { getQuickFilterText: () => "", cellRenderer: ({ value }) => this.progress(value) })
@@ -102,12 +111,28 @@ export default class extends Controller {
 
   badge(text, tone) {
     const badge = document.createElement("span")
-    badge.className = `badge badge-soft badge-sm border-0 ${{ ok: "badge-success", info: "badge-info", warn: "badge-warning", bad: "badge-error" }[tone] || "badge-neutral"}`
+    badge.className = `badge badge-soft badge-sm border-0 ${{ ok: "badge-success", info: "badge-info", warn: "badge-warning", bad: "badge-error", staging: "badge-staging" }[tone] || "badge-neutral"}`
     badge.textContent = text
     return badge
   }
 
-  // Share of free, allocated and held, in that order. The numbers are in the columns next to it.
+  // There are no product pictures: a tile with the first letter, coloured by the product code.
+  product(name, code) {
+    const box = document.createElement("div")
+    box.className = "flex h-full items-center gap-2.5"
+    const tile = document.createElement("span")
+    tile.className = "product-tile"
+    tile.dataset.tile = [...String(code)].reduce((sum, letter) => sum * 31 + letter.codePointAt(0), 7) % 6
+    tile.setAttribute("aria-hidden", "true")
+    tile.textContent = [...String(name)][0]
+    const text = document.createElement("span")
+    text.className = "truncate font-medium"
+    text.textContent = name
+    box.append(tile, text)
+    return box
+  }
+
+  // Share of free, allocated, held and excluded from the available quantity, in that order. The numbers are in the columns next to it.
   mix(parts) {
     const box = document.createElement("div")
     box.className = "flex h-full items-center gap-0.5"
@@ -115,7 +140,7 @@ export default class extends Controller {
     parts.forEach((part, i) => {
       if (Number(part) <= 0) return
       const bar = document.createElement("i")
-      bar.className = `h-2 rounded-[2px] ${["bg-chart-free", "bg-chart-alloc", "bg-chart-hold"][i]}`
+      bar.className = `h-2 rounded-[2px] ${["bg-chart-free", "bg-chart-alloc", "bg-chart-hold", "bar-off"][i]}`
       bar.style.width = `${(Number(part) * 100) / total}%`
       box.append(bar)
     })
@@ -126,7 +151,7 @@ export default class extends Controller {
     const box = document.createElement("div")
     box.className = "flex h-full items-center gap-2"
     const bar = document.createElement("progress")
-    bar.className = "progress progress-primary h-1.5 w-16"
+    bar.className = "progress progress-primary h-2 min-w-0 flex-1"
     bar.max = 100
     bar.value = value
     bar.setAttribute("aria-label", `진행 ${value}%`)

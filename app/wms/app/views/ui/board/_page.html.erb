@@ -1,25 +1,48 @@
-<%# UI-DESIGN-02: notice, list, detail panel and register dialog of a list-and-panel screen. %>
-<div class="<%= "board-page" if @rows %>">
-<% if flash["#{controller_name}_notice"] %>
-  <div class="mb-3" id="<%= controller_name %>_notice"><%= render NoticeComponent.new(state: :info, message: flash["#{controller_name}_notice"]) %></div>
-<% end %>
-<% if @rows.nil? %>
-  <%# No STOCK_READ: nothing of the stock is read, so there is no list; the commands stay usable with typed numbers. %>
-  <h1 class="text-xl font-semibold mb-1"><%= title %></h1>
-  <p class="text-sm opacity-70 mb-3">업무일 <%= Wms::BusinessDay.current || "없음" %> · 재고 조회 권한이 없어 목록 없이 번호를 직접 입력합니다.</p>
-  <%= render "ui/shared/command_forms", steps: plain_steps %>
-<% else %>
-  <h1 class="sr-only"><%= title %></h1>
-  <% if @new && !@detail %><%= render "ui/#{controller_name}/new_dialog" %><% end %>
-  <%= render "ui/board/search" %>
-  <div class="board flex gap-5">
-    <%= render "ui/board/list", new_label: new_label, empty: empty %>
+<%# UI-DESIGN-02, 10: title, notice, conditions, list, detail panel and register dialog of a list-and-panel screen. %>
+<% readable = !@rows.nil? %>
+<div class="sheet-wide board-page">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 lg:px-6">
+    <h1 class="screen-title"><%= title %></h1>
+    <% if readable %><span class="text-[13px] text-muted"><%= @rows.size %>건</span><% end %>
+    <% if @truncated %><span class="text-xs text-muted">처리할 줄부터 최대 <%= @limit %>줄</span><% end %>
+    <% if new_steps.any? %>
+      <% can_register = new_steps.any? { |step| can_post?(step_definition(step)) } %>
+      <% if readable && can_register %>
+        <%= link_to board_path(new: 1, line: nil), class: "btn btn-sm btn-primary ml-auto h-9", id: "#{controller_name}_new" do %><%= render IconComponent.new("plus", css: "size-4") %><%= new_label %><% end %>
+      <% elsif !can_register %>
+        <button type="button" class="btn btn-sm btn-primary ml-auto h-9" id="<%= controller_name %>_new" disabled><%= render IconComponent.new("plus", css: "size-4") %><%= new_label %></button>
+      <% end %>
+    <% end %>
+  </div>
+  <% if flash["#{controller_name}_notice"] %>
+    <div class="mx-4 mb-3 lg:mx-6" id="<%= controller_name %>_notice"><%= render NoticeComponent.new(state: :info, message: flash["#{controller_name}_notice"]) %></div>
+  <% end %>
+  <% if readable && @new && !@detail %><%= render "ui/#{controller_name}/new_dialog" %><% end %>
+  <%= render "ui/board/search", disabled: !readable %>
+  <% if board_tabs.size > 1 %>
+    <div class="flex px-4 pb-3 lg:px-6">
+      <%= render "ui/board/segments", label: "처리 단계", css: "max-w-full shrink",
+            items: board_tabs.map { |key, name| { name: name, count: @tab_counts&.[](key), path: (board_path(tab: (key unless key == "all")) if readable), here: (@tab || "all") == key, data: { tab: key } } } %>
+    </div>
+  <% end %>
+  <div class="board flex border-t border-base-200">
+    <% if readable %>
+      <%= render "ui/board/list", empty: empty %>
+    <% else %>
+      <section class="min-w-0 flex-1 overflow-y-auto px-4 lg:px-6" aria-label="조회 권한 안내">
+        <%= render NoticeComponent.new(state: :info, message: "이 창고와 화주의 목록을 보려면 재고 조회 권한이 필요합니다.") %>
+        <% manual = plain_steps.select { |key, definition| @errors.key?(key) || can_post?(definition) } %>
+        <% if manual.any? %>
+          <p class="my-3 text-sm">업무일 <%= Wms::BusinessDay.current || "없음" %> · 처리할 번호를 직접 입력하세요.</p>
+          <%= render "ui/shared/command_forms", steps: manual %>
+        <% end %>
+      </section>
+    <% end %>
     <% if @detail %>
       <%= render "ui/board/panel" %>
-    <% elsif @step && !@new %>
+    <% elsif readable && @step && !@new %>
       <%# A refused command whose line could not be found: the form is shown alone with what was posted. %>
       <aside class="board-panel" aria-label="상세"><div class="p-5"><%= render CommandFormComponent.new(**form_for_step(@step).merge(submit: board_verbs.fetch(@step, "등록")), locked: !can_post?(step_definition(@step))) %></div></aside>
     <% end %>
   </div>
-<% end %>
 </div>

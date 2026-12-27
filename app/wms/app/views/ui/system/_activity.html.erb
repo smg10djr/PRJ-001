@@ -11,6 +11,6 @@
      end
      { time: local_time(row[:time]), subject: @names[row[:user_id]] || "미인증", state: label }
    end %>
-<p class="text-sm text-muted">이 서버의 최근 1,000건을 표시합니다. 로그인 실패 시 입력한 계정과 인증 키는 기록하지 않습니다.</p>
+<p class="text-sm text-muted"><%= local_assigns[:personal] ? "이 서버의 최근 1,000건 중 내 계정의 기록만 표시합니다." : "이 서버의 최근 1,000건을 표시합니다. 로그인 실패 시 입력한 계정과 인증 키는 기록하지 않습니다." %></p>
 <%= system_grid @pages[@page], rows, { time: "일시 (한국)", subject: "사용자", state: @page == "logins" ? "결과" : "접속 화면" },
                 state: @page == "logins" ? ["로그인 성공", "로그인 실패", "로그아웃"] : nil %>

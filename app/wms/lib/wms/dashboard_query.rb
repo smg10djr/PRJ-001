@@ -104,7 +104,7 @@ module Wms
     SQL
 
     CASE_SQL = <<~SQL.freeze
-      SELECT v.case_id, v.location_id, v.unresolved_qty, v.investigation_open, o.ext_order_no, #{PRODUCT_NAME} AS product_name,
+      SELECT v.case_id, #{PlaceNames.sql("v.location_id")} AS location, v.unresolved_qty, v.investigation_open, o.ext_order_no, #{PRODUCT_NAME} AS product_name,
              (SELECT MAX(CASE e.status WHEN 'APPROVED' THEN 2 ELSE 1 END) FROM count_evidence e WHERE e.hold_id=v.hold_id AND e.status IN ('PENDING','APPROVED')) AS count_step
       FROM v_shortage_status v JOIN outbound_line l ON l.outbound_line_id=v.outbound_line_id JOIN product p ON p.product_id=l.product_id
       LEFT JOIN outbound_order o ON o.outbound_id=l.outbound_id
@@ -120,9 +120,13 @@ module Wms
     SQL
 
     ZONES = { "RECEIVING" => "입고장", "STORAGE" => "보관", "STAGING" => "출고 준비" }.freeze
+    # 구획의 빈 수량 중 가용에 들어가지 않는 것(보관 구역 밖, 파손·격리, 실사 중). v_availability 와 같은 조건이다. stock_slice 는 s, location 은 l 이다.
+    HELD = "COALESCE((SELECT SUM(h.hold_qty) FROM stock_hold h WHERE h.slice_id=s.slice_id AND h.released_at IS NULL),0)".freeze
+    EXCLUDED = "CASE WHEN l.location_type='STORAGE' AND s.stock_status='AVAILABLE' AND NOT EXISTS (SELECT 1 FROM v_count_block b WHERE b.slice_id=s.slice_id) " \
+               "THEN 0 ELSE s.on_hand_qty-s.allocated_qty-#{HELD} END".freeze
     ZONE_SQL = <<~SQL.freeze
       SELECT l.location_type, ROUND(SUM(s.on_hand_qty),3) AS on_hand, ROUND(SUM(s.allocated_qty),3) AS allocated,
-             ROUND(SUM(COALESCE((SELECT SUM(h.hold_qty) FROM stock_hold h WHERE h.slice_id=s.slice_id AND h.released_at IS NULL),0)),3) AS held
+             ROUND(SUM(#{HELD}),3) AS held, ROUND(SUM(#{EXCLUDED}),3) AS excluded
       FROM stock_slice s JOIN location l ON l.location_id=s.location_id WHERE s.warehouse_id=? AND s.owner_id=? GROUP BY l.location_type
     SQL
 
@@ -146,7 +150,7 @@ module Wms
       cases = Sql.all(CASE_SQL, *pair).map do |r|
         next { kind: :case, line: "c#{r[:case_id]}", title: "#{r[:ext_order_no]} 부족", text: "#{r[:product_name]} #{Qty.short(r[:unresolved_qty])}개 미해결" } unless r[:investigation_open].to_i == 1
 
-        { kind: :count, line: "c#{r[:case_id]}", title: "위치 #{r[:location_id]} 부족 실사", text: "#{r[:product_name]}, #{['등록 대기', '승인 대기', '확정 대기'][r[:count_step].to_i]}" }
+        { kind: :count, line: "c#{r[:case_id]}", title: "위치 #{r[:location]} 부족 실사", text: "#{r[:product_name]}, #{['등록 대기', '승인 대기', '확정 대기'][r[:count_step].to_i]}" }
       end
       short + cases + Sql.all(FAILED_SQL, *pair).map { |r| { kind: :failed, line: "f#{r[:check_id]}", title: "#{r[:ext_order_no]} 검수 불합격", text: "#{r[:product_name]}, 처분 대기" } }
     end
@@ -155,8 +159,8 @@ module Wms
     def zones(warehouse_id:, owner_id:)
       rows = Sql.all(ZONE_SQL, warehouse_id, owner_id).index_by { |r| r[:location_type] }
       ZONES.map do |type, name|
-        on, allocated, held = %i[on_hand allocated held].map { |key| decimal(rows.dig(type, key)) }
-        { name: name, on_hand: on, allocated: allocated, held: held, free: on - allocated - held }
+        on, allocated, held, excluded = %i[on_hand allocated held excluded].map { |key| decimal(rows.dig(type, key)) }
+        { name: name, on_hand: on, allocated: allocated, held: held, wait: excluded, free: on - allocated - held - excluded }
       end
     end
 

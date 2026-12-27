@@ -9,10 +9,11 @@ module Ui
     include ReadScreen
 
     MODES = { "slice" => "구획별", "product" => "상품별" }.freeze
-    SCREEN_NAMES = %w[show_empty product zone mode line].freeze
+    SCREEN_NAMES = %w[show_empty zone mode line].freeze
+    ZONE_TONES = Wms::DashboardQuery::ZONES.values.zip(%w[info ok staging]).to_h.freeze
     HOLD = HoldsController::STEPS.fetch("hold")
 
-    helper_method :mode, :stock_page, :stock_columns, :stock_row, :hold_form
+    helper_method :mode, :search_chips, :stock_page, :stock_columns, :stock_row, :hold_form
 
     def show = load_stock
 
@@ -42,6 +43,15 @@ module Ui
     # This screen with some conditions changed; a nil value takes one out.
     def stock_page(**extra) = ui_stock_path(screen_query.symbolize_keys.merge(extra).compact)
 
+    # Conditions that narrow the list, as [text, path without it]. The pair has its own place.
+    def search_chips
+      [(["상품 #{lookup_text(:products, screen_query["product_id"], @pair)}", { product_id: nil }] if screen_query["product_id"].present?),
+       (["구역 #{Wms::DashboardQuery::ZONES[zone]}", { zone: nil }] if zone && mode == "slice"),
+       (["위치 #{Wms::PlaceNames.new.code(screen_query["location_id"].to_i)}", { location_id: nil }] if screen_query["location_id"].present? && mode == "slice"),
+       (["수량 0 구획 포함", { show_empty: nil }] if screen_query["show_empty"] == "1" && mode == "slice")]
+        .compact.map { |name, without| [name, stock_page(**without, before_id: nil, line: nil)] }
+    end
+
     def load_stock
       page = read_screen(parser: ->(raw) { Wms::ReadParams.slices(raw.except(*SCREEN_NAMES)) }, actions: ["STOCK_READ"], refusal: "STOCK_READ") do |query|
         @pair = query.slice(:warehouse_id, :owner_id)
@@ -56,15 +66,13 @@ module Ui
       @screen_state = @rows.empty? ? :empty : :list
     end
 
-    def text = screen_query["product"]&.to_s&.strip&.first(50)
-
     def slice_page(query)
       @tree = Wms::StockBoardQuery.tree(**@pair)
-      page = Wms::StockQuery.slices(limit: Wms::StockQuery::MAX_LIMIT, **query, include_empty: screen_query["show_empty"] == "1", product_text: text, location_type: zone)
+      page = Wms::StockQuery.slices(limit: Wms::StockQuery::MAX_LIMIT, **query, include_empty: screen_query["show_empty"] == "1", location_type: zone)
       { rows: Wms::StockBoardQuery.describe(page[:slices]), next_before_id: page[:next_before_id] }
     end
 
-    def product_page(query) = Wms::StockBoardQuery.products(**query.except(:location_id), product_text: text)
+    def product_page(query) = Wms::StockBoardQuery.products(**query.except(:location_id))
 
     # @detail is the selected row, @product the totals of its product, @stock the slices of the product.
     def load_detail
@@ -90,18 +98,18 @@ module Ui
       if mode == "product"
         [{ **goods[1], width: 160 }, goods[0], *quantities, { field: :pool, header: "미할당 예약", type: "qty", width: 104, fold: true },
          { field: :wait, header: "가용 제외", type: "qty", width: 92, fold: true }, { field: :available, header: "가용", type: "avail", width: 80 },
-         { field: :mix, header: "구성", type: "mix", width: 150, fold: true }]
+         { field: :mix, header: "구성", type: "mix", width: 150, fold: true, grow: true }]
       else
-        [{ field: :location, header: "위치", type: "text", width: 70, pinned: true }, { field: :zone, header: "구역", type: "text", width: 84, fold: true }, *goods,
+        [{ field: :location, header: "위치", type: "text", width: 70, pinned: true }, { field: :zone, header: "구역", type: "zone", tones: ZONE_TONES, width: 100, fold: true }, *goods,
          { field: :lot, header: "로트", type: "text", width: 88, fold: true }, *quantities, { field: :free, header: "빈 수량", type: "qty", width: 80 },
-         { field: :mix, header: "구성", type: "mix", width: 104, fold: true }, { field: :status, header: "상태", type: "status", width: 84 }]
+         { field: :mix, header: "구성", type: "mix", width: 170, fold: true, grow: true }, { field: :status, header: "상태", type: "status", width: 84 }]
       end
     end
 
     def stock_row(row)
-      { location: row[:location_id].to_s, zone: row[:zone], code: row[:product_code], name: row[:product_name], lot: row[:lot], on: row[:on_hand],
+      { location: row[:location], zone: row[:zone], code: row[:product_code], name: row[:product_name], lot: row[:lot], on: row[:on_hand],
         allocated: row[:allocated], held: row[:held], free: row[:free], pool: row[:pool], wait: row[:wait], available: row[:available],
-        mix: row.values_at(:free, :allocated, :held).map { |qty| qty.to_s("F") }, status: row[:status][:text] }
+        mix: row.values_at(:free, :allocated, :held, :wait).map { |qty| qty.to_s("F") }, status: row[:status][:text] }
     end
 
     # --- hold of the selected slice ---
@@ -131,11 +139,13 @@ module Ui
       return unless @slice
       return unless @hold_error || (@slice[:holdable] && Wms::Grants.open_for(principal.user_id, *@pair.values, "STOCK_HOLD").any?)
 
-      values = { "effective_date" => Wms::BusinessDay.current, "slice_id" => @slice[:slice_id], "hold_reason" => "RECALL_REVIEW" }
+      values = { "effective_date" => Wms::BusinessDay.current, "slice_id" => @slice[:slice_id], "hold_reason" => Wms::HoldReasons.all.keys.first }
       fields = HOLD[:fields].map do |f|
-        { name: f[:name], label: f[:label], hidden: f[:slice], value: @hold_error ? params[f[:name]] : values[f[:name]]&.to_s }
+        value = @hold_error ? params[f[:name]] : values[f[:name]]&.to_s
+        reason = f[:name] == "hold_reason"
+        { name: f[:name], label: f[:label], hidden: f[:slice], value: value, options: (Wms::HoldReasons.options(value) if reason) }
       end
-      { id: "stock_hold", title: "위치 #{@slice[:location_id]} 보류", action: ui_stock_hold_path(screen_query), request_key: @hold_error ? params[:request_key].to_s : SecureRandom.uuid,
+      { id: "stock_hold", title: "위치 #{@slice[:location]} 보류", action: ui_stock_hold_path(screen_query), request_key: @hold_error ? params[:request_key].to_s : SecureRandom.uuid,
         fields: fields, error: @hold_error, submit: "보류", compact: true, note: "빈 수량 #{Wms::Qty.short(@slice[:free])}" }
     end
   end

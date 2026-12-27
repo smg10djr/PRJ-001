@@ -1,19 +1,35 @@
-<%# UI-DESIGN-05: the search conditions, a box of their own above the list and the panel. %>
+<%# UI-DESIGN-11: the same search as the stock screen. One box looks in the documents, names and products; the single conditions are behind "필터". %>
 <%= form_with url: board_route({}), method: :get, id: "#{controller_name}_search", role: "search", "aria-label": "조회 조건",
-      class: "board-search mb-3 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 rounded-box border border-base-content/20 bg-base-100 px-4 py-3 shadow-sm" do %>
-  <% filter_fields.each do |field| %>
-    <label class="flex w-full items-center gap-2 sm:w-auto">
-      <span class="w-16 shrink-0 whitespace-nowrap text-[13px] font-medium sm:w-auto"><%= field[:label] %></span>
-      <% if field[:options] %>
-        <%= select_tag field[:name], options_for_select([["전체", ""]] + field[:options].map(&:reverse), board_filters[field[:name]]), id: "#{controller_name}_search_#{field[:name]}", class: "select select-sm w-full sm:w-32" %>
-      <% else %>
-        <%= text_field_tag field[:name], board_filters[field[:name]], id: "#{controller_name}_search_#{field[:name]}", class: "input input-sm w-full sm:w-40", autocomplete: "off", maxlength: 50 %>
-      <% end %>
-    </label>
-  <% end %>
-  <%= hidden_field_tag :tab, @tab, id: nil unless @tab == "all" %>
-  <div class="ml-auto flex gap-2">
-    <%= link_to "초기화", board_route({ tab: (@tab unless @tab == "all") }.compact), class: "btn btn-sm" %>
-    <button type="submit" class="btn btn-sm btn-neutral"><%= render IconComponent.new("search", css: "size-4") %>조회</button>
+      class: "board-search flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 lg:px-6" do %>
+  <div class="input input-sm h-9 min-w-0 flex-1 gap-2 sm:w-72 sm:flex-none">
+    <label for="<%= controller_name %>_search_q" class="sr-only"><%= controller.class::SEARCH %></label>
+    <%= search_field_tag "q", (board_filters["q"] unless disabled), disabled: disabled, id: "#{controller_name}_search_q", enterkeyhint: "search", placeholder: controller.class::SEARCH, class: "min-w-0 flex-1", autocomplete: "off", maxlength: 50 %>
+    <span class="text-muted"><%= render IconComponent.new("search", css: "size-4") %></span>
   </div>
+  <button type="button" class="btn btn-sm filter-button h-9 font-medium" <% if disabled %>disabled<% else %>popovertarget="<%= controller_name %>_filter"<% end %>><%= render IconComponent.new("sliders-horizontal", css: "size-4") %>필터</button>
+  <% unless disabled %>
+    <% search_chips.each do |name, path| %>
+      <%= link_to path, class: "flex h-7 items-center gap-1 rounded-field bg-base-200 pr-1.5 pl-2.5 text-[13px] hover:bg-base-300", "aria-label": "#{name} 조건 빼기" do %><%= name %><%= render IconComponent.new("x", css: "size-3.5") %><% end %>
+    <% end %>
+    <%= hidden_field_tag :tab, @tab, id: nil unless @tab == "all" %>
+    <div id="<%= controller_name %>_filter" popover class="filter-popover">
+      <% filter_fields.each do |field| %>
+        <% id = "#{controller_name}_search_#{field[:name]}" %>
+        <div class="w-full">
+          <label for="<%= id %>" class="mb-1 block text-[13px] font-medium"><%= field[:label] %></label>
+          <% if field[:options] %>
+            <%= select_tag field[:name], options_for_select([["전체", ""]] + field[:options].map(&:reverse), board_filters[field[:name]]), id: id, class: "select select-sm w-full" %>
+          <% elsif field[:lookup] %>
+            <%= render LookupFieldComponent.new(id: id, name: field[:name], label: field[:label], value: board_filters[field[:name]], **lookup_for(field[:lookup], board_filters[field[:name]], stopped: true)) %>
+          <% else %>
+            <%= text_field_tag field[:name], board_filters[field[:name]], id: id, class: "input input-sm w-full", autocomplete: "off", maxlength: 50 %>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="flex justify-end gap-2">
+        <%= link_to "초기화", board_route({ tab: (@tab unless @tab == "all") }.compact), class: "btn btn-sm btn-ghost" %>
+        <button type="submit" class="btn btn-sm btn-primary">조회</button>
+      </div>
+    </div>
+  <% end %>
 <% end %>

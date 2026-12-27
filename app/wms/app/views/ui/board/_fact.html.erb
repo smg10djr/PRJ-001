@@ -1,0 +1,2 @@
+<%# One number of a detail panel on a tinted tile. color: free, alloc, hold, done or wait of the chart colours; nil is grey. %>
+<div class="fact" <% if color %>style="--fact: var(--color-chart-<%= color %>)"<% end %>><dt class="truncate text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-2xl leading-tight font-semibold <%= "text-error" if alarm %>"><%= value ? Wms::Qty.short(value) : "-" %></dd></div>

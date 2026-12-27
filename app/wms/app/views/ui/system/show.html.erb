@@ -3,12 +3,12 @@
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <div class="grid min-w-0 gap-4 grid-cols-1" data-controller="system-editor">
   <header class="flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-xl font-semibold"><%= @pages[@page] %></h1>
+    <h1 class="screen-title"><%= @pages[@page] %></h1>
     <span class="text-sm text-muted">시스템관리 / <%= @pages[@page] %></span>
   </header>
-  <% if alert || notice %><div role="alert" class="alert <%= alert ? 'alert-error' : 'alert-success' %>"><%= alert || notice %></div><% end %>
+  <% if alert || notice %><div role="alert" class="alert alert-soft <%= alert ? 'alert-error' : 'alert-success' %>"><%= alert || notice %></div><% end %>
   <% if %w[members permissions scopes].include?(@page) %>
-    <%= form_with url: ui_system_path(@page), method: :get, class: "bg-base-100 rounded-box shadow p-4 flex flex-wrap gap-3 items-center" do |f| %>
+    <%= form_with url: ui_system_path(@page), method: :get, html: { role: "search", "aria-label": "조회 조건" }, class: "bg-base-100 rounded-box shadow p-4 flex flex-wrap gap-3 items-center" do |f| %>
       <% if @page == "scopes" %>
         <%= f.label :user_id, "사용자" %><%= f.select :user_id, @names.map { |id, name| [name, id] }, { selected: @user&.dig(:user_id) }, class: "select w-auto max-w-full" %>
       <% else %>
@@ -17,8 +17,8 @@
           <%= f.label :pair, "창고번호 : 화주번호" %><%= f.select :pair, @pairs, { selected: @pair }, class: "select w-auto" %>
         <% end %>
       <% end %>
-      <%= link_to "초기화", ui_system_path(@page), class: "btn ml-auto" %>
-      <%= f.submit "조회", class: "btn btn-primary" %>
+      <button type="submit" class="btn btn-sm btn-primary btn-square size-9" aria-label="조회" title="조회"><%= render IconComponent.new("search", css: "size-4") %></button>
+      <% if params[:team_id] || params[:user_id] || params[:pair] %><%= link_to "초기화", ui_system_path(@page), class: "btn btn-sm btn-ghost h-9 font-normal" %><% end %>
     <% end %>
     <% if @page != "scopes" && !@team %><p>그룹관리에서 그룹을 먼저 등록하세요.</p><% end %>
   <% end %>

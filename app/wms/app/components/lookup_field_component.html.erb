@@ -1,0 +1,6 @@
+<div class="input input-sm gap-1 pr-0.5 <%= css %>" data-lookup data-url="<%= url %>" data-title="<%= label %>"<%= " data-submit" if submit %>>
+  <%= text_field_tag nil, text, id: id, class: "min-w-0 flex-1", autocomplete: "off", maxlength: 120, required: required, placeholder: placeholder, "aria-haspopup": "dialog",
+        "aria-describedby": describedby, "aria-invalid": (invalid ? "true" : nil), data: { action: "input->lookup#typed keydown.enter->lookup#open" } %>
+  <button type="button" class="btn btn-ghost btn-xs btn-square text-muted" aria-label="<%= label %> 찾기" data-action="lookup#open"><%= render IconComponent.new("search", css: "size-4") %></button>
+  <%= text_field_tag name, value, id: "#{id}_value", hidden: true %>
+</div>

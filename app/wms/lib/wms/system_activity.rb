@@ -6,7 +6,11 @@ module Wms
     module_function
 
     def path(kind)
-      prefix = Rails.env.test? ? Sql.conn.pool.db_config.database.to_s : Rails.root.join("log/wms").to_s
+      prefix = Rails.root.join("log/wms").to_s
+      if Rails.env.test?
+        prefix = Sql.conn.pool.db_config.database.to_s
+        prefix = Rails.root.join("tmp", File.basename(prefix)).to_s if Sql.conn.adapter_name == "PostgreSQL"
+      end
       "#{prefix}.#{kind}.jsonl"
     end
 

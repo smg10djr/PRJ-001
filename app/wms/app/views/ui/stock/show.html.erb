@@ -2,20 +2,27 @@
 <% content_for :heading, "재고·가용량" %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<div class="<%= "board-page" if @rows %>">
-  <h1 class="sr-only">재고·가용량</h1>
-  <% if flash[:stock_notice] %><div class="mb-3" id="stock_notice"><%= render NoticeComponent.new(state: :info, message: flash[:stock_notice]) %></div><% end %>
+<div class="sheet-wide <%= "board-page" if @rows %>">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 lg:px-6">
+    <h1 class="screen-title">재고·가용량</h1>
+    <% if @rows %>
+      <span class="text-[13px] text-muted" data-role="page-count"><%= @rows.size %>건</span>
+      <%= render "ui/board/segments", label: "보기", role: "group", current: "true", css: "max-sm:ml-auto",
+            items: controller.class::MODES.map { |key, name| { name: name, path: stock_page(line: nil, before_id: nil, mode: (key unless key == "slice"), zone: nil, location_id: nil, show_empty: nil), here: mode == key, data: { mode: key } } } %>
+    <% end %>
+  </div>
+  <% if flash[:stock_notice] %><div class="mx-4 mb-3 lg:mx-6" id="stock_notice"><%= render NoticeComponent.new(state: :info, message: flash[:stock_notice]) %></div><% end %>
   <% if @hold_error && !@slice %><%# A refused hold whose slice is not shown: only the reason. %>
-    <div class="mb-3" id="stock_hold_error"><%= render NoticeComponent.new(state: :error, message: @hold_error[:message], code: @hold_error[:code]) %></div>
+    <div class="mx-4 mb-3 lg:mx-6" id="stock_hold_error"><%= render NoticeComponent.new(state: :error, message: @hold_error[:message], code: @hold_error[:code]) %></div>
   <% end %>
   <%= render "search" %>
   <% if @rows %>
-    <% if @query[:product_id] %><%= render AvailabilityComponent.new(availability: @availability, product_id: @query[:product_id]) %><% end %>
-    <div class="board flex gap-5">
+    <% if @query[:product_id] %><div class="mx-4 lg:mx-6"><%= render AvailabilityComponent.new(availability: @availability, product_id: @query[:product_id], name: lookup_text(:products, @query[:product_id], @pair)) %></div><% end %>
+    <div class="board flex border-t border-base-200">
       <%= render "list" %>
       <% if @detail %><%= render "panel" %><% end %>
     </div>
   <% else %>
-    <%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+    <div class="mx-4 lg:mx-6"><%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %></div>
   <% end %>
 </div>

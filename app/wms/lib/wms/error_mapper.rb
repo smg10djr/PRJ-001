@@ -52,6 +52,8 @@ module Wms
       # ADR-DEV-030: 남은 시나리오 7개. ASSIGNEE 는 화면이 담당자 번호를 확인하며 내는 사유다.
       "DISPOSITION" => 400, "DUPLICATE_LINE" => 400, "STALE_REVISION" => 409, "ALREADY_ARRIVED" => 422, "REVISION_LIMIT" => 422,
       "TASK_ASSIGNED" => 422, "TASK_BASIS" => 422, "AMBIGUOUS_ORIGIN" => 422, "CASE_CLOSED" => 422, "ASSIGNEE" => 422,
+      # ADR-DEV-034: 사용중지한 기준정보
+      "PRODUCT_STOPPED" => 422, "PARTY_STOPPED" => 422, "LOCATION_STOPPED" => 422,
       # ADR-DEV-026: 업무일
       "DAY_CHANGED" => 409, "DAY_FUTURE" => 422, "DAY_ORDER" => 422, "DAY_RANGE" => 422, "OPEN_WORK" => 422, "STOCK_MISMATCH" => 422,
       # 서버 측 결함 (설정 또는 프로그래밍 오류이며 호출자의 입력 탓이 아님, 500)

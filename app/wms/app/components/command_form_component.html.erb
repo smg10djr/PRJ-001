@@ -5,8 +5,8 @@
       <% if note %><span class="text-xs text-muted"><%= note %></span><% end %>
     </div>
     <% if error %>
-      <div class="alert alert-error" role="alert" id="<%= error_id %>">
-        <span class="badge badge-outline"><%= error[:code] %></span><span><%= error[:message] %></span>
+      <div class="alert alert-soft alert-error" role="alert" id="<%= error_id %>">
+        <span><%= error[:message] %></span> <span class="badge badge-ghost badge-xs" title="문의할 때 알려 주는 코드"><%= error[:code] %></span>
       </div>
     <% end %>
     <%= hidden_field_tag "request_key", request_key, id: "#{id}_request_key" %>
@@ -19,10 +19,12 @@
           </label>
           <% if field.options %>
             <%= select_tag field.name, options_for_select(field.options, field.value), id: input_id(field), class: compact ? "select select-sm w-full" : "select select-bordered w-full",
-                  prompt: "고르세요", required: field.required,
+                  prompt: (field.required ? "고르세요" : "없음"), required: field.required,
                   "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
+          <% elsif field.lookup %>
+            <%= render LookupFieldComponent.new(id: input_id(field), name: field.name, label: field.label, value: field.value, required: field.required, describedby: describedby(field), invalid: error.present?, **field.lookup) %>
           <% else %>
-          <%= text_field_tag field.name, field.value, id: input_id(field), class: compact ? "input input-sm w-full" : "input input-bordered w-full",
+          <%= text_field_tag field.name, field.value, type: field.type, max: ("9999-12-31" if field.type == "date"), id: input_id(field), class: compact ? "input input-sm w-full" : "input input-bordered w-full",
                 autocomplete: "off", required: field.required,
                 "aria-describedby": describedby(field), "aria-invalid": (error ? "true" : nil) %>
           <% end %>

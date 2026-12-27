@@ -1,29 +1,44 @@
-<%# The search conditions, in the box of the other list-and-panel screens (ui/board/_search). %>
+<%# UI-DESIGN-09: the product text in sight, the other conditions behind "필터". Without a list (no pair yet, or a refused
+    condition) the conditions stay in sight, so that a required empty field is never hidden. %>
 <% q = screen_query
    invalid = screen_state == :invalid
-   fields = [["warehouse_id", "창고", "sm:w-16", true], ["owner_id", "화주", "sm:w-16", true], ["product", "상품", "sm:w-40", false]]
-   fields << ["location_id", "위치", "sm:w-20", false] if mode == "slice" %>
+   open = @rows.nil?
+   fields = [["warehouse_id", "창고", true], ["owner_id", "화주", true]]
+   fields << ["location_id", "위치 번호", false] if mode == "slice" %>
 <%= form_with url: ui_stock_path, method: :get, id: "stock_search", role: "search", "aria-label": "조회 조건",
-      class: "board-search mb-3 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 rounded-box border border-base-content/20 bg-base-100 px-4 py-3 shadow-sm" do %>
-  <% fields.each do |name, label, width, required| %>
-    <div class="flex w-full items-center gap-2 sm:w-auto">
-      <label for="f_<%= name %>" class="w-16 shrink-0 whitespace-nowrap text-[13px] font-medium sm:w-auto"><%= label %></label>
-      <%= text_field_tag name, q[name], id: "f_#{name}", class: "input input-sm w-full #{width}", autocomplete: "off", maxlength: 50, required: required,
-            "aria-describedby": (ScreenStateComponent::DOM_ID if invalid), "aria-invalid": (invalid ? "true" : nil) %>
-    </div>
+      class: "board-search flex shrink-0 flex-wrap items-center gap-2 px-4 pb-4 lg:px-6" do %>
+  <label for="f_product_id" class="sr-only">상품</label>
+  <%= render LookupFieldComponent.new(id: "f_product_id", name: "product_id", label: "상품", value: q["product_id"], placeholder: "상품 코드나 명칭", css: "h-9 w-full sm:w-64", submit: true,
+        describedby: (ScreenStateComponent::DOM_ID if invalid), invalid: invalid, **lookup_for(:products, q["product_id"], pair: @pair || Ui::BaseController::STATUS_PAIR, stopped: true)) %>
+  <% unless open %>
+    <button type="button" class="btn btn-sm filter-button h-9 font-medium" popovertarget="stock_filter"><%= render IconComponent.new("sliders-horizontal", css: "size-4") %>필터</button>
+    <span class="px-1 text-[13px] text-muted">창고 <%= q["warehouse_id"] %> · 화주 <%= q["owner_id"] %></span>
+    <% search_chips.each do |name, path| %>
+      <%= link_to path, class: "flex h-7 items-center gap-1 rounded-field bg-base-200 pr-1.5 pl-2.5 text-[13px] hover:bg-base-300", "aria-label": "#{name} 조건 빼기" do %><%= name %><%= render IconComponent.new("x", css: "size-3.5") %><% end %>
+    <% end %>
+    <div class="ml-auto hidden lg:block"><%= render "ui/home/legend", items: [["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"], ["bar-off", "가용 제외"]] %></div>
   <% end %>
-  <% if mode == "slice" %>
-    <div class="flex w-full items-center gap-2 sm:w-auto">
-      <label for="f_zone" class="w-16 shrink-0 whitespace-nowrap text-[13px] font-medium sm:w-auto">구역</label>
-      <%= select_tag "zone", options_for_select([["전체", ""]] + Wms::DashboardQuery::ZONES.map(&:reverse), q["zone"]), id: "f_zone", class: "select select-sm w-full sm:w-28" %>
+  <div id="stock_filter" <%= "popover" unless open %> class="<%= open ? "flex w-full flex-wrap items-end gap-3" : "filter-popover" %>">
+    <% fields.each do |name, label, required| %>
+      <div class="w-full <%= "sm:w-28" if open %>">
+        <label for="f_<%= name %>" class="mb-1 block text-[13px] font-medium"><%= label %></label>
+        <%= text_field_tag name, q[name], id: "f_#{name}", class: "input input-sm w-full", autocomplete: "off", maxlength: 50, required: required,
+              "aria-describedby": (ScreenStateComponent::DOM_ID if invalid), "aria-invalid": (invalid ? "true" : nil) %>
+      </div>
+    <% end %>
+    <% if mode == "slice" %>
+      <div class="w-full <%= "sm:w-32" if open %>">
+        <label for="f_zone" class="mb-1 block text-[13px] font-medium">구역</label>
+        <%= select_tag "zone", options_for_select([["전체", ""]] + Wms::DashboardQuery::ZONES.map(&:reverse), q["zone"]), id: "f_zone", class: "select select-sm w-full" %>
+      </div>
+      <label for="f_show_empty" class="flex h-8 cursor-pointer items-center gap-2 text-[13px]"><%= check_box_tag "show_empty", "1", q["show_empty"] == "1", id: "f_show_empty", class: "checkbox checkbox-sm" %>수량 0 구획도 보기</label>
+    <% else %>
+      <%= hidden_field_tag :mode, mode, id: nil %>
+    <% end %>
+    <% %w[limit].each do |name| %><%= hidden_field_tag name, q[name], id: nil if q[name] && !invalid %><% end %>
+    <div class="flex justify-end gap-2">
+      <%= link_to "초기화", ui_stock_path({ mode: (mode unless mode == "slice") }.compact), class: "btn btn-sm btn-ghost" %>
+      <button type="submit" class="btn btn-sm btn-primary">조회</button>
     </div>
-    <label for="f_show_empty" class="flex cursor-pointer items-center gap-2 text-[13px]"><%= check_box_tag "show_empty", "1", q["show_empty"] == "1", id: "f_show_empty", class: "checkbox checkbox-sm" %>수량 0 구획도 보기</label>
-  <% else %>
-    <%= hidden_field_tag :mode, mode, id: nil %>
-  <% end %>
-  <% %w[product_id limit].each do |name| %><%= hidden_field_tag name, q[name], id: nil if q[name] && !invalid %><% end %>
-  <div class="ml-auto flex gap-2">
-    <%= link_to "초기화", ui_stock_path({ mode: (mode unless mode == "slice") }.compact), class: "btn btn-sm" %>
-    <button type="submit" class="btn btn-sm btn-neutral"><%= render IconComponent.new("search", css: "size-4") %>조회</button>
   </div>
 <% end %>

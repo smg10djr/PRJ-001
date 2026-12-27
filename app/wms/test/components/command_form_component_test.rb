@@ -50,4 +50,13 @@ class CommandFormComponentTest < ActiveSupport::TestCase
     render_inline(form.call("DAMAGE", { code: "FAIL_LIMIT", message: "초과" }))
     assert_select "select#f_kind[aria-invalid=true][aria-describedby=f_error] option[selected][value=DAMAGE]"
   end
+  test "C04 a lookup field shows the name and sends the number; a date field is a calendar input" do
+    render_inline(CommandFormComponent.new(id: "f", title: "예정", action: "/x", request_key: "k", error: { code: "DATE", message: "날짜" }, fields: [
+      { name: "product_id", label: "상품", value: "1", lookup: { url: "/ui/lookup?kind=products", text: "노트북 (NB01)" } }, { name: "effective_date", label: "적용일", value: "2026-12-15" }]))
+    assert_select "label[for=f_product_id]", /상품/
+    assert_select "[data-lookup][data-url='/ui/lookup?kind=products'] input#f_product_id[required]:not([name])[value='노트북 (NB01)'][aria-invalid=true][aria-describedby=f_error]"
+    assert_select "[data-lookup] button[type=button][aria-label='상품 찾기']"
+    assert_select "input[hidden][name=product_id][value='1']", 1
+    assert_select "input[type=date]#f_effective_date[name=effective_date][value='2026-12-15']"
+  end
 end

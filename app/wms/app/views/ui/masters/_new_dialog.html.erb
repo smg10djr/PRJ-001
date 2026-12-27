@@ -1,0 +1,12 @@
+<dialog class="modal modal-open" open aria-label="<%= controller.class::TABS[kind] %> 등록">
+  <div class="modal-box flex max-w-md flex-col gap-3 p-4">
+    <div class="flex items-center justify-between">
+      <p class="font-semibold"><%= controller.class::TABS[kind] %> 등록</p>
+      <%= link_to masters_path(id: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
+    </div>
+    <% if kind == :locations %><p class="text-[13px] text-muted">위치는 창고의 모든 화주가 함께 씁니다.</p><% end %>
+    <%= render CommandFormComponent.new(**new_form.merge(title: "새 #{controller.class::TABS[kind]}")) %>
+    <% if (form = use_form) %><%= render CommandFormComponent.new(**form) %><% end %>
+  </div>
+  <%= link_to "닫기", masters_path(id: nil), class: "modal-backdrop", tabindex: -1 %>
+</dialog>

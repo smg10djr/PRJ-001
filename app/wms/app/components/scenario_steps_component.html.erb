@@ -5,7 +5,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <span class="badge badge-primary font-semibold"><%= index + 1 %></span>
           <h3 class="font-semibold"><%= step.name %></h3>
-          <span class="badge <%= kind_class(step) %>"><%= kind_label(step) %></span>
+          <span class="badge badge-soft <%= kind_class(step) %>"><%= kind_label(step) %></span>
           <% if step.per_line %><span class="badge badge-outline">줄마다 반복</span><% end %>
           <code class="text-xs opacity-60"><%= step.action %></code>
         </div>

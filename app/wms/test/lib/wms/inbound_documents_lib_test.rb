@@ -30,7 +30,7 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
     assert_equal %w[RETURNER], Wms::Roles.roles_for("CUSTODY_RETURN")
     assert_equal %w[RECEIVER], Wms::Roles.roles_for("RECEIPT_CONFIRM")
     assert_equal "auth-v1:#{Digest::SHA256.hexdigest(JSON.generate(Wms::Roles::MAP))[0, 12]}", Wms::Roles::POLICY_VERSION
-    assert_equal 19, Wms::Roles::MAP.size # SCN-02 added EXCEPTION_MANAGER; EXC-01 added ORDER_CANCELLER; MVP S2 added PUTAWAY, S3 OUTBOUND, PICKER and SHIPPER, S4 HOLDER, DAY-01 DAY_MANAGER
+    assert_equal 20, Wms::Roles::MAP.size # ADR-DEV-034 added MASTER_MANAGER; SCN-02 added EXCEPTION_MANAGER; EXC-01 added ORDER_CANCELLER; MVP S2 added PUTAWAY, S3 OUTBOUND, PICKER and SHIPPER, S4 HOLDER, DAY-01 DAY_MANAGER
   end
 
   test "IN02-04 IN02-11 the reasons the four document commands can raise are mapped to the contract statuses" do
@@ -87,7 +87,7 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
   # LLM-04 adds one fixed POST path for each of the other three proposed commands.
   PROPOSAL_ROUTES = [*%w[inbound-orders arrivals inspections receipts].map { |name| ["POST", "/api/v1/mcp/proposals/#{name}"] }, ["GET", "/api/v1/mcp/proposals/:id"]].freeze
   # LLM-03 adds exactly five fixed read paths for the MCP tools and LLM-04 three more, all GET.
-  MCP_READ_ROUTES = %w[stock-slices stock-availability audit-events arrival-candidates inbound-candidates inspection-candidates receipt-candidates menus].map { |name| ["GET", "/api/v1/mcp/#{name}"] }.freeze
+  MCP_READ_ROUTES = %w[stock-slices stock-availability audit-events arrival-candidates inbound-candidates inspection-candidates receipt-candidates menus work-brief].map { |name| ["GET", "/api/v1/mcp/#{name}"] }.freeze
 
   test "IN02-11 exactly four new POST routes exist; no other verb, no dynamic command or action path" do
     routes = Rails.application.routes.routes.map { |r| [r.verb, r.path.spec.to_s.sub("(.:format)", "")] }

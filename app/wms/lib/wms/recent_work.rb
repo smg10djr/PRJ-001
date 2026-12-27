@@ -44,7 +44,7 @@ module Wms
 
     # 재고 명령은 사건과 원장에서 찾는다. 수량은 한 방향의 합 중 가장 큰 값이다 (이동은 나간 수량과 들어온 수량이 같다).
     EVENTS = <<~SQL.freeze
-      SELECT e.command_id, e.source_key, e.hold_qty_delta, g.on_hand_delta, g.commitment_delta, #{NAME} AS product, o.ext_order_no, a.doc_no, hs.location_id AS hold_location
+      SELECT e.command_id, e.source_key, e.hold_qty_delta, g.on_hand_delta, g.commitment_delta, #{NAME} AS product, o.ext_order_no, a.doc_no, #{PlaceNames.sql("hs.location_id")} AS hold_location
       FROM work_event e LEFT JOIN stock_ledger g ON g.event_id=e.event_id LEFT JOIN stock_slice s ON s.slice_id=g.slice_id
       LEFT JOIN stock_commitment k ON k.commitment_id=g.commitment_id LEFT JOIN outbound_line l ON l.outbound_line_id=k.outbound_line_id LEFT JOIN outbound_order o ON o.outbound_id=l.outbound_id
       LEFT JOIN receipt_line r ON r.event_id=e.event_id LEFT JOIN arrival_line al ON al.arrival_line_id=r.arrival_line_id LEFT JOIN arrival a ON a.arrival_id=al.arrival_id

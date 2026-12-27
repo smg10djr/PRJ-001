@@ -28,19 +28,15 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     within("#wms-menu") { click_link "출고" }
     assert_selector "#wms-menu [aria-current=page]", text: "출고"
     find('button[aria-label="메뉴 열기 및 접기"]').click
-    assert_no_selector "#wms-menu"
+    assert_operator menu_width, :<, 80 # UI-DESIGN-10: folded to icons on every screen
     find('button[aria-label="어두운 테마"]').click
     visit "/ui/outbound?new=1"
     assert_selector "html[data-theme=wms-dark]"
     [1400, 390].each do |width|
       page.current_window.resize_to(width, 900)
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
-      assert page.evaluate_script(<<~JS)
-        [".board > section", "#outbound_order"].every(selector => {
-          const style = getComputedStyle(document.querySelector(selector))
-          return style.borderTopWidth === "1px" && style.borderTopStyle === "solid"
-        })
-      JS
+      assert_equal "1px solid", border_top("#outbound_order")
+      assert_sheet width
     end
     visit "/ui/outbound" # the register dialog covers the menu button
     assert_selector "html[data-theme=wms-dark]"
@@ -50,6 +46,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     find('button[aria-label="메뉴 닫기"]').click
     assert_no_selector "#wms-menu"
   ensure
+    page.execute_script("localStorage.removeItem('wms-menu')")
     page.current_window.resize_to(1400, 1400)
   end
 
@@ -94,11 +91,44 @@ class Ex007BrowserTest < ApplicationSystemTestCase
       [1400, 390].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "stock #{query} at #{width}px"
-        assert page.evaluate_script("[...document.querySelectorAll('.board > div, .board-search')].every(e => getComputedStyle(e).borderTopWidth === '1px' && getComputedStyle(e).borderTopStyle === 'solid')")
+        assert_sheet width
       end
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "UI-DESIGN-09 stock: named menu that folds to icons, conditions behind the filter button" do
+    @lab.run(15)
+    login_as "demo-operator"
+    within("#wms-menu") { click_link "재고·가용량" }
+    assert_selector ".stock-grid .ag-row", count: 2
+    assert_operator menu_width, :>, 200 # the names are in sight until the user folds the menu
+    assert_selector "#wms-menu a", text: "예외 처리"
+    assert page.evaluate_script("(([tabs, search]) => Math.abs(tabs.top + tabs.bottom - search.top - search.bottom) < 4 && tabs.right <= search.left)(['.wms-tabs', '[aria-label=\"전체 검색\"]'].map(s => document.querySelector(s).getBoundingClientRect()))"), "the tabs share the row of the search"
+    assert_selector ".stock-grid .badge-staging", text: "출고 준비"
+    assert_selector ".stock-grid .product-tile", count: 2
+    find('button[aria-label="메뉴 열기 및 접기"]').click
+    assert_operator menu_width, :<, 80
+    assert_no_selector "#f_zone"
+    click_button "필터"
+    select "보관", from: "f_zone"
+    within("#stock_filter") { click_button "조회" }
+    assert_selector ".stock-grid .ag-row", count: 1, text: "보관"
+    assert_no_selector "#f_zone"
+    find('a[aria-label="구역 보관 조건 빼기"]').click
+    assert_selector ".stock-grid .ag-row", count: 2
+    choose_master "f_product_id", "NB01"
+    assert_selector 'a[aria-label="상품 노트북 (NB01) 조건 빼기"]'
+    assert_selector ".stock-grid .ag-row", count: 2
+    visit "/ui/stock?warehouse_id=abc&owner_id=1"
+    assert_selector "#f_warehouse_id[aria-invalid=true]" # a refused condition is not hidden
+    assert_operator menu_width, :<, 80, "the folded menu stays folded"
+    find("#wms-menu a[title=출고]").click # the rail
+    assert_selector ".outbound-grid, #outbound_status_title", visible: :all
+    assert_operator menu_width, :<, 80, "and on the other screens"
+  ensure
+    page.execute_script("localStorage.removeItem('wms-menu')")
   end
 
   test "UI-DESIGN-08 exceptions: the shortage goes from the order line to its count, one border and no sideways scroll" do
@@ -125,12 +155,61 @@ class Ex007BrowserTest < ApplicationSystemTestCase
       [1400, 390].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "exceptions #{query} at #{width}px"
-        assert page.evaluate_script("[...document.querySelectorAll('.board > section, .board-search')].every(e => getComputedStyle(e).borderTopWidth === '1px' && getComputedStyle(e).borderTopStyle === 'solid')")
+        assert_sheet width
       end
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
+
+  test "UI-DESIGN-11 phone: the finished steps are folded, the form is in sight and its button is large; the search is one box" do
+    @lab.run(13) # 50 of 80 picked
+    login_as "demo-operator"
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    visit "/ui/outbound?line=#{Wms::Sql.value("SELECT max(outbound_line_id) FROM outbound_line")}&act=pick_execute"
+    assert_selector "#outbound_pick_execute"
+    assert_no_selector "li[data-step=order]"
+    height, width, bottom = page.evaluate_script("(r => [r.height, r.width, r.bottom])(document.querySelector('#outbound_pick_execute [type=submit]').getBoundingClientRect())")
+    assert_operator height, :>=, 48
+    assert_operator width, :>, 250
+    assert_operator bottom, :<=, 844, "the button is reached without scrolling"
+    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    find("label", text: "끝난 단계 4개").click
+    assert_selector "li[data-step=order]", text: "지시"
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.refresh
+    assert_selector "li[data-step=order]" # a wide screen shows every step
+    assert_no_selector "label", text: "끝난 단계"
+
+    visit "/ui/outbound"
+    assert_no_selector "#outbound_search_party"
+    fill_in "outbound_search_q", with: "없는 주문"
+    find("#outbound_search_q").send_keys(:enter)
+    assert_selector "#outbound_status_title ~ *", text: "조건에 맞는 자료가 없습니다."
+    visit "/ui/outbound"
+    click_button "필터"
+    fill_in "outbound_search_doc", with: "so1"
+    within("#outbound_filter") { click_button "조회" }
+    assert_selector ".outbound-grid .ag-row", text: "SO1"
+    find('a[aria-label="주문번호 so1 조건 빼기"]').click
+    assert_current_path "/ui/outbound"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  # UI-DESIGN-09, 10: a screen is one bordered sheet (on a phone the whole window). On a wide screen the sheet scrolls, not the
+  # page, and on a list-and-panel screen only the list and the panel scroll.
+  def assert_sheet(width)
+    assert_equal (width == 1400 ? "1px solid" : "0px solid"), border_top(".wms-main")
+    return unless width == 1400
+
+    assert page.evaluate_script("document.documentElement.scrollHeight <= innerHeight"), "no page scroll at 1400px"
+    assert page.evaluate_script("(e => e.scrollHeight <= e.clientHeight)(document.querySelector('.wms-main'))"), "no sheet scroll at 1400px"
+  end
+
+  def border_top(selector) = page.evaluate_script("(s => s.borderTopWidth + ' ' + s.borderTopStyle)(getComputedStyle(document.querySelector(arguments[0])))", selector)
+
+  def menu_width = page.evaluate_script("document.getElementById('wms-menu').offsetWidth")
 
   def login_as(name)
     visit "/ui/login"
@@ -149,13 +228,22 @@ class Ex007BrowserTest < ApplicationSystemTestCase
   # submits and waits for the result. A refusal shows the alert; the test then stops with its text.
   def submit(path, form, key, fields, notice:)
     visit path
-    fields.each { |name, value| fill_in "#{form}_#{name}", with: value }
+    fields.each { |name, value| put_in(find("##{form}_#{name}"), value) }
     page.execute_script("document.getElementById(arguments[0]).value = arguments[1]", "#{form}_request_key", key)
     page.execute_script("document.getElementById(arguments[0]).setAttribute('data-s5-old', '1')", form)
     within("##{form}") { find("button[type=submit]").click }
     wait_for_result(form, key)
     assert_selector "##{notice[:id]}", text: notice[:text]
     assert_no_selector "[role=alert]"
+  end
+
+  # A master is chosen from a select (U-02), other values are typed. The reference data gives the work to user 1, the disabled
+  # system account, which the screen rightly does not offer; that option is added here, as the request key is swapped above.
+  def put_in(field, value)
+    return set_number(field, value) unless field.tag_name == "select"
+
+    page.execute_script("arguments[0].add(new Option('1', '1'))", field) if field[:name] == "assigned_user_id"
+    field.find("option[value='#{value}']").select_option
   end
 
   # Turbo swaps the page for the response, success (new form, new key) or refusal (same form with an alert). The old

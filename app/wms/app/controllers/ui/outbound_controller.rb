@@ -17,9 +17,9 @@ module Ui
     STEPS = {
       "order" => {
         title: "1. 출고 지시", gateway: :outbound_register, scope: true,
-        header: [{ name: "ship_to_party_id", label: "납품처 번호" }, { name: "ext_order_no", label: "출고 지시 번호" },
+        header: [{ name: "ship_to_party_id", label: "납품처", choose: :parties }, { name: "ext_order_no", label: "출고 지시 번호" },
                  { name: "split_no", label: "분할 번호", default: "1" }],
-        line: [{ name: "product_id", label: "상품" }, { name: "request_qty", label: "지시 수량" }],
+        line: [{ name: "product_id", label: "상품", choose: :products }, { name: "request_qty", label: "지시 수량" }],
         labels: { "line_ids" => "출고 줄 번호", "outbound_id" => "출고 지시" }
       },
       "reserve" => {
@@ -37,10 +37,10 @@ module Ui
       },
       "pick_task" => {
         title: "4. 피킹지시 만들기", gateway: :pick_task_create, scope: true,
-        header: [{ name: "task_no", label: "피킹지시 번호" }, { name: "assigned_user_id", label: "담당자 번호" }],
+        header: [{ name: "task_no", label: "피킹지시 번호" }, { name: "assigned_user_id", label: "담당자", choose: :users }],
         line: [{ name: "commitment_id", label: "할당 번호", fill: "allocated_commitment_id" },
                { name: "from_slice_id", label: "출발 구획 번호", fill: "allocated_slice_id" },
-               { name: "to_location_id", label: "도착 위치", default: "3" }, { name: "request_qty", label: "지시 수량" }],
+               { name: "to_location_id", label: "도착 위치", choose: [:locations, "STAGING"] }, { name: "request_qty", label: "지시 수량" }],
         labels: { "line_ids" => "피킹지시 줄 번호", "task_id" => "피킹지시" }
       },
       "pick_execute" => {
@@ -99,17 +99,17 @@ module Ui
       "ORDER_CLOSED" => "이미 끝났거나 취소된 출고 지시입니다.", "ORDER_REQUIRED" => "출고 지시가 없는 줄입니다.",
       "PICKED_LIMIT" => "피킹한 수량보다 많이 출고할 수 없습니다.", "SHIP_BASIS" => "출고 줄과 피킹 완료 번호가 맞지 않습니다."
     ).freeze
-    LABELS = { "business_day" => "업무일", "outbound_id" => "출고 지시", "line_ids" => "줄 번호", "event_id" => "사건",
+    LABELS = { "business_day" => "업무일", "outbound_id" => "출고 지시", "line_ids" => "줄 번호",
                "commitment_id" => "번호", "task_id" => "지시", "shipment_id" => "출고 전표",
                "reserved_qty" => "예약 수량", "short_qty" => "부족 수량" }.freeze
-    QUANTITY_KEYS = %w[reserved_qty short_qty].freeze
 
     # UI-DESIGN-03: list tabs (the key of a step tab is the step) and the forms of the detail panel, in step order.
     TABS = { "all" => "전체", "reserve" => "예약 대기", "allocate" => "할당 대기", "pick_task" => "피킹지시 대기", "pick_execute" => "피킹 대기",
              "check" => "검수 대기", "ship" => "출고 확정 대기", "done" => "완료" }.freeze
     VERBS = { "reserve" => "예약", "allocate" => "할당", "pick_task" => "피킹지시", "pick_execute" => "피킹 실행", "check" => "검수 등록", "ship" => "출고 확정" }.freeze
     NEW_STEPS = %w[order].freeze
-    FILTERS = [{ name: "doc", label: "주문번호" }, { name: "party", label: "납품처" }, { name: "product", label: "상품" }].freeze
+    SEARCH = "주문번호, 납품처, 상품".freeze # what the search box looks in
+    FILTERS = [{ name: "doc", label: "주문번호" }, { name: "party", label: "납품처", lookup: :parties }, { name: "product", label: "상품", lookup: :products }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[warehouse_id owner_id outbound_line_id commitment_id from_slice_id task_line_id].freeze
 
@@ -134,7 +134,7 @@ module Ui
       result = execute(definition)
       line ||= Array(result.to_h.stringify_keys["line_ids"]).first if NEW_STEPS.include?(step)
       remember_prefill(step, result)
-      flash[:outbound_notice] = notice_for(definition, result)
+      flash[:outbound_notice] = notice_for(step, result)
       redirect_to ui_outbound_path(board_filters.merge("line" => line).compact), status: :see_other
     end
 
@@ -173,15 +173,6 @@ module Ui
       session[SESSION_KEY] = (session[SESSION_KEY] || {}).merge(found) unless found.empty?
     end
 
-    def notice_for(definition, result)
-      labels = LABELS.merge(definition.fetch(:labels, {}))
-      parts = result.to_h.stringify_keys.except("scenario", "version", "lines").map do |key, value|
-        value = Wms::Qty.text(value) if QUANTITY_KEYS.include?(key)
-        "#{labels.fetch(key, key)} #{Array(value).join(', ')}"
-      end
-      "#{definition[:title]} 완료 · #{parts.join(' · ')}"
-    end
-
     def command_failed(error)
       failure = Wms::ErrorMapper.call(error)
       Rails.logger.error("[wms] #{error.class} (cause: #{error.cause.class})") if failure.status >= 500
@@ -193,8 +184,6 @@ module Ui
     end
 
     # MVP scope (ADR-DEV-024): the list and the panel are in Ui::Board.
-    HINT_KIND = { "warehouse_id" => :warehouse, "owner_id" => :party, "ship_to_party_id" => :party, "product_id" => :product,
-                  "to_location_id" => :location }.freeze
     # Form field => line lookup, to reopen the line a command was about.
     LINE_LOOKUPS = {
       "commitment_id" => "SELECT outbound_line_id FROM stock_commitment WHERE commitment_id=?",
@@ -223,7 +212,7 @@ module Ui
        *[[:goal, "지시"], [:reserved, "예약", true], [:allocated, "할당", true], [:picked, "피킹", true], [:checked, "검수 합격"], [:issued, "출고"]].map do |field, header, fold|
          { field: field, header: header, type: "qty", width: field == :checked ? 84 : 66, fold: fold == true }
        end,
-       { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+       { field: :rate, header: "진행", type: "rate", width: 116, fold: true, grow: true }]
     end
 
     def board_row(row)
@@ -258,7 +247,7 @@ module Ui
       case step
       when "pick_task"
         claims.select { |c| c[:stage] == "ALLOCATED" && (c[:open_qty] - c[:tasked]).round(3).positive? }
-              .map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{c[:location_id]} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }
+              .map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{place(c[:location_id])} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }
       when "pick_execute" then @detail[:tasks].map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
       when "check"
         claims.select { |c| c[:stage] == "PICKED" && (c[:open_qty] - c[:passed] - c[:failed]).round(3).positive? }
@@ -280,7 +269,7 @@ module Ui
         slice = @detail[:slices].first
         { "outbound_line_id" => line, "slice_id" => slice&.fetch(:slice_id), "allocate_qty" => plain(slice ? [@detail[:waits]["allocate"], slice[:free]].min : @detail[:waits]["allocate"]), "effective_date" => day }
       when "pick_task"
-        { "commitment_id" => chosen[:commitment_id], "from_slice_id" => chosen[:slice_id], "to_location_id" => "3", "request_qty" => plain(chosen[:open_qty]), "assigned_user_id" => principal.user_id }
+        { "commitment_id" => chosen[:commitment_id], "from_slice_id" => chosen[:slice_id], "request_qty" => plain(chosen[:open_qty]), "assigned_user_id" => principal.user_id }
       when "pick_execute" then { "task_line_id" => chosen[:task_line_id], "pick_qty" => plain(chosen[:open_qty]), "effective_date" => day }
       when "check" then { "commitment_id" => chosen[:commitment_id], "pass_qty" => plain(chosen[:open_qty]), "fail_qty" => "0" }
       when "ship" then { "outbound_line_id" => line, "commitment_id" => chosen[:commitment_id], "ship_qty" => plain(chosen[:open_qty]), "effective_date" => day }
@@ -289,14 +278,8 @@ module Ui
 
     # The slice is chosen from the line's storage slices; a posted number that is not among them stays selectable.
     def field_options(_field, value)
-      options = @detail ? @detail[:slices].map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(s[:free])}", s[:slice_id].to_s] } : []
+      options = @detail ? @detail[:slices].map { |s| ["위치 #{place(s[:location_id])} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(s[:free])}", s[:slice_id].to_s] } : []
       value.present? && options.none? { |_label, id| id == value.to_s } ? options + [["구획 #{value}", value.to_s]] : options
-    end
-
-    def hint_for(field)
-      kind = HINT_KIND[field[:name]]
-      text = kind && @hints[kind].presence
-      [field[:hint], text && "있는 번호: #{text}"].compact.join(" / ").presence
     end
 
     def default_for(field, prefill)
@@ -314,7 +297,7 @@ module Ui
       failed = @errors.key?(step)
       prefill = session[SESSION_KEY] || {}
       fields = ((definition[:scope] ? SCOPE_FIELDS.map { |f| f.merge(default: "1") } : []) + definition[:header] + definition[:line]).map do |f|
-        { name: f[:name], label: f[:label], required: f.fetch(:required, true), hint: hint_for(f),
+        { name: f[:name], label: plain_label(f), required: f.fetch(:required, true), hint: hint_for(f),
           value: failed ? params[f[:name]] : default_for(f, prefill) }
       end
       { id: "outbound_#{step}", title: definition[:title], action: public_send("ui_outbound_#{step}_path"),

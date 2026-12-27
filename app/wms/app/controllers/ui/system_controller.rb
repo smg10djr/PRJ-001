@@ -1,6 +1,7 @@
 module Ui
   class SystemController < BaseController
-    before_action :require_admin
+    before_action :require_admin, except: :mine
+    before_action :require_system_page
     ERRORS = {
       "CYCLE" => "상위 부서가 순환하지 않도록 선택하세요.", "DEPT_USED" => "소속 사용자와 사용 중인 하위 부서를 먼저 이동하세요.",
       "DEPARTMENT" => "사용 중인 부서를 선택하세요.", "SELECT" => "이동할 항목을 선택하세요.",
@@ -9,6 +10,9 @@ module Ui
       "CATEGORY" => "코드 그룹을 먼저 등록하세요.", "USER_STATE" => "계정 상태를 확인하세요.",
       "RESERVED" => "예약된 계정은 사용할 수 없습니다.", "DENIED" => "관리 권한이 없습니다."
     }.freeze
+    # Names for the reader. The numbers stay the keys; one without a name falls back to the number.
+    SCOPE_NAMES = "COALESCE(NULLIF(w.warehouse_code,''),CAST(x.warehouse_id AS TEXT)) AS warehouse,COALESCE(NULLIF(o.name,''),NULLIF(o.party_code,''),CAST(x.owner_id AS TEXT)) AS owner".freeze
+    SCOPE_JOINS = "LEFT JOIN warehouse w ON w.warehouse_id=x.warehouse_id LEFT JOIN party o ON o.party_id=x.owner_id".freeze
 
     def show
       @pages = Wms::SystemAdmin::PAGES
@@ -62,6 +66,44 @@ module Ui
       end
     end
 
+    # Personal views never accept a target user, team or scope from the request.
+    def mine
+      id = principal.user_id
+      @pages = Wms::SystemAdmin::PAGES
+      case @page
+      when "users", "departments"
+        @profile = Wms::Sql.one(<<~SQL, id)
+          SELECT u.subject,p.label,d.name AS department FROM wms_user u
+          LEFT JOIN sys_profile p ON p.user_id=u.user_id
+          LEFT JOIN sys_staff s ON s.user_id=u.user_id
+          LEFT JOIN sys_department d ON d.code=s.department WHERE u.user_id=?
+        SQL
+      when "groups", "members", "permissions", "scopes", "effective", "menus", "programs"
+        @user = { user_id: id, status: "ACTIVE" }
+        load_grants
+        @menus = @visible_paths.map do |path|
+          @access.menu(path).merge(path: path, description: @access.program(path)[:description])
+        end
+      when "codes"
+        @codes = Wms::Sql.all(<<~SQL)
+          SELECT c.code,c.label,g.label AS category FROM sys_code c
+          JOIN sys_code g ON g.category=c.category AND g.code='' AND g.enabled=1
+          WHERE c.enabled=1 AND c.code<>'' ORDER BY g.position,g.category,c.position,c.code
+        SQL
+      when "notices"
+        @notices = Wms::SystemDirectory.published
+      when "logins", "visits"
+        @names = { id => principal.subject }
+        @activity = Wms::SystemActivity.latest(@page.to_sym).select { |row| row[:user_id] == id }
+      when "history"
+        @history = Wms::Sql.all(<<~SQL, id)
+          SELECT x.occurred_at,x.kind,#{SCOPE_NAMES} FROM auth_audit x #{SCOPE_JOINS}
+          WHERE x.checked_user_id=? AND x.kind IN ('USER_CREATED','USER_DISABLED','USER_ENABLED','GRANTED','REVOKED')
+          ORDER BY x.occurred_at DESC,x.audit_id DESC LIMIT 50
+        SQL
+      end
+    end
+
     def update
       flash.delete(:alert)
       flash.delete(:notice)
@@ -76,8 +118,11 @@ module Ui
     private
 
     def require_admin
-      return head :forbidden unless Wms::GlobalAuthority.account_admin?(principal.user_id)
-      @page = params[:page] || "users"
+      head :forbidden unless Wms::GlobalAuthority.account_admin?(principal.user_id)
+    end
+
+    def require_system_page
+      @page = request.path_parameters[:page] || "users"
       return head :not_found unless Wms::SystemAdmin::PAGES.key?(@page)
       render plain: "시스템관리 DB 설치가 필요합니다.", status: :service_unavailable unless Wms::SystemCatalog.installed? && Wms::Sql.conn.table_exists?("sys_notice")
     end
@@ -93,10 +138,10 @@ module Ui
     def load_grants
       id = @user[:user_id]
       @grants = Wms::Sql.all(<<~SQL, id)
-        SELECT g.*,s.grant_id AS managed FROM scope_grant g LEFT JOIN sys_managed s ON g.grant_id=s.grant_id
-        WHERE g.user_id=? AND g.revoked_at IS NULL ORDER BY g.warehouse_id,g.owner_id,g.role_code
+        SELECT x.*,s.grant_id AS managed,#{SCOPE_NAMES} FROM scope_grant x LEFT JOIN sys_managed s ON x.grant_id=s.grant_id
+        #{SCOPE_JOINS} WHERE x.user_id=? AND x.revoked_at IS NULL ORDER BY x.warehouse_id,x.owner_id,x.role_code
       SQL
-      @memberships = Wms::Sql.all("SELECT t.name,m.warehouse_id,m.owner_id FROM sys_member m JOIN sys_team t ON t.id=m.team_id WHERE m.user_id=?", id)
+      @memberships = Wms::Sql.all("SELECT t.name,#{SCOPE_NAMES} FROM sys_member x JOIN sys_team t ON t.id=x.team_id #{SCOPE_JOINS} WHERE x.user_id=?", id)
       @access = Wms::SystemCatalog.new(id)
       @global = Wms::GlobalAuthority.account_admin?(id)
       @visible_paths = Wms::SystemCatalog::SCREENS.keys.select { |path| @access.accessible?(path) }
