@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   # P09-04 stage 2: browser screens. Every /ui path answers 404 unless the dev login is on and the request is local.
   namespace :ui do
+    get "system/:page/mine", to: "system#mine", as: :my_system
     get "system(/:page)", to: "system#show", as: :system
     post "system/:page", to: "system#update"
     get "login", to: "sessions#new"

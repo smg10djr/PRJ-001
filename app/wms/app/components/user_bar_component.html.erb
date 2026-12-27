@@ -8,7 +8,6 @@
         <ul class="flex flex-col gap-0.5">
           <% items.each do |label, path| %>
             <% if path == "/ui/system" %>
-              <% allowed = helpers.system_admin? %>
               <li>
                 <details class="group" data-shell-target="system" data-action="toggle->shell#revealSystem" <%= "open" if current?(path) %>>
                   <summary title="<%= label %>" class="flex h-8 cursor-pointer list-none items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 group-open:font-semibold">
@@ -17,16 +16,9 @@
                     <%= render IconComponent.new("chevron-down", css: "size-4 group-open:rotate-180") %>
                   </summary>
                   <ul class="ml-4 mt-1 flex flex-col gap-0.5 border-l border-base-300 pl-2">
-                    <% unless allowed %>
-                      <li class="px-2.5 py-1 text-xs text-muted">시스템 관리자 전용</li>
-                    <% end %>
                     <% Wms::SystemAdmin::PAGES.each do |key, title| %>
-                      <% unless allowed %>
-                        <li><span class="flex min-h-8 items-center px-2.5 py-1 text-sm text-muted" aria-disabled="true" data-system-page="<%= key %>"><%= title %></span></li>
-                        <% next %>
-                      <% end %>
                       <% active = current?(path) && (helpers.request.path_parameters[:page] || "users") == key %>
-                      <li><%= link_to title, helpers.ui_system_path(key),
+                      <li><%= link_to title, helpers.system_page_path(key),
                             class: "flex min-h-8 items-center rounded-box px-2.5 py-1 text-sm #{active ? 'bg-primary text-primary-content font-medium' : 'hover:bg-base-200'}",
                             aria: { current: active ? "page" : nil } %></li>
                     <% end %>

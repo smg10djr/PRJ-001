@@ -21,11 +21,14 @@ module Ui
     end
 
     attr_reader :principal
-    helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog, :system_admin?
+    helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog, :system_page_path
 
     NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["예외 처리", :ui_exceptions_path], ["재고·가용량", :ui_stock_path], ["기준정보", :ui_masters_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path], ["업무일", :ui_business_day_path], ["시나리오", :ui_scenarios_path]].freeze
 
-    def system_admin? = Wms::GlobalAuthority.account_admin?(principal.user_id)
+    def system_page_path(key)
+      @account_admin = Wms::GlobalAuthority.account_admin?(principal.user_id) unless defined?(@account_admin)
+      @account_admin ? ui_system_path(key) : ui_my_system_path(key)
+    end
 
     def nav_links
       @nav_links ||= begin

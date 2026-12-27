@@ -34,18 +34,27 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_empty Wms::Sql.all("SELECT * FROM sys_team")
     get "/ui", headers: MODERN
-    assert_select "#wms-menu a[href^='/ui/system']", count: 0
+    assert_select "#wms-menu a[href$='/mine']", count: 14
     get "/ui/search", params: { q: "사용자관리" }, headers: MODERN
-    assert_select "a[href^='/ui/system']", count: 0
+    assert_select "a[href='/ui/system/users/mine']", count: 1
   end
 
-  test "UI-12 every account sees all system menu titles with links only for admins" do
+  test "UI-13 personal system pages ignore target parameters and protect admin routes" do
     %w[demo-operator demo-viewer demo-manager].each do |name|
       login_as name
       get "/ui", headers: MODERN
       assert_select "#wms-menu summary", text: "시스템관리"
-      assert_equal Wms::SystemAdmin::PAGES.values, css_select("#wms-menu [data-system-page][aria-disabled=true]").map(&:text)
-      assert_select "#wms-menu a[href^='/ui/system']", 0
+      links = css_select("#wms-menu details a").to_h { |a| [a.text, a["href"]] }
+      assert_equal Wms::SystemAdmin::PAGES.values, links.keys
+      Wms::SystemAdmin::PAGES.each do |key, title|
+        assert_equal "/ui/system/#{key}/mine", links.fetch(title)
+        get links.fetch(title), params: { user_id: @admin, team_id: 1 }, headers: MODERN
+        assert_response :success
+        assert_select "[data-role=personal-system] h1", text: title
+        assert_select "[data-role=personal-system] form", 0
+        assert_select "#wms-menu a[aria-current=page]", text: title
+        refute_includes response.body, "demo-admin"
+      end
       get "/ui/system/users", headers: MODERN
       assert_response :forbidden
     end
