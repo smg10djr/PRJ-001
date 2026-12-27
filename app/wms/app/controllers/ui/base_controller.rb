@@ -21,16 +21,18 @@ module Ui
     end
 
     attr_reader :principal
-    helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog
+    helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog, :system_admin?
 
     NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["예외 처리", :ui_exceptions_path], ["재고·가용량", :ui_stock_path], ["기준정보", :ui_masters_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path], ["업무일", :ui_business_day_path], ["시나리오", :ui_scenarios_path]].freeze
+
+    def system_admin? = Wms::GlobalAuthority.account_admin?(principal.user_id)
 
     def nav_links
       @nav_links ||= begin
         closed = closed_paths # read once per page, not once per menu item (UI-PERF-01)
         available = NAV.map { |label, helper| [label, public_send(helper)] }.reject { |_label, path| closed.include?(path) }
         links = system_catalog.links(available + proposal_link)
-        links << ["시스템관리", ui_system_path] if Wms::GlobalAuthority.account_admin?(principal.user_id)
+        links << ["시스템관리", ui_system_path]
         links
       end
     end

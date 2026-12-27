@@ -1,6 +1,6 @@
 module Ui
   # UI-DESIGN-02: list and detail panel of a command screen (inbound, putaway, outbound, holds, exceptions). The screen reads warehouse 1, owner 1
-  # (ADR-DEV-024) and only with STOCK_READ on it; without it nothing is read and the plain command forms are shown.
+  # (ADR-DEV-024) and only with STOCK_READ on it; without it only authorized manual commands remain available.
   # Commands are not run here: each controller keeps its fixed POST paths.
   #
   # The including controller defines STEPS, TABS, VERBS (the forms of the panel, in step order), NEW_STEPS (the forms of

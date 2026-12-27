@@ -14,6 +14,23 @@ class BoardEmptyTest < ApplicationSystemTestCase
 
   teardown { Rails.configuration.x.wms.account_admins = @saved_admins }
 
+  test "UI-12 admin keeps the standard boards without reading stock" do
+    configure_wms(account_admins: [[Wms::DevLogin::ISSUER, "demo-admin"]])
+    login_as "demo-admin"
+    %w[inbound putaway outbound holds exceptions].each do |screen|
+      visit "/ui/#{screen}?new=1&line=1"
+      assert_selector ".board-page .board-search input[disabled]"
+      assert_selector ".board-page .board", text: "재고 조회 권한이 필요합니다"
+      assert_no_selector ".board-page form[method=post], .board-panel, .ag-row"
+      assert_sheet_fits "admin-#{screen}"
+    end
+    login_as "demo-operator"
+    visit "/ui/inbound"
+    assert_selector ".board-page .board-search input[type=search]:enabled"
+    find("#wms-menu summary", text: "시스템관리").click
+    assert_selector "#wms-menu [aria-disabled=true][data-system-page]", count: 14
+  end
+
   test "UAT-01 U-01 empty lists connect and disconnect without a console error" do
     page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
       window.__errors = []
