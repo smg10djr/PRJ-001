@@ -1,0 +1,51 @@
+---
+id: SHORT-01-result
+project: PRJ-001
+status: implemented
+date: 2026-12-27
+---
+# SHORT-01 구현 결과 · 해제한 예약의 부족 건 다시 열기
+
+근거: [ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md)(Q1~Q5 추천안과 DDL 승인) · [설계](../20-spec/PRJ-001-Shortage-Reopen.md) · [작업서](../40-tasks/PRJ-001-SHORT-01.md) · [시험표](../40-tasks/PRJ-001-SHORT-01-tests.md). 브랜치 `shortage-reopen-impl`(설계 PR #127의 머리 `f2030ac`에서 분기).
+
+## 바꾼 것
+
+| 대상 | 내용 |
+|---|---|
+| `db/01_schema.sql`, `db_pg/01_schema.sql` | `shortage_entry` CHECK 두 곳에 `REOPEN` 추가. `v_shortage_status`의 `unresolved_qty`에 `REOPEN` 합계를 더하고 `reopened_qty` 열을 끝에 추가. 새 표·표의 열·색인·트리거 없음 |
+| `lib/shortage_history.rb` | `reopen_cases`(해소 수량 = 대체 할당 + `SECURE` - `REOPEN`, 나중 건부터), `check_case_gap`(미해결 합계 > 부족분이면 `CASE_DRIFT`) |
+| `lib/outbound_changes.rb` `unreserve` | 해제 뒤 두 메서드 호출, 다시 연 건이 있으면 응답에 `reopened_case_ids` |
+| `exceptions_controller.rb` | "부족 건 N번을 다시 열었습니다" 안내 |
+| 시험 | 새 파일 3개, `a7_test.rb`에 `require_relative` 한 줄. 기존 기대값 변경·삭제 없음 |
+
+시나리오 YAML, `approved.json`, 역할 표, `.lock` 호출 수는 바꾸지 않았다.
+
+## 기존 DB
+
+변환 스크립트는 없다. **이 변경 전에 만든 시연·개발 DB는 다시 만들어야 한다.** 옛 뷰에는 `reopened_qty`가 없고 옛 CHECK는 `REOPEN`을 거절한다. [시연 안내](../40-tasks/PRJ-001-MVP-Demo-Guide.md)에 적었다. 이 작업에서 로컬 DB 파일은 지우지 않았다.
+
+## 시험 결과
+
+환경: Windows, Ruby 3.4.8, SQLite.
+
+| 실행 | 결과 |
+|---|---|
+| 구현 전 `shortage_reopen_test.rb` | R01~R09, R11, R12, R14, R15 실패 또는 오류(예: R01 기대 `[건]`, 실제 없음). R17은 `REOPEN`이 CHECK에 없어 오류. R10, R10b, R13은 바뀌면 안 되는 동작이라 통과 |
+| `ruby bin/check.rb` (환경 지정 없음) | **FAIL: `a7` 오류 1건뿐** (213건, 실패 0). `BusinessDaysTest`의 `TZInfo::DataSourceNotFound`로 기존 문제다. `ex007`(28표 78행 일치), `invariants`, `rails` 690건, `mvp_system` 4건, `auth` 13건과 나머지 SQLite 단계 PASS |
+| `RUBYLIB`에 tzinfo-data 지정, `--only a7` | PASS. 213건 2740단언 |
+| PostgreSQL 16 | 로컬 **미실행**(`pg_engine`, `pg_rails`, `sv03_pg`, `sv05_pg`, `sv06_pg` SKIP). PR CI 결과로 확인 |
+
+R16은 구현 뒤 시나리오를 한 번 고쳤다. 부족 신고 직후 구획은 실사 대기라 다시 예약할 수 없어, 실사를 확정한 뒤 예약한다. 첫 화면 주소도 `/ui`로 고쳤다. R17은 기본 키가 겹치지 않는 사건을 쓰도록 고쳤다. 모두 이번에 쓴 새 시험이다.
+
+## 업무 호출당 조회(SQL-01~12)
+
+`STOCK_UNRESERVE` 한 번에 주문 줄 하나의 부족 건 조회 2회, 할당 잔량 합계 1회가 늘고, 다시 연 건마다 삽입 1회가 있다. `shortage_entry.outbound_line_id`에 색인이 없어 SQLite는 전체를 읽는다(기존 `cover_cases`와 같다). 색인은 승인 범위가 아니다. SQL 수와 읽기량은 측정하지 않았다. 다른 명령의 조회는 바뀌지 않았고 기존 검산은 줄이지 않았다.
+
+## 미실행과 한계
+
+- 로컬 PostgreSQL, 해제와 예약의 다중 세션 경합(R19), 대량 데이터.
+- 실제 시연 DB를 다시 만들어 브라우저에서 손으로 확인하는 것.
+- 소급 적용 없음: 변경 전에 이미 해제한 줄의 닫힌 건은 그대로다(새 DB에는 해당 없음).
+- 독립 검토: 미실시(별도 세션 예정).
+
+참조: [운영지침](../wiki/운영지침.md)·[지식 지도](../wiki/index.md). [반출](../wiki/업무/반출.md), [미결사항](../wiki/프로젝트관리/미결사항.md), [개발현황](../wiki/프로젝트관리/개발현황.md), [변경 기록](../wiki/log.md)에 반영했다. PM-02 자동 구간은 바꾸지 않았다.

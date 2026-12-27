@@ -1,12 +1,12 @@
 ---
 id: SHORT-01-tests
 project: PRJ-001
-status: draft
+status: implemented
 date: 2026-12-27
 ---
 # SHORT-01 시험표
 
-[작업서](PRJ-001-SHORT-01.md) · [설계](../20-spec/PRJ-001-Shortage-Reopen.md). 추천안 기준의 초안이며 실행하지 않았다. 모든 정상 시험 뒤에 오류 뷰 4개와 외래 키 검사가 비어 있고, 줄의 미해결 합계 ≤ 부족분임을 확인한다.
+[작업서](PRJ-001-SHORT-01.md) · [설계](../20-spec/PRJ-001-Shortage-Reopen.md). 승인된 선택 기준이다. 실행 결과는 [구현 결과](../50-results/PRJ-001-SHORT-01-result.md)에 있다. R01~R15·R17은 `app/prj001/test/shortage_reopen_test.rb`, R16은 `app/wms/test/integration/ui/shortage_reopen_screen_test.rb`, PostgreSQL은 `app/prj001/test_pg/pg_shortage_reopen_test.rb`다. 모든 정상 시험 뒤에 오류 뷰 4개와 외래 키 검사가 비어 있고, 줄의 미해결 합계 ≤ 부족분임을 확인한다.
 
 | ID | 준비와 동작 | 기대 |
 |---|---|---|
@@ -29,4 +29,4 @@ date: 2026-12-27
 | R17 | 새 DDL에서 `REOPEN`에 `case_id=event_id`, 수량 0 | CHECK 거절 (SQLite, PostgreSQL) |
 | R18 | 전체 `check.rb`, CI PostgreSQL 16 | 통과, EX-007 28표 78행 일치 |
 
-다중 세션 경합(해제와 예약이 동시에)은 기존 PostgreSQL 잠금 시험 방식으로 R19를 추가할지 구현 때 정한다. SQLite 결과로 판정하지 않는다.
+다중 세션 경합(해제와 예약이 동시에) R19는 추가하지 않았고 미검증이다. SQLite 결과로 판정하지 않는다.

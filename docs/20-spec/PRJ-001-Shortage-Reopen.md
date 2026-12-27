@@ -1,12 +1,12 @@
 ---
 id: PRJ-001-Shortage-Reopen
 project: PRJ-001
-status: draft
+status: approved
 date: 2026-12-27
 ---
 # 부족 건 다시 열기 설계
 
-결정 근거: [ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md) 결정 2(방향 승인, 구현 방식 미확정). 작업서: [SHORT-01](../40-tasks/PRJ-001-SHORT-01.md). 기준 main `d9a18b3`.
+결정 근거: [ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md) 결정 2. 2026-12-27에 7절의 추천안(Q1 A, Q2~Q5 가)이 모두 승인됐다. 2절의 "현재 동작"은 구현 전의 기록이다. 작업서: [SHORT-01](../40-tasks/PRJ-001-SHORT-01.md). 기준 main `d9a18b3`.
 
 ## 1. 지금의 기록 방식
 

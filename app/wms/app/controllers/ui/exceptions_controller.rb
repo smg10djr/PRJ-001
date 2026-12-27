@@ -207,8 +207,11 @@ module Ui
     end
 
     def unreserve
-      Wms::EngineGateway.stock_unreserve(engine_input, principal: principal)
-      done "예약을 해제했습니다. 주문은 그대로 남아 있습니다. 다시 예약하거나 주문을 취소하세요. 부족 때문에 새로 예약한 수량이었다면 부족 건은 다시 나타나지 않습니다."
+      result = Wms::EngineGateway.stock_unreserve(engine_input, principal: principal)
+      text = "예약을 해제했습니다. 주문은 그대로 남아 있습니다. 다시 예약하거나 주문을 취소하세요."
+      cases = result["reopened_case_ids"]
+      text += " 해소했던 부족 건 #{cases.join(', ')}번을 다시 열었습니다." if cases
+      done text
     end
 
     DISPOSED = { "PASS" => "정상으로 처분했습니다. 출고 화면에서 출고를 확정할 수 있습니다.", "DAMAGE" => "파손으로 처분했습니다. 파손 재고 구획 %<slice>s로 옮겼습니다.",

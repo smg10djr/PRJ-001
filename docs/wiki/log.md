@@ -708,3 +708,7 @@ M4 수정분을 Codex가 재검토했고 보류 거절 3종·반입확정 재전
 ## [2026-12-27] update | 부족 건 다시 열기 설계와 결정 2건
 
 [ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md)에 분실 실사 무효 범위 유지와 부족 건 다시 열기 방향을 기록했다. [설계](../20-spec/PRJ-001-Shortage-Reopen.md)는 승인 전 초안이며 구현하지 않았다. [개발현황](프로젝트관리/개발현황.md#과제별-종료-기록)
+
+## [2026-12-27] update | SHORT-01 부족 건 다시 열기 구현
+
+[ADR-DEV-032](../30-decisions/ADR-DEV-032-Shortage-Reopen.md)에 Q1~Q5 확정과 DDL 승인 범위를 더하고 구현했다. [결과](../50-results/PRJ-001-SHORT-01-result.md) · [개발현황](프로젝트관리/개발현황.md#과제별-종료-기록)

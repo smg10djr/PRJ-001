@@ -167,28 +167,30 @@ create table shortage_entry (
  event_id bigint not null references work_event(event_id),
  outbound_line_id bigint not null references outbound_line(outbound_line_id),
  hold_id bigint references stock_hold(hold_id), slice_id bigint references stock_slice(slice_id),
- action text not null check(action in ('PICK_SHORTAGE','RESERVE_SHORT','DAMAGE','MISSING','WRONG_PICK','ASSIGN','SECURE','REDUCE')),
+ action text not null check(action in ('PICK_SHORTAGE','RESERVE_SHORT','DAMAGE','MISSING','WRONG_PICK','ASSIGN','SECURE','REDUCE','REOPEN')),
  qty numeric(18,3) not null, reallocated_qty numeric(18,3) not null default 0,
  assignee_id bigint, primary key(case_id,event_id),
  check((action='ASSIGN' and qty=0 and assignee_id is not null and assignee_id>0)
    or (action<>'ASSIGN' and qty>0 and assignee_id is null)),
  check(reallocated_qty>=0 and reallocated_qty<=qty),
- check((case_id=event_id and action not in ('ASSIGN','SECURE','REDUCE')) or
-       (case_id<>event_id and action in ('ASSIGN','SECURE','REDUCE'))));
+ check((case_id=event_id and action not in ('ASSIGN','SECURE','REDUCE','REOPEN')) or
+       (case_id<>event_id and action in ('ASSIGN','SECURE','REDUCE','REOPEN'))));
 create view v_shortage_status as
  with progress as (
  select case_id, sum(case when action='SECURE' then qty else 0 end) secured,
  sum(case when action='REDUCE' then qty else 0 end) reduced,
+ sum(case when action='REOPEN' then qty else 0 end) reopened,
  max(case when action='ASSIGN' then event_id end) assigned_event,
  max(case when action in ('SECURE','REDUCE') then event_id end) last_action
  from shortage_entry group by case_id)
  select o.case_id,o.outbound_line_id,o.action reason,e.posted_at opened_at,
  o.slice_id,s.location_id,o.qty,o.reallocated_qty,a.assignee_id,
  round(p.secured,3) secured_qty,round(p.reduced,3) reduced_qty,
- round(o.qty-o.reallocated_qty-p.secured-p.reduced,3) unresolved_qty,
+ round(o.qty-o.reallocated_qty-p.secured-p.reduced+p.reopened,3) unresolved_qty,
  coalesce(p.last_action,case when o.reallocated_qty=o.qty then o.event_id end) coverage_event_id,
  o.hold_id,r.event_id count_event_id,
- case when o.hold_id is not null and r.event_id is null then 1 else 0 end investigation_open
+ case when o.hold_id is not null and r.event_id is null then 1 else 0 end investigation_open,
+ round(p.reopened,3) reopened_qty
  from shortage_entry o join progress p on p.case_id=o.case_id
  join work_event e on e.event_id=o.event_id
  left join shortage_entry a on a.case_id=o.case_id and a.event_id=p.assigned_event
