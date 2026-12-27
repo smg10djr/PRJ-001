@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../../support/read_api_support"
 
-# MD-01: 기준정보 조회 화면 (/ui/masters, /ui/masters/products, /ui/masters/locations). 기대값은 손으로 적었다.
+# MD-01: 기준정보 조회 화면 (/ui/masters 와 상품·거래처·위치 목록). 기대값은 손으로 적었다. 등록·수정은 masters_write_test.rb 에 있다.
 class Ui::MastersScreenTest < ActionDispatch::IntegrationTest
   include WmsTestDatabase
   include AuthSupport
@@ -9,7 +9,7 @@ class Ui::MastersScreenTest < ActionDispatch::IntegrationTest
 
   MODERN = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" }.freeze
   PAIR = { warehouse_id: 1, owner_id: 1 }.freeze
-  LISTS = %w[/ui/masters/products /ui/masters/locations].freeze
+  LISTS = %w[/ui/masters/products /ui/masters/parties /ui/masters/locations].freeze
 
   setup do
     setup_read_world!
@@ -19,6 +19,7 @@ class Ui::MastersScreenTest < ActionDispatch::IntegrationTest
     # 화주 2(고객 B)의 상품 2와 창고 2의 위치 9. 화주 1의 화면에 나오면 안 된다.
     sql = ActiveRecord::Base.connection
     sql.execute("INSERT INTO product(product_id,product_code,base_uom,name) VALUES(2,'SECRET-2','EA','다른 화주 상품'),(3,'NB03','BOX','가방')")
+    sql.execute("INSERT INTO party(party_id,party_code,name,owner_id) VALUES(4,'SECRET-4','다른 화주 거래처',2)")
     sql.execute("INSERT INTO stock_avail_ctrl VALUES(1,2,2,0),(1,1,3,0)")
     sql.execute("INSERT INTO warehouse(warehouse_id,warehouse_code) VALUES(2,'W2')")
     sql.execute("INSERT INTO location(location_id,warehouse_id,location_type,allocatable) VALUES(9,2,'STORAGE','Y')")
@@ -47,11 +48,11 @@ class Ui::MastersScreenTest < ActionDispatch::IntegrationTest
   def table_rows = css_select("tbody tr").map { |tr| tr.css("th,td").map { |c| c.text.strip } }
   def new_audit = audit_rows.drop(@audit_start)
 
-  test "MD-01 index: only the pairs the user may read, with links to the two lists" do
+  test "MD-01 index: only the pairs the user may read, with links to the three lists" do
     login_as "mvera"
     screen("/ui/masters")
     assert_response :ok
-    assert_equal [["1", "W1", "1", "O1", "A사(화주)", "상품 보기", "위치 보기"]], table_rows
+    assert_equal [["1", "W1", "1", "O1", "A사(화주)", "상품", "거래처", "위치"]], table_rows
     css_select("tbody a").each do |link|
       get link["href"], headers: MODERN
       assert_response :ok
@@ -77,19 +78,46 @@ class Ui::MastersScreenTest < ActionDispatch::IntegrationTest
   test "MD-01 products: only the products of the pair, never those of another owner" do
     login_as "mvera"
     screen("/ui/masters/products", PAIR)
-    assert_equal [%w[3 NB03 가방 BOX], %w[1 NB01 노트북 EA]], table_rows
+    assert_equal [%w[NB03 가방 BOX 사용], %w[NB01 노트북 EA 사용]], table_rows
     refute_includes response.body, "SECRET-2"
   end
 
-  test "MD-01 locations: the locations of the warehouse only" do
+  test "MST-01 parties: only the parties of the owner, not the owner and not those of another owner" do
+    login_as "mvera"
+    screen("/ui/masters/parties", PAIR)
+    assert_equal [%w[V1 공급업체 사용], ["B1", "고객 B", "사용"]], table_rows
+    refute_includes response.body, "SECRET-4"
+  end
+
+  test "MD-01 locations: the locations of the warehouse only; one without a code shows its number" do
     login_as "mvera"
     screen("/ui/masters/locations", PAIR)
-    assert_equal [%w[3 출고\ 준비 불가], %w[2 보관 가능], %w[1 입고장 불가]], table_rows
+    assert_equal [["번호 3", "출고 준비", "사용"], ["번호 2", "보관", "사용"], ["번호 1", "입고장", "사용"]], table_rows
+  end
+
+  test "MST-01 search: a part of the code or the name, wildcards are plain text" do
+    login_as "mvera"
+    { "nb0" => 2, "노트" => 1, "%" => 0, "_" => 0, "SECRET" => 0 }.each do |text, count|
+      screen("/ui/masters/products", PAIR.merge(q: text))
+      assert_equal count, table_rows.size, text
+    end
+  end
+
+  test "MST-01 a user without the role sees the detail but no form; a row of another owner is not opened" do
+    login_as "mvera"
+    screen("/ui/masters/products", PAIR.merge(id: 1, new: 1))
+    assert_select "#masters_panel [data-role=facts]", /NB01/
+    assert_select "#masters_panel form", 0
+    assert_select "#masters_new_link, dialog[aria-label$=등록]", 0
+    screen("/ui/masters/products", PAIR.merge(id: 2))
+    assert_response :ok
+    assert_select "#masters_panel", 0
+    refute_includes response.body, "SECRET-2"
   end
 
   test "MD-01 paging walks every row once" do
     login_as "mvera"
-    { "/ui/masters/products" => %w[3 1], "/ui/masters/locations" => %w[3 2 1] }.each do |path, ids|
+    { "/ui/masters/products" => %w[NB03 NB01], "/ui/masters/locations" => ["번호 3", "번호 2", "번호 1"] }.each do |path, ids|
       screen(path, PAIR.merge(limit: 1))
       seen = table_rows.map(&:first)
       while (link = css_select("a[rel=next]").first)

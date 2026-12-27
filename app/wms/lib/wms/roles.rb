@@ -24,6 +24,8 @@ module Wms
       "COUNTER" => %w[EVIDENCE_REGISTER], "SUPERVISOR" => %w[EVIDENCE_APPROVE],
       "CANCELLER" => %w[EVIDENCE_CANCEL], "COUNT_EXECUTOR" => %w[SHORTAGE_COUNT],
       "LOSS_EXECUTOR" => %w[CHECK_DISPOSE:MISSING], "VIEWER" => %w[STOCK_READ],
+      # ADR-DEV-034: 기준정보 담당. 상품·거래처·위치·LOT의 등록, 수정, 사용중지.
+      "MASTER_MANAGER" => %w[MASTER_WRITE],
       "AUDITOR" => %w[LEDGER_READ AUDIT_READ], "USER_ADMIN" => %w[USER_ADMIN]
     }.freeze
     # 정책 버전: 역할 표(MAP)의 JSON 해시 앞 12자리로 만든다.

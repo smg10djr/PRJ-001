@@ -1,0 +1,53 @@
+<% label = controller.class::TABS.fetch(kind) %>
+<% content_for :title, "#{label} · 기준정보 · WMS" %>
+<% content_for :heading, label %>
+<% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
+<%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
+<% q = screen_query %>
+<% if @rows.nil? %>
+  <h1 class="screen-title mb-3"><%= label %></h1>
+  <p class="mb-3"><%= link_to "창고·화주 목록", ui_masters_path, class: "link link-primary" %></p>
+  <%= render QueryFormComponent.new(action: masters_path, invalid: screen_state == :invalid, fields: [
+    { name: "warehouse_id", label: "창고", value: q["warehouse_id"], required: true }, { name: "owner_id", label: "화주", value: q["owner_id"], required: true }
+  ]) %>
+  <%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+<% else %>
+<div class="sheet-wide board-page">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 lg:px-6">
+    <h1 class="screen-title">기준정보</h1>
+    <%= link_to "창고 #{@query[:warehouse_id]} · 화주 #{@query[:owner_id]}", ui_masters_path, class: "link link-hover text-[13px] text-muted", title: "다른 창고·화주 고르기" %>
+    <% if can_write? %>
+      <%= link_to masters_path(new: 1, id: nil), class: "btn btn-sm btn-primary ml-auto h-9", id: "masters_new_link" do %><%= render IconComponent.new("plus", css: "size-4") %><%= label %> 등록<% end %>
+    <% end %>
+  </div>
+  <% if flash[:masters_notice] %><div class="mx-4 mb-3 lg:mx-6" id="masters_notice"><%= render NoticeComponent.new(state: :info, message: flash[:masters_notice]) %></div><% end %>
+  <% if (error = loose_error) %>
+    <div class="mx-4 mb-3 lg:mx-6" id="masters_error"><%= render NoticeComponent.new(state: :error, message: error[:message], code: error[:code]) %></div>
+  <% end %>
+  <div class="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-6">
+    <%= render "ui/board/segments", label: "기준정보 종류", items: controller.class::TABS.map { |name, text| { name: text, path: masters_path(name, id: nil), here: name == kind, data: { kind: name } } } %>
+    <%= form_with url: masters_path(q: nil, id: nil, before_id: nil), method: :get, id: "masters_search", role: "search", "aria-label": "조회 조건", class: "flex w-full items-center gap-2 sm:w-auto" do %>
+      <% { "warehouse_id" => q["warehouse_id"], "owner_id" => q["owner_id"], "limit" => q["limit"] }.compact.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+      <label class="input input-sm h-9 min-w-0 flex-1 gap-2 sm:w-64">
+        <span class="shrink-0 text-[13px] text-muted">코드<%= "·이름" unless kind == :locations %></span>
+        <%= text_field_tag :q, q["q"], id: "masters_search_q", class: "min-w-0 flex-1", autocomplete: "off", maxlength: 120 %>
+      </label>
+      <button type="submit" class="btn btn-sm h-9 font-medium"><%= render IconComponent.new("search", css: "size-4") %>조회</button>
+      <% if q["q"] %><%= link_to "초기화", masters_path(q: nil, id: nil, before_id: nil), class: "btn btn-sm btn-ghost h-9 font-normal" %><% end %>
+    <% end %>
+  </div>
+  <% if @new %><%= render "new_dialog" %><% end %>
+  <div class="board flex border-t border-base-200">
+    <section class="flex min-w-0 flex-1 flex-col overflow-hidden lg:pl-2" aria-label="<%= label %> 목록" data-controller="board-grid">
+      <% if @rows.empty? %>
+        <div class="min-h-0 flex-1 p-4"><%= render ScreenStateComponent.new(state: :empty) %></div>
+      <% else %>
+        <%= render "ui/board/grid", sources: @rows.map { |row| { line_id: row[:id], status: status_of(row) } }, rows: @rows.map { |row| master_row(row) }, columns: master_columns,
+              caption: label, line_path: ->(id) { masters_path(id: id) } %>
+      <% end %>
+      <% if @next_path || q["before_id"] %><div class="border-t border-base-200 px-4 pt-3"><%= render PagerComponent.new(count: @rows.size, next_path: @next_path) %></div><% end %>
+    </section>
+    <% if @row %><%= render "panel" %><% end %>
+  </div>
+</div>
+<% end %>
