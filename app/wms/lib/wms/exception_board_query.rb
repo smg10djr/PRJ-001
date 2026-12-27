@@ -60,7 +60,7 @@ module Wms
       SELECT x.action, x.qty, e.effective_date, e.source_key FROM check_action x JOIN work_event e ON e.event_id=x.event_id
       WHERE x.check_id=? ORDER BY x.event_id DESC LIMIT ?
     SQL
-    CASE_ACTIONS = REASONS.merge("ASSIGN" => "담당자 지정", "SECURE" => "다시 예약", "REDUCE" => "주문 취소로 줄임").freeze
+    CASE_ACTIONS = REASONS.merge("ASSIGN" => "담당자 지정", "SECURE" => "다시 예약", "REDUCE" => "주문 취소로 줄임", "REOPEN" => "부족 다시 열림").freeze
     CHECK_ACTIONS = { "PASS" => "정상 처분", "DAMAGE" => "파손 처분", "MISSING" => "분실 처분", "WRONG_PICK" => "오피킹 처분", "VOID_PASS" => "합격 무효" }.freeze
 
     CASE_FILTERS = { "doc" => %w[o.ext_order_no], "location" => "v.location_id", "product" => %w[p.product_code p.name] }.freeze

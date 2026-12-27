@@ -18,6 +18,8 @@ class Ui::ShortageReopenScreenTest < Ui::ExceptionsScreenTest
     assert_equal [["피킹 부족", "미해결", "10"]], xlist("short").map { |row| row.values_at(0, 5, 7) }, "the list shows the reported quantity"
     get "/ui/exceptions?line=c#{case_id}", headers: MODERN
     assert_includes css_select("#exceptions_panel").text.squish, "미해결 4", "the panel shows what is left"
+    get "/ui/exceptions?line=c#{case_id}&view=log", headers: MODERN
+    assert_equal ["실사 #{evidence_id} 확정됨", "부족 다시 열림", "다시 예약", "피킹 부족"], css_select("#exceptions_panel ol li span.font-medium").map { |verb| verb.text.strip }, "the history tab names every action"
     get "/ui", headers: MODERN
     assert_match(/4개 미해결/, response.body)
     assert_invariants_clean
