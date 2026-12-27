@@ -121,7 +121,7 @@ class Ui::ExceptionsReleaseScreenTest < Ui::ExceptionsScreenTest
     refused!("loss_confirm", :conflict, "EVIDENCE_STATE", { evidence_id: evidence_id }, source_id: "M0")
     login_as "demo-manager"
     xpage("count_approve", evidence_id: evidence_id)
-    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "불합격 5, 센 수량 2. 승인하면 재고를 3까지 줄일 수 있습니다."
+    assert_includes css_select("#exceptions_panel li p").map { |p| p.text.squish }, "불합격 5, 센 수량 2. 승인하면 재고를 최대 3만큼 줄일 수 있습니다."
     xdo!("count_approve", { evidence_id: evidence_id })
     login_as "demo-operator"
     xpage(nil, evidence_id: evidence_id)

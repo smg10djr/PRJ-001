@@ -6,7 +6,8 @@ export default class extends Controller {
   static targets = ["grid", "table"]
 
   connect() {
-    if (this.api) return
+    // A list with no rows renders no grid: there is nothing to replace.
+    if (this.api || !this.hasGridTarget) return
     // A Turbo visit from another screen can connect before the library in the new <head> has loaded.
     if (!window.agGrid) {
       document.querySelector("script[src*=ag-grid]")?.addEventListener("load", () => { if (this.element.isConnected) this.connect() }, { once: true })
@@ -40,6 +41,7 @@ export default class extends Controller {
   disconnect() {
     this.api?.destroy()
     this.api = null
+    if (!this.hasGridTarget) return
     this.gridTarget.replaceChildren()
     this.gridTarget.hidden = true
     this.tableTarget.hidden = false
