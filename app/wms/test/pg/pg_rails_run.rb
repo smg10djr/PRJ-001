@@ -215,6 +215,26 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_invariants_clean
   end
 
+  test "UI-DESIGN-07 the stock screen queries run on PostgreSQL and agree with v_availability" do
+    setup_auth!
+    make_user("counter", "COUNTER", "COUNT_EXECUTOR")
+    shortage_fixture!
+    pair = { warehouse_id: 1, owner_id: 1 }
+    board = Wms::StockBoardQuery
+    product = board.products(**pair, product_text: "nb0")[:rows].sole
+    assert_equal Wms::Sql.value("SELECT raw_available FROM v_availability WHERE warehouse_id=1 AND owner_id=1 AND product_id=1").to_d, product[:available]
+    assert_equal product, board.products(**pair, product_id: 1, limit: 1, before_id: 2)[:rows].sole
+    slices = board.describe(Wms::StockQuery.slices(**pair, include_empty: false, product_text: "nb0")[:slices])
+    assert_equal product[:on_hand], slices.sum { |s| s[:on_hand] }
+    counting = slices.select { |s| s[:status][:text] == "실사 중" }.sole
+    refute counting[:holdable]
+    assert_equal counting, board.find_slice(**pair, slice_id: counting[:slice_id])
+    assert_equal slices.size, board.slices_of(**pair, product_id: 1)[:rows].size
+    assert_equal slices.size, board.tree(**pair).sum { |zone| zone[:count] }
+    storage = board.tree(**pair).find { |zone| zone[:type] == "STORAGE" }[:count]
+    assert_equal storage, Wms::StockQuery.slices(**pair, include_empty: false, location_type: "STORAGE")[:slices].size
+  end
+
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do
     setup_auth!
     make_user("counter", "COUNTER", "COUNT_EXECUTOR")

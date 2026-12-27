@@ -20,9 +20,11 @@ module Ui
       request.query_parameters.reject { |_name, value| value.is_a?(String) && value.strip.empty? }
     end
 
+    def no_query? = request.query_parameters.empty?
+
     # Returns the result of the block, or nil after setting the state (and the status of a refusal).
     def read_screen(parser:, actions:, refusal:)
-      if request.query_parameters.empty?
+      if no_query?
         @screen_state = :initial
         return nil
       end

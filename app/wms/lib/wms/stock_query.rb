@@ -23,8 +23,9 @@ module Wms
     end
 
     # Two statements whatever the page size: the page of slices, then the open holds of exactly those slices.
+    # product_text (part of the code or the name) and location_type are conditions of the stock screen only (UI-DESIGN-07).
     # Returns { slices: [...], limit:, next_before_id: }.
-    def slices(warehouse_id:, owner_id:, product_id: nil, location_id: nil, limit: DEFAULT_LIMIT, before_id: nil, include_empty: true)
+    def slices(warehouse_id:, owner_id:, product_id: nil, location_id: nil, limit: DEFAULT_LIMIT, before_id: nil, include_empty: true, product_text: nil, location_type: nil)
       ReadRefusal.ensure_no_outer_transaction!
       where = ["warehouse_id=?", "owner_id=?"]
       binds = [warehouse_id, owner_id]
@@ -33,6 +34,15 @@ module Wms
 
         where << fragment
         binds << value
+      end
+      if product_text
+        text_where, text_binds = BoardFilter.where({ "product" => product_text }, { "product" => %w[p.product_code p.name] })
+        where << "product_id IN (SELECT p.product_id FROM product p WHERE 1=1#{text_where})"
+        binds.concat(text_binds)
+      end
+      if location_type
+        where << "location_id IN (SELECT l.location_id FROM location l WHERE l.warehouse_id=? AND l.location_type=?)"
+        binds.push(warehouse_id, location_type)
       end
       where << NOT_EMPTY unless include_empty
       rows = Sql.all("SELECT #{SLICE_FIELDS.join(', ')} FROM stock_slice WHERE #{where.join(' AND ')} " \

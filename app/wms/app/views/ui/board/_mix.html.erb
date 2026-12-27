@@ -1,0 +1,3 @@
+<%# Share of free, allocated and held in what is on hand. parts: decimal texts in that order. board_grid_controller.js draws the same bar. %>
+<% total = parts.sum { |part| BigDecimal(part) } %>
+<div class="flex h-2 w-full gap-0.5"><% parts.zip(%w[bg-chart-free bg-chart-alloc bg-chart-hold]).each do |part, color| %><% if BigDecimal(part).positive? %><i class="<%= color %> rounded-[2px]" style="width:<%= (BigDecimal(part) * 100 / total).round(2).to_s("F") %>%"></i><% end %><% end %></div>
