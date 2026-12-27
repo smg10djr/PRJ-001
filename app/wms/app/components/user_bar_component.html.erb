@@ -1,8 +1,8 @@
-<div class="wms-shell" data-controller="shell" data-action="keydown.esc@window->shell#close keydown@window->shell#shortcut click@document->shell#closeMenus">
+<div class="wms-shell" data-controller="shell screen-tabs" data-screen-tabs-subject-value="<%= subject %>" data-action="turbo:before-visit@document->screen-tabs#leave turbo:submit-start@document->screen-tabs#sent keydown.esc@window->shell#close keydown@window->shell#shortcut click@document->shell#closeMenus">
   <button type="button" class="wms-backdrop" aria-label="메뉴 닫기" data-action="shell#close"></button>
   <aside id="wms-menu" class="border-r border-base-200 bg-base-100">
     <a href="/ui" class="flex h-16 shrink-0 items-center gap-2 px-5 text-xl font-semibold text-info"><%= render IconComponent.new("warehouse", css: "size-6") %><span>WMS</span></a>
-    <nav aria-label="화면 이동" class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+    <nav aria-label="화면 이동" data-screen-tabs-target="nav" data-action="click->screen-tabs#menu" class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
       <% groups.each do |name, items| %>
         <% if name %><p class="px-2.5 pt-4 pb-1.5 text-[13px] text-muted"><%= name %></p><% end %>
         <ul class="flex flex-col gap-0.5">
@@ -52,10 +52,19 @@
       <summary class="btn btn-ghost h-10 gap-2.5 px-1.5 font-normal" aria-label="사용자 메뉴"><span class="grid size-8 shrink-0 place-items-center rounded-box bg-primary/8 text-[13px] font-semibold text-info" aria-hidden="true"><%= title.first %></span><span class="hidden text-left leading-tight sm:block"><span class="block text-[13px] font-medium"><%= title %></span><span class="block text-xs text-muted" data-role="current-user"><%= subject %></span></span></summary>
       <div class="dropdown-content z-40 mt-2 w-60 rounded-box bg-base-100 p-2 shadow-lg ring-1 ring-base-300">
         <p class="px-2 pt-1 pb-1.5 text-[13px] leading-tight"><%= title %><span class="block text-xs text-muted"><%= subject %></span></p>
-        <%= button_to "로그아웃", logout_path, method: :post, class: "flex w-full cursor-pointer items-center rounded-box px-2 py-2 text-left text-[13px] hover:bg-base-200" %>
+        <%= button_to "로그아웃", logout_path, method: :post, form: { data: { action: "submit->screen-tabs#forget" } }, class: "flex w-full cursor-pointer items-center rounded-box px-2 py-2 text-left text-[13px] hover:bg-base-200" %>
       </div>
     </details>
   </header>
+  <div class="wms-tabs border-b border-base-300 bg-base-200" role="navigation" aria-label="열린 화면">
+    <ul class="flex h-full overflow-x-auto" data-screen-tabs-target="list"></ul>
+    <template data-screen-tabs-target="item">
+      <li class="flex shrink-0 items-center border-r border-base-300 text-[13px] text-muted hover:text-base-content has-[[aria-current]]:bg-page has-[[aria-current]]:font-semibold has-[[aria-current]]:text-info has-[[aria-current]]:shadow-[inset_0_2px_var(--color-primary)]">
+        <a class="flex h-full items-center px-3.5 whitespace-nowrap not-last:pr-1.5 focus-visible:-outline-offset-2" data-action="click->screen-tabs#stay"></a>
+        <button type="button" class="btn btn-ghost btn-xs btn-square mr-1.5" data-action="screen-tabs#close"><%= render IconComponent.new("x", css: "size-3.5") %></button>
+      </li>
+    </template>
+  </div>
   <dialog class="modal" data-shell-target="dialog" aria-label="전체 검색">
     <div class="modal-box max-w-lg p-0">
       <label class="flex items-center gap-3 border-b border-base-200 px-5 py-4"><span class="text-muted"><%= render IconComponent.new("search") %></span><input type="search" class="flex-1 bg-transparent outline-none" placeholder="화면, 문서 번호, 상품, 위치" autocomplete="off" maxlength="40" aria-label="검색어" data-shell-target="query" data-action="input->shell#find keydown.enter->shell#openFirst"></label>
