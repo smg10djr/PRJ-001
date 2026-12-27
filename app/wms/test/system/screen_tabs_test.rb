@@ -1,0 +1,114 @@
+require_relative "application_system_test_case"
+
+# UI-TABS-01 (docs/50-results/PRJ-001-UI-TABS-01-result.md): the menu opens screens as tabs above the page.
+class ScreenTabsTest < ApplicationSystemTestCase
+  include WmsTestDatabase
+
+  setup do
+    @secret = SecureRandom.hex(16)
+    Wms::Demo.seed_users!
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: @secret)
+    Ui::SessionsController::ATTEMPT_STORE.clear
+    login_as "demo-operator"
+    page.execute_script("sessionStorage.removeItem('wms-tabs')")
+    visit "/ui"
+  end
+
+  test "TAB-01 menu adds tabs, a tab keeps its address and typed text, closing goes to the neighbour" do
+    assert_tabs "현황", active: "현황"
+    assert_no_selector ".wms-tabs button"
+    menu "보류"
+    menu "재고·가용량"
+    assert_tabs "현황", "보류", "재고·가용량", active: "재고·가용량"
+    fill_in "location_id", with: "2"
+    find(".board-search button[type=submit]").click
+    assert_current_path(/location_id=2/)
+    address = page.current_url
+
+    fill_in "location_id", with: "3" # typed, not searched
+    tab "보류"
+    assert_tabs "현황", "보류", "재고·가용량", active: "보류"
+    menu "재고·가용량" # already open: no second tab, back to where it was
+    assert_tabs "현황", "보류", "재고·가용량", active: "재고·가용량"
+    assert_equal address, page.current_url
+    assert_field "location_id", with: "3"
+    tab "재고·가용량" # the tab on display keeps the text too
+    assert_field "location_id", with: "3"
+    menu "재고·가용량" # the menu item of the current screen opens it afresh
+    assert_current_path "/ui/stock"
+    assert_field "location_id", with: ""
+
+    page.refresh
+    assert_tabs "현황", "보류", "재고·가용량", active: "재고·가용량"
+    find('button[aria-label="보류 탭 닫기"]').click
+    assert_tabs "현황", "재고·가용량", active: "재고·가용량"
+    find('button[aria-label="재고·가용량 탭 닫기"]').click
+    assert_current_path "/ui"
+    assert_tabs "현황", active: "현황"
+  end
+
+  test "TAB-02 sent text does not come back, and the next user starts without the tabs" do
+    menu "보류"
+    menu "재고·가용량"
+    fill_in "location_id", with: "9"
+    # A form whose answer was not seen when the user moved on.
+    page.execute_script("document.querySelector('.board-search').dispatchEvent(new CustomEvent('turbo:submit-start', { bubbles: true }))")
+    tab "보류"
+    assert_tabs "현황", "보류", "재고·가용량", active: "보류"
+    tab "재고·가용량"
+    assert_field "location_id", with: ""
+
+    find('summary[aria-label="사용자 메뉴"]').click
+    click_button "로그아웃"
+    assert_current_path "/ui/login"
+    assert_nil page.evaluate_script("sessionStorage.getItem('wms-tabs')")
+    login_as "demo-viewer"
+    assert_tabs "현황", active: "현황"
+  end
+
+  test "TAB-03 many tabs scroll inside the bar, not the page" do
+    names = all("#wms-menu nav a span:first-of-type").map(&:text).reject { |name| name == "현황" }
+    assert_operator names.size, :>, 6
+    names.each { |name| menu name }
+    assert_tabs "현황", *names, active: names.last
+    [1400, 390].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+      visit "/ui/stock"
+      assert_selector ".wms-tabs [aria-current=page]", text: "재고·가용량"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "tabs at #{width}px"
+      assert page.evaluate_script(<<~JS), "the current tab is in view at #{width}px"
+        (() => { const tab = document.querySelector(".wms-tabs [aria-current]").getBoundingClientRect()
+                 return tab.left >= document.querySelector(".wms-tabs").getBoundingClientRect().left && tab.right <= innerWidth })()
+      JS
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  private
+
+  def menu(name)
+    find("#wms-menu nav a", text: name).click
+    assert_selector ".wms-tabs [aria-current=page]", text: name
+  end
+
+  def tab(name) = find(".wms-tabs a", text: name, exact_text: true).click
+
+  def assert_tabs(*names, active:)
+    assert_selector ".wms-tabs [aria-current=page]", text: active, exact_text: true
+    assert_equal names, all(".wms-tabs a").map(&:text)
+  end
+
+  def login_as(name)
+    visit "/ui/login"
+    if page.current_path == "/ui"
+      find('summary[aria-label="사용자 메뉴"]').click
+      click_button "로그아웃"
+      assert_current_path "/ui/login"
+    end
+    fill_in "subject", with: name
+    fill_in "dev_secret", with: @secret
+    click_button "로그인"
+    assert_current_path "/ui"
+  end
+end
