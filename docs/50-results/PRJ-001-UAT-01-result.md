@@ -49,4 +49,5 @@ main 669e6f5에 문서·Gemfile 커밋 2개를 더한 코드, 새 시연 DB(SQLi
 
 - U-01: 목록이 0건이면 board_grid_controller.js가 그리드를 만들지 않는다. test/system/board_empty_test.rb가 수정 전 오류를 재현했고 수정 후 통과한다.
 - U-03: 안내를 "승인하면 재고를 최대 N만큼 줄일 수 있습니다"로 바꿨다. 기존 화면 시험 3곳의 문구를 함께 바꿨고 수량은 그대로다.
-- U-02, U-04~U-08은 남아 있다.
+- U-02, U-04~U-08: [MST-01](PRJ-001-MST-01-result.md)과 함께 고쳤다.
+- "확인하지 않은 것" 가운데 AI 제안, 시스템관리, 대량 데이터를 뺀 나머지는 [UAT-02](PRJ-001-UAT-02-result.md)에서 확인했다. PostgreSQL은 화면이 아니라 서버 시험으로 확인했다.

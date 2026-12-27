@@ -261,9 +261,18 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal "A-01-01", Wms::StockBoardQuery.find_slice(**pair, slice_id: slice[:slice_id])[:location]
     db.execute("UPDATE product SET active=0 WHERE product_id=1")
     plan = pair.merge(request_key: "OFF", doc_no: "OFF", lines: [{ product_id: 1, plan_base_qty: 1 }])
-    assert_raises(BusinessEngine::Error) { run_as("op", "TRANSFER_PLAN_REGISTER", plan) }
+    stopped = ->(code, input) { assert_raises(BusinessEngine::Error) { run_as("op", code, input) }.message }
+    assert_equal "PRODUCT_STOPPED", stopped.call("TRANSFER_PLAN_REGISTER", plan)
     db.execute("UPDATE product SET active=1 WHERE product_id=1")
     assert_equal 1, run_as("op", "TRANSFER_PLAN_REGISTER", plan)["line_ids"].size
+    party = db.select_value("SELECT party_id FROM party WHERE owner_id=1 ORDER BY 1 LIMIT 1")
+    db.execute("UPDATE party SET active=0 WHERE party_id=#{party}")
+    assert_equal "PARTY_STOPPED", stopped.call("INBOUND_REGISTER", plan.merge(request_key: "OFF2", doc_no: "OFF2", source_party_id: party))
+    dock = db.select_value("SELECT location_id FROM location WHERE location_type='RECEIVING'")
+    db.execute("UPDATE location SET active=0 WHERE location_id=#{dock}")
+    assert_equal "LOCATION_STOPPED", stopped.call("ARRIVAL_REGISTER", pair.merge(request_key: "OFF3", doc_no: "OFF3", dock_location_id: dock, lines: [{ inbound_line_id: 1, actual_product_id: 1, arrived_base_qty: 1 }]))
+    choices = Wms::MasterChoices.new(**pair)
+    assert_equal [%w[1], []], [choices.list(:products).map(&:last), choices.list(:locations, "RECEIVING")]
   end
 
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do
