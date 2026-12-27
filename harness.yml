@@ -125,3 +125,9 @@ suites:
     command: ["ruby", "test/auto_cases/pilot_01_reservation_test.rb"]
     fast: false
     watch: ["app/prj001/test/auto_cases/pilot_01_reservation_test.rb"]
+  - id: ont02
+    label: ONT-02 ontology query lab on an in-memory SQLite DB (T01~T09, read only)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont02/ontology_query_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/ont02/"]
