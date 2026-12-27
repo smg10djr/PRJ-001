@@ -46,7 +46,7 @@ module Ui
     # Conditions that narrow the list, as [text, path without it]. The pair and the product text have their own place.
     def search_chips
       [(["구역 #{Wms::DashboardQuery::ZONES[zone]}", { zone: nil }] if zone && mode == "slice"),
-       (["위치 #{screen_query["location_id"]}", { location_id: nil }] if screen_query["location_id"].present? && mode == "slice"),
+       (["위치 #{Wms::PlaceNames.new.code(screen_query["location_id"].to_i)}", { location_id: nil }] if screen_query["location_id"].present? && mode == "slice"),
        (["수량 0 구획 포함", { show_empty: nil }] if screen_query["show_empty"] == "1" && mode == "slice")]
         .compact.map { |name, without| [name, stock_page(**without, before_id: nil, line: nil)] }
     end
@@ -108,7 +108,7 @@ module Ui
     end
 
     def stock_row(row)
-      { location: row[:location_id].to_s, zone: row[:zone], code: row[:product_code], name: row[:product_name], lot: row[:lot], on: row[:on_hand],
+      { location: row[:location], zone: row[:zone], code: row[:product_code], name: row[:product_name], lot: row[:lot], on: row[:on_hand],
         allocated: row[:allocated], held: row[:held], free: row[:free], pool: row[:pool], wait: row[:wait], available: row[:available],
         mix: row.values_at(:free, :allocated, :held).map { |qty| qty.to_s("F") }, status: row[:status][:text] }
     end
@@ -146,7 +146,7 @@ module Ui
         reason = f[:name] == "hold_reason"
         { name: f[:name], label: f[:label], hidden: f[:slice], value: value, options: (Wms::HoldReasons.options(value) if reason) }
       end
-      { id: "stock_hold", title: "위치 #{@slice[:location_id]} 보류", action: ui_stock_hold_path(screen_query), request_key: @hold_error ? params[:request_key].to_s : SecureRandom.uuid,
+      { id: "stock_hold", title: "위치 #{@slice[:location]} 보류", action: ui_stock_hold_path(screen_query), request_key: @hold_error ? params[:request_key].to_s : SecureRandom.uuid,
         fields: fields, error: @hold_error, submit: "보류", compact: true, note: "빈 수량 #{Wms::Qty.short(@slice[:free])}" }
     end
   end

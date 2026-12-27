@@ -4,7 +4,7 @@
    invalid = screen_state == :invalid
    open = @rows.nil?
    fields = [["warehouse_id", "창고", true], ["owner_id", "화주", true]]
-   fields << ["location_id", "위치", false] if mode == "slice" %>
+   fields << ["location_id", "위치 번호", false] if mode == "slice" %>
 <%= form_with url: ui_stock_path, method: :get, id: "stock_search", role: "search", "aria-label": "조회 조건",
       class: "board-search flex shrink-0 flex-wrap items-center gap-2 px-4 pb-4 lg:px-6" do %>
   <div class="input input-sm h-9 w-full gap-2 sm:w-64">

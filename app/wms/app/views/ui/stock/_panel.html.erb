@@ -7,7 +7,7 @@
         <h2 class="text-lg font-semibold"><%= @product[:product_name] %></h2>
         <% if @detail[:status][:text] %><%= render "ui/board/status", status: @detail[:status] %><% end %>
       </div>
-      <p class="mt-0.5 text-[13px] text-muted"><%= [@product[:product_code], (@slice && "위치 #{@slice[:location_id]}"), (@slice && "구획 #{@slice[:slice_id]}"), (@slice && @slice[:lot] && "로트 #{@slice[:lot]}")].compact.join(" · ") %></p>
+      <p class="mt-0.5 text-[13px] text-muted"><%= [@product[:product_code], (@slice && "위치 #{@slice[:location]}"), (@slice && "구획 #{@slice[:slice_id]}"), (@slice && @slice[:lot] && "로트 #{@slice[:lot]}")].compact.join(" · ") %></p>
     </div>
     <%= link_to stock_page(line: nil), class: "btn btn-ghost btn-sm btn-square", "aria-label": "상세 닫기" do %><%= render IconComponent.new("x", css: "size-4") %><% end %>
   </div>

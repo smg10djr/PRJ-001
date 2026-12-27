@@ -26,7 +26,7 @@ module WmsPgDatabase
       name = "wms_tpl_#{Process.pid}"
       admin { |c| c.execute("DROP DATABASE IF EXISTS #{name}"); c.execute("CREATE DATABASE #{name}") }
       ActiveRecord::Base.establish_connection(base_config.merge(url: url_for(name)))
-      PgBundle.load!(ActiveRecord::Base.connection)
+      PgBundle.load!(ActiveRecord::Base.connection, PgBundle::WMS)
       ActiveRecord::Base.connection_pool.disconnect!
       at_exit { admin { |c| c.execute("DROP DATABASE IF EXISTS #{name} WITH (FORCE)") } }
       name

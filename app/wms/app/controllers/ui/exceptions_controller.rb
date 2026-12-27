@@ -427,11 +427,11 @@ module Ui
     end
 
     def panel_title
-      { count: "#{@detail[:ref]} 부족 실사", short: "#{@detail[:order_no]} #{@detail[:kind_name]}", fail: "#{@detail[:order_no]} 검수 불합격", undo: @detail[:order_no] }.fetch(@detail[:kind])
+      { count: "위치 #{place(@detail[:location_id])} 부족 실사", short: "#{@detail[:order_no]} #{@detail[:kind_name]}", fail: "#{@detail[:order_no]} 검수 불합격", undo: @detail[:order_no] }.fetch(@detail[:kind])
     end
 
     def panel_subtitle
-      own = { "c" => ["부족 건 #{@detail[:case_id]}", ("위치 #{@detail[:location_id]}" if @detail[:location_id]), ("구획 #{@detail[:slice_id]}" if @detail[:slice_id])],
+      own = { "c" => ["부족 건 #{@detail[:case_id]}", ("위치 #{place(@detail[:location_id])}" if @detail[:location_id]), ("구획 #{@detail[:slice_id]}" if @detail[:slice_id])],
               "f" => ["검수 #{@detail[:check_id]}"], "o" => [@detail[:party]] }.fetch(@detail[:line_id][0])
       [*own, ("주문 #{@detail[:order_no]}" if @detail[:kind] == :count), "출고 줄 #{@detail[:outbound_line_id]}"].compact.join(" · ")
     end
@@ -467,7 +467,7 @@ module Ui
       return goods.merge(party: row[:party], **row[:undo].symbolize_keys) if row[:kind] == :undo
 
       count = row[:count] if counts_readable?
-      goods.merge(kind: row[:kind_name], ref: row[:ref], book: shown(row[:book], row[:count]), short: row[:short], counted: counted(row), loss: count && count[:loss], by: (count && "#{count[:counted_by]}번"))
+      goods.merge(kind: row[:kind_name], ref: row[:kind] == :count ? "위치 #{place(row[:location_id])}" : row[:ref], book: shown(row[:book], row[:count]), short: row[:short], counted: counted(row), loss: count && count[:loss], by: (count && "#{count[:counted_by]}번"))
     end
 
     # 패널의 작업 단계. { name:, text:, state: :done|:now|nil, steps: 그 자리의 폼, note:, wait: 할 수 있는 사람이 아닐 때의 안내 }
@@ -548,7 +548,7 @@ module Ui
       when "count_cancel" then count_candidates { true }
       when "shortage", "task_cancel" then @detail[:tasks].map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
       when "deallocate"
-        claims("ALLOCATED").map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{c[:location_id]} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }.select { |c| c[:open_qty].positive? }
+        claims("ALLOCATED").map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{place(c[:location_id])} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }.select { |c| c[:open_qty].positive? }
       when "pick_return" then claims("PICKED").map { |c| c.merge(pick: c[:commitment_id], label: "피킹 #{c[:commitment_id]}", open_qty: c[:open_qty] - c[:failed]) }.select { |c| c[:open_qty].positive? }
       else []
       end
@@ -590,7 +590,7 @@ module Ui
 
     def field_options(field, value)
       options = if field[:name] == "assignee_id" then can_post?(STEPS["assign"]) ? assignees.map { |user| ["#{user[:subject]} (#{user[:user_id]})", user[:user_id].to_s] } : []
-                else return_slices(chosen_candidate("pick_return")).map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]}", s[:slice_id].to_s] }
+                else return_slices(chosen_candidate("pick_return")).map { |s| ["위치 #{place(s[:location_id])} · 구획 #{s[:slice_id]}", s[:slice_id].to_s] }
                 end
       value.present? && options.none? { |_label, id| id == value.to_s } ? options + [[value.to_s, value.to_s]] : options
     end

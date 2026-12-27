@@ -119,8 +119,8 @@ module Ui
     def board_query = Wms::HoldBoardQuery
     def board_route(args) = ui_holds_path(args)
     def panel_title = @detail[:doc]
-    def panel_subtitle = ["위치 #{@detail[:location_id]}", "구획 #{@detail[:slice_id]}", "사유 #{reason_name(@detail[:reason])}"].join(" · ")
-    def panel_facts = [["위치", BigDecimal(@detail[:location_id].to_s)], ["보류", @detail[:qty]], ["구획 보유", @detail[:on_hand]]]
+    def panel_subtitle = ["위치 #{place(@detail[:location_id])}", "구획 #{@detail[:slice_id]}", "사유 #{reason_name(@detail[:reason])}"].join(" · ")
+    def panel_facts = [["보류", @detail[:qty]], ["구획 보유", @detail[:on_hand]]]
 
     def board_columns
       [{ field: :doc, header: "보류 전표", type: "text", width: 130, pinned: true }, { field: :location, header: "위치", type: "text", width: 80, fold: true },
@@ -130,7 +130,7 @@ module Ui
     end
 
     def board_row(row)
-      { doc: row[:doc], location: row[:location_id].to_s, code: row[:product_code], name: row[:product_name], status: row[:status][:text],
+      { doc: row[:doc], location: place(row[:location_id]), code: row[:product_code], name: row[:product_name], status: row[:status][:text],
         qty: row[:qty], reason: reason_name(row[:reason]), date: row[:date]&.to_s }
     end
 
@@ -156,7 +156,7 @@ module Ui
     def field_options(field, value)
       return Wms::HoldReasons.options(value) if field[:name] == "hold_reason"
 
-      options = slices.map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(BigDecimal(s[:free_qty]))}", s[:slice_id].to_s] }
+      options = slices.map { |s| ["위치 #{place(s[:location_id])} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(BigDecimal(s[:free_qty]))}", s[:slice_id].to_s] }
       value.present? && options.none? { |_label, id| id == value.to_s } ? options + [["구획 #{value}", value.to_s]] : options
     end
 

@@ -30,6 +30,7 @@ module Ui
     def board_filters
       @board_filters ||= filter_fields.filter_map do |field|
         value = params[field[:name]].to_s.strip.first(50)
+        value = value.upcase if field[:name] == "location" # codes are kept in upper case
         next if value.empty? || (field[:options] && !field[:options].key?(value))
 
         [field[:name], value]
@@ -80,6 +81,12 @@ module Ui
     end
 
     def scope_values = { "warehouse_id" => STATUS_SCOPE[0].to_s, "owner_id" => STATUS_SCOPE[1].to_s }
+
+    # The code of a location (its number when it has none). The locations of the list and the panel are read in one statement.
+    def place(id)
+      @places ||= Wms::PlaceNames.new.load(@rows, @detail)
+      @places.code(id)
+    end
 
     # The candidate the form works on: the one picked in the link, otherwise the first.
     def chosen_candidate(step)

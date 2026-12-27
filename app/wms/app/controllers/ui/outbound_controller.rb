@@ -246,7 +246,7 @@ module Ui
       case step
       when "pick_task"
         claims.select { |c| c[:stage] == "ALLOCATED" && (c[:open_qty] - c[:tasked]).round(3).positive? }
-              .map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{c[:location_id]} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }
+              .map { |c| c.merge(pick: c[:commitment_id], label: "위치 #{place(c[:location_id])} 구획 #{c[:slice_id]}", open_qty: c[:open_qty] - c[:tasked]) }
       when "pick_execute" then @detail[:tasks].map { |t| t.merge(pick: t[:task_line_id], label: t[:task_no]) }
       when "check"
         claims.select { |c| c[:stage] == "PICKED" && (c[:open_qty] - c[:passed] - c[:failed]).round(3).positive? }
@@ -277,7 +277,7 @@ module Ui
 
     # The slice is chosen from the line's storage slices; a posted number that is not among them stays selectable.
     def field_options(_field, value)
-      options = @detail ? @detail[:slices].map { |s| ["위치 #{s[:location_id]} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(s[:free])}", s[:slice_id].to_s] } : []
+      options = @detail ? @detail[:slices].map { |s| ["위치 #{place(s[:location_id])} · 구획 #{s[:slice_id]} · 빈 #{Wms::Qty.short(s[:free])}", s[:slice_id].to_s] } : []
       value.present? && options.none? { |_label, id| id == value.to_s } ? options + [["구획 #{value}", value.to_s]] : options
     end
 

@@ -137,7 +137,7 @@ module Ui
 
     def board_row(row)
       row.slice(:confirmed, :tasked, :stored, :left, :rate)
-         .merge(doc: row[:doc_no], code: row[:product_code], name: row[:product_name], status: row[:status][:text], to: row[:to_location_id]&.to_s)
+         .merge(doc: row[:doc_no], code: row[:product_code], name: row[:product_name], status: row[:status][:text], to: place(row[:to_location_id]))
     end
 
     def step_open?(step) = @detail[:open].include?(step)
