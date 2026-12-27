@@ -63,3 +63,5 @@ R16은 구현 뒤 시나리오를 한 번 고쳤다. 부족 신고 직후 구획
 | `ruby bin/check.rb` (환경 지정 없음) | FAIL: `a7`의 기존 `TZInfo::DataSourceNotFound` 1건뿐 (213건, 실패 0). `rails` 692건을 포함한 나머지 SQLite 단계 PASS, PostgreSQL 단계 SKIP |
 
 같은 종류의 누락: `app/wms`의 app·lib·config와 `app/prj001/lib`에서 `shortage_entry`의 action을 이름으로 바꾸는 목록을 검색했고, `CASE_ACTIONS` 외에는 없었다.
+
+main(PR #130, SYS-01·SYS-02) 병합 뒤: 충돌은 작업 일지·wiki log·개발현황 3개 문서였고 양쪽 항목을 모두 남겼다. 병합 커밋 `158d6c9`에서 로컬 `check.rb`는 `rails` 703건 PASS, FAIL은 `a7`의 같은 기존 오류 1건이다. [CI 52087487012](https://github.com/smg10djr/PRJ-001/actions/runs/52087487012)는 SQLite CHECK PASS(23단계, `a7` 213건·`rails` 703건), PostgreSQL 16 PASS(`pg_engine` 51건, `pg_rails` 31건)다.
