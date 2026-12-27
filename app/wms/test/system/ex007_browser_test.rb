@@ -103,19 +103,20 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "UI-DESIGN-09 stock: icon rail, conditions behind the filter button, and only this screen has the look" do
+  test "UI-DESIGN-09 stock: named menu that folds to icons, conditions behind the filter button, and only this screen has the look" do
     @lab.run(15)
     login_as "demo-operator"
     assert_no_selector "body.look-calm"
     within("#wms-menu") { click_link "재고·가용량" }
     assert_selector "body.look-calm"
     assert_selector ".stock-grid .ag-row", count: 2
-    assert_operator menu_width, :<, 80
+    assert_operator menu_width, :>, 200 # the names are in sight until the user folds the menu
+    assert_selector "#wms-menu a", text: "예외 처리"
     assert page.evaluate_script("(([tabs, search]) => Math.abs(tabs.top + tabs.bottom - search.top - search.bottom) < 4 && tabs.right <= search.left)(['.wms-tabs', '[aria-label=\"전체 검색\"]'].map(s => document.querySelector(s).getBoundingClientRect()))"), "the tabs share the row of the search"
     assert_selector ".stock-grid .badge-staging", text: "출고 준비"
     assert_selector ".stock-grid .product-tile", count: 2
     find('button[aria-label="메뉴 열기 및 접기"]').click
-    assert_operator menu_width, :>, 200
+    assert_operator menu_width, :<, 80
     assert_no_selector "#f_zone"
     click_button "필터"
     select "보관", from: "f_zone"
@@ -129,10 +130,13 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     assert_selector "[data-role=page-count]", text: "0건"
     visit "/ui/stock?warehouse_id=abc&owner_id=1"
     assert_selector "#f_warehouse_id[aria-invalid=true]" # a refused condition is not hidden
+    assert_operator menu_width, :<, 80, "the folded menu stays folded"
     find("#wms-menu a[title=출고]").click # the rail
     assert_selector ".outbound-grid, #outbound_status_title", visible: :all
     assert_no_selector "body.look-calm"
     assert_operator menu_width, :>, 200
+  ensure
+    page.execute_script("localStorage.removeItem('wms-menu')")
   end
 
   test "UI-DESIGN-08 exceptions: the shortage goes from the order line to its count, one border and no sideways scroll" do

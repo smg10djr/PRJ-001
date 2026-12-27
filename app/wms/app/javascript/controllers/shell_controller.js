@@ -5,9 +5,9 @@ export default class extends Controller {
 
   connect() {
     this.desktop = matchMedia("(min-width: 64rem)")
-    // UI-DESIGN-09: a calm screen starts with the icon rail instead of the full menu.
+    // UI-DESIGN-09: on a calm screen the menu button folds the menu to an icon rail, and the browser remembers that.
     this.calm = document.body.classList.contains("look-calm")
-    this.reset = () => this.expand(this.desktop.matches && !this.calm)
+    this.reset = () => this.expand(this.desktop.matches && !(this.calm && this.railed()))
     this.desktop.addEventListener("change", this.reset)
     this.reset()
     let dark = false
@@ -39,8 +39,15 @@ export default class extends Controller {
     else if (row.top < bounds.top) nav.scrollTop += row.top - bounds.top
   }
 
+  railed() {
+    try { return localStorage.getItem("wms-menu") === "rail" } catch { return false }
+  }
+
   toggle() {
-    this.expand(!this.element.classList.contains("expanded"))
+    const open = !this.element.classList.contains("expanded")
+    this.expand(open)
+    if (!this.calm || !this.desktop.matches) return
+    try { localStorage.setItem("wms-menu", open ? "full" : "rail") } catch {}
   }
 
   // Closes the open alert and user menus on a click outside them.
