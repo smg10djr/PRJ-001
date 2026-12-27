@@ -27,3 +27,10 @@ Windows · Ruby 3.4.8 · SQLite · Chrome. app/wms에서 Tailwind 빌드와 Git 
 - 실행기 문법과 로컬 관리자 사전 검사를 확인했다. 상시 서버 실행, 실기기, PostgreSQL, 대량 사용자 성능과 독립 검토는 이번 범위에서 검증하지 않았다. 운영 배포 승인과 별개다.
 
 [위키 운영지침](../wiki/운영지침.md)과 지식 지도를 검토하고 [권한관리](../wiki/업무/권한관리.md), 개발현황, 작업 일지와 위키 변경 기록에 반영했다.
+
+## 2026-12-27 · SYS-01 왼쪽 하위 메뉴
+
+로컬 a509781과 통합본 01e07fa 기준. UserBarComponent, shell 컨트롤러, 화면 검색, 시스템 본문과 시험을 수정했다. 본문 탭 없이 관리자만 하위 메뉴 10개를 보고, 선택 화면을 강조한다. 전체 검색과 기존 /ui/system 주소를 확인했다.
+
+- Chrome 390px 밝은 테마와 1400px 어두운 테마에서 10개 화면의 메뉴 이동, 현재 위치와 가로 넘침을 검증했다. 로컬 시스템관리 통합·브라우저 및 임시 캡처 시험 9건 312개 검증 통과.
+- 통합본에서 `ruby bin/rails test test/system test/integration/ui/system_admin_test.rb test/integration/ui/outbound_screen_test.rb` 35건 1,021개 검증 통과. 실제 휴대폰과 전체 Rails 시험은 이번 메뉴 변경에서 실행하지 않았다. GitHub 게시 없이 로컬에 보존했다.

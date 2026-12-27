@@ -34,12 +34,19 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_empty Wms::Sql.all("SELECT * FROM sys_team")
     get "/ui", headers: MODERN
-    assert_select "a[href='/ui/system']", count: 0
+    assert_select "#wms-menu a[href^='/ui/system']", count: 0
+    get "/ui/search", params: { q: "사용자관리" }, headers: MODERN
+    assert_select "a[href^='/ui/system']", count: 0
   end
 
   test "SYS-02 all ten screens with populated data and scoped grant lifecycle" do
     get "/ui", headers: MODERN
-    assert_select "a[href='/ui/system']", text: "시스템관리"
+    assert_select "#wms-menu details:not([open]) summary", text: "시스템관리"
+    assert_select "#wms-menu details a[href^='/ui/system/']", count: 10
+    get "/ui/search", params: { q: "그룹관리" }, headers: MODERN
+    assert_select "a[href='/ui/system/groups']", text: /그룹관리/
+    get "/ui/system", headers: MODERN
+    assert_select "#wms-menu details[open] a[aria-current=page]", text: "사용자관리"
     save("users", "create", subject: "new-account")
     save("users", "rename", user_id: @uid, label: "조회자")
     id = team("조회")
@@ -51,6 +58,8 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
       get "/ui/system/#{page}", params: { team_id: id, user_id: @uid }, headers: MODERN
       assert_response :success
       assert_select "h1", text: title
+      assert_select "#wms-menu details[open] a[aria-current=page]", text: title
+      assert_select "nav[aria-label='시스템관리']", count: 0
     end
     assert Wms::Grants.any_open?(@uid, "PICK_EXECUTE")
     refute Wms::Grants.open_for(@uid, 1, 2, "PICK_EXECUTE").any?

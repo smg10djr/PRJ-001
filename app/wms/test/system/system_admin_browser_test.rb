@@ -18,13 +18,19 @@ class SystemAdminBrowserTest < ApplicationSystemTestCase
     fill_in "subject", with: "demo-admin"
     fill_in "dev_secret", with: secret
     click_button "로그인"
-    click_link "시스템관리"
+    find("#wms-menu summary", text: "시스템관리").click
+    assert_selector "#wms-menu details a", count: 10
+    click_link "사용자관리", exact: true
     assert_selector "h1", text: "사용자관리"
     page.execute_script("localStorage.removeItem('wms-theme')")
     visit "/ui/system"
     assert_selector "html[data-theme=wms]"
     page.current_window.resize_to(390, 900)
+    assert_no_selector "#wms-menu"
+    find('button[aria-label="메뉴 열기 및 접기"]').click
+    assert_selector "#wms-menu details[open] [aria-current=page]", text: "사용자관리"
     click_link "그룹관리", exact: true
+    assert_no_selector "#wms-menu"
     fill_in "새 그룹명", with: "출고팀"
     click_button "그룹 등록"
     assert_text "저장했습니다."
@@ -34,6 +40,10 @@ class SystemAdminBrowserTest < ApplicationSystemTestCase
       Wms::SystemAdmin::PAGES.each do |key, title|
         visit "/ui/system/#{key}"
         assert_selector "h1", text: title
+        find('button[aria-label="메뉴 열기 및 접기"]').click if width == 390
+        assert_selector "#wms-menu details[open] a[aria-current=page]", text: title
+        assert_no_selector "nav[aria-label='시스템관리']"
+        find('button[aria-label="메뉴 닫기"]').click if width == 390
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "#{key} at #{width}"
       end
       find('button[aria-label="어두운 테마"]').click if width == 390

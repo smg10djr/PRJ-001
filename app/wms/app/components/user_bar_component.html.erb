@@ -7,6 +7,26 @@
         <% if name %><p class="px-2.5 pt-4 pb-1.5 text-[13px] text-muted"><%= name %></p><% end %>
         <ul class="flex flex-col gap-0.5">
           <% items.each do |label, path| %>
+            <% if path == "/ui/system" %>
+              <li>
+                <details class="group" data-shell-target="system" data-action="toggle->shell#revealSystem" <%= "open" if current?(path) %>>
+                  <summary class="flex h-8 cursor-pointer list-none items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 group-open:font-semibold">
+                    <%= render IconComponent.new(menu_icon(path)) %>
+                    <span class="flex-1"><%= label %></span>
+                    <%= render IconComponent.new("chevron-down", css: "size-4 group-open:rotate-180") %>
+                  </summary>
+                  <ul class="ml-4 mt-1 flex flex-col gap-0.5 border-l border-base-300 pl-2">
+                    <% Wms::SystemAdmin::PAGES.each do |key, title| %>
+                      <% active = current?(path) && (helpers.request.path_parameters[:page] || "users") == key %>
+                      <li><%= link_to title, helpers.ui_system_path(key),
+                            class: "flex min-h-8 items-center rounded-box px-2.5 py-1 text-sm #{active ? 'bg-primary/10 text-info font-semibold' : 'hover:bg-base-200'}",
+                            aria: { current: active ? "page" : nil } %></li>
+                    <% end %>
+                  </ul>
+                </details>
+              </li>
+              <% next %>
+            <% end %>
             <li><a href="<%= path %>" class="flex h-8 items-center gap-2.5 rounded-box px-2.5 text-sm hover:bg-base-200 <%= "bg-base-200 font-medium" if current?(path) %>"<% if current?(path) %> aria-current="page"<% end %>><%= render IconComponent.new(menu_icon(path)) %><span class="flex-1"><%= label %></span><% if counts[path] %><span class="badge badge-soft badge-info badge-sm border-0"><%= counts[path] %></span><% end %></a></li>
           <% end %>
         </ul>
