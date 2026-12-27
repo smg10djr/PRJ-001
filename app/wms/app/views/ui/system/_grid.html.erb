@@ -6,17 +6,22 @@
     <div class="flex-1"></div>
     <%= toolbar %>
   </div>
-  <div class="flex flex-wrap items-center gap-2 mb-3">
-    <input type="search" class="input input-sm flex-1 min-w-32" aria-label="<%= title %> 검색" placeholder="<%= hint || '검색어 입력' %>"
-           data-ag-grid-target="query" data-action="input->ag-grid#filter keydown.enter->ag-grid#filter:prevent">
+  <%# UI-DESIGN-14: the same shape as the master data screen - state tabs, then one search box with a magnifier button. %>
+  <div class="flex flex-wrap items-center gap-2 mb-3" role="search" aria-label="<%= title %> 조회 조건">
     <% if state %>
-      <select aria-label="<%= title %> 상태" class="select select-sm w-auto" data-ag-grid-target="state" data-action="ag-grid#filter">
-        <option value="">전체 상태</option>
-        <% state.each do |text| %><option><%= text %></option><% end %>
-      </select>
+      <div class="flex min-w-0 shrink-0 gap-0.5 overflow-x-auto rounded-field bg-base-200 p-0.5 [scrollbar-width:none]" role="group" aria-label="<%= title %> 상태">
+        <% ["", *state].each do |value| %>
+          <button type="button" class="shrink-0 cursor-pointer rounded-field px-3 py-1.5 text-[13px] whitespace-nowrap text-muted hover:text-base-content aria-pressed:bg-base-100 aria-pressed:font-medium aria-pressed:text-base-content aria-pressed:shadow-sm"
+                  aria-pressed="<%= value.empty? %>" data-state="<%= value %>" data-ag-grid-target="state" data-action="ag-grid#choose"><%= value.presence || "전체" %></button>
+        <% end %>
+      </div>
     <% end %>
-    <button type="button" class="btn btn-sm" data-action="ag-grid#reset">초기화</button>
-    <button type="button" class="btn btn-sm btn-primary" data-action="ag-grid#filter">조회</button>
+    <div class="input input-sm h-9 min-w-0 flex-1 basis-48 gap-2 pr-1 sm:w-64 sm:flex-none sm:basis-auto">
+      <input type="search" class="min-w-0 flex-1" aria-label="<%= title %> 검색" placeholder="<%= hint || '검색어 입력' %>" autocomplete="off" enterkeyhint="search"
+             data-ag-grid-target="query" data-action="input->ag-grid#filter keydown.enter->ag-grid#filter:prevent">
+      <button type="button" class="btn btn-ghost btn-square btn-xs size-7 text-muted" aria-label="<%= title %> 조회" data-action="ag-grid#filter"><%= render IconComponent.new("search", css: "size-4") %></button>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost h-9 font-normal" data-ag-grid-target="reset" data-action="ag-grid#reset" hidden>초기화</button>
   </div>
   <div data-ag-grid-target="grid" hidden role="region" aria-label="<%= title %> 그리드"></div>
   <div class="overflow-x-auto" data-ag-grid-target="table">

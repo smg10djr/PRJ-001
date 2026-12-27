@@ -106,6 +106,53 @@ class SystemConsoleTest < ApplicationSystemTestCase
     assert_selector "input[value=PICKER]:checked"
   end
 
+  test "UI-DESIGN-14 state tabs and the magnifier button filter the list" do
+    screen "departments"
+    click_button "부서 등록"
+    fill_in "부서 코드", with: "WH"
+    fill_in "부서명", with: "물류운영팀"
+    submit_editor
+    click_button "부서 등록"
+    fill_in "부서 코드", with: "OLD"
+    fill_in "부서명", with: "폐지팀"
+    select "중지", from: "상태"
+    submit_editor
+    assert_selector ".ag-row", count: 2
+    assert_no_button "초기화"
+    within('[role=group][aria-label="부서 목록 상태"]') { click_button "중지" }
+    assert_selector ".ag-row", count: 1
+    assert_selector ".ag-row", text: "폐지팀"
+    assert_selector 'button[aria-pressed="true"]', text: "중지"
+    within('[role=group][aria-label="부서 목록 상태"]') { click_button "전체" }
+    assert_selector ".ag-row", count: 2
+    find('input[aria-label="부서 목록 검색"]').set("WH")
+    find('button[aria-label="부서 목록 조회"]').click
+    assert_selector ".ag-row", count: 1
+    assert_selector ".ag-row", text: "물류운영팀"
+    click_button "초기화"
+    assert_selector ".ag-row", count: 2
+    find('input[aria-label="부서 목록 검색"]').send_keys("OLD", :enter)
+    assert_selector ".ag-row", count: 1
+    capture_screen "search-departments"
+    click_button "초기화"
+    screen "groups"
+    click_button "그룹 등록"
+    fill_in "그룹명", with: "출고팀"
+    submit_editor
+    [390, 1400].each do |width|
+      page.current_window.resize_to(width, 900)
+      %w[departments permissions members scopes].each do |key|
+        visit "/ui/system/#{key}"
+        assert_selector "h1", text: Wms::SystemAdmin::PAGES.fetch(key)
+        assert_selector "[role=search]"
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "#{key} at #{width}"
+        capture_screen "search-#{key}-#{width}"
+      end
+    end
+    find('form[role=search] button[aria-label="조회"]').click
+    assert_current_path(/user_id=/)
+  end
+
   test "SYS-14 edit menu and program, choose code master, publish notice and view logs" do
     screen "menus"
     within(".ag-row", text: "/ui/stock") { click_button "수정" }
