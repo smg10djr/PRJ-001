@@ -87,7 +87,7 @@ module BusinessEngine
 
     def month!(last)
       check!(last == last.end_of_month && @db.transaction_open?)
-      row = BePeriod.lock.find_by(business_day: last)
+      row = BusinessDays.lock_period(last)
       check!(row&.status == "CLOSED")
       first = last.beginning_of_month
       verify!(first - 1, :month) if BePeriod.minimum(:business_day).to_date < first

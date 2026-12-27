@@ -22,6 +22,11 @@ module BusinessEngine
     SCOPES="SELECT warehouse_id, owner_id FROM stock_avail_ctrl UNION SELECT warehouse_id, owner_id FROM inbound_order " \
            "UNION SELECT a.warehouse_id, l.owner_id FROM arrival a JOIN arrival_line l ON l.arrival_id=a.arrival_id ORDER BY 1, 2".freeze
 
+    # Both day and month close serialize on the same period row.
+    def self.lock_period(day)
+      BePeriod.lock.find_by(business_day: day)
+    end
+
     def self.current_day
       ActiveRecord::Base.uncached { BePeriod.where(status:"OPEN").minimum(:business_day)&.to_s }
     end
@@ -95,7 +100,7 @@ module BusinessEngine
     def lock_day
       day=self.class.current_day
       guard(day || @code=="DAY_OPEN","PERIOD_MISSING")
-      row=BePeriod.lock.find_by(business_day:day || BePeriod.maximum(:business_day))
+      row=self.class.lock_period(day || BePeriod.maximum(:business_day))
       guard(day ? row.status=="OPEN" : self.class.current_day.nil?,"DAY_CHANGED")
       row.business_day.to_date if day
     end
