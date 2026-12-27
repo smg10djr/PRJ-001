@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#380](https://github.com/smg10djr/PRJ-001/actions/runs/52095885806) · [4cac62b](https://github.com/smg10djr/PRJ-001/commit/4cac62b91f45c6c8d46c72486166a9b1d63aafcf) · 총 1,154건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#383](https://github.com/smg10djr/PRJ-001/actions/runs/52097854749) · [2826ddf](https://github.com/smg10djr/PRJ-001/commit/2826ddfce570f7501a1c31440017039147d701ce) · 총 1,155건 (실패 0, 오류 0, 개별 시험 생략 0)
 
-SQLite 성공 1,072건 · PostgreSQL 16 성공 82건
+SQLite 성공 1,073건 · PostgreSQL 16 성공 82건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [4cac62b](https://github.com/smg10djr/PRJ-001/commit/4cac62b91f45c6c8d46c72486166a9b1d63aafcf) Merge pull request  134 from smg10djr fix uat-u01-u03 · [d6b1f7f](https://github.com/smg10djr/PRJ-001/commit/d6b1f7f090fbe36439f768ae7b20bbf48ce3f3c4) fix(UAT-01)  빈 목록의 콘솔 오류와 실사 승인 안내 문구 수정 (U-01  U-03)
+- main 변경 · [2826ddf](https://github.com/smg10djr/PRJ-001/commit/2826ddfce570f7501a1c31440017039147d701ce) Merge pull request  133 from smg10djr claude project-threa · [6398646](https://github.com/smg10djr/PRJ-001/commit/6398646096dda90beeac6a8cdd896c2c7e5a67af) fix(UI-DESIGN-09)  재고 화면의 왼쪽 메뉴에 이름을 처음부터 표시
 
 <!-- PM-02 END -->
 
