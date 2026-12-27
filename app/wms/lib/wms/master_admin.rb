@@ -112,6 +112,10 @@ module Wms
     end
 
     def owned!(kind, id)
+      if Sql.conn.adapter_name == "PostgreSQL"
+        table, key = TABLES.fetch(kind)
+        Sql.value("SELECT #{key} FROM #{table} WHERE #{key}=? FOR UPDATE", id)
+      end
       row = MasterQuery.find(kind, id, **@pair)
       # 화주가 정해지지 않은 옛 상품은 여러 화주가 함께 쓰는 것이라 한 화주가 고칠 수 없다.
       row = nil if kind == :products && row && Sql.value("SELECT owner_id FROM product WHERE product_id=?", id) != @pair[:owner_id]

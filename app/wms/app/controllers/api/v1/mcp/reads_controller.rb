@@ -11,6 +11,19 @@ module Api
 
         before_action { Wms::ReadRefusal.ensure_no_outer_transaction! }
 
+        def work_brief
+          pair = parse_read do
+            Wms::ReadParams.names!(request.query_parameters, %w[warehouse_id owner_id])
+            Wms::ReadParams.slices(request.query_parameters).slice(:warehouse_id, :owner_id)
+          end
+          return unless pair_allowed!(pair, "STOCK_READ")
+
+          query = Wms::DashboardQuery
+          items = Wms::WorkBrief.call(inbound: query.inbound(**pair), outbound: query.outbound(**pair), alerts: query.alerts(**pair))
+          catalog = Wms::SystemCatalog.new(principal.user_id)
+          render json: clip(items: items.select { |item| catalog.accessible?(item[:view_path]) })
+        end
+
         def stock_slices
           query = { limit: ROWS }.merge(parse_read { Wms::ReadParams.slices(request.query_parameters, max: ROWS) })
           return unless pair_allowed!(query, "STOCK_READ")

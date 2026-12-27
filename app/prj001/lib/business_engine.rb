@@ -338,7 +338,7 @@ module BusinessEngine
       dest = Location.find_by!(location_id: loc, warehouse_id: @scope[:warehouse_id])
       guard(dest.location_type == {"RECEIPT"=>"RECEIVING","PUTAWAY"=>"STORAGE","PICK"=>"STAGING"}.fetch(@kind), "DESTINATION")
       attrs = @scope.merge(location_id: loc, lot_id: lot, stock_status: "AVAILABLE")
-      target = StockSlice.find_by(attrs) || StockSlice.create!(**attrs, slice_id: uid, on_hand_qty: 0, allocated_qty: 0)
+      target = StockSlice.find_by(attrs) || StockSlice.create!(**(StockSlice.column_names.include?("first_business_day") ? { first_business_day: @day } : {}), **attrs, slice_id: uid, on_hand_qty: 0, allocated_qty: 0)
       ids = [from&.slice_id, target.slice_id].compact.sort
       rows = ids.to_h { |id| [id, StockSlice.lock.find(id)] }
       @to = rows.fetch(target.slice_id)

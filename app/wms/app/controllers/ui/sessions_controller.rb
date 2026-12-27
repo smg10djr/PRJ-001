@@ -17,18 +17,19 @@ module Ui
     end
 
     def create
-      user_id = Wms::DevLogin.authenticate(params[:subject], params[:dev_secret])
+      credential = nil
+      user_id = Wms::DevLogin.authenticate(params[:subject], params[:dev_secret]) { |stamp| credential = stamp }
       unless user_id
         Wms::SystemActivity.record(:logins, nil, "로그인 실패")
-        Rails.logger.info("[wms] dev login refused")
+        Rails.logger.info("[wms] browser login refused")
         @failed = true
         return render :new, status: :unprocessable_entity
       end
 
       reset_session # a new session id at every login (no session fixation)
-      Wms::DevLogin.start_session!(session, user_id)
+      Wms::DevLogin.start_session!(session, user_id, credential: credential)
       Wms::SystemActivity.record(:logins, user_id, "로그인 성공")
-      Rails.logger.info("[wms] dev login user_id=#{user_id}")
+      Rails.logger.info("[wms] browser login user_id=#{user_id}")
       redirect_to ui_root_path
     end
 

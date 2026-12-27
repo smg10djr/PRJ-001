@@ -18,8 +18,8 @@ module Wms
                p.label, p.restricted FROM (SELECT ? AS uid) u LEFT JOIN sys_profile p ON p.user_id=u.uid
       SQL
       @display_name = profile[:label].presence
-      @programs = Sql.all("SELECT * FROM sys_program").index_by { |r| r[:path] } if profile[:programs] == 1
-      @menus = Sql.all("SELECT * FROM sys_menu").index_by { |r| r[:path] } if profile[:menus] == 1
+      @programs = Sql.all("SELECT * FROM sys_program").index_by { |r| r[:path] } if [1, true].include?(profile[:programs])
+      @menus = Sql.all("SELECT * FROM sys_menu").index_by { |r| r[:path] } if [1, true].include?(profile[:menus])
       if profile[:restricted] == 1
         @allowed = Sql.all("SELECT DISTINCT a.path FROM sys_access a JOIN sys_member m ON a.team_id=m.team_id WHERE m.user_id=?", user_id).pluck(:path)
       end

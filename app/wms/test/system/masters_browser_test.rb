@@ -16,6 +16,11 @@ class MastersBrowserTest < ApplicationSystemTestCase
 
   test "MST-01 register, edit and stop from the list and the panel, both widths and themes" do
     login_as "demo-manager"
+    assert_selector "#work-brief a", count: 4
+    assert_sheet_fits "work-brief"
+    visit "/ui/business-day"
+    assert_text "일·월 수량 마감"
+    assert_sheet_fits "quantity-report"
     within("#wms-menu") { click_link "기준정보" }
     click_link "상품", match: :first
     assert_selector ".ag-row", text: "NB01"
