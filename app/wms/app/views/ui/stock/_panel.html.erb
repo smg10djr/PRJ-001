@@ -13,7 +13,7 @@
   </div>
   <dl class="grid grid-cols-3 gap-2 px-5 pb-2">
     <% [["보유", @product[:on_hand], nil], ["할당", @product[:allocated], "alloc"], ["가용", @product[:available], "free"]].each do |label, value, color| %>
-      <div class="stock-fact" <% if color %>style="--fact: var(--color-chart-<%= color %>)"<% end %>><dt class="text-xs text-muted"><%= label %></dt><dd class="mt-0.5 text-2xl leading-tight font-semibold <%= "text-error" if label == "가용" && !value.positive? %>"><%= short.(value) %></dd></div>
+      <%= render "ui/board/fact", label: label, value: value, color: color, alarm: label == "가용" && !value.positive? %>
     <% end %>
   </dl>
   <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">

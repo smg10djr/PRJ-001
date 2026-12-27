@@ -28,19 +28,15 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     within("#wms-menu") { click_link "출고" }
     assert_selector "#wms-menu [aria-current=page]", text: "출고"
     find('button[aria-label="메뉴 열기 및 접기"]').click
-    assert_no_selector "#wms-menu"
+    assert_operator menu_width, :<, 80 # UI-DESIGN-10: folded to icons on every screen
     find('button[aria-label="어두운 테마"]').click
     visit "/ui/outbound?new=1"
     assert_selector "html[data-theme=wms-dark]"
     [1400, 390].each do |width|
       page.current_window.resize_to(width, 900)
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
-      assert page.evaluate_script(<<~JS)
-        [".board > section", "#outbound_order"].every(selector => {
-          const style = getComputedStyle(document.querySelector(selector))
-          return style.borderTopWidth === "1px" && style.borderTopStyle === "solid"
-        })
-      JS
+      assert_equal "1px solid", border_top("#outbound_order")
+      assert_sheet width
     end
     visit "/ui/outbound" # the register dialog covers the menu button
     assert_selector "html[data-theme=wms-dark]"
@@ -50,6 +46,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     find('button[aria-label="메뉴 닫기"]').click
     assert_no_selector "#wms-menu"
   ensure
+    page.execute_script("localStorage.removeItem('wms-menu')")
     page.current_window.resize_to(1400, 1400)
   end
 
@@ -94,21 +91,17 @@ class Ex007BrowserTest < ApplicationSystemTestCase
       [1400, 390].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "stock #{query} at #{width}px"
-        # UI-DESIGN-09: the screen is one bordered sheet (on a phone the whole window); the boxes inside it have no border of their own.
-        assert_equal((width == 1400 ? "1px solid" : "0px solid"), page.evaluate_script("(s => s.borderTopWidth + ' ' + s.borderTopStyle)(getComputedStyle(document.querySelector('.wms-main')))"))
-        assert page.evaluate_script("document.documentElement.scrollHeight <= innerHeight"), "no page scroll at 1400px" if width == 1400
+        assert_sheet width
       end
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "UI-DESIGN-09 stock: named menu that folds to icons, conditions behind the filter button, and only this screen has the look" do
+  test "UI-DESIGN-09 stock: named menu that folds to icons, conditions behind the filter button" do
     @lab.run(15)
     login_as "demo-operator"
-    assert_no_selector "body.look-calm"
     within("#wms-menu") { click_link "재고·가용량" }
-    assert_selector "body.look-calm"
     assert_selector ".stock-grid .ag-row", count: 2
     assert_operator menu_width, :>, 200 # the names are in sight until the user folds the menu
     assert_selector "#wms-menu a", text: "예외 처리"
@@ -133,8 +126,7 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     assert_operator menu_width, :<, 80, "the folded menu stays folded"
     find("#wms-menu a[title=출고]").click # the rail
     assert_selector ".outbound-grid, #outbound_status_title", visible: :all
-    assert_no_selector "body.look-calm"
-    assert_operator menu_width, :>, 200
+    assert_operator menu_width, :<, 80, "and on the other screens"
   ensure
     page.execute_script("localStorage.removeItem('wms-menu')")
   end
@@ -163,12 +155,24 @@ class Ex007BrowserTest < ApplicationSystemTestCase
       [1400, 390].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "exceptions #{query} at #{width}px"
-        assert page.evaluate_script("[...document.querySelectorAll('.board > section, .board-search')].every(e => getComputedStyle(e).borderTopWidth === '1px' && getComputedStyle(e).borderTopStyle === 'solid')")
+        assert_sheet width
       end
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
+
+  # UI-DESIGN-09, 10: a screen is one bordered sheet (on a phone the whole window). On a wide screen the sheet scrolls, not the
+  # page, and on a list-and-panel screen only the list and the panel scroll.
+  def assert_sheet(width)
+    assert_equal (width == 1400 ? "1px solid" : "0px solid"), border_top(".wms-main")
+    return unless width == 1400
+
+    assert page.evaluate_script("document.documentElement.scrollHeight <= innerHeight"), "no page scroll at 1400px"
+    assert page.evaluate_script("(e => e.scrollHeight <= e.clientHeight)(document.querySelector('.wms-main'))"), "no sheet scroll at 1400px"
+  end
+
+  def border_top(selector) = page.evaluate_script("(s => s.borderTopWidth + ' ' + s.borderTopStyle)(getComputedStyle(document.querySelector(arguments[0])))", selector)
 
   def menu_width = page.evaluate_script("document.getElementById('wms-menu').offsetWidth")
 

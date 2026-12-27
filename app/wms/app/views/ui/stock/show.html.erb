@@ -1,18 +1,14 @@
 <% content_for :title, "재고·가용량 · WMS" %>
 <% content_for :heading, "재고·가용량" %>
-<% content_for :calm, "1" %><%# UI-DESIGN-09 %>
 <% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<div class="<%= "board-page" if @rows %>">
+<div class="sheet-wide <%= "board-page" if @rows %>">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 lg:px-6">
-    <h1 class="text-[22px] leading-tight font-semibold">재고·가용량</h1>
+    <h1 class="screen-title">재고·가용량</h1>
     <% if @rows %>
       <span class="text-[13px] text-muted" data-role="page-count"><%= @rows.size %>건</span>
-      <div class="flex gap-0.5 rounded-field max-sm:ml-auto bg-base-200 p-0.5" role="group" aria-label="보기">
-        <% controller.class::MODES.each do |key, name| %>
-          <%= link_to name, stock_page(line: nil, before_id: nil, mode: (key unless key == "slice"), zone: nil, location_id: nil, show_empty: nil), class: "rounded-field px-3.5 py-1.5 text-[13px] #{mode == key ? "bg-base-100 font-medium shadow-sm" : "text-muted"}", "aria-current": (mode == key ? "true" : nil), data: { mode: key } %>
-        <% end %>
-      </div>
+      <%= render "ui/board/segments", label: "보기", role: "group", current: "true", css: "max-sm:ml-auto",
+            items: controller.class::MODES.map { |key, name| { name: name, path: stock_page(line: nil, before_id: nil, mode: (key unless key == "slice"), zone: nil, location_id: nil, show_empty: nil), here: mode == key, data: { mode: key } } } %>
     <% end %>
   </div>
   <% if flash[:stock_notice] %><div class="mx-4 mb-3 lg:mx-6" id="stock_notice"><%= render NoticeComponent.new(state: :info, message: flash[:stock_notice]) %></div><% end %>

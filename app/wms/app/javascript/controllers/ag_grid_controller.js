@@ -15,8 +15,9 @@ export default class extends Controller {
       theme: window.agGrid.themeQuartz.withParams({
         fontFamily: "inherit", fontSize: 13, spacing: 6, browserColorScheme: "inherit",
         accentColor: "var(--color-primary)", foregroundColor: "var(--color-base-content)",
-        backgroundColor: "var(--color-base-100)", headerBackgroundColor: "var(--color-base-200)",
-        borderColor: "var(--color-base-300)", headerHeight: 42, rowHeight: 44
+        backgroundColor: "var(--color-base-100)", headerBackgroundColor: "var(--color-base-100)",
+        headerTextColor: "var(--color-muted)", headerFontWeight: 500, headerColumnResizeHandleColor: "transparent",
+        borderColor: "var(--color-base-200)", wrapperBorder: false, wrapperBorderRadius: 0, headerHeight: 42, rowHeight: 48
       }),
       columnDefs: this.columnsValue.map((column) => this.columnDef(column)),
       rowData: this.rowsValue,

@@ -3,10 +3,10 @@
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <div class="grid min-w-0 gap-4 grid-cols-1" data-controller="system-editor">
   <header class="flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-xl font-semibold"><%= @pages[@page] %></h1>
+    <h1 class="screen-title"><%= @pages[@page] %></h1>
     <span class="text-sm text-muted">시스템관리 / <%= @pages[@page] %></span>
   </header>
-  <% if alert || notice %><div role="alert" class="alert <%= alert ? 'alert-error' : 'alert-success' %>"><%= alert || notice %></div><% end %>
+  <% if alert || notice %><div role="alert" class="alert alert-soft <%= alert ? 'alert-error' : 'alert-success' %>"><%= alert || notice %></div><% end %>
   <% if %w[members permissions scopes].include?(@page) %>
     <%= form_with url: ui_system_path(@page), method: :get, class: "bg-base-100 rounded-box shadow p-4 flex flex-wrap gap-3 items-center" do |f| %>
       <% if @page == "scopes" %>

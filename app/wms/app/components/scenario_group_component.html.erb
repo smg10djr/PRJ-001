@@ -12,7 +12,7 @@
             <% if scenario.error %>
               <span class="badge badge-error">승인본과 다름 · <%= scenario.error %></span>
             <% else %>
-              <ol class="flex flex-wrap items-center gap-1 text-xs"><% scenario.steps.each_with_index do |step, index| %><li class="badge badge-sm badge-soft"><%= index + 1 %>. <%= step.name %></li><% end %></ol>
+              <ol class="flex flex-wrap items-center gap-1 text-xs"><% scenario.steps.each_with_index do |step, index| %><li class="badge badge-sm badge-soft h-auto"><%= index + 1 %>. <%= step.name %></li><% end %></ol>
             <% end %>
           </td>
           <td><% if row[:screen] %><%= link_to row[:screen][:name], row[:screen][:path], class: "link link-hover" %><% else %><span class="opacity-60">화면 없음</span><% end %></td>

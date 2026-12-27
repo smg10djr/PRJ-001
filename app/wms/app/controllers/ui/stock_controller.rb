@@ -99,11 +99,11 @@ module Ui
       if mode == "product"
         [{ **goods[1], width: 160 }, goods[0], *quantities, { field: :pool, header: "미할당 예약", type: "qty", width: 104, fold: true },
          { field: :wait, header: "가용 제외", type: "qty", width: 92, fold: true }, { field: :available, header: "가용", type: "avail", width: 80 },
-         { field: :mix, header: "구성", type: "mix", width: 150, fold: true }]
+         { field: :mix, header: "구성", type: "mix", width: 150, fold: true, grow: true }]
       else
         [{ field: :location, header: "위치", type: "text", width: 70, pinned: true }, { field: :zone, header: "구역", type: "zone", tones: ZONE_TONES, width: 100, fold: true }, *goods,
          { field: :lot, header: "로트", type: "text", width: 88, fold: true }, *quantities, { field: :free, header: "빈 수량", type: "qty", width: 80 },
-         { field: :mix, header: "구성", type: "mix", width: 170, fold: true }, { field: :status, header: "상태", type: "status", width: 84 }]
+         { field: :mix, header: "구성", type: "mix", width: 170, fold: true, grow: true }, { field: :status, header: "상태", type: "status", width: 84 }]
       end
     end
 

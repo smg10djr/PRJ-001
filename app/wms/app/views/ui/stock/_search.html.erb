@@ -14,14 +14,14 @@
     <span class="text-muted"><%= render IconComponent.new("search", css: "size-4") %></span>
   </div>
   <% unless open %>
-    <button type="button" class="btn btn-sm stock-filter-button h-9 font-medium" popovertarget="stock_filter"><%= render IconComponent.new("sliders-horizontal", css: "size-4") %>필터</button>
+    <button type="button" class="btn btn-sm filter-button h-9 font-medium" popovertarget="stock_filter"><%= render IconComponent.new("sliders-horizontal", css: "size-4") %>필터</button>
     <span class="px-1 text-[13px] text-muted">창고 <%= q["warehouse_id"] %> · 화주 <%= q["owner_id"] %></span>
     <% search_chips.each do |name, path| %>
       <%= link_to path, class: "flex h-7 items-center gap-1 rounded-field bg-base-200 pr-1.5 pl-2.5 text-[13px] hover:bg-base-300", "aria-label": "#{name} 조건 빼기" do %><%= name %><%= render IconComponent.new("x", css: "size-3.5") %><% end %>
     <% end %>
     <div class="ml-auto hidden lg:block"><%= render "ui/home/legend", items: [["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]] %></div>
   <% end %>
-  <div id="stock_filter" <%= "popover" unless open %> class="<%= open ? "flex w-full flex-wrap items-end gap-3" : "stock-filter" %>">
+  <div id="stock_filter" <%= "popover" unless open %> class="<%= open ? "flex w-full flex-wrap items-end gap-3" : "filter-popover" %>">
     <% fields.each do |name, label, required| %>
       <div class="w-full <%= "sm:w-28" if open %>">
         <label for="f_<%= name %>" class="mb-1 block text-[13px] font-medium"><%= label %></label>

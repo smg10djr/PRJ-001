@@ -138,7 +138,7 @@ module Ui
        { field: :name, header: "상품", type: "flex" }, { field: :status, header: "상태", type: "status", width: 132 },
        { field: :to, header: "도착 위치", type: "text", width: 84, narrow: true }, { field: :confirmed, header: "반입 확정", type: "qty", width: 80 },
        { field: :tasked, header: "지시", type: "qty", width: 66, fold: true }, { field: :stored, header: "적치", type: "qty", width: 66 },
-       { field: :left, header: "입고장 잔량", type: "qty", width: 90, fold: true }, { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+       { field: :left, header: "입고장 잔량", type: "qty", width: 90, fold: true }, { field: :rate, header: "진행", type: "rate", width: 116, fold: true, grow: true }]
     end
 
     def board_row(row)

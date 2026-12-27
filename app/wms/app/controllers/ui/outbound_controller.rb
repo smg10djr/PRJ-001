@@ -223,7 +223,7 @@ module Ui
        *[[:goal, "지시"], [:reserved, "예약", true], [:allocated, "할당", true], [:picked, "피킹", true], [:checked, "검수 합격"], [:issued, "출고"]].map do |field, header, fold|
          { field: field, header: header, type: "qty", width: field == :checked ? 84 : 66, fold: fold == true }
        end,
-       { field: :rate, header: "진행", type: "rate", width: 116, fold: true }]
+       { field: :rate, header: "진행", type: "rate", width: 116, fold: true, grow: true }]
     end
 
     def board_row(row)
