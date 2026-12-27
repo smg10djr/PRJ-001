@@ -1,0 +1,41 @@
+<%# UI-DESIGN-08: steps of a shortage, a failed check or an order line. A step can have more than one form; one form is open at a time.
+    The form of a refused command that no step has room for is shown above the steps. %>
+<% items = work_items
+   form = capture do %>
+  <% if @act %>
+    <% list = candidates(@act) %>
+    <% if list.size > 1 %>
+      <ul class="mt-2 flex flex-wrap gap-1" aria-label="처리할 대상">
+        <% list.each do |item| %>
+          <li><%= link_to [item[:label], (Wms::Qty.short(item[:open_qty]) if item[:open_qty])].compact.join(" · "), board_path(act: @act, pick: item[:pick]), class: "btn btn-ghost btn-xs border-base-300" %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <div class="mt-2"><%= render CommandFormComponent.new(**panel_form(@act)) %></div>
+  <% end %>
+<% end %>
+<% if @act && items.none? { |item| item[:steps].include?(@act) } %><div class="mb-4"><%= form %></div><% end %>
+<ul class="steps steps-vertical flow w-full overflow-visible">
+  <% items.each do |item| %>
+    <% here = item[:steps].include?(@act)
+       buttons = work_forms(item) - [@act] %>
+    <li class="step <%= { done: "step-primary", now: "step-now" }[item[:state]] %>" data-content="<%= "✓" if item[:state] == :done %>">
+      <div class="w-full pb-3 pt-0.5">
+        <div class="flex min-h-6 flex-wrap items-center gap-2 text-[13.5px]">
+          <span class="<%= item[:state] ? "font-medium" : "text-muted" %>"><%= item[:name] %></span>
+          <span class="ml-auto font-semibold"><%= item[:text] %></span>
+          <% buttons.each do |step| %><%= link_to board_verbs[step], board_path(act: step), class: "btn btn-xs", data: { act: step } %><% end %>
+          <% if item[:link] %><%= link_to item[:link][0], item[:link][1], class: "btn btn-xs" %><% end %>
+        </div>
+        <% if item[:note] %><p class="mt-0.5 text-xs text-warning"><%= item[:note] %></p><% end %>
+        <% if item[:wait] && item[:state] == :now && !here && buttons.empty? %><p class="mt-0.5 text-xs text-muted"><%= item[:wait] %></p><% end %>
+        <% if here %><%= form %><% end %>
+      </div>
+    </li>
+  <% end %>
+</ul>
+<% if board_verbs.keys.none? { |step| can_post?(step_definition(step)) } %>
+  <p class="mt-2 text-[13px] text-muted" id="exceptions_no_role">조회 권한이라 처리할 수 없습니다.</p>
+<% elsif work_note %>
+  <p class="mt-2 text-[13px] text-muted"><%= work_note %></p>
+<% end %>

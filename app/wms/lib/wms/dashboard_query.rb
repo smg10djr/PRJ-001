@@ -144,11 +144,11 @@ module Wms
         { kind: :short, title: "#{r[:ext_order_no]} 가용 부족", text: "#{r[:product_name]} #{Qty.short(r[:need])}개 필요, 가용 #{Qty.short(r[:raw_available])}" }
       end
       cases = Sql.all(CASE_SQL, *pair).map do |r|
-        next { kind: :case, title: "#{r[:ext_order_no]} 부족", text: "#{r[:product_name]} #{Qty.short(r[:unresolved_qty])}개 미해결" } unless r[:investigation_open].to_i == 1
+        next { kind: :case, line: "c#{r[:case_id]}", title: "#{r[:ext_order_no]} 부족", text: "#{r[:product_name]} #{Qty.short(r[:unresolved_qty])}개 미해결" } unless r[:investigation_open].to_i == 1
 
-        { kind: :count, title: "위치 #{r[:location_id]} 부족 실사", text: "#{r[:product_name]}, #{['등록 대기', '승인 대기', '확정 대기'][r[:count_step].to_i]}" }
+        { kind: :count, line: "c#{r[:case_id]}", title: "위치 #{r[:location_id]} 부족 실사", text: "#{r[:product_name]}, #{['등록 대기', '승인 대기', '확정 대기'][r[:count_step].to_i]}" }
       end
-      short + cases + Sql.all(FAILED_SQL, *pair).map { |r| { kind: :failed, title: "#{r[:ext_order_no]} 검수 불합격", text: "#{r[:product_name]}, 처분 대기" } }
+      short + cases + Sql.all(FAILED_SQL, *pair).map { |r| { kind: :failed, line: "f#{r[:check_id]}", title: "#{r[:ext_order_no]} 검수 불합격", text: "#{r[:product_name]}, 처분 대기" } }
     end
 
     # 구역 세 곳을 항상 같은 순서로 준다.
