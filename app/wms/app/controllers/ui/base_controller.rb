@@ -1,6 +1,5 @@
 module Ui
-  # Browser screens. Everything here is behind the dev login (docs/20-spec/PRJ-001-P09-04-DevLogin-Design.md):
-  # off or non-local requests answer 404 as if the paths did not exist, a missing or expired session goes to the login.
+  # Demo access is loopback-only. Individual accounts also accept HTTPS.
   class BaseController < ApplicationController
     # prepend: the 404 for a closed dev login must come before allow_browser (a 406 would show the path exists, R-03).
     prepend_before_action :require_dev_login!
@@ -82,6 +81,7 @@ module Ui
     end
 
     def require_dev_login!
+      return if Wms::DevLogin.personal? && (request.ssl? || Wms::DevLogin.loopback?(request.remote_addr))
       return if Wms::DevLogin.enabled? && Wms::DevLogin.loopback?(request.remote_addr)
 
       render plain: "Not Found", status: :not_found

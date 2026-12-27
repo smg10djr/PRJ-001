@@ -1,3 +1,5 @@
+require_relative "quantity_close"
+
 module BusinessEngine
   # 업무일 열기·마감 (ADR-DEV-026). 현재 업무일은 열린 날 중 가장 이른 날이다. be_period 의 상태만 바꾸고 재고는 건드리지 않는다.
   # DAY_CLOSE: 현재 업무일을 닫는다. 다음 날이 없으면 연다. DAY_OPEN: 마지막 날 다음부터 지정한 날까지 차례로 연다.
@@ -19,6 +21,11 @@ module BusinessEngine
 
     SCOPES="SELECT warehouse_id, owner_id FROM stock_avail_ctrl UNION SELECT warehouse_id, owner_id FROM inbound_order " \
            "UNION SELECT a.warehouse_id, l.owner_id FROM arrival a JOIN arrival_line l ON l.arrival_id=a.arrival_id ORDER BY 1, 2".freeze
+
+    # Both day and month close serialize on the same period row.
+    def self.lock_period(day)
+      BePeriod.lock.find_by(business_day: day)
+    end
 
     def self.current_day
       ActiveRecord::Base.uncached { BePeriod.where(status:"OPEN").minimum(:business_day)&.to_s }
@@ -93,7 +100,7 @@ module BusinessEngine
     def lock_day
       day=self.class.current_day
       guard(day || @code=="DAY_OPEN","PERIOD_MISSING")
-      row=BePeriod.lock.find_by(business_day:day || BePeriod.maximum(:business_day))
+      row=self.class.lock_period(day || BePeriod.maximum(:business_day))
       guard(day ? row.status=="OPEN" : self.class.current_day.nil?,"DAY_CHANGED")
       row.business_day.to_date if day
     end
@@ -106,6 +113,7 @@ module BusinessEngine
       work=self.class.open_work
       guard(work.values.sum<=@i["confirm_open_work"],"OPEN_WORK")
       guard(BePeriod.where(business_day:today,status:"OPEN").update_all(status:"CLOSED")==1,"DAY_CHANGED")
+      QuantityClose.new(@db).day!(today) if QuantityClose.enabled?(@db)
       tomorrow=today+1
       # 다음 날이 이미 닫혀 있고 열린 날도 없으면 마지막 날의 다음 날을 연다. 열린 날이 0이 되지 않게 한다.
       tomorrow=BePeriod.maximum(:business_day).to_date+1 if BePeriod.exists?(business_day:tomorrow) && self.class.current_day.nil?

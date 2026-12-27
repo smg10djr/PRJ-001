@@ -26,6 +26,18 @@ module Ui
            "#{" 다음 업무일로 넘어간 작업: #{self.class.work_text(left)}." if left.any?}"
     end
 
+    def close_month
+      db = Wms::Sql.conn
+      return head :not_found unless BusinessEngine::QuantityClose.enabled?(db)
+
+      last = parse_month(params[:month])&.end_of_month
+      return head :bad_request unless last
+
+      Wms::MonthClose.call(principal.user_id, last)
+      flash[:day_notice] = "#{last.strftime('%Y-%m')} 월 수량을 확정했습니다."
+      redirect_to ui_business_day_path(month: params[:month]), status: :see_other
+    end
+
     def open_days
       result = Wms::EngineGateway.day_open({ "request_key" => params[:request_key].to_s, "open_until" => params[:open_until].to_s.strip }, principal: principal)
       done "#{result['opened_from']}부터 #{result['opened_until']}까지 열었습니다."
@@ -47,11 +59,23 @@ module Ui
       render :show, status: failure.status
     end
 
+    def parse_month(value)
+      Date.iso8601("#{value}-01") if /\A[1-9]\d{3}-(0[1-9]|1[012])\z/.match?(value.to_s)
+    end
+
+    def read_quantities
+      @quantities, @balances = Wms::QuantityReport.read(@month)
+    rescue BusinessEngine::Error
+      @quantities = nil
+    end
+
     def load_page
       @today = BusinessEngine::BusinessDays.current_day
       @manager = %w[DAY_OPEN DAY_CLOSE].all? { |action| Wms::Grants.every_pair?(principal.user_id, action) }
       return unless @manager
 
+      @month = parse_month(params[:month]) || Date.parse(@today || Date.current.iso8601).beginning_of_month
+      read_quantities
       @work = BusinessEngine::BusinessDays.open_work.select { |_kind, count| count.positive? }
       @days = Wms::Sql.all("SELECT business_day, status FROM be_period ORDER BY business_day DESC LIMIT ?", RECENT)
                       .map { |row| { day: row[:business_day].to_s, status: row[:status] == "OPEN" ? "열림" : "마감" } }

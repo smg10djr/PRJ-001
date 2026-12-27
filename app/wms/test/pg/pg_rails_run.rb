@@ -11,6 +11,74 @@ class PgRailsTest < ActionDispatch::IntegrationTest
   include InboundApi
   include AuthSupport
 
+  test "OPS-05 PostgreSQL master screen creates and edits with history" do
+    Wms::Demo.seed_users!
+    secret = SecureRandom.hex(20)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: secret)
+    headers = { "User-Agent" => "Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36" }
+    post "/ui/login", params: { subject: "demo-manager", dev_secret: secret }, headers: headers
+    assert_redirected_to "/ui"
+    path = "/ui/masters/products?warehouse_id=1&owner_id=1"
+    post path, params: { code: "PG-01", name: "원본", base_uom: "BOX" }, headers: headers
+    assert_response :see_other
+    id = Wms::Sql.value("SELECT product_id FROM product WHERE product_code='PG-01'")
+    get "#{path}&id=#{id}", headers: headers
+    assert_response :success
+    version = css_select("#masters_state input[name=version]").first["value"]
+    post "/ui/masters/products/edit?warehouse_id=1&owner_id=1", params: { id: id, name: "수정", version: version }, headers: headers
+    assert_response :see_other
+    assert_equal "수정", Wms::Sql.value("SELECT name FROM product WHERE product_id=?", id)
+    assert_equal 2, Wms::Sql.value("SELECT count(*) FROM sys_event")
+  end
+
+  test "OPS-04 PG19 closes daily quantities and carries idle slices into the month" do
+    db = ActiveRecord::Base.connection
+    skip "PG19 only" unless db.database_version.to_i / 10_000 == 19
+
+    travel_to Date.new(2027, 1, 2)
+    BusinessEngine::QuantityClose.install!(db)
+    close = lambda do |date|
+      BusinessEngine::Executor.call("DAY_CLOSE", { request_key: "close-#{date}", expected_day: date.iso8601,
+        confirm_open_work: 100 }, authorize: ->(*) { true })
+    end
+    first = Date.new(2026, 12, 1)
+    last = first.end_of_month
+    (first...first+14).each { |date| close.call(date) }
+    plan = ok(:plan, plan_body("P", "PO-1", [100]))
+    arrival = ok(:arrival, arrival_body("A", "AR-1", [arr_line(plan["line_ids"][0], 100)]))
+    insp = ok(:inspection, inspection_body("I", [insp_line(arrival["line_ids"][0], 90, 10)]))
+    ok(:receipt, receipt_body("RC", [{ arrival_line_id: arrival["line_ids"][0], inspection_id: insp["line_ids"][0], confirmed_qty: 90 }]))
+    service = BusinessEngine::QuantityClose.new(db)
+    assert_raises(BusinessEngine::Error) { db.transaction { service.month!(last) } }
+    (first+14..last).each { |date| close.call(date) }
+    assert_equal 90, db.select_value("SELECT sum(receipt_qty) FROM stock_daily")
+    Wms::Demo.seed_users!
+    secret = SecureRandom.hex(20)
+    configure_wms(auth_mode: "user", dev_login: true, dev_login_secret: secret)
+    headers = { "User-Agent" => "Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36" }
+    Ui::SessionsController::ATTEMPT_STORE.clear
+    %w[demo-viewer demo-manager].each do |subject|
+      post "/ui/login", params: { subject: subject, dev_secret: secret }, headers: headers
+      assert_redirected_to "/ui"
+      2.times do
+        post "/ui/business-day/month", params: { month: "2026-12" }, headers: headers
+        assert_response(subject == "demo-manager" ? :see_other : :forbidden)
+      end
+    end
+    assert_equal 1, db.select_value("SELECT count(*) FROM sys_event WHERE operation='month_close'")
+    get "/ui/business-day?month=2026-12", headers: headers
+    assert_response :success
+    assert_select "caption", text: "월 확정 수량"
+    assert_equal 90, db.select_value("SELECT sum(closing_qty) FROM stock_monthly")
+    assert_equal db.select_value("SELECT count(*) FROM stock_slice"), db.select_value("SELECT count(*) FROM stock_monthly")
+    assert_equal 31, db.select_value("SELECT count(day_digest) FROM be_period")
+    close.call(last+1)
+    db.execute("DELETE FROM stock_daily")
+    get "/ui/business-day?month=2026-12", headers: headers
+    assert_select "caption", text: "월 확정 수량", count: 0
+    assert_raises(BusinessEngine::Error) { db.transaction { service.month!(last) } }
+  end
+
   test "PG-15 Rails runs on PostgreSQL 16 with the configured session settings" do
     db = ActiveRecord::Base.connection
     assert_equal "PostgreSQL", db.adapter_name

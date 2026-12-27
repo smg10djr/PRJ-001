@@ -3,6 +3,7 @@ source "https://rubygems.org"
 # P09 Rails app. The inventory engine (app/prj001/lib) pins activerecord 8.0.2, and the engine
 # runs inside this process, so Rails stays on 8.0.x. Raising it means changing the engine Gemfile
 # first (separate approval, see docs/40-tasks/PRJ-001-P09-01.md).
+gem "bcrypt", "~> 3.1"
 gem "rails", "8.0.2"
 # Same range as app/prj001/Gemfile so both run against the same sqlite3 driver.
 gem "sqlite3", "~> 2.7"

@@ -18,6 +18,19 @@
 <% elsif @state == :fault %>
   <%= render NoticeComponent.new(state: :error, message: ScreenStateComponent::FAULT) %>
 <% else %>
+  <section class="mb-4 rounded-box bg-base-100 p-4 shadow" id="work-brief">
+    <h2 class="font-semibold">업무 비서 · 창고 1 / 화주 1</h2>
+    <p class="text-sm mb-2">진행 중인 작업의 마지막 단계와 재고 예외를 먼저 안내합니다.</p>
+    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <% Wms::WorkBrief.call(**@status).each do |item| %>
+        <% next unless system_catalog.accessible?(item[:view_path]) %>
+        <%= link_to item[:view_path], class: "rounded-box bg-base-200 p-3 break-all hover:underline" do %>
+          <strong class="block text-info"><%= item[:name] %> →</strong>
+          <span class="text-sm"><%= item[:advice] %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
   <%
     inbound, outbound, alerts = @status.values_at(:inbound, :outbound, :alerts)
     busy = ->(side) { side[:stages].values.select { |s| s[:lines].positive? }.sort_by { |s| -s[:lines] }.first(2).map { |s| "#{s[:name]} #{s[:lines]}줄" }.join(", ").presence || "기다리는 줄 없음" }
