@@ -1,7 +1,5 @@
-<% rows = @events.first(50).map { |row| row.merge(operation: event_name(row[:operation]), time: Time.at(row[:occurred_at] / 1000.0).getlocal("+09:00").strftime("%Y-%m-%d %H:%M:%S")) } %>
-<%= render ResultTableComponent.new(caption: "계정·권한 및 설정 변경", rows: rows, columns: [
-  { key: :time, label: "변경 시각 (한국)" }, { key: :actor_id, label: "관리자 번호" },
-  { key: :operation, label: "작업" }, { key: :target, label: "대상" }]) %>
+<% rows = @events.first(50).map { |row| row.merge(operation: event_name(row[:operation]), time: local_time(row[:occurred_at])) } %>
+<%= system_grid "계정·권한 및 설정 변경", rows, { time: "변경 시각 (한국)", actor_id: "관리자 번호", operation: "작업", target: "대상" }, hint: "현재 50건에서 검색" %>
 <div class="flex gap-3">
   <%= link_to "이전", ui_system_path("history", offset: @offset - 50), class: "btn" if @offset.positive? %>
   <%= link_to "다음", ui_system_path("history", offset: @offset + 50), class: "btn" if @events.size > 50 %>

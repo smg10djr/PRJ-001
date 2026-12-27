@@ -1,22 +1,26 @@
 <% content_for :title, "#{@pages[@page]} · 시스템관리" %>
+<% content_for :head do %><%= javascript_include_tag "ag-grid-community.min" %><% end %>
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
-<div class="grid min-w-0 gap-4">
-  <header>
-    <p class="text-sm text-muted mb-1">시스템관리</p>
+<div class="grid min-w-0 gap-4 grid-cols-1" data-controller="system-editor">
+  <header class="flex flex-wrap items-center justify-between gap-2">
     <h1 class="text-xl font-semibold"><%= @pages[@page] %></h1>
+    <span class="text-sm text-muted">시스템관리 / <%= @pages[@page] %></span>
   </header>
   <% if alert || notice %><div role="alert" class="alert <%= alert ? 'alert-error' : 'alert-success' %>"><%= alert || notice %></div><% end %>
-  <% if %w[members permissions scopes effective].include?(@page) %>
-    <% grouped = %w[members permissions].include?(@page) %>
+  <% if %w[members permissions scopes].include?(@page) %>
     <%= form_with url: ui_system_path(@page), method: :get, class: "bg-base-100 rounded-box shadow p-4 flex flex-wrap gap-3 items-center" do |f| %>
-      <% if grouped %>
-        <%= f.label :team_id, "그룹" %><%= f.select :team_id, @teams.map { |t| [t[:name], t[:id]] }, { selected: @team&.dig(:id) }, class: "select w-auto max-w-full" %>
-      <% else %>
+      <% if @page == "scopes" %>
         <%= f.label :user_id, "사용자" %><%= f.select :user_id, @names.map { |id, name| [name, id] }, { selected: @user&.dig(:user_id) }, class: "select w-auto max-w-full" %>
+      <% else %>
+        <%= f.label :team_id, "그룹" %><%= f.select :team_id, @teams.map { |t| [t[:name], t[:id]] }, { selected: @team&.dig(:id) }, class: "select w-auto max-w-full" %>
+        <% if @page == "members" %>
+          <%= f.label :pair, "창고번호 : 화주번호" %><%= f.select :pair, @pairs, { selected: @pair }, class: "select w-auto" %>
+        <% end %>
       <% end %>
+      <%= link_to "초기화", ui_system_path(@page), class: "btn ml-auto" %>
       <%= f.submit "조회", class: "btn btn-primary" %>
     <% end %>
-    <% if grouped && !@team %><p>그룹관리에서 그룹을 먼저 등록하세요.</p><% end %>
+    <% if @page != "scopes" && !@team %><p>그룹관리에서 그룹을 먼저 등록하세요.</p><% end %>
   <% end %>
-  <%= render @page %>
+  <%= render %w[logins visits].include?(@page) ? "activity" : @page %>
 </div>

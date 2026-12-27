@@ -2,17 +2,20 @@ module Wms
   module SystemInstall
     module_function
 
-    def ddl = Rails.root.join("db/system_admin.sql").read(encoding: "UTF-8")
+    def base = Rails.root.join("db/system_admin.sql").read(encoding: "UTF-8")
+    def extension = Rails.root.join("db/system_console.sql").read(encoding: "UTF-8")
+    def ddl = base + "\n" + extension
 
     def call
       raise "개발·시험 SQLite 전용" unless (Rails.env.development? || Rails.env.test?) && Sql.conn.adapter_name == "SQLite"
       db = Sql.conn.raw_connection
       expected = SQLite3::Database.new(":memory:")
-      expected.execute_batch(ddl)
-      unless definitions(db).empty?
-        raise "시스템관리 스키마 불일치" unless definitions(db) == definitions(expected)
-        return :already
-      end
+      expected.execute_batch(base)
+      original = definitions(expected)
+      expected.execute_batch(extension)
+      current = definitions(db)
+      return :already if current == definitions(expected)
+      raise "시스템관리 스키마 불일치" unless current.empty? || current == original
 
       raise "기존 WMS DB가 필요합니다" unless (%w[wms_user scope_grant auth_audit] - Sql.conn.tables).empty?
       path = Sql.conn.pool.db_config.database.to_s
@@ -22,7 +25,7 @@ module Wms
       copy = SQLite3::Database.new(backup, readonly: true)
       verify!(copy)
       db.transaction(:immediate) do
-        db.execute_batch(ddl)
+        db.execute_batch(current.empty? ? ddl : extension)
         verify!(db)
         raise "설치 실패" unless definitions(db) == definitions(expected)
       end

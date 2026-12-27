@@ -1,14 +1,27 @@
-<p class="text-sm text-muted">분류와 코드는 영문 대문자, 숫자, 밑줄을 사용하세요. 코드를 비워 먼저 그룹을 등록하세요. 같은 분류와 코드로 저장하면 기존 항목을 수정합니다.</p>
-<%= form_with url: ui_system_path("codes"), class: "bg-base-100 rounded-box shadow p-4 flex flex-wrap gap-3 items-end text-sm" do |f| %>
-  <%= f.hidden_field :operation, value: "code" %>
-  <label>분류<%= f.text_field :category, required: true, placeholder: "UNIT_TYPE", class: "input block w-36", maxlength: 32 %></label>
-  <label>코드<%= f.text_field :code, placeholder: "EA", class: "input block w-32", maxlength: 32 %></label>
-  <label>명칭<%= f.text_field :label, required: true, class: "input block w-40" %></label>
-  <label>순서<%= f.number_field :position, value: 10, min: 0, required: true, class: "input block w-20" %></label>
-  <label>상태<%= f.select :enabled, [["사용",1],["중지",0]], {}, class: "select block w-24" %></label>
-  <%= f.submit "코드 저장", class: "btn btn-primary" %>
-<% end %>
-<% if @codes.empty? %><p>등록된 코드가 없습니다.</p><% else %>
-  <%= render ResultTableComponent.new(caption: "공통코드", rows: @codes.map { |r| r.merge(code: r[:code].presence || "그룹", state: r[:enabled] == 1 ? "사용" : "중지") },
-    columns: [{ key: :category, label: "분류" }, { key: :code, label: "코드" }, { key: :label, label: "명칭" }, { key: :position, label: "순서" }, { key: :state, label: "상태" }]) %>
+<% add = editor_button("category-form", "코드 그룹 등록", {position: 10}, text: "그룹 등록", primary: true) %>
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+  <% masters = @categories.map { |c| c.merge(state: state_label(c), current: @category == c) } %>
+  <%= system_grid "코드 목록", masters, { category: "분류", label: "명칭", position: "순서", state: "상태" }, toolbar: add, width: 130 do |c| %>
+    <%= link_to "상세", ui_system_path("codes", category: c[:category]), class: "btn btn-sm btn-ghost" %>
+    <%= editor_button("category-form", "그룹 수정", c.slice(:category, :label, :position, :enabled)) %>
+  <% end %>
+  <% if @category %>
+    <% key = @category[:category]
+       details = @codes.select { |c| c[:category] == key && c[:code].present? }.map { |c| c.merge(state: state_label(c)) }
+       add_code = editor_button("code-form", "상세코드 등록", { category: key, position: 10 }, text: "코드 등록", primary: true) %>
+    <%= system_grid "#{@category[:label]} · 상세코드", details, { code: "코드", label: "명칭", position: "순서", state: "상태" }, toolbar: add_code, width: 100 do |c| %>
+      <%= editor_button("code-form", "상세코드 수정", c.slice(:category, :code, :label, :position, :enabled)) %>
+    <% end %>
+  <% else %><p class="text-sm text-muted">먼저 코드 그룹을 등록하세요.</p><% end %>
+</div>
+<% %w[category code].each do |kind| %>
+  <%= render layout: "ui/system/editor", locals: { id: "#{kind}-form", operation: "code" } do |f| %>
+    <label>분류<%= f.text_field :category, required: true, maxlength: 32, pattern: "[A-Z0-9_]+", class: "input", placeholder: "예: UNIT_TYPE", data: { key: true } %></label>
+    <% if kind == "code" %>
+      <label>상세코드<%= f.text_field :code, required: true, maxlength: 32, pattern: "[A-Z0-9_]+", class: "input", placeholder: "예: EA", data: { key: true } %></label>
+    <% else %><%= f.hidden_field :code, value: "" %><% end %>
+    <label>명칭<%= f.text_field :label, required: true, maxlength: 100, class: "input" %></label>
+    <label>순서<%= f.number_field :position, min: 0, required: true, class: "input" %></label>
+    <%= enabled_input(f) %>
+  <% end %>
 <% end %>

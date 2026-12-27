@@ -1,0 +1,11 @@
+<% add = editor_button("dept-form", "부서 등록", {}, text: "부서 등록", primary: true) %>
+<%= system_grid "부서 목록", @departments.map { |d| d.merge(state: state_label(d)) },
+    { code: "부서 코드", name: "부서명", parent_name: "상위 부서", staff: "소속 인원", state: "상태" }, state: %w[사용 중지], toolbar: add, width: 105 do |d| %>
+  <%= editor_button("dept-form", "부서 수정", d.slice(:code, :parent, :enabled).merge(label: d[:name])) %>
+<% end %>
+<%= render layout: "ui/system/editor", locals: { id: "dept-form", operation: "department" } do |f| %>
+  <label>부서 코드<%= f.text_field :code, required: true, pattern: "[A-Z0-9_]{1,32}", placeholder: "영문 대문자, 숫자, 밑줄", class: "input", data: { key: true } %></label>
+  <label>부서명<%= f.text_field :label, required: true, maxlength: 100, class: "input" %></label>
+  <label>상위 부서<%= f.select :parent, @departments.select { |d| d[:enabled] == 1 }.map { |d| ["#{d[:name]} (#{d[:code]})", d[:code]] }, { include_blank: "최상위" }, class: "select" %></label>
+  <%= enabled_input(f) %>
+<% end %>

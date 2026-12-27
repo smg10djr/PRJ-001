@@ -1,23 +1,18 @@
-<%= form_with url: ui_system_path("users"), class: "bg-base-100 rounded-box shadow p-4 flex items-center gap-3 flex-wrap" do |f| %>
-  <%= f.hidden_field :operation, value: "create" %>
-  <%= f.label :subject, "개발 로그인 ID" %><%= f.text_field :subject, required: true, maxlength: 100, class: "input" %>
-  <%= f.submit "사용자 등록", class: "btn btn-primary" %>
+<% add = editor_button("user-form", "사용자 등록", { operation: "create" }, text: "사용자 등록", primary: true) %>
+<% rows = @users.map { |u| u.merge(state: u[:status] == "ACTIVE" ? "활성" : "중지") } %>
+<%= system_grid "사용자 목록", rows, { user_id: "번호", subject: "로그인 ID", label: "표시명", department_name: "부서", issuer: "발급자", state: "상태" },
+                toolbar: add, state: %w[활성 중지], hint: "ID, 표시명, 부서 검색", width: 224 do |u| %>
+  <%= link_to "권한", ui_system_path("effective", user_id: u[:user_id]), class: "btn btn-sm btn-ghost" %>
+  <% if u[:user_id] != principal.user_id %>
+    <%= editor_button("user-form", "사용자 수정", u.slice(:user_id, :subject, :label, :department).merge(operation: "rename")) %>
+    <% active = u[:status] == "ACTIVE" %>
+    <%= button_to active ? "중지" : "활성화", ui_system_path("users"), params: { operation: active ? "disable" : "enable", user_id: u[:user_id] },
+       class: "btn btn-sm", form: { data: { turbo_confirm: active ? "그룹과 권한을 모두 해제하고 계정을 중지할까요?" : "권한 없이 계정을 활성화할까요?" } } %>
+  <% else %><span class="text-muted">내 계정</span><% end %>
 <% end %>
-<section class="bg-base-100 rounded-box shadow p-4 overflow-x-auto">
-  <h2 class="font-semibold mb-3">계정 <%= @users.size %>개</h2>
-  <table class="table table-sm"><thead class="bg-base-200"><tr><th>번호</th><th>로그인 ID / 발급자</th><th>표시명</th><th>상태</th><th>계정 관리</th></tr></thead>
-  <tbody><% @users.each do |u| %>
-    <% id = u[:user_id]; active = u[:status] == "ACTIVE" %>
-    <tr><td><%= id %></td><td><%= link_to u[:subject], ui_system_path("effective", user_id: id), class: "link" %><br><small><%= u[:issuer] %></small></td>
-    <td><% if id == principal.user_id %><%= u[:label] %><% else %>
-      <%= form_with url: ui_system_path("users"), class: "flex gap-2" do |f| %>
-        <%= f.hidden_field :user_id, value: id %><%= f.hidden_field :operation, value: "rename" %>
-        <%= f.text_field :label, value: u[:label], required: true, maxlength: 100, class: "input input-sm w-36", aria: { label: "#{u[:subject]} 표시명" } %>
-        <%= f.submit "저장", class: "btn btn-sm" %>
-      <% end %>
-    <% end %></td><td><%= active ? "활성" : "중지" %></td>
-    <td><% if id != principal.user_id %>
-      <%= button_to active ? "중지" : "활성화", ui_system_path("users"), params: { operation: active ? "disable" : "enable", user_id: id }, class: "btn btn-sm", form: { data: { turbo_confirm: active ? "그룹과 권한이 모두 해제되며 자동 복원되지 않습니다. 중지할까요?" : "계정을 활성화할까요?" } } %>
-    <% else %>내 계정<% end %></td></tr>
-  <% end %></tbody></table>
-</section>
+<%= render layout: "ui/system/editor", locals: { id: "user-form", operation: "create" } do |f| %>
+  <%= f.hidden_field :user_id %>
+  <label>개발 로그인 ID<%= f.text_field :subject, required: true, maxlength: 100, class: "input", data: { key: true } %></label>
+  <label>표시명<%= f.text_field :label, maxlength: 100, class: "input" %></label>
+  <label>부서<%= f.select :department, @departments.select { |d| d[:enabled] == 1 }.map { |d| [d[:name], d[:code]] }, { include_blank: "미지정" }, class: "select" %></label>
+<% end %>

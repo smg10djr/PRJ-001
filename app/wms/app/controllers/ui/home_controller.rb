@@ -3,6 +3,7 @@ module Ui
   # Read only. Without STOCK_READ on the pair nothing is read and only the menu is usable.
   class HomeController < BaseController
     def show
+      @announcements = Wms::SystemDirectory.published
       return @state = :denied if Wms::Grants.open_for(principal.user_id, *STATUS_PAIR.values, "STOCK_READ").empty?
 
       @status = shell_status or return fault

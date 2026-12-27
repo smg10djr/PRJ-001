@@ -5,11 +5,20 @@ module Ui
     # prepend: the 404 for a closed dev login must come before allow_browser (a 406 would show the path exists, R-03).
     prepend_before_action :require_dev_login!
     before_action :require_login!
+    after_action :record_screen
     # Screens show stock, evidence and audit rows: keep them out of the browser cache (R-04). The layout adds the
     # matching turbo-cache-control meta for Turbo's own snapshot cache.
     after_action { response.headers["Cache-Control"] = "no-store" }
 
     private
+
+    def record_screen
+      return unless principal && request.get? && response.successful? && request.format.html?
+      return if %w[search sessions].include?(controller_name) || request.headers["X-Sec-Purpose"] == "prefetch"
+
+      key = controller_name == "system" ? "system/#{request.path_parameters[:page] || 'users'}" : controller_name.tr("_", "-")
+      Wms::SystemActivity.record(:visits, principal.user_id, key)
+    end
 
     attr_reader :principal
     helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog

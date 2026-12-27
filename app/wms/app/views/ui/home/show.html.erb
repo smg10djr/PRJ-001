@@ -6,6 +6,16 @@
   <div class="breadcrumbs hidden p-0 text-sm sm:block"><ul><li>WMS</li><li class="text-muted">현황</li></ul></div>
 </div>
 
+<% if @announcements.present? %>
+  <section class="bg-base-100 rounded-box shadow p-4 mb-4">
+    <h2 class="font-semibold mb-2">공지사항</h2>
+    <% @announcements.each do |item| %>
+      <details class="py-2 text-sm"><summary class="cursor-pointer font-medium break-all"><%= item[:title] %></summary>
+        <p class="mt-2 whitespace-pre-wrap break-all"><%= item[:body] %></p>
+      </details>
+    <% end %>
+  </section>
+<% end %>
 <% if @state == :denied %>
   <div data-role="status-denied"><%= render NoticeComponent.new(state: :info, message: "창고 1 · 화주 1의 조회 권한이 없어 현황을 표시하지 않습니다. 왼쪽 메뉴에서 화면을 고르세요.") %></div>
 <% elsif @state == :fault %>

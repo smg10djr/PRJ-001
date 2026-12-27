@@ -3,12 +3,14 @@ module Wms
     PAGES = {
       "users" => "사용자관리", "groups" => "그룹관리", "members" => "그룹별 사용자관리",
       "menus" => "메뉴관리", "programs" => "프로그램관리", "permissions" => "그룹별 메뉴·기능권한",
-      "scopes" => "창고·화주 권한관리", "effective" => "사용자별 최종 권한", "codes" => "공통코드관리", "history" => "변경이력"
+      "scopes" => "창고·화주 권한관리", "effective" => "사용자별 최종 권한", "codes" => "공통코드관리",
+      "departments" => "부서관리", "notices" => "공지사항관리", "logins" => "로그인 이력조회", "visits" => "메뉴 접속이력", "history" => "변경이력"
     }.freeze
     OPERATIONS = {
       "users" => %w[create rename disable enable], "groups" => %w[team rename_team delete_team],
-      "members" => %w[join leave], "menus" => %w[menu], "programs" => %w[program],
-      "permissions" => %w[permissions], "scopes" => %w[grant revoke unrestricted], "codes" => %w[code]
+      "members" => %w[join leave assign unassign], "menus" => %w[menu], "programs" => %w[program],
+      "permissions" => %w[permissions add_paths remove_paths roles], "scopes" => %w[grant revoke unrestricted], "codes" => %w[code],
+      "departments" => %w[department], "notices" => %w[notice]
     }.freeze
 
     def initialize(actor, params)
@@ -36,12 +38,17 @@ module Wms
       when "create"
         subject = field(:subject)
         raise ServiceError, "RESERVED" if GlobalAuthority.configured?(DevLogin::ISSUER, subject)
-        UserAdmin.create_user!(@actor, issuer: DevLogin::ISSUER, subject: subject)
+        id = UserAdmin.create_user!(@actor, issuer: DevLogin::ISSUER, subject: subject)
+        profile(id)
       when "disable" then UserAdmin.disable!(@actor, user_id: user)
       when "enable" then UserAdmin.enable!(@actor, user_id: user)
       when "rename"
-        Sql.run("INSERT INTO sys_profile(user_id,label) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET label=excluded.label", user, field(:label))
-        user
+        profile(user)
+      when "department"
+        parent = field(:parent, optional: true).presence
+        SystemDirectory.department(field(:code), field(:label), parent, flag)
+      when "notice"
+        SystemDirectory.notice(@params[:notice_id].present? ? number(:notice_id) : nil, field(:title), @params[:body], flag, @actor)
       when "unrestricted"
         raise ServiceError, "IN_USE" if Sql.value("SELECT 1 FROM sys_member WHERE user_id=?", user)
         Sql.run("UPDATE sys_profile SET restricted=0 WHERE user_id=?", user)
@@ -60,6 +67,25 @@ module Wms
         entry = scope
         op == "join" ? group.join(entry) : group.leave(entry)
         "그룹 #{team} · 사용자 #{user} · #{field(:pair)}"
+      when "assign", "unassign"
+        ids = choices(:selected)
+        raise ServiceError, "SELECT" if ids.empty?
+        ids.each do |id|
+          raise ServiceError, "FIELDS" unless /\A[1-9]\d{0,15}\z/.match?(id)
+          entry = scope(checked_user(id.to_i))
+          op == "assign" ? group.join(entry) : group.leave(entry)
+        end
+        "그룹 #{team} · #{field(:pair)} · 사용자 #{ids.join(', ')}"
+      when "add_paths", "remove_paths", "roles"
+        selected = choices(:selected)
+        raise ServiceError, "SELECT" if op != "roles" && selected.empty?
+        raise ServiceError, "FIELDS" unless (selected - SystemCatalog::SCREENS.keys).empty?
+        paths = group.paths
+        paths |= selected if op == "add_paths"
+        paths -= selected if op == "remove_paths"
+        roles = op == "roles" ? choices(:roles) : group.roles
+        group.change(roles, paths)
+        "그룹 #{team} · #{(roles + paths).join(', ')}"
       when "permissions"
         roles = choices(:roles)
         paths = choices(:paths)
@@ -109,8 +135,17 @@ module Wms
       [category, code].join("/")
     end
 
-    def user
-      id = number(:user_id)
+    def profile(id)
+      if @params.key?(:label)
+        Sql.run("INSERT INTO sys_profile(user_id,label) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET label=excluded.label", id, field(:label, optional: true))
+      end
+      SystemDirectory.staff(id, field(:department, optional: true)) if @params.key?(:department)
+      id
+    end
+
+    def user = checked_user(number(:user_id))
+
+    def checked_user(id)
       raise ServiceError, "SELF_ADMIN" if id == @actor
       row = Grants.user(id)
       raise ServiceError, "NOT_FOUND" if !row || row[:issuer] == UserAdmin::RESERVED_ISSUER
@@ -120,12 +155,12 @@ module Wms
     def team = number(:team_id)
     def group = @group ||= SystemGroups.new(@actor, team)
 
-    def scope
+    def scope(id = user)
       w, o = field(:pair).split(":").map { |n| Integer(n, 10, exception: false) }
       pair = { warehouse_id: w, owner_id: o }
       raise ServiceError, "FIELDS" unless w && o && "#{w}:#{o}" == field(:pair)
-      raise ServiceError, "FIELDS" unless @params[:operation] == "leave" || BusinessEngine::BusinessDays.scopes.include?(pair)
-      pair.merge(user_id: user)
+      raise ServiceError, "FIELDS" unless %w[leave unassign].include?(@params[:operation]) || BusinessEngine::BusinessDays.scopes.include?(pair)
+      pair.merge(user_id: id)
     end
 
     def field(key, optional: false)

@@ -42,7 +42,7 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
   test "SYS-02 all ten screens with populated data and scoped grant lifecycle" do
     get "/ui", headers: MODERN
     assert_select "#wms-menu details:not([open]) summary", text: "시스템관리"
-    assert_select "#wms-menu details a[href^='/ui/system/']", count: 10
+    assert_select "#wms-menu details a[href^='/ui/system/']", count: 14
     get "/ui/search", params: { q: "그룹관리" }, headers: MODERN
     assert_select "a[href='/ui/system/groups']", text: /그룹관리/
     get "/ui/system", headers: MODERN
@@ -142,8 +142,70 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
     assert_equal before, Wms::Sql.value("SELECT count(*) FROM auth_audit")
   end
 
+  test "SYS-09 bulk transfers preserve menu and role independence and roll back invalid batches" do
+    id = team("출고팀")
+    save("permissions", "add_paths", team_id: id, selected: %w[/ui/stock /ui/outbound])
+    save("permissions", "roles", team_id: id, roles: ["PICKER"])
+    post "/ui/system/members", params: { operation: "assign", team_id: id, pair: "1:1", selected: [@uid, @admin] }, headers: MODERN
+    assert flash[:alert]
+    assert_empty Wms::Sql.all("SELECT * FROM sys_member")
+    refute Wms::Grants.any_open?(@uid, "PICK_EXECUTE")
+    ids = [@uid, @users.fetch("demo-operator")]
+    save("members", "assign", team_id: id, selected: ids, pair: "1:1")
+    save("permissions", "remove_paths", team_id: id, selected: ["/ui/outbound"])
+    assert Wms::Grants.any_open?(@uid, "PICK_EXECUTE")
+    assert Wms::SystemCatalog.new(@uid).accessible?("/ui/stock")
+    refute Wms::SystemCatalog.new(@uid).accessible?("/ui/outbound")
+    save("members", "unassign", team_id: id, selected: ids, pair: "1:1")
+    refute Wms::Grants.any_open?(@uid, "PICK_EXECUTE")
+    assert Wms::Grants.any_open?(ids.last, "PICK_EXECUTE")
+  end
+
+  test "SYS-10 departments prevent cycles and preserve account assignment" do
+    save("departments", "department", code: "A", label: "물류", parent: "", enabled: 1)
+    save("departments", "department", code: "B", label: "출고", parent: "A", enabled: 1)
+    save("users", "rename", user_id: @uid, label: "테스트", department: "B")
+    [["A", "B", 1], ["B", "A", 0]].each do |code,parent,enabled|
+      post "/ui/system/departments", params: { operation: "department", code: code, parent: parent, label: "변경", enabled: enabled }, headers: MODERN
+      assert flash[:alert]
+    end
+    assert_nil Wms::Sql.value("SELECT parent FROM sys_department WHERE code='A'")
+    assert_equal 1, Wms::Sql.value("SELECT enabled FROM sys_department WHERE code='B'")
+    get "/ui/system/users", headers: MODERN
+    assert_select "td", text: "출고"
+  end
+
+  test "SYS-11 notices publish and withdraw without markup injection" do
+    save("notices", "notice", title: "센터 공지", body: "<script>danger()</script>", enabled: 1)
+    get "/ui", headers: MODERN
+    assert_select "summary", text: "센터 공지"
+    assert_includes response.body, "&lt;script&gt;"
+    save("notices", "notice", notice_id: 1, title: "센터 공지", body: "비공개", enabled: 0)
+    get "/ui", headers: MODERN
+    assert_select "summary", text: "센터 공지", count: 0
+  end
+
+  test "SYS-12 activity excludes credentials and search parameters" do
+    get "/ui/system/groups?q=private-query", headers: MODERN
+    post "/ui/login", params: { subject: "private-user", dev_secret: "private-value" }, headers: MODERN
+    get "/ui/system/logins", headers: MODERN
+    assert_select "td", text: "로그인 실패"
+    assert_select "td", text: "로그인 성공"
+    get "/ui/system/visits", headers: MODERN
+    assert_select "td", text: "그룹관리"
+    %i[visits logins].each do |kind|
+      log = File.read(Wms::SystemActivity.path(kind))
+      refute_includes log, "private-"
+      refute_includes log, @secret
+    end
+  end
+
   test "SYS-06 installation backs up existing database and can be repeated" do
     assert_equal :already, Wms::SystemInstall.call
+    %w[sys_staff sys_department sys_notice].each { |table| Wms::Sql.conn.execute("DROP TABLE #{table}") }
+    assert File.file?(Wms::SystemInstall.call)
+    assert_equal :already, Wms::SystemInstall.call
+    %w[sys_staff sys_department sys_notice].each { |table| Wms::Sql.conn.execute("DROP TABLE #{table}") }
     %w[sys_event sys_code sys_menu sys_program sys_managed sys_access sys_role sys_member sys_team sys_profile].each do |table|
       Wms::Sql.conn.execute("DROP TABLE #{table}")
     end

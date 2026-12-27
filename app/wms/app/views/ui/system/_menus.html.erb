@@ -1,16 +1,19 @@
-<p class="text-sm text-muted">메뉴를 끄면 주소로 직접 접속할 수도 없습니다. 같은 분류 안에서 순서가 작은 메뉴부터 표시합니다.</p>
-<section class="bg-base-100 rounded-box shadow p-4">
-  <% Wms::SystemCatalog::SCREENS.each do |path, screen| %>
-    <% menu = @catalog.menu(path) %>
-    <%= form_with url: ui_system_path("menus"), class: "flex flex-wrap items-end gap-3 border-b border-base-200 py-3 text-sm" do |f| %>
-      <%= f.hidden_field :operation, value: "menu" %><%= f.hidden_field :path, value: path %>
-      <strong class="w-32 self-center"><%= screen[:name] %></strong>
-      <label>메뉴명<%= f.text_field :label, value: menu[:label], required: true, class: "input input-sm block w-40" %></label>
-      <label>분류<%= f.select :section, Wms::SystemCatalog::SECTIONS, { selected: menu[:section] }, class: "select select-sm block w-24" %></label>
-      <label>순서<%= f.number_field :position, value: menu[:position], min: 0, required: true, class: "input input-sm block w-20" %></label>
-      <label>아이콘<%= f.select :icon, UserBarComponent::ICONS.values.uniq, { selected: menu[:icon] }, class: "select select-sm block w-40" %></label>
-      <label>상태<%= f.select :enabled, [["사용",1],["중지",0]], { selected: menu[:enabled] }, class: "select select-sm block w-24" %></label>
-      <%= f.submit "저장", class: "btn btn-sm btn-primary" %>
-    <% end %>
-  <% end %>
-</section>
+<% rows = Wms::SystemCatalog::SCREENS.map do |path, screen|
+     menu = @catalog.menu(path)
+     menu.merge(path: path, program: screen[:name], state: state_label(menu))
+   end.sort_by { |row| [Wms::SystemCatalog::SECTIONS.index(row[:section]), row[:position]] } %>
+<%= system_grid "메뉴 목록", rows, { section: "상위 메뉴", label: "메뉴명", program: "프로그램", path: "경로", icon: "아이콘", position: "순서", state: "상태" },
+                state: %w[사용 중지], width: 105, hint: "메뉴명, 분류, 경로 검색" do |row| %>
+  <%= editor_button("menu-form", "메뉴 수정", row.slice(:path, :label, :section, :icon, :position, :enabled)) %>
+<% end %>
+<%= render layout: "ui/system/editor", locals: { id: "menu-form", operation: "menu" } do |f| %>
+  <label>프로그램 경로<%= f.text_field :path, readonly: true, class: "input" %></label>
+  <label>메뉴명<%= f.text_field :label, required: true, maxlength: 100, class: "input" %></label>
+  <div class="grid grid-cols-2 gap-3">
+    <label>상위 메뉴<%= f.select :section, Wms::SystemCatalog::SECTIONS, {}, class: "select" %></label>
+    <label>순서<%= f.number_field :position, required: true, min: 0, class: "input" %></label>
+    <label>아이콘<%= f.select :icon, UserBarComponent::ICONS.values.uniq, {}, class: "select" %></label>
+    <%= enabled_input(f) %>
+  </div>
+  <p class="text-sm text-muted">중지하면 이 화면의 직접 접속도 차단됩니다. API 권한은 유지됩니다.</p>
+<% end %>

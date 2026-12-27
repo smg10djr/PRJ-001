@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+.sys-editor label { display: grid; gap: .375rem; font-size: .875rem; }
+.sys-editor :is(input:not([type="submit"]), textarea, select) { width: 100%; }
+.sys-editor input:read-only:not([type="submit"]) { color: var(--color-base-content); background-color: var(--color-base-200); }
+.sys-list .ag-row.sys-current { background: color-mix(in srgb, var(--color-primary) 10%, var(--color-base-100)); }
+.sys-list .ag-cell { display: flex; align-items: center; }
+.sys-list .ag-cell-value { overflow: hidden; text-overflow: ellipsis; }
+.sys-list .ag-root-wrapper { border-radius: .5rem; }
+.sys-list .ag-overlay-no-rows-center { color: var(--color-base-content); }
+
 /* daisyUI 5.8.3 bundle (vendored, no Node). Do not scan the plugin files for class names. */
 @source not "./daisyui{,*}.mjs";
 

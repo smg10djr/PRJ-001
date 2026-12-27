@@ -1,0 +1,13 @@
+<% add = editor_button("notice-form", "공지 등록", { enabled: 0 }, text: "공지 등록", primary: true) %>
+<% rows = @notices.map { |n| n.merge(state: n[:enabled] == 1 ? "게시" : "비공개", author: @names[n[:editor]], time: local_time(n[:changed_at])) } %>
+<%= system_grid "공지사항 목록", rows, { id: "번호", title: "제목", author: "수정자", time: "수정일시 (한국)", state: "상태" },
+    toolbar: add, state: %w[게시 비공개], width: 105 do |n| %>
+  <%= editor_button("notice-form", "공지 수정", n.slice(:title, :body, :enabled).merge(notice_id: n[:id])) %>
+<% end %>
+<%= render layout: "ui/system/editor", locals: { id: "notice-form", operation: "notice" } do |f| %>
+  <%= f.hidden_field :notice_id %>
+  <label>제목<%= f.text_field :title, required: true, maxlength: 100, class: "input" %></label>
+  <label>내용<%= f.text_area :body, required: true, maxlength: 4000, rows: 7, class: "textarea" %></label>
+  <%= enabled_input(f, "게시", "비공개") %>
+  <p class="text-sm text-muted">게시하면 로그인한 모든 사용자의 현황 화면에 표시됩니다.</p>
+<% end %>

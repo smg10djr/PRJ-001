@@ -19,7 +19,7 @@ class SystemAdminBrowserTest < ApplicationSystemTestCase
     fill_in "dev_secret", with: secret
     click_button "로그인"
     find("#wms-menu summary", text: "시스템관리").click
-    assert_selector "#wms-menu details a", count: 10
+    assert_selector "#wms-menu details a", count: 14
     click_link "사용자관리", exact: true
     assert_selector "h1", text: "사용자관리"
     page.execute_script("localStorage.removeItem('wms-theme')")
@@ -31,10 +31,11 @@ class SystemAdminBrowserTest < ApplicationSystemTestCase
     assert_selector "#wms-menu details[open] [aria-current=page]", text: "사용자관리"
     click_link "그룹관리", exact: true
     assert_no_selector "#wms-menu"
-    fill_in "새 그룹명", with: "출고팀"
     click_button "그룹 등록"
+    fill_in "그룹명", with: "출고팀"
+    click_button "저장"
     assert_text "저장했습니다."
-    assert_text "사용자 배정 0건"
+    assert_selector ".ag-row", text: "출고팀"
     [390, 1400].each do |width|
       page.current_window.resize_to(width, 900)
       Wms::SystemAdmin::PAGES.each do |key, title|

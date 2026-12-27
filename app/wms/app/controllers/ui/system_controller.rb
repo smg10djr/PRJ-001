@@ -2,6 +2,8 @@ module Ui
   class SystemController < BaseController
     before_action :require_admin
     ERRORS = {
+      "CYCLE" => "상위 부서가 순환하지 않도록 선택하세요.", "DEPT_USED" => "소속 사용자와 사용 중인 하위 부서를 먼저 이동하세요.",
+      "DEPARTMENT" => "사용 중인 부서를 선택하세요.", "SELECT" => "이동할 항목을 선택하세요.",
       "SELF_ADMIN" => "자신의 계정이나 권한은 변경할 수 없습니다.", "USER_EXISTS" => "이미 등록된 사용자입니다.",
       "GRANT_EXISTS" => "이미 부여한 권한입니다.", "IN_USE" => "연결된 그룹 또는 사용자를 먼저 해제하세요.",
       "CATEGORY" => "코드 그룹을 먼저 등록하세요.", "USER_STATE" => "계정 상태를 확인하세요.",
@@ -13,10 +15,17 @@ module Ui
       @catalog = system_catalog
       @teams = Wms::Sql.all("SELECT t.*,count(m.user_id) AS members FROM sys_team t LEFT JOIN sys_member m ON m.team_id=t.id GROUP BY t.id ORDER BY t.name")
       @team = selected(@teams, :id, :team_id)
-      if %w[users members scopes effective].include?(@page)
+      if %w[users departments].include?(@page)
+        @departments = Wms::Sql.all(<<~SQL)
+          SELECT d.*,p.name AS parent_name,count(s.user_id) AS staff FROM sys_department d
+          LEFT JOIN sys_department p ON p.code=d.parent LEFT JOIN sys_staff s ON s.department=d.code GROUP BY d.code ORDER BY d.code
+        SQL
+      end
+      if %w[users members scopes effective logins visits notices].include?(@page)
         @users = Wms::Sql.all(<<~SQL, Wms::UserAdmin::RESERVED_ISSUER)
-          SELECT u.user_id,u.issuer,u.subject,u.status,p.label,p.restricted FROM wms_user u
-          LEFT JOIN sys_profile p ON p.user_id=u.user_id WHERE u.issuer<>? ORDER BY u.user_id
+          SELECT u.user_id,u.issuer,u.subject,u.status,p.label,p.restricted,s.department,d.name AS department_name FROM wms_user u
+          LEFT JOIN sys_profile p ON p.user_id=u.user_id LEFT JOIN sys_staff s ON s.user_id=u.user_id
+          LEFT JOIN sys_department d ON d.code=s.department WHERE u.issuer<>? ORDER BY u.user_id
         SQL
         @user = selected(@users, :user_id, :user_id)
         @names = @users.to_h { |u| [u[:user_id], [u[:subject], u[:label].presence, "##{u[:user_id]}"].compact.join(" · ")] }
@@ -25,10 +34,21 @@ module Ui
       case @page
       when "members", "permissions"
         @group = Wms::SystemGroups.new(principal.user_id, @team[:id]) if @team
+        if @page == "members"
+          @members = @group&.members || []
+          @pairs |= @members.map { |m| "#{m[:warehouse_id]}:#{m[:owner_id]}" }
+          @pair = @pairs.include?(params[:pair]) ? params[:pair] : @pairs.first
+        end
+      when "notices"
+        @notices = Wms::Sql.all("SELECT * FROM sys_notice ORDER BY changed_at DESC,id DESC")
+      when "logins", "visits"
+        @activity = Wms::SystemActivity.latest(@page.to_sym)
       when "scopes", "effective"
         load_grants if @user
       when "codes"
         @codes = Wms::Sql.all("SELECT * FROM sys_code ORDER BY category,code<>'',position,code")
+        @categories = @codes.select { |c| c[:code].empty? }
+        @category = selected(@categories, :category, :category)
       when "history"
         @offset = params[:offset].to_s.to_i.clamp(0, 10_000_000)
         @events = Wms::Sql.all(<<~SQL, @offset)
@@ -59,11 +79,11 @@ module Ui
       return head :forbidden unless Wms::GlobalAuthority.account_admin?(principal.user_id)
       @page = params[:page] || "users"
       return head :not_found unless Wms::SystemAdmin::PAGES.key?(@page)
-      render plain: "시스템관리 DB 설치가 필요합니다.", status: :service_unavailable unless Wms::SystemCatalog.installed?
+      render plain: "시스템관리 DB 설치가 필요합니다.", status: :service_unavailable unless Wms::SystemCatalog.installed? && Wms::Sql.conn.table_exists?("sys_notice")
     end
 
     def return_path
-      ui_system_path(@page, params.permit(:team_id, :user_id).to_h)
+      ui_system_path(@page, params.permit(:team_id, :user_id, :pair, :category).to_h)
     end
 
     def selected(rows, key, param)
@@ -79,6 +99,11 @@ module Ui
       @memberships = Wms::Sql.all("SELECT t.name,m.warehouse_id,m.owner_id FROM sys_member m JOIN sys_team t ON t.id=m.team_id WHERE m.user_id=?", id)
       @access = Wms::SystemCatalog.new(id)
       @global = Wms::GlobalAuthority.account_admin?(id)
+      @visible_paths = Wms::SystemCatalog::SCREENS.keys.select { |path| @access.accessible?(path) }
+      @visible_paths.delete("/ui/proposals") unless Wms::LlmPropose.enabled?
+      @visible_paths.delete("/ui/audit-events") unless Wms::Grants.any_open?(id, "AUDIT_READ")
+      @visible_paths.delete("/ui/count-evidences") unless Wms::SystemCatalog::SCREENS["/ui/count-evidences"][:actions].any? { |a| Wms::Grants.any_open?(id, a) }
+      @visible_paths.clear unless @user[:status] == "ACTIVE"
     end
   end
 end

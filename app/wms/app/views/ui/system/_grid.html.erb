@@ -1,0 +1,42 @@
+<section class="sys-list min-w-0 bg-base-100 rounded-box shadow p-4" data-controller="ag-grid"
+         data-ag-grid-admin-value="true" data-ag-grid-pick-value="<%= pick.present? %>" aria-label="<%= title %>">
+  <div class="flex flex-wrap items-center gap-2 mb-3">
+    <h2 class="font-semibold"><%= title %></h2>
+    <span class="badge badge-sm badge-soft badge-info" data-ag-grid-target="count"><%= rows.length %>건</span>
+    <div class="flex-1"></div>
+    <%= toolbar %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 mb-3">
+    <input type="search" class="input input-sm flex-1 min-w-32" aria-label="<%= title %> 검색" placeholder="<%= hint || '검색어 입력' %>"
+           data-ag-grid-target="query" data-action="input->ag-grid#filter keydown.enter->ag-grid#filter:prevent">
+    <% if state %>
+      <select aria-label="<%= title %> 상태" class="select select-sm w-auto" data-ag-grid-target="state" data-action="ag-grid#filter">
+        <option value="">전체 상태</option>
+        <% state.each do |text| %><option><%= text %></option><% end %>
+      </select>
+    <% end %>
+    <button type="button" class="btn btn-sm" data-action="ag-grid#reset">초기화</button>
+    <button type="button" class="btn btn-sm btn-primary" data-action="ag-grid#filter">조회</button>
+  </div>
+  <div data-ag-grid-target="grid" hidden role="region" aria-label="<%= title %> 그리드"></div>
+  <div class="overflow-x-auto" data-ag-grid-target="table">
+    <table class="table table-sm">
+      <thead><tr>
+        <% if pick %><th>선택</th><% end %>
+        <% columns.each do |key, name| %><th data-field="<%= key %>"><%= name %></th><% end %>
+        <% if actions %><th data-actions="<%= width %>">관리</th><% end %>
+      </tr></thead>
+      <tbody>
+      <% rows.each do |row| %>
+        <tr data-current="<%= row[:current] %>">
+          <% if pick %><td><%= check_box_tag "selected[]", row.fetch(pick), false, id: nil, class: "checkbox checkbox-sm", aria: { label: row[columns.keys.first] } %></td><% end %>
+          <% columns.each_key do |key| %><td><%= row[key] %></td><% end %>
+          <% if actions %><td><div class="flex h-full items-center gap-1"><%= capture(row, &actions) %></div></td><% end %>
+        </tr>
+      <% end %>
+      </tbody>
+    </table>
+    <% if rows.empty? %><p class="text-sm text-muted py-4">표시할 항목이 없습니다.</p><% end %>
+  </div>
+  <% if pick %><p class="text-sm text-muted mt-2" data-ag-grid-target="selection">선택 0건</p><% end %>
+</section>

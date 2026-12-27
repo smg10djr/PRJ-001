@@ -1,0 +1,17 @@
+<div class="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+  <% [false, true].each do |assigned| %>
+    <% if assigned %>
+      <div class="flex flex-wrap justify-center gap-2 xl:flex-col">
+        <button type="submit" form="available" class="btn btn-sm btn-primary" aria-label="<%= noun %> 할당">할당 <span aria-hidden="true">→</span></button>
+        <button type="submit" form="assigned" class="btn btn-sm" aria-label="<%= noun %> 해제"><span aria-hidden="true">←</span> 해제</button>
+      </div>
+    <% end %>
+    <% action = assigned ? remove : add %>
+    <%= form_with url: ui_system_path(@page), id: assigned ? "assigned" : "available", class: "min-w-0", data: { turbo_confirm: "선택한 #{noun} 배정을 변경할까요?" } do |f| %>
+      <%= f.hidden_field :operation, value: action %>
+      <%= f.hidden_field :team_id, value: @team[:id] %>
+      <%= f.hidden_field :pair, value: @pair if @pair %>
+      <%= system_grid "#{assigned ? '할당된' : '미할당'} #{noun}", assigned ? right : left, columns, pick: pick %>
+    <% end %>
+  <% end %>
+</div>

@@ -8,6 +8,8 @@ module Ui::SystemHelper
     "VIEWER" => "재고 조회", "AUDITOR" => "원장·감사 조회", "USER_ADMIN" => "범위별 권한 관리자"
   }.freeze
   EVENT_LABELS = {
+    "assign" => "사용자 배정", "unassign" => "사용자 제외", "roles" => "역할 변경",
+    "add_paths" => "메뉴 할당", "remove_paths" => "메뉴 해제", "department" => "부서 저장", "notice" => "공지 저장",
     "USER_CREATED" => "사용자 등록", "USER_DISABLED" => "계정 중지", "USER_ENABLED" => "계정 활성화",
     "GRANTED" => "역할 부여", "REVOKED" => "역할 회수", "join" => "그룹 가입", "leave" => "그룹 제외",
     "rename" => "표시명 변경", "team" => "그룹 등록", "rename_team" => "그룹명 변경", "delete_team" => "그룹 삭제",
@@ -17,4 +19,21 @@ module Ui::SystemHelper
 
   def role_name(role) = "#{ROLE_LABELS.fetch(role, '업무 역할')} (#{role})"
   def event_name(operation) = EVENT_LABELS.fetch(operation, operation)
+
+  def system_grid(title, rows, columns, pick: nil, toolbar: nil, hint: nil, state: nil, width: 170, &actions)
+    render "ui/system/grid", title: title, rows: rows, columns: columns, pick: pick, toolbar: toolbar,
+                             hint: hint, state: state, width: width, actions: actions
+  end
+
+  def editor_button(id, heading, values = {}, text: "수정", primary: false)
+    tag.button(text, type: "button", class: primary ? "btn btn-primary btn-sm" : "btn btn-sm btn-ghost text-info",
+               data: { action: "system-editor#open", editor: id, heading: heading, values: values.to_json })
+  end
+
+  def state_label(row) = row[:enabled] == 1 ? "사용" : "중지"
+  def local_time(ms) = Time.at(ms / 1000.0).getlocal("+09:00").strftime("%Y-%m-%d %H:%M:%S")
+
+  def enabled_input(f, yes = "사용", no = "중지")
+    tag.label(safe_join(["상태", f.select(:enabled, [[yes, 1], [no, 0]], {}, class: "select w-full")]))
+  end
 end
