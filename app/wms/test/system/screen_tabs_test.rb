@@ -73,30 +73,39 @@ class ScreenTabsTest < ApplicationSystemTestCase
     assert_tabs "현황", active: "현황"
   end
 
-  test "TAB-03 many tabs scroll inside the bar, not the page" do
+  test "TAB-03 tabs that do not fit are behind 더 보기, none is cut off, and the current one stays in sight" do
     names = all("#wms-menu nav a span:first-of-type").map(&:text).reject { |name| name == "현황" }
     assert_operator names.size, :>, 6
     names.each { |name| menu name }
-    assert_tabs "현황", *names, active: names.last
-    [1400, 390].each do |width|
+    all_names = ["현황", *names]
+    [1700, 1400, 1100, 390].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
-      visit "/ui/stock"
-      assert_selector ".wms-tabs [aria-current=page]", text: "재고·가용량"
-      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "tabs at #{width}px"
-      assert page.evaluate_script(<<~JS), "the current tab is in view at #{width}px"
-        (() => { const tab = document.querySelector(".wms-tabs [aria-current]").getBoundingClientRect()
-                 return tab.left >= document.querySelector(".wms-tabs").getBoundingClientRect().left && tab.right <= innerWidth })()
-      JS
-    end
-    # The last tab just fits or just does not, depending on the width of the window: it is never cut off.
-    [1500, 1400, 1300].each do |width|
-      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
-      visit "/ui/scenarios"
-      assert_selector ".wms-tabs [aria-current=page]", text: "시나리오"
-      page.document.synchronize(5, errors: [Minitest::Assertion]) do
-        assert page.evaluate_script("document.querySelector('.wms-tabs [aria-current]').parentElement.getBoundingClientRect().right <= document.querySelector('.wms-tabs').getBoundingClientRect().right + 1"), "the last tab at #{width}px"
+      { "/ui/stock" => "재고·가용량", "/ui/scenarios" => "시나리오" }.each do |path, name|
+        visit path
+        assert_selector ".wms-tabs [aria-current=page]", text: name
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "tabs at #{width}px"
+        page.document.synchronize(5, errors: [Minitest::Assertion]) do
+          assert page.evaluate_script(<<~JS), "every tab in the bar is whole at #{width}px"
+            (() => { const bar = document.querySelector(".wms-tabs").getBoundingClientRect(), more = document.querySelector(".tabs-more")
+                     const end = more.hidden ? bar.right + 1 : more.getBoundingClientRect().left
+                     return end <= bar.right + 1 && [...document.querySelectorAll("[data-screen-tabs-target=list] > li")].every(li => { const r = li.getBoundingClientRect(); return r.left >= bar.left && r.right <= end }) })()
+          JS
+        end
+        hidden = page.evaluate_script("[...document.querySelectorAll('.tabs-rest a')].map(a => a.textContent)")
+        shown = all("[data-screen-tabs-target=list] a").map(&:text)
+        assert_equal all_names.sort, (shown + hidden).sort
+        assert_equal hidden.any?, page.has_css?(".tabs-more", wait: 0)
+        assert_equal hidden.size.to_s, find(".tabs-more span").text if hidden.any?
       end
     end
+    # 390px, on 시나리오: open one from the list, close another there.
+    assert_no_selector ".tabs-rest a"
+    find(".tabs-more").click
+    first, second = all(".tabs-rest a").map(&:text)
+    find("button[aria-label='#{second} 탭 닫기']").click
+    assert_no_selector ".tabs-rest a", text: second, exact_text: true
+    find(".tabs-rest a", text: first, exact_text: true).click
+    assert_selector "[data-screen-tabs-target=list] [aria-current=page]", text: first, exact_text: true
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end

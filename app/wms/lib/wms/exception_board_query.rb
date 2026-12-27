@@ -63,7 +63,8 @@ module Wms
     CASE_ACTIONS = REASONS.merge("ASSIGN" => "담당자 지정", "SECURE" => "다시 예약", "REDUCE" => "주문 취소로 줄임", "REOPEN" => "부족 다시 열림").freeze
     CHECK_ACTIONS = { "PASS" => "정상 처분", "DAMAGE" => "파손 처분", "MISSING" => "분실 처분", "WRONG_PICK" => "오피킹 처분", "VOID_PASS" => "합격 무효" }.freeze
 
-    CASE_FILTERS = { "doc" => %w[o.ext_order_no], "location" => PlaceNames.sql("v.location_id"), "product" => %w[p.product_code p.name] }.freeze
+    CASE_FILTERS = { "doc" => %w[o.ext_order_no], "location" => PlaceNames.sql("v.location_id"), "product" => %w[p.product_code p.name],
+                     "q" => %w[o.ext_order_no p.product_code p.name] }.freeze
     CHECK_FILTERS = CASE_FILTERS.merge("location" => PlaceNames.sql("s.location_id")).freeze
 
     module_function

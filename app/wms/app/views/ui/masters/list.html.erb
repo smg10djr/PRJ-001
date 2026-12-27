@@ -5,17 +5,22 @@
 <%= render UserBarComponent.new(subject: principal.subject, logout_path: ui_logout_path, links: nav_links, status: shell_status) %>
 <% q = screen_query %>
 <% if @rows.nil? %>
-  <h1 class="screen-title mb-3"><%= label %></h1>
-  <p class="mb-3"><%= link_to "창고·화주 목록", ui_masters_path, class: "link link-primary" %></p>
-  <%= render QueryFormComponent.new(action: masters_path, invalid: screen_state == :invalid, fields: [
-    { name: "warehouse_id", label: "창고", value: q["warehouse_id"], required: true }, { name: "owner_id", label: "화주", value: q["owner_id"], required: true }
-  ]) %>
-  <%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code) %>
+  <h1 class="screen-title mb-3">기준정보</h1>
+  <%= render ScreenStateComponent.new(state: screen_state, error_code: screen_error_code, initial: "창고·화주를 고르세요.") %>
+  <% if pairs.any? %>
+    <h2 class="mt-4 mb-1.5 font-semibold">창고·화주</h2>
+    <div class="max-w-sm"><%= render "pairs" %></div>
+  <% end %>
 <% else %>
 <div class="sheet-wide board-page">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 lg:px-6">
     <h1 class="screen-title">기준정보</h1>
-    <%= link_to "창고 #{@query[:warehouse_id]} · 화주 #{@query[:owner_id]}", ui_masters_path, class: "link link-hover text-[13px] text-muted", title: "다른 창고·화주 고르기" %>
+    <% if pairs.size > 1 %>
+      <button type="button" class="btn btn-sm filter-button h-9 font-medium" popovertarget="masters_pairs" aria-label="창고·화주 고르기, 지금 <%= pair_name(current_pair) %>"><%= pair_name(current_pair) %><%= render IconComponent.new("chevron-down", css: "size-4") %></button>
+      <div id="masters_pairs" popover class="filter-popover"><%= render "pairs" %></div>
+    <% else %>
+      <span class="text-[13px] text-muted" data-role="pair"><%= pair_name(current_pair) %></span>
+    <% end %>
     <% if can_write? %>
       <%= link_to masters_path(new: 1, id: nil), class: "btn btn-sm btn-primary ml-auto h-9", id: "masters_new_link" do %><%= render IconComponent.new("plus", css: "size-4") %><%= label %> 등록<% end %>
     <% end %>
@@ -28,11 +33,12 @@
     <%= render "ui/board/segments", label: "기준정보 종류", items: controller.class::TABS.map { |name, text| { name: text, path: masters_path(name, id: nil), here: name == kind, data: { kind: name } } } %>
     <%= form_with url: masters_path(q: nil, id: nil, before_id: nil), method: :get, id: "masters_search", role: "search", "aria-label": "조회 조건", class: "flex w-full items-center gap-2 sm:w-auto" do %>
       <% { "warehouse_id" => q["warehouse_id"], "owner_id" => q["owner_id"], "limit" => q["limit"] }.compact.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
-      <label class="input input-sm h-9 min-w-0 flex-1 gap-2 sm:w-64">
-        <span class="shrink-0 text-[13px] text-muted">코드<%= "·이름" unless kind == :locations %></span>
-        <%= text_field_tag :q, q["q"], id: "masters_search_q", class: "min-w-0 flex-1", autocomplete: "off", maxlength: 120 %>
-      </label>
-      <button type="submit" class="btn btn-sm h-9 font-medium"><%= render IconComponent.new("search", css: "size-4") %>조회</button>
+      <% hint = kind == :locations ? "위치 코드" : "#{label} 코드나 이름" %>
+      <div class="input input-sm h-9 min-w-0 flex-1 gap-2 sm:w-64">
+        <label for="masters_search_q" class="sr-only"><%= hint %></label>
+        <%= search_field_tag :q, q["q"], id: "masters_search_q", enterkeyhint: "search", placeholder: hint, class: "min-w-0 flex-1", autocomplete: "off", maxlength: 120 %>
+        <span class="text-muted"><%= render IconComponent.new("search", css: "size-4") %></span>
+      </div>
       <% if q["q"] %><%= link_to "초기화", masters_path(q: nil, id: nil, before_id: nil), class: "btn btn-sm btn-ghost h-9 font-normal" %><% end %>
     <% end %>
   </div>

@@ -1,11 +1,17 @@
 <%# Steps of the line with done / goal. The form of one step is open; the other open steps are links to their form. %>
+<%# UI-DESIGN-11: on a narrow screen the finished steps above the open form are folded, so that the form is in sight at once (application.css). %>
+<% finished = ->(step) { step.fetch(:full) { step[:goal].positive? && step[:done] >= step[:goal] } }
+   past = @act ? work_steps.take_while { |step| step[:key] != @act }.select { |step| finished.(step) && !step[:note] }.map { |step| step[:key] } : [] %>
+<% if past.any? %>
+  <label class="past-toggle btn btn-ghost mb-3 w-full justify-start border-base-300 font-normal"><input type="checkbox" class="sr-only"><%= render IconComponent.new("check", css: "size-4") %><span class="flex-1 text-left">끝난 단계 <%= past.size %>개</span><%= render IconComponent.new("chevron-down", css: "size-4") %></label>
+<% end %>
 <ul class="steps steps-vertical flow w-full overflow-visible">
   <% work_steps.each do |step| %>
     <% key, name, done, goal = step.values_at(:key, :name, :done, :goal)
-       full = step.fetch(:full) { goal.positive? && done >= goal }
+       full = finished.(step)
        now = work_open?(key)
        here = @act == key %>
-    <li class="step <%= "step-primary" if full %> <%= "step-now" if now && !full %>" data-content="<%= "✓" if full %>" data-step="<%= key %>">
+    <li class="step <%= "step-primary" if full %> <%= "step-now" if now && !full %> <%= "step-past" if past.include?(key) %>" data-content="<%= "✓" if full %>" data-step="<%= key %>">
       <div class="w-full pb-3 pt-0.5">
         <div class="flex min-h-6 items-center gap-2 text-[13.5px]">
           <span class="<%= now || full ? "font-medium" : "text-muted" %>"><%= name %></span>

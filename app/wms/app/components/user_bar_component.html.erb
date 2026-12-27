@@ -57,9 +57,13 @@
     </details>
   </header>
   <div class="wms-tabs" role="navigation" aria-label="열린 화면">
-    <ul class="flex h-full gap-0.5 overflow-x-auto" data-screen-tabs-target="list"></ul>
+    <div class="flex h-full items-center gap-0.5" data-screen-tabs-target="bar">
+      <ul class="flex min-w-0 gap-0.5 overflow-hidden" data-screen-tabs-target="list"></ul>
+      <button type="button" class="tabs-more btn btn-ghost btn-sm h-7 shrink-0 gap-1 px-2.5 text-[13px] font-normal text-muted" popovertarget="wms-tabs-rest" data-screen-tabs-target="more" hidden>더 보기 <span data-screen-tabs-target="count"></span><%= render IconComponent.new("chevron-down", css: "size-3.5") %></button>
+    </div>
+    <ul id="wms-tabs-rest" popover class="tabs-rest" aria-label="더 보기" data-screen-tabs-target="rest"></ul>
     <template data-screen-tabs-target="item">
-      <li class="flex h-7 shrink-0 items-center rounded-field text-[13px] text-muted hover:bg-base-200 hover:text-base-content has-[[aria-current]]:bg-primary/12 has-[[aria-current]]:font-semibold has-[[aria-current]]:text-info">
+      <li class="flex h-7 shrink-0 items-center justify-between rounded-field text-[13px] text-muted hover:bg-base-200 hover:text-base-content has-[[aria-current]]:bg-primary/12 has-[[aria-current]]:font-semibold has-[[aria-current]]:text-info">
         <a class="flex h-full items-center px-3 whitespace-nowrap not-last:pr-1.5 focus-visible:-outline-offset-2" data-action="click->screen-tabs#stay"></a>
         <button type="button" class="btn btn-ghost btn-xs btn-square mr-1.5" data-action="screen-tabs#close"><%= render IconComponent.new("x", css: "size-3.5") %></button>
       </li>

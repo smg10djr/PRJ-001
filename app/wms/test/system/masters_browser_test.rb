@@ -22,7 +22,6 @@ class MastersBrowserTest < ApplicationSystemTestCase
     assert_text "일·월 수량 마감"
     assert_sheet_fits "quantity-report"
     within("#wms-menu") { click_link "기준정보" }
-    click_link "상품", match: :first
     assert_selector ".ag-row", text: "NB01"
 
     click_link "상품 등록"

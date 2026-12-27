@@ -162,6 +162,41 @@ class Ex007BrowserTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "UI-DESIGN-11 phone: the finished steps are folded, the form is in sight and its button is large; the search is one box" do
+    @lab.run(13) # 50 of 80 picked
+    login_as "demo-operator"
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    visit "/ui/outbound?line=#{Wms::Sql.value("SELECT max(outbound_line_id) FROM outbound_line")}&act=pick_execute"
+    assert_selector "#outbound_pick_execute"
+    assert_no_selector "li[data-step=order]"
+    height, width, bottom = page.evaluate_script("(r => [r.height, r.width, r.bottom])(document.querySelector('#outbound_pick_execute [type=submit]').getBoundingClientRect())")
+    assert_operator height, :>=, 48
+    assert_operator width, :>, 250
+    assert_operator bottom, :<=, 844, "the button is reached without scrolling"
+    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    find("label", text: "끝난 단계 4개").click
+    assert_selector "li[data-step=order]", text: "지시"
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.refresh
+    assert_selector "li[data-step=order]" # a wide screen shows every step
+    assert_no_selector "label", text: "끝난 단계"
+
+    visit "/ui/outbound"
+    assert_no_selector "#outbound_search_party"
+    fill_in "outbound_search_q", with: "없는 주문"
+    find("#outbound_search_q").send_keys(:enter)
+    assert_selector "#outbound_status_title ~ *", text: "조건에 맞는 자료가 없습니다."
+    visit "/ui/outbound"
+    click_button "필터"
+    fill_in "outbound_search_doc", with: "so1"
+    within("#outbound_filter") { click_button "조회" }
+    assert_selector ".outbound-grid .ag-row", text: "SO1"
+    find('a[aria-label="주문번호 so1 조건 빼기"]').click
+    assert_current_path "/ui/outbound"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   # UI-DESIGN-09, 10: a screen is one bordered sheet (on a phone the whole window). On a wide screen the sheet scrolls, not the
   # page, and on a list-and-panel screen only the list and the panel scroll.
   def assert_sheet(width)

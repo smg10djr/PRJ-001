@@ -24,17 +24,20 @@ module Wms
       slices.map { |s| slice(s, names.fetch(s[:slice_id])) }
     end
 
+    # free 는 바로 할당할 수 있는 수량, wait 는 가용에 들어가지 않는 구획의 남은 수량이다 (v_availability 와 같은 조건).
     def slice(s, r)
       on, allocated, held = %i[on_hand_qty allocated_qty hold_qty].map { |key| decimal(s[key]) }
       counting = r[:counting].to_i == 1
       zone = DashboardQuery::ZONES.fetch(r[:location_type], r[:location_type])
       state = counting ? "실사 중" : STATES[s[:stock_status]]
-      free = on - allocated - held
+      usable = r[:location_type] == "STORAGE" && s[:stock_status] == "AVAILABLE" && !counting
+      left = on - allocated - held
+      free, wait = usable ? [left, BigDecimal(0)] : [BigDecimal(0), left]
       location = r[:location_code] || s[:location_id].to_s
       { line_id: s[:slice_id], slice_id: s[:slice_id], product_id: s[:product_id], product_code: r[:product_code], product_name: r[:product_name],
-        location_id: s[:location_id], location: location, zone: zone, lot: r[:lot_no] || s[:lot_id]&.to_s, on_hand: on, allocated: allocated, held: held, free: free,
-        place: [zone, location, (state && "(#{state})")].compact.join(" "), status: { text: state, tone: "warn" },
-        holdable: r[:location_type] == "STORAGE" && s[:stock_status] == "AVAILABLE" && !counting && free.positive? }
+        location_id: s[:location_id], location: location, zone: zone, lot: r[:lot_no] || s[:lot_id]&.to_s, on_hand: on, allocated: allocated, held: held, free: free, wait: wait,
+        place: [zone, location, (state && "(#{state})")].compact.join(" "), status: { text: state, tone: counting ? "warn" : "bad" },
+        holdable: usable && free.positive? }
     end
 
     # 한 구획. 이 창고·화주의 구획이 아니면 nil.
@@ -77,9 +80,9 @@ module Wms
     def product(r, sum, available)
       on, allocated, held = %i[on_hand allocated held].map { |key| decimal(sum[key]) }
       pool = decimal(r[:pool])
-      free = on - allocated - held
+      wait = on - allocated - held - pool - decimal(available)
       { line_id: r[:product_id], product_id: r[:product_id], product_code: r[:product_code], product_name: r[:product_name], on_hand: on, allocated: allocated,
-        held: held, free: free, pool: pool, available: decimal(available), wait: free - pool - decimal(available), status: { text: nil, tone: "ok" } }
+        held: held, free: on - allocated - held - wait, pool: pool, available: decimal(available), wait: wait, status: { text: nil, tone: "ok" } }
     end
 
     # 구역별 구획 수와 위치별 구획 수(위치는 번호순 TREE_LOCATIONS 개까지). 빈 구획은 세지 않는다.

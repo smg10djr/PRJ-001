@@ -5,7 +5,7 @@ module Ui
   class MastersController < BaseController
     include ReadScreen
     helper Ui::SystemHelper
-    helper_method :kind, :masters_path, :can_write?, :new_form, :edit_form, :lot_form, :use_form, :master_columns, :master_row, :status_of, :version_field, :ui_path_for_state, :loose_error
+    helper_method :kind, :pairs, :pair_name, :current_pair, :masters_path, :can_write?, :new_form, :edit_form, :lot_form, :use_form, :master_columns, :master_row, :status_of, :version_field, :ui_path_for_state, :loose_error
 
     TABS = { products: "상품", parties: "거래처", locations: "위치" }.freeze
     CODE_HINT = "영문·숫자·. _ - 로 40자까지. 영문은 대문자로 저장합니다".freeze
@@ -19,12 +19,10 @@ module Ui
     }.freeze
     STATUS = { "DENIED" => 403, "NOT_FOUND" => 404, "DUPLICATE_CODE" => 409, "STALE_ROW" => 409 }.freeze
 
+    # UI-DESIGN-11: 창고·화주는 목록 화면에서 이름으로 고르므로 바로 상품 목록을 연다. 볼 수 있는 창고·화주가 없으면 빈 화면이다.
     def index
-      @pairs = Wms::MasterQuery.pairs(principal.user_id).map do |row|
-        TABS.each_with_object(row.dup) do |(name, label), shown|
-          shown.merge!(name => label, "#{name}_path": ui_path(name, row.slice(:warehouse_id, :owner_id)))
-        end
-      end
+      first = pairs.find { |row| key_of(row) == STATUS_PAIR } || pairs.first
+      redirect_to ui_path(:products, key_of(first)) if first
     end
 
     def list = load_list
@@ -63,6 +61,10 @@ module Ui
     private
 
     def kind = request.path_parameters[:kind].to_sym
+    def pairs = @pairs ||= Wms::MasterQuery.pairs(principal.user_id)
+    def key_of(row) = row.slice(:warehouse_id, :owner_id)
+    def pair_name(row) = "창고 #{row[:warehouse_code].presence || row[:warehouse_id]} · #{row[:owner_name].presence || row[:owner_code].presence || "화주 #{row[:owner_id]}"}"
+    def current_pair = @query && (pairs.find { |row| key_of(row) == pair } || pair)
     def ui_path(name, query) = public_send("ui_masters_#{name}_path", query)
 
     # 지금 화면의 주소. nil 은 그 조건을 뺀다.

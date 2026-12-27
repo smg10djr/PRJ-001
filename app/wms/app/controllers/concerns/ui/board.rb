@@ -12,7 +12,7 @@ module Ui
     STATUS_SCOPE = [1, 1].freeze
 
     included do
-      helper_method :board_filters, :filter_fields, :board_route, :status_scope, :board_path, :candidates, :available_steps, :panel_form, :form_for_step, :board_tabs, :board_views, :board_verbs,
+      helper_method :board_filters, :filter_fields, :search_chips, :board_route, :status_scope, :board_path, :candidates, :available_steps, :panel_form, :form_for_step, :board_tabs, :board_views, :board_verbs,
                     :new_steps, :step_definition, :board_columns, :board_row, :work_steps, :work_open?, :panel_facts, :panel_subtitle, :panel_title, :work_view, :work_link, :plain_steps
     end
 
@@ -26,15 +26,23 @@ module Ui
     def step_definition(step) = self.class::STEPS.fetch(step)
     def filter_fields = self.class::FILTERS
 
-    # UI-DESIGN-05: the search conditions of this request. A condition with a list of options takes those values only.
+    # UI-DESIGN-05, 11: the search conditions of this request. "q" is the search box, the others are behind the filter button. A condition with a list of options takes those values only.
     def board_filters
-      @board_filters ||= filter_fields.filter_map do |field|
+      @board_filters ||= [{ name: "q" }, *filter_fields].filter_map do |field|
         value = params[field[:name]].to_s.strip.first(50)
         value = value.upcase if field[:name] == "location" # codes are kept in upper case
         next if value.empty? || (field[:options] && !field[:options].key?(value))
 
         [field[:name], value]
       end.to_h
+    end
+
+    # The applied conditions of the filter button, as [text, path without it].
+    def search_chips
+      filter_fields.select { |f| board_filters.key?(f[:name]) }.map do |field|
+        value = board_filters[field[:name]]
+        [[field[:label], field[:options] ? field[:options][value] : value].join(" "), board_path(field[:name].to_sym => nil, line: nil)]
+      end
     end
 
     def pair = { warehouse_id: STATUS_SCOPE[0], owner_id: STATUS_SCOPE[1] }

@@ -132,7 +132,7 @@ export default class extends Controller {
     return box
   }
 
-  // Share of free, allocated and held, in that order. The numbers are in the columns next to it.
+  // Share of free, allocated, held and excluded from the available quantity, in that order. The numbers are in the columns next to it.
   mix(parts) {
     const box = document.createElement("div")
     box.className = "flex h-full items-center gap-0.5"
@@ -140,7 +140,7 @@ export default class extends Controller {
     parts.forEach((part, i) => {
       if (Number(part) <= 0) return
       const bar = document.createElement("i")
-      bar.className = `h-2 rounded-[2px] ${["bg-chart-free", "bg-chart-alloc", "bg-chart-hold"][i]}`
+      bar.className = `h-2 rounded-[2px] ${["bg-chart-free", "bg-chart-alloc", "bg-chart-hold", "bar-off"][i]}`
       bar.style.width = `${(Number(part) * 100) / total}%`
       box.append(bar)
     })

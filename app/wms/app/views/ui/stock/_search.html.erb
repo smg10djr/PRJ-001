@@ -19,7 +19,7 @@
     <% search_chips.each do |name, path| %>
       <%= link_to path, class: "flex h-7 items-center gap-1 rounded-field bg-base-200 pr-1.5 pl-2.5 text-[13px] hover:bg-base-300", "aria-label": "#{name} 조건 빼기" do %><%= name %><%= render IconComponent.new("x", css: "size-3.5") %><% end %>
     <% end %>
-    <div class="ml-auto hidden lg:block"><%= render "ui/home/legend", items: [["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"]] %></div>
+    <div class="ml-auto hidden lg:block"><%= render "ui/home/legend", items: [["bg-chart-free", "빈 수량"], ["bg-chart-alloc", "할당"], ["bg-chart-hold", "보류"], ["bar-off", "가용 제외"]] %></div>
   <% end %>
   <div id="stock_filter" <%= "popover" unless open %> class="<%= open ? "flex w-full flex-wrap items-end gap-3" : "filter-popover" %>">
     <% fields.each do |name, label, required| %>
