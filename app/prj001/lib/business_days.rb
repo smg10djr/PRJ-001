@@ -1,3 +1,5 @@
+require_relative "quantity_close"
+
 module BusinessEngine
   # 업무일 열기·마감 (ADR-DEV-026). 현재 업무일은 열린 날 중 가장 이른 날이다. be_period 의 상태만 바꾸고 재고는 건드리지 않는다.
   # DAY_CLOSE: 현재 업무일을 닫는다. 다음 날이 없으면 연다. DAY_OPEN: 마지막 날 다음부터 지정한 날까지 차례로 연다.
@@ -106,6 +108,7 @@ module BusinessEngine
       work=self.class.open_work
       guard(work.values.sum<=@i["confirm_open_work"],"OPEN_WORK")
       guard(BePeriod.where(business_day:today,status:"OPEN").update_all(status:"CLOSED")==1,"DAY_CHANGED")
+      QuantityClose.new(@db).day!(today) if QuantityClose.enabled?(@db)
       tomorrow=today+1
       # 다음 날이 이미 닫혀 있고 열린 날도 없으면 마지막 날의 다음 날을 연다. 열린 날이 0이 되지 않게 한다.
       tomorrow=BePeriod.maximum(:business_day).to_date+1 if BePeriod.exists?(business_day:tomorrow) && self.class.current_day.nil?

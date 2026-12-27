@@ -172,12 +172,12 @@ class Api::V1::McpReadsTest < ActionDispatch::IntegrationTest
     assert_equal before, snapshot
   end
 
-  READS = { "stock-slices" => {}, "stock-availability" => { product_id: 1 }, "audit-events" => { from: FROM }, "arrival-candidates" => { doc_no: "ASN-DEMO-01" } }.freeze
-  ACTION = { "stock-slices" => "STOCK_READ", "stock-availability" => "STOCK_READ", "audit-events" => "AUDIT_READ", "arrival-candidates" => "ARRIVAL_CANDIDATES" }.freeze
+  READS = { "work-brief" => {}, "stock-slices" => {}, "stock-availability" => { product_id: 1 }, "audit-events" => { from: FROM }, "arrival-candidates" => { doc_no: "ASN-DEMO-01" } }.freeze
+  ACTION = { "work-brief" => "STOCK_READ", "stock-slices" => "STOCK_READ", "stock-availability" => "STOCK_READ", "audit-events" => "AUDIT_READ", "arrival-candidates" => "ARRIVAL_CANDIDATES" }.freeze
 
   test "T17 one role opens only its own read; a refusal is one DENIED row and no alarm" do
     alarms = []
-    allowed = { "VIEWER" => %w[stock-slices stock-availability], "INBOUND" => %w[arrival-candidates], "RECEIVER" => [], "AUDITOR" => %w[audit-events] }
+    allowed = { "VIEWER" => %w[work-brief stock-slices stock-availability], "INBOUND" => %w[arrival-candidates], "RECEIVER" => [], "AUDITOR" => %w[audit-events] }
     Wms::Ops.stub(:alarm, ->(*a, **) { alarms << a }) do
       allowed.each do |role, open|
         name = single_role(role)

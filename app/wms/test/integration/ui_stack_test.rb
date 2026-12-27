@@ -46,9 +46,10 @@ class UiStackTest < ActionDispatch::IntegrationTest
     # LLM-03 adds the five read paths of the MCP tools, all GET.
     # LLM-04 adds three proposal paths (POST) and three candidate paths (GET) for the other inbound commands.
     # P09-05 (ADR-DEV-031) adds the eleven putaway, outbound and hold paths, all POST.
-    assert_equal 36, api.size
+    # OPS-02 adds the work brief read.
+    assert_equal 37, api.size
     assert_equal 23, api.count { |r| r.start_with?("POST ") }
-    assert_equal 13, api.count { |r| r.start_with?("GET ") }
+    assert_equal 14, api.count { |r| r.start_with?("GET ") }
     assert_includes routes.map { |r| r.sub(/\(\.:format\)/, "") }, "GET /up"
   end
 end

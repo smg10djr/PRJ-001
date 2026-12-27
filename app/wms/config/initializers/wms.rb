@@ -16,6 +16,11 @@ Rails.application.configure do
 
   # P09-04 stage 2: development and demo login for the browser screens (docs/20-spec/PRJ-001-P09-04-DevLogin-Design.md).
   # Off unless WMS_DEV_LOGIN=1. Boot is refused in production, in legacy mode, or with a secret under 16 characters.
+  config.x.wms.password_file = ENV["WMS_PASSWORD_FILE"].presence
+  if config.x.wms.password_file
+    raise "Password login requires user mode without demo login" unless config.x.wms.auth_mode == "user" && ENV["WMS_DEV_LOGIN"] != "1"
+    raise "Missing password file" unless File.file?(config.x.wms.password_file)
+  end
   config.x.wms.dev_login = ENV["WMS_DEV_LOGIN"] == "1"
   config.x.wms.dev_login_secret = ENV.fetch("WMS_DEV_LOGIN_SECRET", "")
   config.after_initialize do

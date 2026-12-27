@@ -68,6 +68,7 @@ Rails.application.routes.draw do
     post "exceptions/assign", to: "exceptions#assign", as: :exceptions_assign                     # SHORTAGE_ASSIGN
     # ADR-DEV-026: business day. One fixed path per engine command.
     get "business-day", to: "business_day#show"
+    post "business-day/month", to: "business_day#close_month", as: :business_month_close
     post "business-day/open", to: "business_day#open_days", as: :business_day_open  # DAY_OPEN
     post "business-day/close", to: "business_day#close_day", as: :business_day_close # DAY_CLOSE
     # SCN-01: the approved scenario definitions of the engine. Read only.
@@ -122,6 +123,7 @@ Rails.application.routes.draw do
         post "proposals/receipts", to: "proposals#create_receipt"        # proposes RECEIPT_CONFIRM
         get "proposals/:id", to: "proposals#show"
         # LLM-03: read paths of the MCP tools. Each path has one fixed permission.
+        get "work-brief", to: "reads#work_brief"
         get "stock-slices", to: "reads#stock_slices"             # STOCK_READ
         get "stock-availability", to: "reads#stock_availability" # STOCK_READ
         get "audit-events", to: "reads#audit_events"             # AUDIT_READ
