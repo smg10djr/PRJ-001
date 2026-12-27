@@ -22,6 +22,8 @@ Windows · Ruby 3.4.8 · SQLite · Chrome. app/wms에서 Tailwind 빌드와 Git 
 
 - 원격 기준 `ruby bin/rails test test/integration/ui/system_admin_test.rb test/system --seed 1339` 13건·314개 검증 통과.
 - 변경 도중 시작한 로컬 전체 시험 689건에서 AI 제안 DB 오류 화면의 메뉴 표시 회귀 1건이 발생했다. 다음 695건 실행에서는 같은 문제와 실행 도중 추가한 도우미 미인식이 발생했다. 설정이 없는 경우 불필요한 목록 조회를 생략하고 메뉴 권한 판정 실패 시 처리를 중단했다. 수정 후 새 프로세스에서 `ruby bin/rails test test/integration/ui/proposal_screen_test.rb test/integration/ui/system_admin_test.rb test/system --seed 1339` 30건·478개 검증 통과. 수정 전 시작한 전체 시험은 최종본 통과 증적으로 사용하지 않는다.
+- 최종 UI 변경 후 로컬 9940003의 앱 코드로 `ruby bin/rails test test/integration/ui test/components` 248건·5,173개 검증 통과. 수정 전 실행을 시작한 통합 작업 폴더의 전체 시험 698건은 제안 화면 337행 오류 1건으로 종료했다. 수정된 통합본 50221d8에서 `ruby bin/rails test test/integration/ui/proposal_screen_test.rb:337 test/integration/ui/system_admin_test.rb` 8건·144개 검증 통과. 최종 전체 재실행과 원격 CI는 미실시다.
+- GitHub main 직접 반영은 자동 승인 검토에서 공유 브랜치 게시 권한이 확인되지 않아 거절됐다. 로컬 main과 별도 통합 브랜치 sys-01-integrated에 보관한다.
 - 실행기 문법과 로컬 관리자 사전 검사를 확인했다. 상시 서버 실행, 실기기, PostgreSQL, 대량 사용자 성능과 독립 검토는 이번 범위에서 검증하지 않았다. 운영 배포 승인과 별개다.
 
 [위키 운영지침](../wiki/운영지침.md)과 지식 지도를 검토하고 [권한관리](../wiki/업무/권한관리.md), 개발현황, 작업 일지와 위키 변경 기록에 반영했다.
