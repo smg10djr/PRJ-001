@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#392](https://github.com/smg10djr/PRJ-001/actions/runs/52143708133) · [3d379ea](https://github.com/smg10djr/PRJ-001/commit/3d379ea7b380628e57cce852bffa427a9b1c6b8a) · 총 1,195건 (실패 0, 오류 0, 개별 시험 생략 1)
+**main CI 성공** [#394](https://github.com/smg10djr/PRJ-001/actions/runs/52145794842) · [c48588f](https://github.com/smg10djr/PRJ-001/commit/c48588fa01a4ed5756b710987cacc2ff6d05451c) · 총 1,198건 (실패 0, 오류 0, 개별 시험 생략 1)
 
-SQLite 성공 1,110건 · PostgreSQL 16 성공 85건
+SQLite 성공 1,113건 · PostgreSQL 16 성공 85건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [3d379ea](https://github.com/smg10djr/PRJ-001/commit/3d379ea7b380628e57cce852bffa427a9b1c6b8a) Merge pull request  138 from smg10djr feature ops-01-work- · [d9f034b](https://github.com/smg10djr/PRJ-001/commit/d9f034bb01bb664bb298ff9dc62d2baed5a747a4) OPS-04 일·월마감에 공통 기간 잠금 적용 및 검증 기록
+- main 변경 · [c48588f](https://github.com/smg10djr/PRJ-001/commit/c48588fa01a4ed5756b710987cacc2ff6d05451c) Merge pull request  139 from smg10djr claude project-threa · [13e0b97](https://github.com/smg10djr/PRJ-001/commit/13e0b97f46f07414f0bb154c1eb4efc027436f7c) Merge origin main into claude project-thread-lyw8h6
 
 <!-- PM-02 END -->
 
