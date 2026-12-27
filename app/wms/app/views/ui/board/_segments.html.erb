@@ -2,6 +2,13 @@
 <% current = local_assigns.fetch(:current, "page") %>
 <div class="flex min-w-0 shrink-0 gap-0.5 overflow-x-auto rounded-field bg-base-200 p-0.5 [scrollbar-width:none] <%= local_assigns[:css] %>" role="<%= local_assigns.fetch(:role, "navigation") %>" aria-label="<%= label %>">
   <% items.each do |item| %>
-    <%= link_to item[:path], class: "flex shrink-0 items-center gap-1.5 rounded-field px-3 py-1.5 text-[13px] whitespace-nowrap #{item[:here] ? "bg-base-100 font-medium shadow-sm" : "text-muted hover:text-base-content"}", "aria-current": (current if item[:here]), data: item[:data] do %><%= item[:name] %><% if item[:count] %><span class="text-xs <%= item[:here] ? "text-info" : "text-muted" %>"><%= item[:count] %></span><% end %><% end %>
+    <% options = { class: "flex shrink-0 items-center gap-1.5 rounded-field px-3 py-1.5 text-[13px] whitespace-nowrap #{item[:here] ? "bg-base-100 font-medium shadow-sm" : "text-muted hover:text-base-content"}", "aria-current": (current if item[:here]), data: item[:data] } %>
+    <% if item[:path] %>
+      <%= link_to item[:path], **options do %>
+        <%= item[:name] %><% if item[:count] %><span class="text-xs <%= item[:here] ? "text-info" : "text-muted" %>"><%= item[:count] %></span><% end %>
+      <% end %>
+    <% else %>
+      <%= tag.button item[:name], **options, type: "button", disabled: true %>
+    <% end %>
   <% end %>
 </div>

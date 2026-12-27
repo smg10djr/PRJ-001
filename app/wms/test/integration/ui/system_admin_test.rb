@@ -39,6 +39,18 @@ class Ui::SystemAdminTest < ActionDispatch::IntegrationTest
     assert_select "a[href^='/ui/system']", count: 0
   end
 
+  test "UI-12 every account sees all system menu titles with links only for admins" do
+    %w[demo-operator demo-viewer demo-manager].each do |name|
+      login_as name
+      get "/ui", headers: MODERN
+      assert_select "#wms-menu summary", text: "시스템관리"
+      assert_equal Wms::SystemAdmin::PAGES.values, css_select("#wms-menu [data-system-page][aria-disabled=true]").map(&:text)
+      assert_select "#wms-menu a[href^='/ui/system']", 0
+      get "/ui/system/users", headers: MODERN
+      assert_response :forbidden
+    end
+  end
+
   test "SYS-02 all ten screens with populated data and scoped grant lifecycle" do
     get "/ui", headers: MODERN
     assert_select "#wms-menu details:not([open]) summary", text: "시스템관리"

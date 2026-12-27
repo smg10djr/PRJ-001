@@ -301,7 +301,16 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
       assert_select "select", 0
       refute_match(/노트북|고객 B|공급업체|LOT001/, response.body)
     end
+    assert_select "#outbound_order_product_id", 0
+    admin = Wms::Sql.value("SELECT user_id FROM wms_user WHERE subject='demo-admin'")
+    configure_wms(account_admins: [[Wms::DevLogin::ISSUER, "demo-admin"]])
+    writer = Wms::UserAdmin.create_user!(admin, issuer: Wms::DevLogin::ISSUER, subject: "order-writer")
+    Wms::UserAdmin.grant!(admin, user_id: writer, warehouse_id: 1, owner_id: 1, role: "OUTBOUND")
+    login_as "order-writer"
+    page("/ui/outbound")
     assert_select "label[for=outbound_order_product_id]", /상품 번호/
+    assert_select "select", 0
+    refute_match(/노트북|고객 B|공급업체|LOT001/, response.body)
   end
 
   test "S1-11 status table: plan, arrived, confirmed, returned and pending per plan line" do
@@ -320,7 +329,7 @@ class Ui::InboundScreenTest < ActionDispatch::IntegrationTest
     assert_equal [["PO-001", "-", "NB01", "노트북", "적치지시 대기", "100", "100", "90", "10", "90", "-", "0%"]], status_cells
   end
 
-  test "S1-12 a user without STOCK_READ gets the forms but no status table, and nothing is read or audited" do
+  test "S1-12 no stock table or audit without STOCK_READ" do
     login_as "demo-viewer" # has STOCK_READ: sees the table
     page
     assert_select "#inbound_status_title", 1
