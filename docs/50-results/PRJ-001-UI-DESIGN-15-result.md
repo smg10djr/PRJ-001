@@ -25,6 +25,6 @@ app/wms에서 실행했다.
 - `ruby bin/rails test test/system/system_console_test.rb` · 2건, 70개 검증 통과.
 - 시연 DB 사본으로 띄운 서버에 demo-manager로 접속해 그룹 배정·권한·이력의 이름과 390px·1400px의 폭을 확인했다.
 
-bin/check.rb 전체와 PostgreSQL 시험은 실행하지 않았다. 재고 처리는 바꾸지 않아 중복 요청·롤백·동시성 시험은 해당 없다. 독립 검토 전이다.
+로컬 `ruby bin/check.rb` 23단계가 통과했다(PostgreSQL 단계는 생략). [PR 142](https://github.com/smg10djr/PRJ-001/pull/142)의 CI에서 SQLite·PostgreSQL 16 작업이 통과했다. 두 결과는 UI-DESIGN-14를 합치기 전 커밋 7b92d1d 기준이다. 재고 처리는 바꾸지 않아 중복 요청·롤백·동시성 시험은 해당 없다. 독립 검토 전이다.
 
 [위키 지침](../wiki/운영지침.md)과 [지도](../wiki/index.md)를 확인하고 권한관리·개발현황·변경 기록에 반영했다.
