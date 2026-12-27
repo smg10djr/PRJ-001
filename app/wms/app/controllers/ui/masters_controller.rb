@@ -192,8 +192,8 @@ module Ui
     def use_form
       return unless kind == :products
 
-      others = Wms::MasterQuery.elsewhere(**pair)
-      form("use", "다른 창고의 상품 쓰기", post_path("use", id: nil), [field("product_id", "상품", "use", options: others.map { |p| ["#{p[:name]} (#{p[:code]})", p[:id].to_s] })], submit: "이 창고에서 사용") if others.any?
+      others, = Wms::MasterQuery.lookup(:elsewhere, **pair, limit: 1)
+      form("use", "다른 창고의 상품 쓰기", post_path("use", id: nil), [field("product_id", "상품", "use", lookup: lookup_for(:elsewhere, (params[:product_id] if @step == "use"), pair: pair))], submit: "이 창고에서 사용") if others.any?
     end
   end
 end

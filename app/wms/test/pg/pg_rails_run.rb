@@ -221,7 +221,8 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     assert_equal [hold, "0 ~ 20"], query.shortage_hold(hold, **scope).values_at(:hold_id, :range)
     line = "c#{board.case_of_hold(hold)}"
     assert_equal [[line, :count, "등록 대기", 20, 10], ["o#{order_id}", :undo, "예약 대기", nil, nil]], board.rows(**scope).map { |r| [r[:line_id], r[:kind], r[:status][:text], r[:book]&.to_i, r[:short]&.to_i] }
-    [{ "doc" => "x" }, { "location" => "9" }, { "product" => "zzz" }].each { |none| assert_empty board.rows(**scope, filters: none) }
+    [{ "doc" => "x" }, { "location" => "9" }, { "product" => "999" }].each { |none| assert_empty board.rows(**scope, filters: none) }
+    assert_equal board.rows(**scope).pluck(:line_id), board.rows(**scope, filters: { "product" => "1" }).pluck(:line_id)
     assert_equal [line], board.rows(**scope, filters: { "location" => "2" }).pluck(:line_id)
     assert_equal [%w[pick_return order_cancel], [70, 10], {}], [undo.call[:open], undo.call[:undo].values_at("pick_return", "order_cancel").map(&:to_i), undo.call[:returns]]
     id = register_count("op", hold, qty: 9) # one less than the reported shortage explains (ADR-DEV-028)
@@ -301,11 +302,15 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     shortage_fixture!
     pair = { warehouse_id: 1, owner_id: 1 }
     board = Wms::StockBoardQuery
-    product = board.products(**pair, product_text: "nb0")[:rows].sole
+    product = board.products(**pair, product_id: 1)[:rows].sole
     assert_equal Wms::Sql.value("SELECT raw_available FROM v_availability WHERE warehouse_id=1 AND owner_id=1 AND product_id=1").to_d, product[:available]
     assert_equal product, board.products(**pair, product_id: 1, limit: 1, before_id: 2)[:rows].sole
-    slices = board.describe(Wms::StockQuery.slices(**pair, include_empty: false, product_text: "nb0")[:slices])
+    slices = board.describe(Wms::StockQuery.slices(**pair, include_empty: false, product_id: 1)[:slices])
     assert_equal product[:on_hand], slices.sum { |s| s[:on_hand] }
+    [Wms::InboundBoardQuery, Wms::OutboundBoardQuery, Wms::HoldBoardQuery].each do |list| # UI-LOOKUP-01: the chosen number
+      assert_equal [list.rows(**pair).size, 0], %w[1 999].map { |id| list.rows(**pair, filters: { "product" => id }).size }
+    end
+    [Wms::InboundBoardQuery, Wms::OutboundBoardQuery].each { |list| assert_empty list.rows(**pair, filters: { "party" => "999" }) }
     counting = slices.select { |s| s[:status][:text] == "실사 중" }.sole
     refute counting[:holdable]
     assert_equal counting, board.find_slice(**pair, slice_id: counting[:slice_id])
@@ -340,7 +345,7 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     db.execute("UPDATE location SET active=0 WHERE location_id=#{dock}")
     assert_equal "LOCATION_STOPPED", stopped.call("ARRIVAL_REGISTER", pair.merge(request_key: "OFF3", doc_no: "OFF3", dock_location_id: dock, lines: [{ inbound_line_id: 1, actual_product_id: 1, arrived_base_qty: 1 }]))
     choices = Wms::MasterChoices.new(**pair)
-    assert_equal [%w[1], []], [choices.list(:products).map(&:last), choices.list(:locations, "RECEIVING")]
+    assert_equal [%w[1], []], [Wms::MasterQuery.lookup(:products, **pair, q: "nb").first.map { |row| row[:id].to_s }, choices.list(:locations, "RECEIVING")]
   end
 
   test "user mode on PostgreSQL: IDENTITY ids, audited approval and one evidence consumption with the approval grant" do

@@ -53,9 +53,9 @@ module Wms
     end
 
     # 상품별 재고와 가용. 쪽의 상품을 먼저 정하고 그 상품만 집계한다 (세 문장). { rows:, next_before_id: }
-    def products(warehouse_id:, owner_id:, product_id: nil, product_text: nil, limit: StockQuery::MAX_LIMIT, before_id: nil)
+    def products(warehouse_id:, owner_id:, product_id: nil, limit: StockQuery::MAX_LIMIT, before_id: nil)
       ReadRefusal.ensure_no_outer_transaction!
-      where, binds = BoardFilter.where({ "text" => product_text, "id" => product_id }.compact, { "text" => %w[p.product_code p.name], "id" => "c.product_id" })
+      where, binds = BoardFilter.where({ "id" => product_id }.compact, { "id" => "c.product_id" })
       where += " AND c.product_id<?" if before_id
       binds << before_id if before_id
       found = Sql.all("SELECT c.product_id, c.unalloc_reserved_qty AS pool, #{NAMES} FROM stock_avail_ctrl c JOIN product p ON p.product_id=c.product_id " \

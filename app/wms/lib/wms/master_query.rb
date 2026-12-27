@@ -21,6 +21,14 @@ module Wms
                    sql: "SELECT location_id AS id, location_code AS code, location_type, active FROM location WHERE warehouse_id=?" }
     }.freeze
 
+    # 조회 팝업(UI-LOOKUP-01)이 찾는 것. elsewhere 는 같은 화주의 상품 가운데 이 창고에서 아직 쓰지 않는 것이다.
+    LOOKUP_LIMIT = 100
+    LOOKUPS = KINDS.slice(:products, :parties).merge(
+      elsewhere: KINDS[:products].merge(scope: %i[owner_id warehouse_id owner_id],
+                                        sql: "SELECT p.product_id AS id, p.product_code AS code, p.name, p.active FROM product p WHERE p.owner_id=? AND NOT EXISTS " \
+                                             "(SELECT 1 FROM stock_avail_ctrl c WHERE c.warehouse_id=? AND c.owner_id=? AND c.product_id=p.product_id)")
+    ).freeze
+
     # 업무 자료가 이 번호를 가리키는지. 하나라도 있으면 코드·기준단위·위치 종류를 바꿀 수 없다 (R3).
     USES = {
       products: ["inbound_line WHERE product_id", "arrival_line WHERE actual_product_id", "outbound_line WHERE product_id", "stock_slice WHERE product_id", "lot WHERE product_id"],
@@ -48,11 +56,7 @@ module Wms
       ReadRefusal.ensure_no_outer_transaction!
       definition = KINDS.fetch(kind)
       sql, binds = scoped(definition, warehouse_id: warehouse_id, owner_id: owner_id)
-      if q
-        like = "%#{ActiveRecord::Base.sanitize_sql_like(q.downcase, '!')}%"
-        sql += " AND (LOWER(#{definition[:code]}) LIKE ? ESCAPE '!' OR LOWER(#{definition[:name]}) LIKE ? ESCAPE '!')"
-        binds += [like, like]
-      end
+      sql, binds = matching(definition, sql, binds, q) if q
       if before_id
         sql += " AND #{definition[:id]}<?"
         binds << before_id
@@ -69,20 +73,40 @@ module Wms
       Sql.one("#{sql} AND #{definition[:id]}=?", *binds, id)
     end
 
+    # 코드나 이름의 일부로 찾은 [줄, 더 있는가]. 코드순이며 stopped 가 아니면 사용 중인 것만 준다.
+    def lookup(kind, warehouse_id:, owner_id:, q: nil, stopped: false, limit: LOOKUP_LIMIT)
+      definition = LOOKUPS.fetch(kind)
+      sql, binds = scoped(definition, warehouse_id: warehouse_id, owner_id: owner_id)
+      sql, binds = matching(definition, sql, binds, q) if q
+      sql += " AND active=1" unless stopped
+      rows = Sql.all("#{sql} ORDER BY #{definition[:code]}, #{definition[:id]} LIMIT ?", *binds, limit + 1)
+      [rows.first(limit), rows.size > limit]
+    end
+
+    # 고른 번호를 입력 칸에 보일 이름. 그 창고·화주의 것이 아니면 번호만 보인다.
+    def lookup_name(kind, id, **pair)
+      definition = LOOKUPS.fetch(kind)
+      sql, binds = scoped(definition, **pair)
+      row = id.to_s.match?(/\A\d{1,12}\z/) ? Sql.one("#{sql} AND #{definition[:id]}=?", *binds, id.to_i) : nil
+      row ? "#{named(row)}#{" · 사용중지" unless row[:active] == 1}" : "#{definition[:label]} #{id}"
+    end
+
+    # 이름 (코드). 이름이 없으면 코드, 둘 다 없으면 번호.
+    def named(row)
+      name, code = row.values_at(:name, :code).map(&:presence)
+      name && code ? "#{name} (#{code})" : name || code || "번호 #{row[:id]}"
+    end
+
+    def matching(definition, sql, binds, text)
+      like = "%#{ActiveRecord::Base.sanitize_sql_like(text.downcase, '!')}%"
+      ["#{sql} AND (LOWER(#{definition[:code]}) LIKE ? ESCAPE '!' OR LOWER(#{definition[:name]}) LIKE ? ESCAPE '!')", binds + [like, like]]
+    end
+
     def scoped(definition, **pair) = [definition[:sql], pair.values_at(*definition[:scope])]
 
     def used?(kind, id) = USES.fetch(kind).any? { |source| Sql.value("SELECT 1 FROM #{source}=? LIMIT 1", id) }
 
     def lots(product_id) = Sql.all("SELECT lot_id, lot_no FROM lot WHERE product_id=? ORDER BY lot_id DESC LIMIT ?", product_id, LOT_LIMIT)
-
-    # 같은 화주의 상품 가운데 이 창고에서 아직 쓰지 않는 것.
-    def elsewhere(warehouse_id:, owner_id:)
-      Sql.all(<<~SQL, owner_id, warehouse_id, owner_id, MAX_LIMIT)
-        SELECT p.product_id AS id, p.product_code AS code, p.name FROM product p WHERE p.owner_id=? AND p.active=1
-         AND NOT EXISTS (SELECT 1 FROM stock_avail_ctrl c WHERE c.warehouse_id=? AND c.owner_id=? AND c.product_id=p.product_id)
-         ORDER BY p.product_code LIMIT ?
-      SQL
-    end
 
     # 변경 이력(sys_event)의 대상은 "상품 #12 …"로 시작한다.
     def target(kind, id) = "#{KINDS.fetch(kind)[:label]} ##{id}"

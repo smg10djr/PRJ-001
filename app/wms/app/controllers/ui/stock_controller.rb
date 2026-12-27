@@ -9,7 +9,7 @@ module Ui
     include ReadScreen
 
     MODES = { "slice" => "구획별", "product" => "상품별" }.freeze
-    SCREEN_NAMES = %w[show_empty product zone mode line].freeze
+    SCREEN_NAMES = %w[show_empty zone mode line].freeze
     ZONE_TONES = Wms::DashboardQuery::ZONES.values.zip(%w[info ok staging]).to_h.freeze
     HOLD = HoldsController::STEPS.fetch("hold")
 
@@ -43,9 +43,10 @@ module Ui
     # This screen with some conditions changed; a nil value takes one out.
     def stock_page(**extra) = ui_stock_path(screen_query.symbolize_keys.merge(extra).compact)
 
-    # Conditions that narrow the list, as [text, path without it]. The pair and the product text have their own place.
+    # Conditions that narrow the list, as [text, path without it]. The pair has its own place.
     def search_chips
-      [(["구역 #{Wms::DashboardQuery::ZONES[zone]}", { zone: nil }] if zone && mode == "slice"),
+      [(["상품 #{lookup_text(:products, screen_query["product_id"], @pair)}", { product_id: nil }] if screen_query["product_id"].present?),
+       (["구역 #{Wms::DashboardQuery::ZONES[zone]}", { zone: nil }] if zone && mode == "slice"),
        (["위치 #{Wms::PlaceNames.new.code(screen_query["location_id"].to_i)}", { location_id: nil }] if screen_query["location_id"].present? && mode == "slice"),
        (["수량 0 구획 포함", { show_empty: nil }] if screen_query["show_empty"] == "1" && mode == "slice")]
         .compact.map { |name, without| [name, stock_page(**without, before_id: nil, line: nil)] }
@@ -65,15 +66,13 @@ module Ui
       @screen_state = @rows.empty? ? :empty : :list
     end
 
-    def text = screen_query["product"]&.to_s&.strip&.first(50)
-
     def slice_page(query)
       @tree = Wms::StockBoardQuery.tree(**@pair)
-      page = Wms::StockQuery.slices(limit: Wms::StockQuery::MAX_LIMIT, **query, include_empty: screen_query["show_empty"] == "1", product_text: text, location_type: zone)
+      page = Wms::StockQuery.slices(limit: Wms::StockQuery::MAX_LIMIT, **query, include_empty: screen_query["show_empty"] == "1", location_type: zone)
       { rows: Wms::StockBoardQuery.describe(page[:slices]), next_before_id: page[:next_before_id] }
     end
 
-    def product_page(query) = Wms::StockBoardQuery.products(**query.except(:location_id), product_text: text)
+    def product_page(query) = Wms::StockBoardQuery.products(**query.except(:location_id))
 
     # @detail is the selected row, @product the totals of its product, @stock the slices of the product.
     def load_detail

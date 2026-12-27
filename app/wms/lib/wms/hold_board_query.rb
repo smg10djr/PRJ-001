@@ -21,7 +21,7 @@ module Wms
     SQL
 
     EVENT_NAMES = { "HOLD" => "보류", "RELEASE_HOLD" => "보류 해제" }.freeze
-    FILTER_COLUMNS = { "doc" => %w[e.source_key], "location" => PlaceNames.sql("s.location_id"), "product" => %w[p.product_code p.name],
+    FILTER_COLUMNS = { "doc" => %w[e.source_key], "location" => PlaceNames.sql("s.location_id"), "product" => "s.product_id",
                        "q" => ["e.source_key", PlaceNames.sql("s.location_id"), "p.product_code", "p.name"], "reason" => "h.hold_reason" }.freeze
 
     module_function

@@ -11,8 +11,23 @@
     <%= javascript_importmap_tags %>
   </head>
   <body class="min-h-screen bg-page">
-    <main class="wms-main">
+    <main class="wms-main" data-controller="lookup" data-action="submit@document->lookup#check:capture">
       <%= yield %>
+      <%# UI-LOOKUP-01: the one lookup window of every product and party field. %>
+      <dialog class="modal" aria-labelledby="lookup_title" data-lookup-target="dialog" data-action="close->lookup#closed">
+        <div class="modal-box flex max-w-lg flex-col gap-3 p-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold" id="lookup_title" data-lookup-target="title">조회</h2>
+            <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="닫기" data-action="lookup#close"><%= render IconComponent.new("x", css: "size-4") %></button>
+          </div>
+          <div class="flex gap-2" role="search">
+            <input type="text" class="input input-sm h-9 min-w-0 flex-1 max-lg:text-base" aria-label="코드나 명칭" placeholder="코드나 명칭" autocomplete="off" maxlength="120" data-lookup-target="query" data-action="keydown.down->lookup#move keydown.enter->lookup#search">
+            <button type="button" class="btn btn-sm btn-primary h-9" data-action="lookup#search">조회</button>
+          </div>
+          <div class="h-80 overflow-y-auto rounded-field border border-base-300" aria-live="polite" data-lookup-target="results" data-action="keydown.down->lookup#move keydown.up->lookup#move"></div>
+        </div>
+        <div class="modal-backdrop" data-action="click->lookup#close"></div>
+      </dialog>
     </main>
   </body>
 </html>

@@ -1,0 +1,19 @@
+<% if @rows.nil? %>
+  <%= render NoticeComponent.new(state: :error, message: "이 창고와 화주의 기준정보를 볼 권한이 없습니다.") %>
+<% elsif @rows.empty? %>
+  <p class="py-10 text-center text-[13px] text-muted">조건에 맞는 내용이 없습니다.</p>
+<% else %>
+  <table class="lookup-grid table table-sm">
+    <caption class="sr-only">조회 결과</caption>
+    <thead><tr><th scope="col" class="w-2/5">코드</th><th scope="col">명칭</th></tr></thead>
+    <tbody>
+      <% @rows.each do |row| %>
+        <tr data-action="click->lookup#pick" data-id="<%= row[:id] %>" data-text="<%= Wms::MasterQuery.named(row) %>">
+          <th scope="row"><button type="button" class="w-full text-left font-medium"><%= row[:code].presence || "번호 #{row[:id]}" %></button></th>
+          <td><%= row[:name] %><% unless row[:active] == 1 %> <span class="badge badge-soft badge-sm">중지</span><% end %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if @more %><p class="p-2 text-xs text-muted">처음 <%= @rows.size %>건만 보입니다. 코드나 명칭을 더 입력해 조회하세요.</p><% end %>
+<% end %>

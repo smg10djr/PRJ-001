@@ -49,7 +49,7 @@ module Ui
     VERBS = { "task" => "적치지시", "execute" => "적치" }.freeze
     NEW_STEPS = [].freeze
     SEARCH = "예정 문서, 공급처, 상품".freeze # what the search box looks in
-    FILTERS = [{ name: "doc", label: "예정 문서" }, { name: "party", label: "공급처" }, { name: "product", label: "상품" }].freeze
+    FILTERS = [{ name: "doc", label: "예정 문서" }, { name: "party", label: "공급처", lookup: :parties }, { name: "product", label: "상품", lookup: :products }].freeze
     # Values the panel takes from the selected line; the user does not type them.
     HIDDEN_FIELDS = %w[warehouse_id owner_id receipt_line_id from_slice_id task_line_id].freeze
 

@@ -14,14 +14,25 @@ module Ui
 
     def record_screen
       return unless principal && request.get? && response.successful? && request.format.html?
-      return if %w[search sessions].include?(controller_name) || request.headers["X-Sec-Purpose"] == "prefetch"
+      return if %w[search lookup sessions].include?(controller_name) || request.headers["X-Sec-Purpose"] == "prefetch"
 
       key = controller_name == "system" ? "system/#{request.path_parameters[:page] || 'users'}" : controller_name.tr("_", "-")
       Wms::SystemActivity.record(:visits, principal.user_id, key)
     end
 
+    # UI-LOOKUP-01: the `lookup:` of a field that is chosen in the lookup window. The name of the chosen number is read only with STOCK_READ
+    # on the pair. stopped: a search condition also finds masters that are no longer used.
+    def lookup_for(kind, value, pair: STATUS_PAIR, stopped: false)
+      { url: ui_lookup_path(kind: kind, **pair, **(stopped ? { stopped: 1 } : {})), text: (lookup_text(kind, value, pair) if value.present?) }
+    end
+
+    def lookup_text(kind, value, pair = STATUS_PAIR)
+      (@lookup_texts ||= {})[[kind, value.to_s, pair]] ||=
+        Wms::Grants.open_for(principal.user_id, *pair.values, "STOCK_READ").any? ? Wms::MasterQuery.lookup_name(kind, value, **pair) : value.to_s
+    end
+
     attr_reader :principal
-    helper_method :principal, :nav_links, :can_post?, :shell_status, :system_catalog, :system_page_path
+    helper_method :lookup_for, :lookup_text, :principal, :nav_links, :can_post?, :shell_status, :system_catalog, :system_page_path
 
     NAV = [["반입", :ui_inbound_path], ["적치", :ui_putaway_path], ["출고", :ui_outbound_path], ["보류", :ui_holds_path], ["예외 처리", :ui_exceptions_path], ["재고·가용량", :ui_stock_path], ["기준정보", :ui_masters_path], ["실사 증빙", :ui_count_evidences_path], ["감사 이벤트", :ui_audit_events_path], ["업무일", :ui_business_day_path], ["시나리오", :ui_scenarios_path]].freeze
 

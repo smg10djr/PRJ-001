@@ -384,11 +384,14 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     assert_empty docs.("/ui/inbound?doc=%25"), "% is a plain character"
     assert_empty docs.("/ui/inbound?doc=P_-001")
     assert_select "#inbound_status_title ~ *", /조건에 맞는 자료가 없습니다/
-    assert_empty docs.("/ui/inbound?party=no-such-party")
+    assert_empty docs.("/ui/inbound?party=2")
     assert_empty docs.("/ui/inbound?kind=TRANSFER")
     assert_equal 2, docs.("/ui/inbound?kind=nonsense").size, "a value outside the list is ignored"
-    assert_equal 2, docs.("/ui/inbound?product=NB").size
-    assert_select "#inbound_search_product[value=NB]"
+    assert_equal 2, docs.("/ui/inbound?product=1").size
+    assert_select "#inbound_search_product[value='노트북 (NB01)']"
+    assert_select "#inbound_search_product_value[name=product][value='1']"
+    assert_select "a[aria-label='상품 노트북 (NB01) 조건 빼기'][href='/ui/inbound']"
+    assert_equal 2, docs.("/ui/inbound?product=NB").size, "only a chosen number is a condition"
     assert_select "a[data-tab=all] span", "2"
 
     # UI-DESIGN-11: the search box looks in the document, the party and the product; the other conditions still apply.
@@ -407,7 +410,7 @@ class Ui::PutawayScreenTest < ActionDispatch::IntegrationTest
     end
     assert_equal ["PO-001"], docs.("/ui/putaway?doc=PO")
     assert_select "tbody th a[href*='doc=PO']"
-    assert_empty docs.("/ui/putaway?product=no-such-product")
+    assert_empty docs.("/ui/putaway?product=2")
 
     line = Wms::Sql.value("SELECT min(inbound_line_id) FROM inbound_line")
     get "/ui/putaway?doc=PO&line=#{line}&act=task", headers: MODERN

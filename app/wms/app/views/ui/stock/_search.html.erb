@@ -7,12 +7,9 @@
    fields << ["location_id", "위치 번호", false] if mode == "slice" %>
 <%= form_with url: ui_stock_path, method: :get, id: "stock_search", role: "search", "aria-label": "조회 조건",
       class: "board-search flex shrink-0 flex-wrap items-center gap-2 px-4 pb-4 lg:px-6" do %>
-  <div class="input input-sm h-9 w-full gap-2 sm:w-64">
-    <label for="f_product" class="sr-only">상품</label>
-    <%= search_field_tag "product", q["product"], id: "f_product", enterkeyhint: "search", placeholder: "상품 코드나 이름", class: "min-w-0 flex-1", autocomplete: "off", maxlength: 50,
-          "aria-describedby": (ScreenStateComponent::DOM_ID if invalid), "aria-invalid": (invalid ? "true" : nil) %>
-    <span class="text-muted"><%= render IconComponent.new("search", css: "size-4") %></span>
-  </div>
+  <label for="f_product_id" class="sr-only">상품</label>
+  <%= render LookupFieldComponent.new(id: "f_product_id", name: "product_id", label: "상품", value: q["product_id"], placeholder: "상품 코드나 명칭", css: "h-9 w-full sm:w-64", submit: true,
+        describedby: (ScreenStateComponent::DOM_ID if invalid), invalid: invalid, **lookup_for(:products, q["product_id"], pair: @pair || Ui::BaseController::STATUS_PAIR, stopped: true)) %>
   <% unless open %>
     <button type="button" class="btn btn-sm filter-button h-9 font-medium" popovertarget="stock_filter"><%= render IconComponent.new("sliders-horizontal", css: "size-4") %>필터</button>
     <span class="px-1 text-[13px] text-muted">창고 <%= q["warehouse_id"] %> · 화주 <%= q["owner_id"] %></span>
@@ -38,7 +35,7 @@
     <% else %>
       <%= hidden_field_tag :mode, mode, id: nil %>
     <% end %>
-    <% %w[product_id limit].each do |name| %><%= hidden_field_tag name, q[name], id: nil if q[name] && !invalid %><% end %>
+    <% %w[limit].each do |name| %><%= hidden_field_tag name, q[name], id: nil if q[name] && !invalid %><% end %>
     <div class="flex justify-end gap-2">
       <%= link_to "초기화", ui_stock_path({ mode: (mode unless mode == "slice") }.compact), class: "btn btn-sm btn-ghost" %>
       <button type="submit" class="btn btn-sm btn-primary">조회</button>

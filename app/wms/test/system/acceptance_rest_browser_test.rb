@@ -39,7 +39,7 @@ class AcceptanceRestBrowserTest < ApplicationSystemTestCase
     yield if block_given?
     fields.each do |name, value|
       field = find("##{form}_#{name}")
-      field.tag_name == "select" ? field.find("option[value='#{value}']").select_option : field.set(value)
+      field.tag_name == "select" ? field.find("option[value='#{value}']").select_option : set_number(field, value)
     end
   end
 
@@ -136,7 +136,9 @@ class AcceptanceRestBrowserTest < ApplicationSystemTestCase
     [:worker, :manager].map do |who|
       using_session(who) do
         assert_no_selector "[data-old]", visible: :all, wait: 15
-        page.has_css?("##{form} [role=alert]", wait: 0) ? find("##{form} [role=alert]").text : :done
+        # 등록 창은 서서히 나타나므로 거절 문구가 바로 보이지 않을 수 있다. 완료 문구나 거절 문구가 보일 때까지 기다린다.
+        shown = find("#outbound_notice, ##{form} [role=alert]", wait: 15)
+        shown[:id] == "outbound_notice" ? :done : shown.text
       end
     end
   end
