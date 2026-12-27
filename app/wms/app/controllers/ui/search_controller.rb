@@ -6,9 +6,19 @@ module Ui
 
     def show
       text = params[:q].to_s.strip.first(MAX_LENGTH)
-      screens = nav_links.select { |label, _path| label.downcase.include?(text.downcase) }.map { |label, path| { title: label, path: path, icon: UserBarComponent.icon_for(path) } }
+      screens = nav_links.flat_map do |label, path|
+        links = if path == ui_system_path
+          Wms::SystemAdmin::PAGES.map { |key, title| ["#{label} · #{title}", ui_system_path(key)] }
+        else
+          [[label, path]]
+        end
+        links.filter_map do |title, url|
+          { title: title, path: url, icon: UserBarComponent.icon_for(path) } if title.downcase.include?(text.downcase)
+        end
+      end
       @groups = [["화면", screens]]
       @groups += documents(text) if text.present? && Wms::Grants.open_for(principal.user_id, *STATUS_PAIR.values, "STOCK_READ").any?
+      @groups.each { |_, rows| rows.select! { |row| system_catalog.accessible?(row[:path].split("?").first) } }
       render layout: false
     end
 

@@ -1,0 +1,27 @@
+<% add = editor_button("category-form", "코드 그룹 등록", {position: 10}, text: "그룹 등록", primary: true) %>
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+  <% masters = @categories.map { |c| c.merge(state: state_label(c), current: @category == c) } %>
+  <%= system_grid "코드 목록", masters, { category: "분류", label: "명칭", position: "순서", state: "상태" }, toolbar: add, width: 130 do |c| %>
+    <%= link_to "상세", ui_system_path("codes", category: c[:category]), class: "btn btn-sm btn-ghost" %>
+    <%= editor_button("category-form", "그룹 수정", c.slice(:category, :label, :position, :enabled)) %>
+  <% end %>
+  <% if @category %>
+    <% key = @category[:category]
+       details = @codes.select { |c| c[:category] == key && c[:code].present? }.map { |c| c.merge(state: state_label(c)) }
+       add_code = editor_button("code-form", "상세코드 등록", { category: key, position: 10 }, text: "코드 등록", primary: true) %>
+    <%= system_grid "#{@category[:label]} · 상세코드", details, { code: "코드", label: "명칭", position: "순서", state: "상태" }, toolbar: add_code, width: 100 do |c| %>
+      <%= editor_button("code-form", "상세코드 수정", c.slice(:category, :code, :label, :position, :enabled)) %>
+    <% end %>
+  <% else %><p class="text-sm text-muted">먼저 코드 그룹을 등록하세요.</p><% end %>
+</div>
+<% %w[category code].each do |kind| %>
+  <%= render layout: "ui/system/editor", locals: { id: "#{kind}-form", operation: "code" } do |f| %>
+    <label>분류<%= f.text_field :category, required: true, maxlength: 32, pattern: "[A-Z0-9_]+", class: "input", placeholder: "예: UNIT_TYPE", data: { key: true } %></label>
+    <% if kind == "code" %>
+      <label>상세코드<%= f.text_field :code, required: true, maxlength: 32, pattern: "[A-Z0-9_]+", class: "input", placeholder: "예: EA", data: { key: true } %></label>
+    <% else %><%= f.hidden_field :code, value: "" %><% end %>
+    <label>명칭<%= f.text_field :label, required: true, maxlength: 100, class: "input" %></label>
+    <label>순서<%= f.number_field :position, min: 0, required: true, class: "input" %></label>
+    <%= enabled_input(f) %>
+  <% end %>
+<% end %>

@@ -1,0 +1,16 @@
+<% rows = @activity.map do |row|
+     key = row[:event]
+     label = if @page == "logins"
+       key
+     elsif key.start_with?("system/")
+       @pages.fetch(key.split("/").last, key)
+     elsif key == "home"
+       "현황"
+     else
+       Wms::SystemCatalog::SCREENS.dig("/ui/#{key}", :name) || key
+     end
+     { time: local_time(row[:time]), subject: @names[row[:user_id]] || "미인증", state: label }
+   end %>
+<p class="text-sm text-muted">이 서버의 최근 1,000건을 표시합니다. 로그인 실패 시 입력한 계정과 인증 키는 기록하지 않습니다.</p>
+<%= system_grid @pages[@page], rows, { time: "일시 (한국)", subject: "사용자", state: @page == "logins" ? "결과" : "접속 화면" },
+                state: @page == "logins" ? ["로그인 성공", "로그인 실패", "로그아웃"] : nil %>

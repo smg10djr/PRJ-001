@@ -1,0 +1,16 @@
+<dialog id="<%= id %>" class="modal" aria-labelledby="<%= id %>-heading">
+  <div class="modal-box bg-base-100">
+    <div class="flex justify-between items-center mb-5">
+      <h2 data-heading id="<%= id %>-heading" class="font-semibold text-lg"></h2>
+      <button type="button" aria-label="닫기" class="btn btn-ghost btn-sm" data-action="system-editor#close">✕</button>
+    </div>
+    <%= form_with url: ui_system_path(@page), class: "sys-editor grid gap-4" do |f| %>
+      <%= f.hidden_field :operation, value: operation %>
+      <%= yield f %>
+      <div class="flex justify-end items-center gap-2 border-t border-base-200 pt-4">
+        <button type="button" class="btn" data-action="system-editor#close">취소</button>
+        <%= f.submit "저장", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</dialog>

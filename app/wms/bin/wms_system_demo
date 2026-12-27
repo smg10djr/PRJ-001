@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# Isolated local development process. Never persist the shared demo login secret.
+require "securerandom"
+require "rbconfig"
+require "json"
+
+abort "개발 환경에서만 실행하세요." unless ENV.fetch("RAILS_ENV", "development") == "development" && !ENV.key?("DATABASE_URL")
+abort "관리자 설정이 이미 있습니다. 기존 서버 설정을 사용하세요." unless ENV["WMS_ACCOUNT_ADMINS"].to_s.empty?
+Dir.chdir(File.expand_path("..", __dir__))
+ENV["RAILS_ENV"] = "development"
+ENV["WMS_AUTH_MODE"] = "user"
+ENV["WMS_DEV_LOGIN"] = "1"
+ENV["WMS_DEV_LOGIN_SECRET"] = SecureRandom.hex(16)
+ENV["WMS_ACCOUNT_ADMINS"] = JSON.generate([["urn:wms:dev", "demo-admin"]])
+abort "DB 설치 상태와 demo-admin 계정을 확인하세요." unless system(RbConfig.ruby, "bin/rails", "runner",
+  "abort unless Wms::SystemCatalog.installed? && Wms::GlobalAuthority.active_admin_ids.one?")
+puts "http://127.0.0.1:3910/ui/system · demo-admin"
+puts "이 실행에서만 쓰는 개발 로그인 키: #{ENV.fetch('WMS_DEV_LOGIN_SECRET')}"
+exec RbConfig.ruby, "bin/rails", "server", "-b", "127.0.0.1", "-p", "3910", "-P", "tmp/pids/system-demo.pid"

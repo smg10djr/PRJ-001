@@ -1,0 +1,11 @@
+<% add = editor_button("team-form", "그룹 등록", { operation: "team" }, text: "그룹 등록", primary: true) %>
+<%= system_grid "그룹 목록", @teams, { id: "그룹 번호", name: "그룹명", members: "사용자 배정 건수" }, toolbar: add, width: 320 do |team| %>
+  <%= link_to "사용자 배정", ui_system_path("members", team_id: team[:id]), class: "btn btn-sm btn-ghost" %>
+  <%= link_to "메뉴·권한", ui_system_path("permissions", team_id: team[:id]), class: "btn btn-sm btn-ghost" %>
+  <%= editor_button("team-form", "그룹 수정", { team_id: team[:id], label: team[:name], operation: "rename_team" }) %>
+  <%= button_to "삭제", ui_system_path("groups"), params: { operation: "delete_team", team_id: team[:id] }, disabled: team[:members].positive?, class: "btn btn-sm", form: { data: { turbo_confirm: "빈 그룹과 설정을 삭제할까요?" } } %>
+<% end %>
+<%= render layout: "ui/system/editor", locals: { id: "team-form", operation: "team" } do |f| %>
+  <%= f.hidden_field :team_id %>
+  <label>그룹명<%= f.text_field :label, required: true, maxlength: 100, class: "input" %></label>
+<% end %>

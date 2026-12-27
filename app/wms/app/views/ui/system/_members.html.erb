@@ -1,0 +1,11 @@
+<% if @group && @pair %>
+  <% assigned = @members.select { |m| "#{m[:warehouse_id]}:#{m[:owner_id]}" == @pair }.pluck(:user_id) %>
+  <% right, left = @users.select { |u| u[:status] == "ACTIVE" && u[:user_id] != principal.user_id }.partition { |u| assigned.include?(u[:user_id]) } %>
+  <div class="flex flex-wrap gap-2 text-sm items-center">
+    <strong><%= @team[:name] %> · 창고 <%= @pair.split(":").first %> / 화주 <%= @pair.split(":").last %></strong>
+    <span class="text-muted">선택한 창고·화주에 그룹 역할이 적용됩니다.</span>
+    <%= link_to "그룹 권한 보기", ui_system_path("permissions", team_id: @team[:id]), class: "link link-primary ml-auto" %>
+  </div>
+  <%= render "transfer", noun: "사용자", left: left, right: right, add: "assign", remove: "unassign", pick: :user_id,
+             columns: { subject: "로그인 ID", label: "표시명", department_name: "부서" } %>
+<% elsif @group %><p>배정 가능한 창고·화주가 없습니다.</p><% end %>

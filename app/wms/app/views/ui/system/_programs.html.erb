@@ -1,0 +1,15 @@
+<% rows = Wms::SystemCatalog::SCREENS.map do |path, screen|
+     item = @catalog.program(path)
+     item.merge(path: path, name: screen[:name], program_id: path.split("/").last.upcase.tr("-", "_"), state: state_label(item))
+   end %>
+<%= system_grid "프로그램 목록", rows, { program_id: "프로그램 ID", name: "프로그램명", path: "URL", state: "상태", description: "비고" },
+                state: %w[사용 중지], width: 105, hint: "프로그램 ID, 이름, URL 검색" do |row| %>
+  <%= editor_button("program-form", "프로그램 수정", row.slice(:path, :name, :description, :enabled)) %>
+<% end %>
+<%= render layout: "ui/system/editor", locals: { id: "program-form", operation: "program" } do |f| %>
+  <label>프로그램명<%= f.text_field :name, readonly: true, class: "input" %></label>
+  <label>URL<%= f.text_field :path, readonly: true, class: "input" %></label>
+  <label>비고<%= f.text_field :description, maxlength: 100, class: "input" %></label>
+  <%= enabled_input(f) %>
+  <p class="text-sm text-muted">서버에 등록된 화면만 관리합니다. 프로그램을 중지해도 API 권한은 유지됩니다.</p>
+<% end %>
