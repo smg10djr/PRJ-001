@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#374](https://github.com/smg10djr/PRJ-001/actions/runs/52089248006) · [81afc0a](https://github.com/smg10djr/PRJ-001/commit/81afc0a59f865cf73bfc431c6b72f7a52832e1bf) · 총 1,153건 (실패 0, 오류 0, 개별 시험 생략 0)
+**main CI 성공** [#376](https://github.com/smg10djr/PRJ-001/actions/runs/52090523138) · [86771fc](https://github.com/smg10djr/PRJ-001/commit/86771fc876ea5dc1e8fb05af2b682a160d65c7bf) · 총 1,153건 (실패 0, 오류 0, 개별 시험 생략 0)
 
 SQLite 성공 1,071건 · PostgreSQL 16 성공 82건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [81afc0a](https://github.com/smg10djr/PRJ-001/commit/81afc0a59f865cf73bfc431c6b72f7a52832e1bf) Merge pull request  129 from smg10djr shortage-reopen-impl · [892c6b6](https://github.com/smg10djr/PRJ-001/commit/892c6b645a542e0b2ea36de6ebec180720f341cc) Merge pull request  131 from smg10djr claude project-threa
+- main 변경 · [86771fc](https://github.com/smg10djr/PRJ-001/commit/86771fc876ea5dc1e8fb05af2b682a160d65c7bf) Merge pull request  132 from smg10djr docs uat-01-env-sync · [300a6c7](https://github.com/smg10djr/PRJ-001/commit/300a6c7f44cea980701262fe903e77794e709232) merge  origin main(SHORT-01)을 반영
 
 <!-- PM-02 END -->
 
