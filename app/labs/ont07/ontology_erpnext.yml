@@ -1,0 +1,87 @@
+# ONT-07 ERPNext v15용 온톨로지 지도. 조회 프로그램은 PRJ-001과 같은 app/wms/lib/wms/ontology_query.rb를 쓴다.
+# 필드 근거: docs/25-model/REF-002/fields.csv. 테이블 이름에 빈칸이 있어 `로 감싼다(MariaDB와 SQLite가 함께 읽는다).
+# PRJ-001과 뜻이 다른 용어는 같은 이름을 쓰지 않는다. 가용재고와 보류는 표준 재고 테이블에 같은 뜻의 자료가 없어 넣지 않았다.
+범위이름: [창고, 회사]
+개념:
+  재고:
+    뜻: 한 창고에 있는 상품 하나의 합계(Bin). 예약된 수량도 현재고에 포함된다. 위치는 말단 창고로 나눈다.
+    같은말: [현재고, 보유 재고]
+    테이블: tabBin
+    번호: name
+    범위: { 창고: warehouse, 회사: 보관위치.company }
+    단위: 상품.단위
+    수량: { 현재고: actual_qty, 할당수량: reserved_stock }
+    남은수량:
+      예약뺀수량: [현재고, 할당수량]
+    화살표:
+      상품: { 대상: 상품, 연결: item_code }
+      보관위치: { 대상: 위치, 연결: warehouse }
+
+  상품:
+    뜻: 물류센터에서 관리하는 품목
+    같은말: [품목, 제품, SKU]
+    테이블: tabItem
+    번호: name
+    값: { 코드: item_code, 이름: item_name, 단위: stock_uom }
+
+  위치:
+    뜻: 상품을 놓는 자리. ERPNext에서는 말단 창고다.
+    같은말: [로케이션, 창고]
+    테이블: tabWarehouse
+    번호: name
+    값: { 이름: warehouse_name, 상위창고: parent_warehouse, 불합격창고: is_rejected_warehouse }
+
+  예약:
+    뜻: 주문을 위해 잡아 둔 재고. 늘 창고가 정해져 있다.
+    같은말: [할당]
+    테이블: "`tabStock Reservation Entry`"
+    번호: name
+    범위: { 창고: warehouse, 회사: company }
+    늘적용: [[문서상태, 같음, 1]]
+    단위: 상품.단위
+    수량: { 예약수량: reserved_qty, 출고된수량: delivered_qty }
+    남은수량:
+      남은예약수량: [예약수량, 출고된수량]
+    값: { 주문번호: voucher_no, 상태: status, 문서상태: docstatus }
+    화살표:
+      상품: { 대상: 상품, 연결: item_code }
+
+  출고문서:
+    뜻: 확정한 납품서 한 건
+    테이블: "`tabDelivery Note`"
+    번호: name
+    값: { 업무일: posting_date, 납품처: customer_name }
+
+  출고행:
+    뜻: 확정한 납품서의 상품 한 줄. 납품서 머리에는 창고가 없으므로 출고는 줄에서 찾고, 문서.번호로 묶으면 한 줄이 출고 한 건이다.
+    같은말: [출고, 출하, 납품]
+    테이블: "`tabDelivery Note Item`"
+    번호: name
+    범위: { 창고: warehouse, 회사: 문서.company }
+    늘적용: [[문서상태, 같음, 1]]
+    단위: 상품.단위
+    수량: { 출고수량: stock_qty }
+    값: { 문서상태: docstatus }
+    화살표:
+      문서: { 대상: 출고문서, 연결: parent }
+      상품: { 대상: 상품, 연결: item_code }
+
+  입고문서:
+    뜻: 확정한 입고 문서 한 건
+    테이블: "`tabPurchase Receipt`"
+    번호: name
+    값: { 업무일: posting_date, 공급처: supplier_name }
+
+  입고확정행:
+    뜻: 입고로 확정되어 재고가 된 상품 한 줄
+    같은말: [입고 확정]
+    테이블: "`tabPurchase Receipt Item`"
+    번호: name
+    범위: { 창고: warehouse, 회사: 문서.company }
+    늘적용: [[문서상태, 같음, 1]]
+    단위: 상품.단위
+    수량: { 확정수량: stock_qty }
+    값: { 문서상태: docstatus }
+    화살표:
+      문서: { 대상: 입고문서, 연결: parent }
+      상품: { 대상: 상품, 연결: item_code }
