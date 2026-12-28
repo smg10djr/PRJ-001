@@ -137,3 +137,9 @@ suites:
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont03/questions_test.rb", "--seed", "1234"]
     fast: false
     watch: ["app/labs/ont03/", "app/labs/ont02/"]
+  - id: ont04
+    label: ONT-04 wider ontology map (outbound, shortage, inbound), development questions, scope split, same numbers as WarehouseReports (W01~W06)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont04/wider_map_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/ont02/", "app/labs/ont03/", "app/labs/ont04/", "app/prj001/lib/warehouse_reports.rb"]

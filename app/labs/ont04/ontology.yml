@@ -1,0 +1,283 @@
+# ONT-04 온톨로지. ONT-02 지도(../ont02/ontology.yml)에 출고, 부족, 입고를 더했다. ONT-02 지도는 처음 결과를 다시 재려고 그대로 둔다.
+# 조회 프로그램은 ../ont02/ontology_query.rb를 함께 쓴다. 문법 설명은 그 파일 머리말에 있다.
+#
+# 화살표는 "여러 건 → 한 건", 딸린것은 반대 방향이다. 딸린것은 JOIN하지 않으므로 어느 쪽으로도 수량이 중복되지 않는다.
+# 테이블 하나를 넣을 때는 그 테이블의 업무 컬럼과 FK를 함께 적는다. 화살표는 질문 하나에 맞춰 고르지 않는다.
+개념:
+  재고:
+    뜻: 한 위치에 놓인 상품 한 덩어리. 보류되거나 할당된 수량도 현재고에 포함된다.
+    같은말: [재고 구획, 현재고, 보유 재고]
+    테이블: stock_slice
+    번호: slice_id
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    단위: 상품.단위
+    수량: { 현재고: on_hand_qty, 할당수량: allocated_qty }
+    값: { 상태: stock_status }
+    코드:
+      상태: { AVAILABLE: 정상, DAMAGED: 파손, QUARANTINE: 격리 }
+    화살표:
+      소유자: { 대상: 화주, 연결: owner_id }
+      상품: { 대상: 상품, 연결: product_id }
+      보관위치: { 대상: 위치, 연결: location_id }
+    딸린것:
+      보류: { 대상: 보류, 연결: slice_id }
+
+  보류:
+    뜻: 재고를 쓰지 못하게 묶어 둔 기록. 해제된 기록도 남아 있으므로 지금 묶인 것만 보려면 용어 "보류중"을 쓴다.
+    같은말: [묶인 재고, 사용 제한]
+    테이블: stock_hold
+    번호: hold_id
+    범위: 묶인재고
+    단위: 묶인재고.상품.단위
+    수량: { 보류수량: hold_qty }
+    값: { 사유: hold_reason, 해제일시: released_at }
+    용어:
+      보류중: [[해제일시, 비어있음]]
+      피킹부족조사중: [[해제일시, 비어있음], [사유, 같음, PICK_SHORTAGE]]
+    화살표:
+      묶인재고: { 대상: 재고, 연결: slice_id }
+
+  가용재고:
+    뜻: 새 주문에 약속할 수 있는 수량. 기존 WMS 계산을 그대로 읽는다. 행이 없으면 0이 아니라 조회값 없음이다.
+    같은말: [쓸 수 있는 재고, 출고 가능 수량, 가용량]
+    테이블: v_availability
+    번호: [warehouse_id, owner_id, product_id]
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    단위: 상품.단위
+    수량: { 가용수량: raw_available }
+    화살표:
+      창고: { 대상: 창고, 연결: warehouse_id }
+      소유자: { 대상: 화주, 연결: owner_id }
+      상품: { 대상: 상품, 연결: product_id }
+
+  예약대기:
+    뜻: 주문에 예약됐지만 아직 어느 위치에서 꺼낼지 정하지 않은 수량. 가용재고에서 한 번 빠진다.
+    같은말: [미할당 예약]
+    테이블: stock_avail_ctrl
+    번호: [warehouse_id, owner_id, product_id]
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    단위: 상품.단위
+    수량: { 예약대기수량: unalloc_reserved_qty }
+    화살표:
+      창고: { 대상: 창고, 연결: warehouse_id }
+      소유자: { 대상: 화주, 연결: owner_id }
+      상품: { 대상: 상품, 연결: product_id }
+
+  상품:
+    뜻: 물류센터에서 관리하는 품목
+    같은말: [품목, 제품, SKU]
+    테이블: product
+    번호: product_id
+    값: { 코드: product_code, 이름: name, 단위: base_uom }
+
+  위치:
+    뜻: 창고 안에서 상품을 놓는 자리
+    같은말: [로케이션]
+    테이블: location
+    번호: location_id
+    값: { 종류: location_type }
+    코드:
+      종류: { RECEIVING: 입고장, STORAGE: 보관, STAGING: 출고 대기 }
+    화살표:
+      소속창고: { 대상: 창고, 연결: warehouse_id }
+
+  창고:
+    뜻: 상품을 보관하는 시설
+    같은말: [물류센터]
+    테이블: warehouse
+    번호: warehouse_id
+    값: { 코드: warehouse_code }
+
+  화주:
+    뜻: 재고의 주인
+    테이블: party
+    번호: party_id
+    값: { 코드: party_code, 이름: name }
+
+  거래처:
+    뜻: 물건을 보내거나 받는 상대. 납품처와 공급처가 여기에 있다.
+    같은말: [납품처, 공급처]
+    테이블: party
+    번호: party_id
+    값: { 코드: party_code, 이름: name }
+
+  사건:
+    뜻: 업무 처리 한 번의 기록. 업무일은 그 처리를 어느 날의 일로 셀지 정한 날짜다.
+    테이블: work_event
+    번호: event_id
+    값: { 종류: event_type, 업무일: effective_date }
+
+  # ── 출고 ──
+  출고주문:
+    뜻: 납품처가 요청한 주문 한 건. 상품과 수량은 출고주문행에 있다.
+    같은말: [주문, 주문서]
+    테이블: outbound_order
+    번호: outbound_id
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    값: { 주문번호: ext_order_no }
+    화살표:
+      창고: { 대상: 창고, 연결: warehouse_id }
+      소유자: { 대상: 화주, 연결: owner_id }
+      납품처: { 대상: 거래처, 연결: ship_to_party_id }
+
+  출고주문행:
+    뜻: 주문 안의 상품 한 줄. 미출고수량이 0보다 크면 아직 다 나가지 않은 것이다.
+    같은말: [주문 상품, 주문 줄]
+    테이블: outbound_line
+    번호: outbound_line_id
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    단위: 상품.단위
+    수량: { 요청수량: request_qty, 출고수량: issued_qty, 취소수량: cancelled_qty }
+    모은수량:
+      할당수량: { 딸린것: 확보, 수량: 확보수량, 조건: [[단계, 같음, ALLOCATED]] }
+      부족수량: { 딸린것: 부족, 수량: 미해결수량 }
+    남은수량:
+      미출고수량: [요청수량, 취소수량, 출고수량]
+    값: { 줄번호: line_no }
+    용어:
+      안나간것: [[미출고수량, 큼, 0]]
+    화살표:
+      주문: { 대상: 출고주문, 연결: outbound_id }
+      창고: { 대상: 창고, 연결: warehouse_id }
+      소유자: { 대상: 화주, 연결: owner_id }
+      상품: { 대상: 상품, 연결: product_id }
+    딸린것:
+      확보: { 대상: 확보, 연결: outbound_line_id }
+      부족: { 대상: 부족, 연결: outbound_line_id }
+
+  확보:
+    뜻: 주문행을 위해 잡아 둔 재고. 아직 출고되지 않은 수량만 남는다.
+    같은말: [예약, 할당]
+    테이블: stock_commitment
+    번호: commitment_id
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    단위: 상품.단위
+    수량: { 확보수량: open_qty }
+    값: { 단계: commitment_stage }
+    코드:
+      단계: { UNALLOCATED: 위치를 정하지 않은 예약, ALLOCATED: 위치를 정한 할당, PICKED: 피킹 완료 }
+    화살표:
+      주문행: { 대상: 출고주문행, 연결: outbound_line_id }
+      상품: { 대상: 상품, 연결: product_id }
+      재고: { 대상: 재고, 연결: slice_id }
+
+  출고:
+    뜻: 물건이 실제로 나간 것을 확정한 문서 한 건. 건수를 세면 출고 건수다.
+    같은말: [출고 확정, 출하]
+    테이블: shipment
+    번호: shipment_id
+    범위: 주문
+    값: { 출고번호: shipment_no }
+    화살표:
+      주문: { 대상: 출고주문, 연결: outbound_id }
+      사건: { 대상: 사건, 연결: event_id }
+
+  부족:
+    뜻: 주문에 필요한 수량을 채우지 못한 사건 한 건. 해결된 건도 남아 있다. 횟수는 건수로, 지금 모자란 양은 미해결수량으로 답한다.
+    같은말: [결품, 재고 부족]
+    테이블: v_shortage_status
+    번호: case_id
+    범위: 주문행
+    단위: 주문행.상품.단위
+    수량: { 발생수량: qty, 미해결수량: unresolved_qty }
+    값: { 사유: reason, 담당자: assignee_id, 조사중: investigation_open }
+    코드:
+      사유: { PICK_SHORTAGE: 피킹 부족, RESERVE_SHORT: 예약 부족, DAMAGE: 파손, MISSING: 분실, WRONG_PICK: 오피킹 }
+      조사중: { 1: 조사 중, 0: 조사 없음 }
+    용어:
+      처리할것: [{ 하나이상: [[미해결수량, 큼, 0], [조사중, 같음, 1]] }]
+    화살표:
+      주문행: { 대상: 출고주문행, 연결: outbound_line_id }
+      발생: { 대상: 사건, 연결: case_id }
+      재고: { 대상: 재고, 연결: slice_id }
+
+  # ── 입고 ──
+  입고예정:
+    뜻: 들어오기로 한 문서 한 건. 상품과 수량은 입고예정행에 있다. 도착 예정 시각은 기록하지 않는다.
+    같은말: [발주, 입고 예정 문서]
+    테이블: inbound_order
+    번호: inbound_id
+    범위: { 창고: warehouse_id, 화주: owner_id }
+    값: { 문서번호: doc_no }
+    화살표:
+      창고: { 대상: 창고, 연결: warehouse_id }
+      소유자: { 대상: 화주, 연결: owner_id }
+      공급처: { 대상: 거래처, 연결: source_party_id }
+
+  입고예정행:
+    뜻: 입고 예정의 상품 한 줄. 도착했어도 입고 확정 전이면 입고잔량에 남는다.
+    테이블: inbound_line
+    번호: inbound_line_id
+    범위: 예정
+    단위: 상품.단위
+    수량: { 예정수량: plan_base_qty }
+    모은수량:
+      입고확정수량: { 딸린것: [도착, 확정], 수량: 확정수량 }
+    남은수량:
+      입고잔량: [예정수량, 입고확정수량]
+    값: { 줄번호: line_no }
+    용어:
+      덜들어온것: [[입고잔량, 큼, 0]]
+    화살표:
+      예정: { 대상: 입고예정, 연결: inbound_id }
+      상품: { 대상: 상품, 연결: product_id }
+    딸린것:
+      도착: { 대상: 도착행, 연결: inbound_line_id }
+
+  도착:
+    뜻: 차량에서 내린 도착 문서 한 건
+    테이블: arrival
+    번호: arrival_id
+    값: { 문서번호: doc_no, 도착일: { 한국날짜: arrived_at } }
+    화살표:
+      창고: { 대상: 창고, 연결: warehouse_id }
+
+  도착행:
+    뜻: 도착한 상품 한 줄. 도착만으로는 재고가 늘지 않는다. 검수와 입고 확정을 거쳐야 한다.
+    같은말: [도착 상품]
+    테이블: arrival_line
+    번호: arrival_line_id
+    범위: { 창고: 도착문서.warehouse_id, 화주: owner_id }
+    단위: 상품.단위
+    수량: { 도착수량: arrived_base_qty }
+    모은수량:
+      합격수량: { 딸린것: 검수, 수량: 합격수량, 조건: [유효] }
+      불합격수량: { 딸린것: 검수, 수량: 불합격수량, 조건: [유효] }
+      입고확정수량: { 딸린것: 확정, 수량: 확정수량 }
+    남은수량:
+      미검수수량: [도착수량, 합격수량, 불합격수량]
+    값: { 줄번호: line_no }
+    화살표:
+      도착문서: { 대상: 도착, 연결: arrival_id }
+      예정행: { 대상: 입고예정행, 연결: inbound_line_id }
+      소유자: { 대상: 화주, 연결: owner_id }
+      상품: { 대상: 상품, 연결: actual_product_id }
+    딸린것:
+      검수: { 대상: 검수, 연결: arrival_line_id }
+      확정: { 대상: 입고확정행, 연결: arrival_line_id }
+
+  검수:
+    뜻: 도착한 물건을 확인한 기록. 다시 검수하면 앞의 기록은 무효가 되므로 용어 "유효"를 쓴다.
+    테이블: inspection
+    번호: inspection_id
+    범위: 도착행
+    단위: 도착행.상품.단위
+    수량: { 합격수량: pass_qty, 불합격수량: fail_qty }
+    값: { 상태: status }
+    용어:
+      유효: [[상태, 같음, ACTIVE]]
+    화살표:
+      도착행: { 대상: 도착행, 연결: arrival_line_id }
+
+  입고확정행:
+    뜻: 입고로 확정되어 재고가 된 상품 한 줄
+    같은말: [입고 확정]
+    테이블: receipt_line
+    번호: receipt_line_id
+    범위: 도착행
+    단위: 도착행.상품.단위
+    수량: { 확정수량: confirmed_qty }
+    화살표:
+      도착행: { 대상: 도착행, 연결: arrival_line_id }
+      재고: { 대상: 재고, 연결: slice_id }
+      사건: { 대상: 사건, 연결: event_id }
