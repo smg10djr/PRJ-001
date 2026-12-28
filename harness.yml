@@ -143,3 +143,9 @@ suites:
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont04/wider_map_test.rb", "--seed", "1234"]
     fast: false
     watch: ["app/labs/ont02/", "app/labs/ont03/", "app/labs/ont04/", "app/prj001/lib/warehouse_reports.rb"]
+  - id: ont05
+    label: ONT-05 ontology tools given to the AI, without calling an AI (V01~V03)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont05/tools_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/ont02/", "app/labs/ont04/", "app/labs/ont05/"]
