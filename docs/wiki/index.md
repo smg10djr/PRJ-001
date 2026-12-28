@@ -17,13 +17,13 @@
 <!-- PM-02 START -->
 ### GitHub 자동 집계
 
-**main CI 성공** [#421](https://github.com/smg10djr/PRJ-001/actions/runs/52257531115) · [b12776d](https://github.com/smg10djr/PRJ-001/commit/b12776d0c27737b625a15cf287b79061590b1af6) · 총 1,309건 (실패 0, 오류 0, 개별 시험 생략 1)
+**main CI 성공** [#423](https://github.com/smg10djr/PRJ-001/actions/runs/52258977060) · [8c7f5c8](https://github.com/smg10djr/PRJ-001/commit/8c7f5c8cc09e2a57aac1559b843f07459973e715) · 총 1,323건 (실패 0, 오류 0, 개별 시험 생략 1)
 
-SQLite 성공 1,223건 · PostgreSQL 16 성공 86건
+SQLite 성공 1,237건 · PostgreSQL 16 성공 86건
 
-- [열린 PR 6건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
+- [열린 PR 5건](https://github.com/smg10djr/PRJ-001/pulls) · [#54](https://github.com/smg10djr/PRJ-001/pull/54) docs(SV-07)  독립 설계 검토 001 · [#59](https://github.com/smg10djr/PRJ-001/pull/59) docs(SV-07)  V1.1 PostgreSQL 19 재검증 (Review-002) · [#60](https://github.com/smg10djr/PRJ-001/pull/60) docs(AUTO)  PRJ-002 분리 및 D-01~D-07 승인 기록
 - 최근 병합 (최근 갱신 100건 기준) · [#113](https://github.com/smg10djr/PRJ-001/pull/113) DAY-01 업무일 열기·마감과 상품·화주·위치 조회 · [#111](https://github.com/smg10djr/PRJ-001/pull/111) 역할이 없는 화주의 번호를 없는 번호와 똑같이 응답
-- main 변경 · [b12776d](https://github.com/smg10djr/PRJ-001/commit/b12776d0c27737b625a15cf287b79061590b1af6) Merge pull request  149 from smg10djr feature ont-06-wms-m · [f1b1f03](https://github.com/smg10djr/PRJ-001/commit/f1b1f0370a08c03c4aabc32ab5fb706e2e05ca09) test(ONT-06)  PostgreSQL 시험에 남은 입고 예정 추가
+- main 변경 · [8c7f5c8](https://github.com/smg10djr/PRJ-001/commit/8c7f5c8cc09e2a57aac1559b843f07459973e715) Merge pull request  150 from smg10djr feature ont-07-erpne · [b12776d](https://github.com/smg10djr/PRJ-001/commit/b12776d0c27737b625a15cf287b79061590b1af6) Merge pull request  149 from smg10djr feature ont-06-wms-m
 
 <!-- PM-02 END -->
 
