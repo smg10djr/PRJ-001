@@ -4,6 +4,13 @@ require "yaml"
 # ONT-02 실험: ontology.yml(지도)과 요청(주문서)을 읽어 SELECT 하나를 만들어 실행하는 조회 전용 프로그램.
 # - 테이블과 컬럼 이름은 ontology.yml에서만 가져온다. 요청의 이름은 지도에서 찾는 데만 쓰고 값은 모두 바인딩한다.
 # - 볼 수 있는 창고·화주(scope)는 요청이 아니라 호출하는 쪽이 정한다.
+#
+# ONT-04에서 더한 지도 문법 (ontology.yml 쪽에서 쓴다. 예시는 ../ont04/ontology.yml)
+# - 딸린것:   화살표의 반대 방향(한 건 → 여러 건). JOIN하지 않고 있음/없음 확인과 모은수량에만 써서 줄이 늘지 않는다.
+# - 모은수량: 딸린 기록의 수량 합계. 없으면 0이다.
+# - 남은수량: 첫 수량에서 나머지 수량을 뺀 값.
+# - 한국날짜: UTC로 저장한 시각을 한국 날짜로 바꿔 비교한다.
+# - 하나이상: 조건 중 하나만 맞아도 된다.
 class OntologyQuery
   # 요청을 처리할 수 없을 때. 메시지를 읽고 요청을 고칠 수 있게 쓸 수 있는 이름을 함께 알려 준다.
   class Refused < StandardError; end
@@ -11,6 +18,7 @@ class OntologyQuery
   Result = Struct.new(:rows, :more, :sql)
   KEYS = %w[찾을것 조건 보여줄것 묶기 집계 결과조건 정렬 개수].freeze
   COMPARE = { "같음" => "=", "다름" => "<>", "큼" => ">", "이상" => ">=", "작음" => "<", "이하" => "<=" }.freeze
+  CHILDREN = { "있음" => "EXISTS", "없음" => "NOT EXISTS" }.freeze
   EMPTY = { "비어있음" => "IS NULL", "있음" => "IS NOT NULL" }.freeze
   DEFAULT_LIMIT = 20
   MAX_LIMIT = 100
@@ -34,6 +42,7 @@ class OntologyQuery
     refuse_unknown("찾을것", [@root], starts)
     @joins = {}
     @binds = []
+    @children = 0
 
     where = [scope_sql(scope), *conditions(request.fetch("조건", []))]
     columns, group = request["집계"] ? summary(request) : list(request)
@@ -61,18 +70,27 @@ class OntologyQuery
     raise Refused, "#{label}에 쓸 수 없는 이름: #{unknown.join(', ')}. 쓸 수 있는 이름: #{allowed.join(', ')}" if unknown.any?
   end
 
+  # 값은 번호가 붙은 자리(?1, ?2)에 넣는다. 같은 식이 SELECT와 WHERE에 함께 나와도 순서가 어긋나지 않는다.
+  def bind(value)
+    @binds << value
+    "?#{@binds.size}"
+  end
+
   def scope_sql(scope)
-    range = concepts[@root]["범위"]
-    table = "t0"
-    if range.is_a?(String)
-      table, target = follow([range])
-      range = concepts[target]["범위"]
-    end
-    pairs = scope.map do |warehouse, owner|
-      @binds.push(Integer(warehouse), Integer(owner))
-      "(#{table}.#{range['창고']}=? AND #{table}.#{range['화주']}=?)"
-    end
+    warehouse_column, owner_column = scope_columns([])
+    pairs = scope.map { |warehouse, owner| "(#{warehouse_column}=#{bind(Integer(warehouse))} AND #{owner_column}=#{bind(Integer(owner))})" }
     "(#{pairs.join(' OR ')})"
+  end
+
+  # 범위가 화살표 이름이면 그 개념의 범위를 쓴다. 컬럼 앞에 화살표를 붙이면(도착문서.warehouse_id) 그 화살표 건너편의 컬럼이다.
+  def scope_columns(arrows)
+    range = concepts[follow(arrows).last]["범위"]
+    return scope_columns([*arrows, range]) if range.is_a?(String)
+
+    range.values_at("창고", "화주").map do |path|
+      *more, column = path.split(".")
+      "#{follow([*arrows, *more]).first}.#{column}"
+    end
   end
 
   # 화살표를 차례로 따라간다. 같은 길은 한 번만 JOIN한다. [테이블 별칭, 도착한 개념]을 돌려준다.
@@ -94,40 +112,94 @@ class OntologyQuery
   def field(path)
     *arrows, name = path.to_s.split(".")
     table, concept = follow(arrows)
-    concept = concepts[concept]
-    values, quantities = concept.fetch("값", {}), concept.fetch("수량", {})
-    refuse_unknown(arrows.last || @root, [name], ["번호", *values.keys, *quantities.keys])
+    column_of(table, concept, name, arrows.last || @root)
+  end
+
+  def column_of(table, concept_name, name, label = concept_name)
+    concept = concepts[concept_name]
+    values = concept.fetch("값", {})
+    refuse_unknown(label, [name], ["번호", *values.keys, *quantity_names(concept)])
     return { sql: Array(concept["번호"]).map { |column| "#{table}.#{column}" }.join("||'-'||") } if name == "번호"
-    return { sql: "ROUND(#{table}.#{quantities[name]},3)", quantity: true } if quantities.key?(name)
+    return { sql: "ROUND(#{quantity_sql(table, concept_name, name)},3)", quantity: true } if quantity_names(concept).include?(name)
 
-    { sql: "#{table}.#{values[name]}", codes: concept.dig("코드", name) }
+    column = values[name]
+    return { sql: "date(#{table}.#{column['한국날짜']},'+9 hours')" } if column.is_a?(Hash)
+
+    { sql: "#{table}.#{column}", codes: concept.dig("코드", name) }
   end
 
-  def conditions(items)
+  def quantity_names(concept) = %w[수량 모은수량 남은수량].flat_map { |kind| concept.fetch(kind, {}).keys }
+
+  def quantity_sql(table, concept_name, name)
+    concept = concepts[concept_name]
+    if (column = concept.dig("수량", name))
+      "#{table}.#{column}"
+    elsif (parts = concept.dig("남은수량", name))
+      "(#{parts.map { |part| quantity_sql(table, concept_name, part) }.join(' - ')})"
+    else
+      gathered = concept["모은수량"][name]
+      children(table, concept_name, gathered["딸린것"], gathered.fetch("조건", [])) do |child, target|
+        "COALESCE((SELECT SUM(#{quantity_sql(child, target, gathered['수량'])})"
+      end + "),0)"
+    end
+  end
+
+  # 딸린 기록을 읽는 하위 조회. 길이 여러 단계면(도착, 확정) 하위 조회 안에서만 잇는다. 마지막 기록이 한 번씩만 나온다.
+  def children(table, concept_name, path, items)
+    from = where = child = nil
+    target = concept_name
+    Array(path).each do |name|
+      available = concepts[target].fetch("딸린것", {})
+      refuse_unknown("#{target}의 딸린것", [name], available.keys)
+      parent = child || table
+      child = "c#{@children += 1}"
+      link = "#{child}.#{available[name]['연결']}=#{parent}.#{concepts[target]['번호']}"
+      target = available[name]["대상"]
+      source = "#{concepts[target]['테이블']} #{child}"
+      from ? from << " JOIN #{source} ON #{link}" : (from, where = +source, [link])
+    end
+    where += conditions(items, child, target)
+    "#{yield(child, target)} FROM #{from} WHERE #{where.join(' AND ')}"
+  end
+
+  # table을 주면 딸린 기록 한 건의 조건이다. 그때는 그 기록의 값만 쓰고 화살표를 따라가지 않는다.
+  def conditions(items, table = nil, concept_name = @root)
+    raise Refused, "조건은 목록으로 적어야 합니다." unless items.is_a?(Array)
+
     items.flat_map do |item|
-      next [condition(*item)] if item.is_a?(Array)
+      next [any_of(item, table, concept_name)] if item.is_a?(Hash)
+      next [condition(item, table, concept_name)] if item.is_a?(Array)
 
-      terms = concepts[@root].fetch("용어", {})
-      refuse_unknown("#{@root}의 용어", [item], terms.keys)
-      terms[item].map { |term| condition(*term) }
+      terms = concepts[concept_name].fetch("용어", {})
+      refuse_unknown("#{concept_name}의 용어", [item], terms.keys)
+      conditions(terms[item], table, concept_name)
     end
   end
 
-  def condition(path, operator = nil, value = nil)
-    refuse_unknown("비교 방법", [operator], [*COMPARE.keys, "포함", *EMPTY.keys])
-    target = field(path)
-    return "#{target[:sql]} #{EMPTY[operator]}" if EMPTY.key?(operator)
+  def any_of(item, table, concept_name)
+    refuse_unknown("조건 묶음", item.keys, ["하나이상"])
+    parts = conditions(item["하나이상"], table, concept_name)
+    raise Refused, "하나이상에는 조건을 적어야 합니다." if parts.empty?
 
-    if operator == "포함"
-      @binds << "%#{value.to_s.gsub(/[\\%_]/) { |char| "\\#{char}" }}%"
-      return "#{target[:sql]} LIKE ? ESCAPE '\\'"
+    "(#{parts.join(' OR ')})"
+  end
+
+  def condition(item, table, concept_name)
+    path, operator, value = item
+    if CHILDREN.key?(operator) && concepts[concept_name].fetch("딸린것", {}).key?(path)
+      return children(table || "t0", concept_name, path, value || []) { "#{CHILDREN[operator]} (SELECT 1" } + ")"
     end
+
+    refuse_unknown("비교 방법", [operator], [*COMPARE.keys, "포함", *EMPTY.keys])
+    target = table ? column_of(table, concept_name, path) : field(path)
+    return "#{target[:sql]} #{EMPTY[operator]}" if EMPTY.key?(operator)
+    return "#{target[:sql]} LIKE #{bind("%#{value.to_s.gsub(/[\\%_]/) { |char| "\\#{char}" }}%")} ESCAPE '\\'" if operator == "포함"
+
     raise Refused, "#{path}에는 글자나 숫자 하나만 비교할 수 있습니다." unless value.is_a?(String) || value.is_a?(Numeric)
     raise Refused, "#{path}은(는) 숫자와 비교해야 합니다." if target[:quantity] && !value.is_a?(Numeric)
 
     refuse_unknown("#{path}의 코드", [value], target[:codes].keys) if target[:codes]
-    @binds << value
-    "#{target[:sql]} #{COMPARE[operator]} ?"
+    "#{target[:sql]} #{COMPARE[operator]} #{bind(value)}"
   end
 
   # 목록: 한 건이 한 줄이다. 같은 줄이 합쳐져 보이지 않게 번호를 늘 함께 보여 준다.
@@ -143,13 +215,13 @@ class OntologyQuery
   def summary(request)
     raise Refused, "집계에는 보여줄것 대신 묶기를 씁니다." if request["보여줄것"]
 
-    sums = concepts[@root].fetch("수량", {}).to_h { |name, column| ["합계 #{name}", "ROUND(SUM(t0.#{column}),3)"] }
-    totals = { "건수" => "COUNT(*)" }.merge(sums)
-    refuse_unknown("#{@root}의 집계", request["집계"], totals.keys)
+    sums = quantity_names(concepts[@root]).to_h { |name| ["합계 #{name}", name] }
+    refuse_unknown("#{@root}의 집계", request["집계"], ["건수", *sums.keys])
+    totals = request["집계"].to_h { |name| [name, name == "건수" ? "COUNT(*)" : "ROUND(SUM(#{quantity_sql('t0', @root, sums[name])}),3)"] }
     groups = Array(request["묶기"]).to_h { |path| [path, field(path)] }
     groups = add_unit(groups) if (request["집계"] & sums.keys).any?
     groups = groups.transform_values { |column| column[:sql] }
-    [groups.merge(totals.slice(*request["집계"])), groups.values]
+    [groups.merge(totals), groups.values]
   end
 
   # 단위가 다른 수량을 더하거나 비교하지 않도록 수량에는 늘 단위를 붙인다.
@@ -164,8 +236,7 @@ class OntologyQuery
       refuse_unknown("비교 방법", [operator], COMPARE.keys)
       raise Refused, "결과조건은 숫자와 비교해야 합니다." unless value.is_a?(Numeric)
 
-      @binds << value
-      "#{columns[name]} #{COMPARE[operator]} ?"
+      "#{columns[name]} #{COMPARE[operator]} #{bind(value)}"
     end
   end
 
@@ -190,7 +261,7 @@ class OntologyQuery
   def quantity?(name)
     return true if name.start_with?("합계 ")
 
-    concepts.any? { |_, concept| concept.fetch("수량", {}).key?(name.split(".").last) }
+    concepts.any? { |_, concept| quantity_names(concept).include?(name.split(".").last) }
   end
 
   def decimal(value) = value && BigDecimal(value.to_s).round(3)
