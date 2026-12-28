@@ -19,6 +19,7 @@ class PgRailsTest < ActionDispatch::IntegrationTest
     add_masters!
     chain!("M", owner: 1, qty: 90)
     chain!("T", owner: 2, qty: 40)
+    engine("INBOUND_REGISTER", { warehouse_id: 1, owner_id: 1, request_key: "OPEN", doc_no: "OPEN", lines: [{ product_id: 1, plan_base_qty: 7 }] }) # still to come
     assert_ontology_matches_schema
     assert_ontology_agrees_with_screens
     assert_equal ["40.000"], ontology_rows({ find: "재고", totals: ["합계 현재고"] }, pairs: OTHER).pluck("합계 현재고")
