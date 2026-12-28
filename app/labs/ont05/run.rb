@@ -53,6 +53,8 @@ Dir.mktmpdir("ont05") do |dir|
     Array.new(workers) do
       Thread.new do
         while (arm, id, n, question = queue.pop)
+          abort_server = arm == "existing" && Process.wait(server, Process::WNOHANG)
+          raise "WMS 서버가 멈췄습니다. #{File.read(File.join(dir, 'server.log'), encoding: 'UTF-8').lines.last(5).join}" if abort_server
           command = ["claude", "-p", "--model", MODEL, "--tools", "", "--strict-mcp-config", "--mcp-config", configs[arm], "--allowedTools", "mcp__wms",
                      "--setting-sources", "", "--system-prompt", PROMPT, "--no-session-persistence", "--output-format", "stream-json", "--verbose"]
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -61,8 +63,10 @@ Dir.mktmpdir("ont05") do |dir|
           last = events.reverse.find { |event| event["type"] == "result" }
           init = events.find { |event| event["subtype"] == "init" }
           ready = init&.fetch("mcp_servers", [])&.any? { |item| item["name"] == "wms" && item["status"] == "connected" }
-          unless status.success? && last && !last["is_error"] && ready
-            warn "실패 #{arm} #{id} #{n}: #{ready.inspect} #{last&.fetch('result', nil).to_s[0, 200]}"
+          # 접속 실패는 방식의 실력이 아니므로 기록하지 않는다. 다시 실행하면 빠진 것만 채운다.
+          unreachable = out.include?("WMS_UNREACHABLE")
+          unless status.success? && last && !last["is_error"] && ready && !unreachable
+            warn "실패 #{arm} #{id} #{n}: #{ready.inspect} #{'WMS 서버 접속 실패' if unreachable} #{last&.fetch('result', nil).to_s[0, 200]}"
             next
           end
           contents = events.select { |event| %w[assistant user].include?(event["type"]) }.flat_map { |event| Array(event.dig("message", "content")) }.grep(Hash)
@@ -81,7 +85,11 @@ Dir.mktmpdir("ont05") do |dir|
   ensure
     # Windows에서는 자식까지 함께 끝낸다. 이 스크립트가 띄운 서버의 번호만 쓴다.
     Gem.win_platform? ? system("taskkill", "/PID", server.to_s, "/T", "/F", out: File::NULL) : Process.kill("TERM", server)
-    Process.wait(server)
+    begin
+      Process.wait(server)
+    rescue Errno::ECHILD
+      nil # 이미 멈춘 서버
+    end
     sleep 1
   end
 end

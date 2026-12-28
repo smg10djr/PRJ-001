@@ -26,21 +26,25 @@ questions = YAML.safe_load_file(ARGV.fetch(0)).to_h { |item| [item["번호"], it
 records = File.readlines(ARGV.fetch(1), encoding: "UTF-8").map { |line| JSON.parse(line) }
 output = File.expand_path(ARGV.fetch(2))
 data = Ont02Demo::DATA_SQL + Ont03Demo::DATA_SQL
-results = records.group_by { |record| record["id"] }.map do |id, group|
-  Thread.new do
-    item = questions.fetch(id)
-    shuffled = group.shuffle(random: Random.new(id.sum))
-    answers = shuffled.each_with_index.map { |record, index| "<답 번호=\"#{index + 1}\">\n#{record['answer'].gsub(%r{https?://\S+}, '(링크)')}\n</답>" }
-    prompt = "질문: #{item['질문']}\n해야 할 일: #{item['판정']}\n뜻: #{item['뜻']}\n정답: #{JSON.generate(item['정답'])}\n\n오늘은 2026-12-28.\n<데이터>\n#{data}\n</데이터>\n\n#{answers.join("\n")}"
-    out, status = Open3.capture2({ "CLAUDECODE" => nil }, "claude", "-p", "--model", GRADER, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-                                 "--system-prompt", RULES, "--no-session-persistence", "--output-format", "json", stdin_data: prompt, chdir: Dir.tmpdir)
-    text = JSON.parse(out.force_encoding("UTF-8")).fetch("result")
-    grades = JSON.parse(text[text.index("[")..text.rindex("]")])
-    unless status.success? && grades.map { |grade| grade["답"] }.sort == (1..shuffled.size).to_a && grades.all? { |grade| VERDICTS.include?(grade["판정"]) }
-      raise "채점 형식 오류: #{id}"
+# 한꺼번에 4개까지만 부른다. 더 띄우면 PC 메모리가 모자랄 수 있다.
+results = records.group_by { |record| record["id"] }.each_slice(4).flat_map do |slice|
+  slice.map do |id, group|
+    Thread.new do
+      item = questions.fetch(id)
+      shuffled = group.shuffle(random: Random.new(id.sum))
+      answers = shuffled.each_with_index.map { |record, index| "<답 번호=\"#{index + 1}\">\n#{record['answer'].gsub(%r{https?://\S+}, '(링크)')}\n</답>" }
+      prompt = "질문: #{item['질문']}\n해야 할 일: #{item['판정']}\n뜻: #{item['뜻']}\n정답: #{JSON.generate(item['정답'])}\n\n오늘은 2026-12-28.\n<데이터>\n#{data}\n</데이터>\n\n#{answers.join("\n")}"
+      out, status = Open3.capture2({ "CLAUDECODE" => nil }, "claude", "-p", "--model", GRADER, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+                                   "--system-prompt", RULES, "--no-session-persistence", "--output-format", "json", stdin_data: prompt, chdir: Dir.tmpdir)
+      raise "채점 AI 실행 실패: #{id}" if out.strip.empty?
+      text = JSON.parse(out.force_encoding("UTF-8")).fetch("result")
+      grades = JSON.parse(text[text.index("[")..text.rindex("]")])
+      unless status.success? && grades.map { |grade| grade["답"] }.sort == (1..shuffled.size).to_a && grades.all? { |grade| VERDICTS.include?(grade["판정"]) }
+        raise "채점 형식 오류: #{id}"
+      end
+      grades.map { |grade| shuffled[grade["답"] - 1].slice("arm", "id", "n").merge(grade.except("답")) }
     end
-    grades.map { |grade| shuffled[grade["답"] - 1].slice("arm", "id", "n").merge(grade.except("답")) }
-  end
-end.flat_map(&:value)
+  end.flat_map(&:value)
+end
 File.write(output, results.sort_by { |row| row.values_at("id", "arm", "n") }.map { |row| JSON.generate(row) + "\n" }.join, encoding: "UTF-8")
 puts "채점 #{results.size}건"
