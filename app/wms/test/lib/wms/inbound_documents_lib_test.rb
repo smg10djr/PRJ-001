@@ -86,8 +86,8 @@ class Wms::InboundDocumentsLibTest < ActionDispatch::IntegrationTest
   # LLM-01 (ADR-DEV-025) adds exactly two proposal paths. The path fixes the proposed command; the id names a proposal.
   # LLM-04 adds one fixed POST path for each of the other three proposed commands.
   PROPOSAL_ROUTES = [*%w[inbound-orders arrivals inspections receipts].map { |name| ["POST", "/api/v1/mcp/proposals/#{name}"] }, ["GET", "/api/v1/mcp/proposals/:id"]].freeze
-  # LLM-03 adds exactly five fixed read paths for the MCP tools and LLM-04 three more, all GET.
-  MCP_READ_ROUTES = %w[stock-slices stock-availability audit-events arrival-candidates inbound-candidates inspection-candidates receipt-candidates menus work-brief].map { |name| ["GET", "/api/v1/mcp/#{name}"] }.freeze
+  # LLM-03 adds exactly five fixed read paths for the MCP tools and LLM-04 three more, all GET. ONT-06 adds two.
+  MCP_READ_ROUTES = %w[stock-slices stock-availability audit-events arrival-candidates inbound-candidates inspection-candidates receipt-candidates menus work-brief ontology-map ontology-query].map { |name| ["GET", "/api/v1/mcp/#{name}"] }.freeze
 
   test "IN02-11 exactly four new POST routes exist; no other verb, no dynamic command or action path" do
     routes = Rails.application.routes.routes.map { |r| [r.verb, r.path.spec.to_s.sub("(.:format)", "")] }

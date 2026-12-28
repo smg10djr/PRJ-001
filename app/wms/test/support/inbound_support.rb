@@ -9,12 +9,12 @@ module InboundApi
   # Master data only: more parties (owner 2, suppliers 3 and 4), product 2 with lot 2, a storage-less second dock.
   def add_masters!
     db = ActiveRecord::Base.connection
-    [2, 3, 4].each { |id| db.execute("INSERT OR IGNORE INTO party (party_id) VALUES (#{id})") }
-    db.execute("INSERT OR IGNORE INTO product (product_id) VALUES (2)")
-    db.execute("INSERT OR IGNORE INTO lot (lot_id, product_id) VALUES (2,2)")
-    db.execute("INSERT OR IGNORE INTO stock_avail_ctrl VALUES (1,2,1,0)")
-    db.execute("INSERT OR IGNORE INTO stock_avail_ctrl VALUES (1,1,2,0)")
-    db.execute("INSERT OR IGNORE INTO be_period VALUES ('#{FUTURE_DAY}','OPEN')")
+    [2, 3, 4].each { |id| db.execute("INSERT INTO party (party_id) VALUES (#{id}) ON CONFLICT DO NOTHING") }
+    db.execute("INSERT INTO product (product_id) VALUES (2) ON CONFLICT DO NOTHING")
+    db.execute("INSERT INTO lot (lot_id, product_id) VALUES (2,2) ON CONFLICT DO NOTHING")
+    db.execute("INSERT INTO stock_avail_ctrl VALUES (1,2,1,0) ON CONFLICT DO NOTHING")
+    db.execute("INSERT INTO stock_avail_ctrl VALUES (1,1,2,0) ON CONFLICT DO NOTHING")
+    db.execute("INSERT INTO be_period VALUES ('#{FUTURE_DAY}','OPEN') ON CONFLICT DO NOTHING")
   end
 
   # Sends one JSON body. as: a user name in user mode; otherwise the shared test token (legacy mode).
