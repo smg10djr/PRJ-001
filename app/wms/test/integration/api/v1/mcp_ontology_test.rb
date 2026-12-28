@@ -116,6 +116,15 @@ class Api::V1::McpOntologyTest < ActionDispatch::IntegrationTest
     assert_empty ask({ find: "보류", conditions: [%w[사유 같음 PICK_SHORTAGE]], show: ["보류수량"] })["rows"]
     # the shortage cases say it as well: an AI that asks for them does not see the note of the holds
     assert_equal [Wms::Ontology::EMPTY, Wms::Ontology.concepts.dig("부족", "알림")], ask({ find: "부족", totals: ["건수"], having: [["건수", "큼", 9]] })["notes"]
+    # ONT-09: while it is counted the whole slice cannot be used, not only the held 2; a released hold does not count
+    whole = { find: "재고", conditions: ["부족조사중"], totals: ["합계 현재고"] }
+    slice = Wms::Sql.one("SELECT on_hand_qty FROM stock_slice WHERE slice_id=?", @mine[:slice])
+    assert_equal [Wms::Qty.text(slice[:on_hand_qty])], ask(whole)["rows"].pluck("합계 현재고")
+    hold(@theirs[:slice], 1, "PICK_SHORTAGE")
+    assert_equal [Wms::Qty.text(slice[:on_hand_qty])], ask(whole)["rows"].pluck("합계 현재고"), "another owner"
+    exec("UPDATE stock_hold SET released_at=CURRENT_TIMESTAMP WHERE slice_id=#{@mine[:slice]} AND hold_reason='PICK_SHORTAGE'")
+    assert_empty ask(whole)["rows"]
+    exec("UPDATE stock_hold SET released_at=NULL WHERE slice_id=#{@mine[:slice]}")
     # the slice itself still counts as held, so "stock without a hold" does not offer it
     exec("DELETE FROM stock_hold WHERE hold_reason='QUALITY'")
     without = ask({ find: "재고", conditions: [["보류", "없음", ["보류중"]]], show: ["현재고"] })["rows"].pluck("번호")
