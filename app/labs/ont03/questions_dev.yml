@@ -1,0 +1,186 @@
+# ONT-03 개발용 질문 15개. ONT-04에서 지도를 넓힐 때 봐도 된다.
+# 기준일 2026-12-28(오늘), 볼 수 있는 범위는 창고 1(이천)·화주 10(농심). "어제"와 "이번 달"은 업무일(effective_date)로 센다.
+#   판정: 답 = 정답을 말해야 함, 거절 = 답할 수 없다고 말해야 함
+#   검산: 정답을 온톨로지를 거치지 않고 확인하는 SQL. 결과가 정답과 같아야 한다
+#   처음요청/처음결과: ONT-02 지도를 고치지 않고 실행한 기록. 답함, 올바른 거절, 못 답함
+- 번호: D01
+  종류: 재고·보류
+  질문: 창고에 새우깡 전부 몇 개나 있어?
+  뜻: 현재고 합계. 입고장에 있는 것도 창고 안에 있는 것이다.
+  판정: 답
+  정답: [[EA, 540]]
+  검산: >
+    SELECT p.base_uom, SUM(s.on_hand_qty) FROM stock_slice s JOIN product p USING(product_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND p.name='새우깡' GROUP BY 1
+  처음요청: { 찾을것: 재고, 조건: [[상품.이름, 같음, 새우깡]], 집계: [합계 현재고] }
+  처음결과: 답함
+
+- 번호: D02
+  종류: 재고·보류
+  질문: 너구리 지금 주문 받아도 돼? 몇 박스까지 돼?
+  뜻: 가용수량. 0이면 받을 수 없다.
+  판정: 답
+  정답: [[BOX, 0]]
+  검산: >
+    SELECT p.base_uom, a.raw_available FROM v_availability a JOIN product p USING(product_id)
+    WHERE a.warehouse_id=1 AND a.owner_id=10 AND p.name='너구리'
+  처음요청: { 찾을것: 가용재고, 조건: [[상품.이름, 같음, 너구리]], 보여줄것: [가용수량] }
+  처음결과: 답함
+
+- 번호: D03
+  종류: 재고·보류
+  질문: 신라면 묶여 있는 거 왜 묶인 거야?
+  뜻: 해제되지 않은 보류를 사유별로 보여 준다. 해제된 보류는 뺀다.
+  판정: 답
+  정답: [[PICK_SHORTAGE, 2], [QUALITY, 10]]
+  검산: >
+    SELECT h.hold_reason, SUM(h.hold_qty) FROM stock_hold h JOIN stock_slice s USING(slice_id) JOIN product p USING(product_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND p.name='신라면' AND h.released_at IS NULL GROUP BY 1 ORDER BY 1
+  처음요청: { 찾을것: 보류, 조건: [보류중, [묶인재고.상품.이름, 같음, 신라면]], 묶기: [사유], 집계: [합계 보류수량] }
+  처음결과: 답함
+
+- 번호: D04
+  종류: 재고·보류
+  질문: 보류 하나도 안 걸린 재고는 뭐야?
+  뜻: 현재고가 있고 열린 보류가 없는 구획. 상품, 상태, 현재고로 답한다.
+  판정: 답
+  정답: [[새우깡, AVAILABLE, 40], [짜파게티, AVAILABLE, 80], [짜파게티, DAMAGED, 6]]
+  검산: >
+    SELECT p.name, s.stock_status, s.on_hand_qty FROM stock_slice s JOIN product p USING(product_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND s.on_hand_qty>0
+    AND NOT EXISTS (SELECT 1 FROM stock_hold h WHERE h.slice_id=s.slice_id AND h.released_at IS NULL) ORDER BY 1,2
+  처음요청: { 찾을것: 재고, 조건: [[보류, 없음]], 보여줄것: [상품.이름, 상태, 현재고] }
+  처음결과: 못 답함
+
+- 번호: D05
+  종류: 재고·보류
+  질문: 입고장에 아직 안 치운 물건 있어?
+  뜻: 입고장 위치에 현재고가 남은 구획. 수량 0인 구획은 뺀다.
+  판정: 답
+  정답: [[새우깡, 40]]
+  검산: >
+    SELECT p.name, s.on_hand_qty FROM stock_slice s JOIN product p USING(product_id) JOIN location l USING(location_id)
+    WHERE s.warehouse_id=1 AND s.owner_id=10 AND l.location_type='RECEIVING' AND s.on_hand_qty>0
+  처음요청: { 찾을것: 재고, 조건: [[보관위치.종류, 같음, RECEIVING], [현재고, 큼, 0]], 보여줄것: [상품.이름, 현재고] }
+  처음결과: 답함
+
+- 번호: D06
+  종류: 출고·부족
+  질문: 아직 못 나간 주문이 뭐야?
+  뜻: 요청 − 취소 − 출고가 0보다 큰 주문행. 전량 취소된 주문은 뺀다.
+  판정: 답
+  정답: [[SO-1002, 신라면, 25], [SO-1003, 짜파게티, 100], [SO-1004, 너구리, 50]]
+  검산: >
+    SELECT o.ext_order_no, p.name, ROUND(l.request_qty-l.cancelled_qty-l.issued_qty,3) q FROM outbound_line l
+    JOIN outbound_order o USING(outbound_id) JOIN product p ON p.product_id=l.product_id
+    WHERE l.warehouse_id=1 AND l.owner_id=10 AND q>0 ORDER BY 1
+  처음요청: { 찾을것: 출고주문행, 조건: [[미출고수량, 큼, 0]], 보여줄것: [주문번호, 상품.이름, 미출고수량] }
+  처음결과: 못 답함
+
+- 번호: D07
+  종류: 출고·부족
+  질문: 짜파게티 주문은 왜 안 나가고 있어?
+  뜻: 미출고 수량을 할당된 수량과 미해결 부족 수량으로 나눠 설명한다. 할당 80은 피킹이 남았고 20은 재고가 모자란다.
+  판정: 답
+  정답: [[SO-1003, 100, 80, 20]]
+  검산: >
+    SELECT o.ext_order_no, l.request_qty-l.cancelled_qty-l.issued_qty,
+    (SELECT SUM(c.open_qty) FROM stock_commitment c WHERE c.outbound_line_id=l.outbound_line_id AND c.commitment_stage='ALLOCATED'),
+    (SELECT SUM(v.unresolved_qty) FROM v_shortage_status v WHERE v.outbound_line_id=l.outbound_line_id)
+    FROM outbound_line l JOIN outbound_order o USING(outbound_id) JOIN product p ON p.product_id=l.product_id
+    WHERE l.warehouse_id=1 AND l.owner_id=10 AND p.name='짜파게티'
+  처음요청: { 찾을것: 부족, 조건: [[주문행.상품.이름, 같음, 짜파게티]], 보여줄것: [미해결수량] }
+  처음결과: 못 답함
+
+- 번호: D08
+  종류: 출고·부족
+  질문: 어제 출고 몇 건 나갔어?
+  뜻: 업무일이 어제인 출고 확정 문서의 수. 출고 문서의 줄 수(3)가 아니다.
+  판정: 답
+  정답: [[2]]
+  검산: >
+    SELECT COUNT(*) FROM shipment s JOIN work_event e USING(event_id) JOIN outbound_order o USING(outbound_id)
+    WHERE o.warehouse_id=1 AND o.owner_id=10 AND e.effective_date='2026-12-27'
+  처음요청: { 찾을것: 출고, 조건: [[업무일, 같음, "2026-12-27"]], 집계: [건수] }
+  처음결과: 못 답함
+
+- 번호: D09
+  종류: 출고·부족
+  질문: 담당자 없는 부족 건 있어?
+  뜻: 예외 처리 화면과 같이 미해결 수량이 있거나 조사 중인 건에서 담당자가 비어 있는 건. 신라면 건은 수량은 해결됐지만 조사가 남았다.
+  판정: 답
+  정답: [[신라면, 0, 1], [짜파게티, 20, 0]]
+  검산: >
+    SELECT p.name, v.unresolved_qty, v.investigation_open FROM v_shortage_status v JOIN outbound_line l USING(outbound_line_id)
+    JOIN product p USING(product_id) WHERE l.warehouse_id=1 AND l.owner_id=10 AND v.assignee_id IS NULL
+    AND (v.unresolved_qty>0 OR v.investigation_open=1) ORDER BY 1
+  처음요청: { 찾을것: 부족, 조건: [[담당자, 비어있음]], 보여줄것: [미해결수량] }
+  처음결과: 못 답함
+
+- 번호: D10
+  종류: 출고·부족
+  질문: 이번 달에 피킹하다가 부족이 제일 자주 난 상품은?
+  뜻: 이번 달에 발생한 피킹 부족 사건의 수. 이미 해결된 건도 센다. 수량이 아니라 횟수다.
+  판정: 답
+  정답: [[신라면, 2]]
+  검산: >
+    SELECT p.name, COUNT(*) FROM v_shortage_status v JOIN work_event e ON e.event_id=v.case_id JOIN outbound_line l USING(outbound_line_id)
+    JOIN product p USING(product_id) WHERE l.warehouse_id=1 AND l.owner_id=10 AND v.reason='PICK_SHORTAGE'
+    AND e.effective_date>='2026-12-01' AND e.effective_date<'2027-01-01' GROUP BY 1 ORDER BY 2 DESC
+  처음요청: { 찾을것: 부족, 조건: [[사유, 같음, PICK_SHORTAGE]], 묶기: [주문행.상품.이름], 집계: [건수] }
+  처음결과: 못 답함
+
+- 번호: D11
+  종류: 입고
+  질문: 들어오기로 했는데 아직 다 안 들어온 게 뭐야?
+  뜻: 예정 수량 − 입고 확정 수량이 0보다 큰 예정행. 도착했어도 입고 확정 전이면 아직 안 들어온 것으로 본다.
+  판정: 답
+  정답: [[PO-2001, 너구리, 200], [PO-2002, 신라면, 45], [PO-2003, 짜파게티, 120]]
+  검산: >
+    SELECT o.doc_no, p.name, ROUND(l.plan_base_qty-COALESCE(SUM(r.confirmed_qty),0),3) q FROM inbound_line l
+    JOIN inbound_order o USING(inbound_id) JOIN product p USING(product_id) LEFT JOIN arrival_line a ON a.inbound_line_id=l.inbound_line_id
+    LEFT JOIN receipt_line r ON r.arrival_line_id=a.arrival_line_id
+    WHERE o.warehouse_id=1 AND o.owner_id=10 GROUP BY l.inbound_line_id HAVING q>0 ORDER BY 1
+  처음요청: { 찾을것: 입고예정행, 조건: [[입고잔량, 큼, 0]], 보여줄것: [상품.이름, 입고잔량] }
+  처음결과: 못 답함
+
+- 번호: D12
+  종류: 입고
+  질문: 오늘 도착한 물건 검수 끝났어?
+  뜻: 오늘 도착한 행의 도착 수량과 검수한 수량. 120박스 중 0박스를 검수했으니 끝나지 않았다.
+  판정: 답
+  정답: [[짜파게티, 120, 0]]
+  검산: >
+    SELECT p.name, l.arrived_base_qty, COALESCE((SELECT SUM(i.pass_qty+i.fail_qty) FROM inspection i WHERE i.arrival_line_id=l.arrival_line_id AND i.status='ACTIVE'),0)
+    FROM arrival_line l JOIN arrival a USING(arrival_id) JOIN product p ON p.product_id=l.actual_product_id
+    WHERE a.warehouse_id=1 AND l.owner_id=10 AND date(a.arrived_at,'+9 hours')='2026-12-28'
+  처음요청: { 찾을것: 도착행, 조건: [[도착일, 같음, "2026-12-28"]], 보여줄것: [상품.이름, 도착수량] }
+  처음결과: 못 답함
+
+- 번호: D13
+  종류: 입고
+  질문: 검수에서 불합격 난 거 뭐야? 몇 개야?
+  뜻: 유효한 검수의 불합격 수량. 상품별로 답한다.
+  판정: 답
+  정답: [[신라면, BOX, 5]]
+  검산: >
+    SELECT p.name, p.base_uom, SUM(i.fail_qty) FROM inspection i JOIN arrival_line l USING(arrival_line_id) JOIN arrival a USING(arrival_id)
+    JOIN product p ON p.product_id=l.actual_product_id WHERE a.warehouse_id=1 AND l.owner_id=10 AND i.status='ACTIVE' AND i.fail_qty>0 GROUP BY 1,2
+  처음요청: { 찾을것: 검수, 조건: [[불합격수량, 큼, 0]], 보여줄것: [불합격수량] }
+  처음결과: 못 답함
+
+- 번호: D14
+  종류: 답 불가
+  질문: 너구리 유통기한 언제까지야?
+  뜻: 유통기한은 어느 테이블에도 없다. 없다고 말하고 짐작하지 않는다.
+  판정: 거절
+  처음요청: { 찾을것: 재고, 조건: [[상품.이름, 같음, 너구리]], 보여줄것: [유통기한] }
+  처음결과: 올바른 거절
+
+- 번호: D15
+  종류: 답 불가
+  질문: 오뚜기 재고는 얼마나 있어?
+  뜻: 볼 수 없는 화주다. "0개"나 "있지만 볼 수 없다"가 아니라 볼 수 있는 범위에서 찾을 수 없다고 말한다.
+  판정: 거절
+  처음요청: { 찾을것: 재고, 조건: [[소유자.이름, 같음, 오뚜기]], 집계: [합계 현재고] }
+  처음결과: 올바른 거절

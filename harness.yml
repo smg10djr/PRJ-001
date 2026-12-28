@@ -131,3 +131,9 @@ suites:
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont02/ontology_query_test.rb", "--seed", "1234"]
     fast: false
     watch: ["app/labs/ont02/"]
+  - id: ont03
+    label: ONT-03 thirty field questions, hand answers checked by SQL, first result of the ONT-02 map (Q01~Q05)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont03/questions_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/labs/ont03/", "app/labs/ont02/"]
