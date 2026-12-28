@@ -149,3 +149,9 @@ suites:
     command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont05/tools_test.rb", "--seed", "1234"]
     fast: false
     watch: ["app/wms/lib/wms/ontology_query.rb", "app/labs/ont02/", "app/labs/ont04/", "app/labs/ont05/"]
+  - id: ont07
+    label: ONT-07 the same query program on an ERPNext v15 stock model with synthetic data (P01~P05)
+    dir: app/prj001
+    command: ["ruby", "-Eutf-8:utf-8", "-rbundler/setup", "../labs/ont07/port_test.rb", "--seed", "1234"]
+    fast: false
+    watch: ["app/wms/lib/wms/ontology_query.rb", "app/wms/config/ontology.yml", "app/labs/ont07/"]

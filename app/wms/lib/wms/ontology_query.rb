@@ -15,6 +15,7 @@ module Wms
   # - 한국날짜: UTC로 저장한 시각을 한국 날짜로 바꿔 비교한다.
   # - 하나이상: 조건 중 하나만 맞아도 된다.
   # - 늘적용:   그 개념을 찾을 때 요청과 상관없이 늘 붙는 조건.
+  # - 범위이름: 접근 범위를 나누는 기준. 적지 않으면 창고와 화주다. 모든 개념의 범위가 이 이름을 다 가져야 한다 (ONT-07).
   # - 필수:     그 화살표의 번호, 코드, 이름 중 하나를 조건으로 적어야 한다.
   class OntologyQuery
     # 요청을 처리할 수 없을 때. 메시지를 읽고 요청을 고칠 수 있게 쓸 수 있는 이름을 함께 알려 준다.
@@ -22,6 +23,7 @@ module Wms
 
     Result = Struct.new(:rows, :more, :sql)
     KEYS = %w[찾을것 조건 보여줄것 묶기 집계 결과조건 정렬 개수].freeze
+    SCOPE_NAMES = %w[창고 화주].freeze
     LISTS = %w[조건 보여줄것 묶기 집계 결과조건 정렬].freeze
     COMPARE = { "같음" => "=", "다름" => "<>", "큼" => ">", "이상" => ">=", "작음" => "<", "이하" => "<=" }.freeze
     CHILDREN = { "있음" => "EXISTS", "없음" => "NOT EXISTS" }.freeze
@@ -33,13 +35,15 @@ module Wms
 
     # max: 한 번에 돌려줄 최대 줄 수. postgres: PostgreSQL이면 true (날짜 함수가 다르다).
     def initialize(path, max: MAX_LIMIT, postgres: false, &execute)
-      @concepts = YAML.safe_load_file(path).fetch("개념")
+      map = YAML.safe_load_file(path)
+      @concepts = map.fetch("개념")
+      @scope_names = map.fetch("범위이름", SCOPE_NAMES)
       @max = max
       @postgres = postgres
       @execute = execute
     end
 
-    # scope: 볼 수 있는 [창고 번호, 화주 번호] 목록
+    # scope: 볼 수 있는 범위의 목록. 값의 순서는 지도의 범위이름과 같다. 예: [[창고 번호, 화주 번호], ...]
     def run(request, scope:)
       raise Refused, "볼 수 있는 창고·화주가 없습니다." if scope.empty?
 
@@ -102,9 +106,14 @@ module Wms
     end
 
     def scope_sql(scope)
-      warehouse_column, owner_column = scope_columns([])
-      pairs = scope.map { |warehouse, owner| "(#{warehouse_column}=#{bind(Integer(warehouse))} AND #{owner_column}=#{bind(Integer(owner))})" }
-      "(#{pairs.join(' OR ')})"
+      columns = scope_columns([])
+      allowed = scope.map do |values|
+        usable = values.size == columns.size && values.all? { |value| value.is_a?(Integer) || (value.is_a?(String) && !value.strip.empty?) }
+        raise ArgumentError, "범위 값이 지도의 범위이름(#{@scope_names.join(', ')})과 맞지 않습니다." unless usable
+
+        "(#{columns.zip(values).map { |column, value| "#{column}=#{bind(value)}" }.join(' AND ')})"
+      end
+      "(#{allowed.join(' OR ')})"
     end
 
     # 범위가 화살표 이름이면 그 개념의 범위를 쓴다. 컬럼 앞에 화살표를 붙이면(도착문서.warehouse_id) 그 화살표 건너편의 컬럼이다.
@@ -112,7 +121,7 @@ module Wms
       range = concepts[follow(arrows).last]["범위"]
       return scope_columns([*arrows, range]) if range.is_a?(String)
 
-      range.values_at("창고", "화주").map do |path|
+      range.fetch_values(*@scope_names).map do |path|
         *more, column = path.split(".")
         "#{follow([*arrows, *more]).first}.#{column}"
       end
