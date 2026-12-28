@@ -137,6 +137,13 @@ module Wms
       { warehouse_id: id!(raw["warehouse_id"]), owner_id: id!(raw["owner_id"]), doc_no: raw["doc_no"], after: optional_id(raw, after) || 0 }
     end
 
+    # ONT-06. One JSON text; Wms::Ontology reads it. A warehouse or owner parameter is unknown here on purpose.
+    def ontology(raw)
+      names!(raw, %w[query])
+      invalid!("FIELDS") unless raw["query"].is_a?(String) && raw["query"].valid_encoding?
+      raw["query"]
+    end
+
     def menus(raw)
       names!(raw, %w[name])
       { name: optional_text(raw, "name") }

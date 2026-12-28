@@ -85,7 +85,35 @@ module Api
           render json: clip(menus: Wms::MenuFinder.call(principal.user_id, **query))
         end
 
+        # ONT-06: the map of business terms and one query written with those terms. The request has no warehouse or owner:
+        # the server reads every pair of the caller with STOCK_READ. No pair is a refused read.
+        def ontology_map
+          parse_read { Wms::ReadParams.names!(request.query_parameters, []) }
+          return unless ontology_scope!
+
+          render json: { map: Wms::Ontology.describe }
+        end
+
+        def ontology_query
+          text = parse_read { Wms::ReadParams.ontology(request.query_parameters) }
+          return unless (pairs = ontology_scope!)
+
+          result = Wms::Ontology.call(text, pairs: pairs, limit: ROWS)
+          render json: clip(result.except(:notes)).merge(notes: result[:notes])
+        rescue Wms::Ontology::Refused => e
+          render_error(400, "QUERY", params: [e.message.truncate(1000)])
+        end
+
         private
+
+        def ontology_scope!
+          pairs = Wms::Ontology.scope(principal.user_id)
+          return pairs if pairs.any?
+
+          Wms::ReadRefusal.record!(principal, nil, nil, action: "STOCK_READ")
+          render_error(403, "DENIED")
+          nil
+        end
 
         def pair_allowed!(query, action, refusal: action)
           allowed!(query[:warehouse_id], query[:owner_id], actions: [action], refusal: refusal)

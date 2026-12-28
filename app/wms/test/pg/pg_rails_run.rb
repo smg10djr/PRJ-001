@@ -1,6 +1,8 @@
 require "test_helper"
 require_relative "pg_rails_support"
 require_relative "../support/inbound_support"
+require_relative "../support/outbound_chain"
+require_relative "../support/ontology_checks"
 
 # P07-A: the Rails app on PostgreSQL. PG-15 for Rails (adapter, version, session settings), the receipt API end to end,
 # SQLSTATE-based error mapping (23505 by constraint name, 55P03/40P01 BUSY, 57014 not BUSY), IDENTITY ids through
@@ -10,6 +12,20 @@ class PgRailsTest < ActionDispatch::IntegrationTest
   include WmsPgDatabase
   include InboundApi
   include AuthSupport
+  include OutboundChain
+  include OntologyChecks
+
+  test "ONT-06 the ontology map runs on PostgreSQL with the numbers of the screens" do
+    add_masters!
+    chain!("M", owner: 1, qty: 90)
+    chain!("T", owner: 2, qty: 40)
+    assert_ontology_matches_schema
+    assert_ontology_agrees_with_screens
+    assert_equal ["40.000"], ontology_rows({ find: "재고", totals: ["합계 현재고"] }, pairs: OTHER).pluck("합계 현재고")
+    day = Wms::Sql.value("SELECT CAST(max(arrived_at) AT TIME ZONE 'Asia/Seoul' AS date) FROM arrival").to_s
+    assert_equal [{ "건수" => 1 }], ontology_rows({ find: "도착행", conditions: [["도착문서.도착일", "같음", day]], totals: ["건수"] })
+    assert_match(/종류/, ontology_refusal({ find: "재고", conditions: [["번호", "같음", "abc"]], totals: ["건수"] }))
+  end
 
   test "OPS-05 PostgreSQL master screen creates and edits with history" do
     Wms::Demo.seed_users!

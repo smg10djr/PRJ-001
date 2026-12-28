@@ -7,7 +7,7 @@ date: 2026-12-28
 ---
 # 온톨로지 적용 연구 계획
 
-2026-12-28 사용자가 이 계획대로 ONT-03을 시작하도록 승인했다. 같은 날 ONT-04도 승인했다. 이어서 온톨로지 개발을 Claude에게 맡겨, 이 계획 안의 단계는 따로 묻지 않고 진행한다. 최종 적용 여부는 사용자가 정한다. 진행 기록: [ONT-03 결과](../50-results/PRJ-001-ONT-03-result.md) · [ONT-04 결과](../50-results/PRJ-001-ONT-04-result.md) · [ONT-05 결과](../50-results/PRJ-001-ONT-05-result.md)
+2026-12-28 사용자가 이 계획대로 ONT-03을 시작하도록 승인했다. 같은 날 ONT-04도 승인했다. 이어서 온톨로지 개발을 Claude에게 맡겨, 이 계획 안의 단계는 따로 묻지 않고 진행한다. 최종 적용 여부는 사용자가 정한다. 진행 기록: [ONT-03 결과](../50-results/PRJ-001-ONT-03-result.md) · [ONT-04 결과](../50-results/PRJ-001-ONT-04-result.md) · [ONT-05 결과](../50-results/PRJ-001-ONT-05-result.md) · [ONT-06 결과](../50-results/PRJ-001-ONT-06-result.md)
 
 [설계 실습 ONT-01](../25-model/PRJ-001-ONT-01.md) · [LLM 입력 계획](../20-spec/PRJ-001-LLM-Input-Plan.md) · [재고관리](../wiki/업무/재고관리.md)
 

@@ -133,6 +133,8 @@ Rails.application.routes.draw do
         get "inbound-candidates", to: "reads#inbound_candidates"       # INBOUND_REGISTER
         get "inspection-candidates", to: "reads#inspection_candidates" # INSPECTION_REGISTER
         get "receipt-candidates", to: "reads#receipt_candidates"       # RECEIPT_CONFIRM
+        get "ontology-map", to: "reads#ontology_map"             # STOCK_READ on any pair (ONT-06)
+        get "ontology-query", to: "reads#ontology_query"         # STOCK_READ on any pair, only those pairs are read
         get "menus", to: "reads#menus"                           # any permission of the screen
       end
     end
